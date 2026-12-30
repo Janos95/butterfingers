@@ -1,0 +1,206 @@
+{
+ "about": "Materials of finished models that are clear in reality: a kind, or a kind with values of its own. rgb (sRGB): the colour one wall gives the light; clear: the share it lets through, the rest is scattered; full: massive or filled, bends what is behind; solid: with these colours (sRGB) of its own the material is not clear. A strong colour of its own stays, unless the line has an rgb.",
+ "kinds": {
+  "glass": {
+   "clear": 0.985,
+   "rgb": [
+    0.975,
+    0.985,
+    0.98
+   ],
+   "rough": 0.03
+  },
+  "plastic": {
+   "clear": 0.94,
+   "rgb": [
+    0.975,
+    0.98,
+    0.98
+   ],
+   "rough": 0.07
+  },
+  "cloudy": {
+   "clear": 0.84,
+   "rgb": [
+    0.93,
+    0.95,
+    0.97
+   ],
+   "rough": 0.2
+  },
+  "milky": {
+   "clear": 0.6,
+   "rgb": [
+    0.92,
+    0.93,
+    0.93
+   ],
+   "rough": 0.35
+  }
+ },
+ "materials": {
+  "peninsula_clear": "plastic",
+  "bj_glass": "glass",
+  "blender_glass": "glass",
+  "bottle_clear": {
+   "kind": "plastic",
+   "solid": [
+    [
+     0.1,
+     0.13,
+     0.62
+    ]
+   ]
+  },
+  "bottle_pale": "plastic",
+  "bottle_pale_counter": "plastic",
+  "box_clear": {
+   "kind": "plastic",
+   "clear": 0.88
+  },
+  "box_clear_pale": "cloudy",
+  "cap_milky": "cloudy",
+  "clear_lens": "plastic",
+  "clear_tape": "cloudy",
+  "croc_glass": "glass",
+  "cup_clear": "plastic",
+  "dark_kitchen_bt_clear": "plastic",
+  "dark_kitchen_clear": "plastic",
+  "dark_kitchen_glass": "glass",
+  "dark_kitchen_lid_milk": "milky",
+  "flask_frosted": "milky",
+  "food_box": "cloudy",
+  "frosted_glass": "milky",
+  "glass_pale_counter": "glass",
+  "office_oven_clear": "cloudy",
+  "office_oven_lid_glass": "glass",
+  "jar_glass": "glass",
+  "jar_glass_counter": "glass",
+  "jug_clear": "plastic",
+  "jug_milk": "cloudy",
+  "jug_pet": {
+   "kind": "plastic",
+   "full": true
+  },
+  "kettle_glass_counter": "glass",
+  "lid_glass": "glass",
+  "lid_glass_clear": "glass",
+  "lid_glass_pale": "glass",
+  "lid_glass_warm": "glass",
+  "cart_clear": "plastic",
+  "cart_glass": "glass",
+  "mt_bottle": "plastic",
+  "mug_glass": "glass",
+  "oil_clear": "plastic",
+  "kettle_bottle": {
+   "kind": "glass",
+   "rgb": [
+    0.8,
+    0.93,
+    0.86
+   ]
+  },
+  "kettle_kettle_glass": "glass",
+  "kettle_punnet": "plastic",
+  "kettle_water": "plastic",
+  "window_table_clear": "plastic",
+  "vitamin_clear": "plastic",
+  "vitamin_frost": "milky",
+  "hood_clear": "plastic",
+  "cutlery_clear": "plastic",
+  "cutlery_dish_clear": "plastic",
+  "cutlery_glass": "glass",
+  "cutlery_lid_glass": "glass",
+  "cutlery_pen_clear": "plastic",
+  "cutlery_pump_clear": "plastic",
+  "locking_pot_bottle": "plastic",
+  "locking_pot_crystal": "glass",
+  "locking_pot_lid_glass": "glass",
+  "panini_bottle": "plastic",
+  "window_tray_jar_glass": "glass",
+  "window_tray_smoked": {
+   "kind": "glass",
+   "rgb": [
+    0.5,
+    0.5,
+    0.51
+   ]
+  },
+  "gingham_glass": "glass",
+  "sorter_tote_pale": "milky",
+  "kitchenette_clear": "plastic",
+  "rolltop_tub_clear": "cloudy",
+  "wardrobe_spice_glass": "glass",
+  "oven_table_kettle_glass": "glass",
+  "oven_table_lid_glass": "glass",
+  "faucet_jar_glass": "glass",
+  "conference_bottle": "plastic",
+  "clear_food_box": "cloudy",
+  "cafe_pot_frost": "milky",
+  "cafe_pot_lid_glass": "glass",
+  "soap_gel": "cloudy",
+  "soap_pump": "cloudy",
+  "tripod_clear": "plastic",
+  "tripod_clear_end": "plastic",
+  "jug_frosted": "milky",
+  "jug_glass": "glass",
+  "jug_jug_milk": "cloudy",
+  "marker_can_clear": "plastic",
+  "marker_glass": "glass",
+  "colander_clear": "plastic",
+  "colander_pale": "plastic",
+  "toy_table_clear": "plastic",
+  "toy_table_lid_clear": "plastic",
+  "shoebox_cloudy": "cloudy",
+  "shoebox_jar_glass": "glass",
+  "shoebox_milky": "milky",
+  "grill_tray_glass": "glass",
+  "grill_tray_kettle_glass": "glass",
+  "chessboard_glass": "glass",
+  "wicker_glass_pale": "glass",
+  "wicker_lid_clear": "plastic",
+  "seasonings_milky": "cloudy",
+  "remote_bottle": "plastic",
+  "remote_clear": "plastic",
+  "blue_glass": {
+   "kind": "glass",
+   "rgb": [
+    0.62,
+    0.74,
+    0.9
+   ]
+  },
+  "pale_glass": "glass",
+  "pb_clear": "plastic",
+  "pepper_clear": "plastic",
+  "pet": "cloudy",
+  "skillet_saute_glass": "glass",
+  "shaker_clear": "cloudy",
+  "skillet_skillet_glass": "glass",
+  "small_glass": "glass",
+  "spice_glass": "glass",
+  "storage_clear": "cloudy",
+  "tc_clear": "plastic",
+  "toy_smoke": {
+   "kind": "glass",
+   "rgb": [
+    0.5,
+    0.5,
+    0.51
+   ]
+  },
+  "tray_clear": "plastic",
+  "narrow_lid_glass": "glass",
+  "tub_amber": {
+   "kind": "cloudy",
+   "rgb": [
+    0.97,
+    0.55,
+    0.12
+   ]
+  },
+  "tub_clear": "cloudy",
+  "wrap_clear": "cloudy",
+  "ws_body": "plastic"
+ }
+}

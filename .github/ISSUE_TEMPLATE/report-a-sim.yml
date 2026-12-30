@@ -1,0 +1,19 @@
+name: Report a sim that looks or behaves wrong
+description: Point out a problem in a scene.
+body:
+  - type: input
+    id: scene
+    attributes:
+      label: Scene name
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: picture
+    attributes:
+      label: Picture (optional)

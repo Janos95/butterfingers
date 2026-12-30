@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Many Hands</title>
+<meta name="description" content="A collaborative effort to build high-quality robot simulations from real demonstrations. Help us get to 5,000.">
+<meta property="og:title" content="Many Hands">
+<meta property="og:description" content="A collaborative effort to build high-quality robot simulations from real demonstrations.">
+<meta property="og:image" content="https://janosmeny.com/many-hands/preview.jpg">
+<meta property="og:url" content="https://janosmeny.com/many-hands/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ffd95a;color:#1d190e;font:17px/1.4 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:36px 4.5vw}
+header,footer,nav,.line{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:clamp(34px,4.5vw,68px);letter-spacing:-.057em;line-height:1;margin:0;font-weight:850}
+p{margin:0}
+header p{margin-top:12px;max-width:26em;text-wrap:balance}
+nav{gap:10px}
+a{color:inherit;font:inherit}
+nav a{padding:10px 17px;border:2px solid;border-radius:99px;font-weight:650;font-size:16px;text-decoration:none}
+nav a:first-child,nav a:hover{background:#1d190e;color:#ffd95a;border-color:#1d190e}
+#goal{position:relative;margin:52px 0 22px}
+.tile{position:absolute;border-radius:2px;background-color:#433c29}
+.tile.blank{background:#1d190e2b}
+.tile.blank:hover:before,.tile.blank:hover:after{content:"";position:absolute;left:50%;top:50%;width:6px;height:1px;margin:-.5px -3px;background:currentColor}
+.tile.blank:hover:after{transform:rotate(90deg)}
+.tile.blank:hover{background:#1d190e;color:#ffd95a;transform:scale(2);z-index:1}
+#goal.lit .tile:not(.hard):not(.active){opacity:.16}
+#goal.lit .hard:not(.active){outline:1px solid;transform:scale(1.5);z-index:1}
+.tile.active,.tile:focus-visible{outline:1px solid #fff;box-shadow:0 0 0 2px #171207;z-index:2;transform:scale(2)}
+.line{font-size:15px;margin:0 0 30px}
+#hard{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:6px 13px 6px 8px;border:2px solid #1d190e;border-radius:99px;background:none;color:inherit;font:650 15px/1.3 system-ui,sans-serif;cursor:pointer}
+#hard svg{width:16px}
+#hard:hover,#hard[aria-pressed=true]{background:#1d190e;color:#ffd95a}
+.line b{white-space:nowrap;font-size:clamp(20px,2vw,30px);letter-spacing:-.02em}
+footer{gap:16px;font-size:15px}
+progress{flex:1;height:12px;border-radius:12px;border:2px solid;appearance:none;background:none;color:inherit}
+progress::-webkit-progress-bar{background:none}
+progress::-webkit-progress-value{background:currentColor;border-radius:10px}
+progress::-moz-progress-bar{background:currentColor;border-radius:10px}
+#popup{position:fixed;z-index:4;width:min(360px,94vw);padding:5px;background:#1d190e;border-radius:12px;box-shadow:0 7px 22px #20160040;pointer-events:none}
+#popup.pinned{pointer-events:auto}
+#leaderboard{margin-top:84px;scroll-margin-top:24px}
+#leaderboard div:first-child{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#leaderboard a{padding:10px 17px;border-radius:99px;background:#1d190e;color:#ffd95a;font-weight:650;font-size:16px;text-decoration:none;white-space:nowrap}
+h2{font-size:clamp(28px,3vw,44px);letter-spacing:-.045em;line-height:1;margin:0;font-weight:850}
+#leaderboard p{margin:12px 0 26px;max-width:46em}
+ol{list-style:none;margin:0;padding:0;border-bottom:2px solid}
+li{display:grid;grid-template-columns:minmax(150px,.3fr) 1fr clamp(56px,5vw,80px);gap:4px 24px;align-items:center;padding:16px 0;border-top:2px solid}
+li b{font-size:clamp(18px,1.7vw,24px);letter-spacing:-.02em}
+li span{font-weight:400}
+li b+div+b{text-align:right;white-space:nowrap}
+.bar{display:flex;height:18px;border:2px solid;border-radius:99px;overflow:hidden}
+.bar i{background:#1d190e}
+.bar u{background:repeating-linear-gradient(135deg,#1d190e 0 2px,#0000 2px 7px)}
+li small{grid-column:2;font-size:14px}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;background:#332e21}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce) and (pointer:fine){
+ #mouse{display:none}
+ #still{display:inline!important}
+}
+#touch,#still{display:none}
+@media(pointer:coarse){#touch{display:inline}#mouse{display:none}}
+@media(max-width:850px){
+ main{padding:24px 4vw}
+ header{display:block}
+ header p{font-size:16px}
+ nav{margin-top:18px;justify-content:start;gap:6px}
+ nav a{font-size:14px;padding:8px 12px}
+ .line{font-size:13px}
+}
+@media(max-width:650px){
+ #goal{margin:34px 0 16px}
+ .tile{border-radius:1px}
+ .line{margin-bottom:22px}
+ #touch{display:none}
+ .line{flex-wrap:wrap;gap:12px}
+ footer{gap:10px;font-size:13px}
+ #leaderboard{margin-top:56px}
+ #leaderboard a{font-size:14px;padding:8px 13px}
+ li{grid-template-columns:1fr auto}
+ .bar,li small{grid-column:1/3}
+ .bar{grid-row:2}
+ nav a{padding:7px 2.5vw;font-size:clamp(12px,3.5vw,15px)}
+}
+</style>
+<main>
+  <header>
+    <div>
+      <h1>Many Hands</h1>
+      <p>A collaborative effort to build high-quality robot simulations from real demonstrations.</p>
+    </div>
+    <nav>
+      <a href="https://github.com/Janos95/many-hands/blob/main/CONTRIBUTING.md">Add a sim</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="https://github.com/Janos95/many-hands">GitHub</a>
+    </nav>
+  </header>
+  <div id="goal" role="group" aria-label="All simulations. Use arrow keys to explore and Enter to open on GitHub."></div>
+  <div class="line"><b><span id="count">795</span> of <span id="next">5,000</span> sims</b><span id="mouse">Hover to play · Click for code</span><span id="still">Space to play · Click for code</span><span id="touch">Tap to play</span><button id="hard" aria-pressed="false" title="Light up the tasks of the leaderboard" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 16V1h2v1c4-2 6 1.500 11-.5l-2 4 2 4c-5 2-7-1.500-11 .5v6z"/></svg><span></span></button></div>
+  <section id="leaderboard" hidden>
+    <div><h2>Sisyphus Bench</h2><a href="https://github.com/Janos95/many-hands/blob/main/play/README.md#get-on-the-leaderboard">Add your model</a></div>
+    <p><b>An eval that is never saturated.</b> It is made of the hardest sims here. When a model solves more than half of the <span></span> tasks, we swap the easiest for ones no model has solved.</p>
+    <ol></ol>
+  </section>
+</main>
+<a id="popup" aria-label="View code" tabindex="-1" hidden><video muted loop playsinline preload="none"></video></a>
+<script>
+const base = 'https://janosmeny.com/many-hands-clips/';
+const repo = 'Janos95/many-hands';
+const grid = document.querySelector('#goal');
+const popup = document.querySelector('#popup');
+const video = popup.querySelector('video');
+const small = matchMedia('(max-width:650px)');
+const reduced = matchMedia('(prefers-reduced-motion:reduce)');
+const format = n => n.toLocaleString('en');
+const goal = n => [5000,10000,50000,100000].find(g => g > n);
+function count(n) {
+  document.querySelector('#count').textContent = format(n);
+  document.querySelector('#next').textContent = format(goal(n));
+}
+
+// Spell the goal in exactly that many tiles, one for each sim. Digits fill
+// from left to right and each one from the bottom up.
+const aspect = 1.25;
+// The first digit takes the tiles the zeros leave over, closest to its line
+// first. Returns how far their number is from the ideal, or the tiles.
+function one(w,h,t,n,draw) {
+  const arm = n-t*h;
+  if (!draw) return Math.abs(arm/(t*t*1.1)-1);
+  const cells = [], all = [];
+  for (let x=1; x<=t*1.15; x++) for (let y=0; y<h/2; y++)
+    cells.push({x:-x,y,d:Math.abs(y-t*.6-x*.7)+x*.45});
+  cells.sort((a,b) => a.d-b.d).length = arm;
+  const left = -Math.min(...cells.map(p => p.x));
+  for (const p of cells) all.push({x:p.x+left,y:p.y});
+  for (let y=0; y<h; y++) for (let x=0; x<t; x++) all.push({x:left+x,y});
+  return all;
+}
+function five(w,h,t,n,draw) {
+  const H = h/aspect, r = t/2, top = .36*H+r, cy = (top+H-r)/2, ry = cy-top, rx = w/2-r;
+  if (!draw) return 4*Math.abs(n/(t*aspect*(1.04*w+.44*H+4.3*Math.sqrt((rx*rx+ry*ry)/2)))-1);
+  const bowl = [], cells = [];
+  for (let a=-2.7; a<2.3; a+=.03) bowl.push([w/2+rx*Math.cos(a),cy+ry*Math.sin(a)]);
+  const box = (x,y,x0,x1,y0,y1) => Math.max(x0-x,x-x1,y0-y,y-y1);
+  for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
+    const X = x+.5, Y = (y+.5)/aspect;
+    const arc = Math.min(...bowl.map(([a,b]) => Math.hypot(a-X,b-Y)));
+    cells.push({x,y,d:Math.min(arc,box(X,Y,r,.94*w-r,r-.2,r-.2),box(X,Y,r,r,r,.5*H))});
+  }
+  cells.sort((a,b) => a.d-b.d).length = n;
+  return cells;
+}
+function digits(n) {
+  const text = String(n), zeros = text.length-1, tall = small.matches ? 3.5 : 1.55;
+  const lead = text[0]==='1' ? one : five;
+  let best;
+  for (let w=5; w<Math.sqrt(n); w++)
+    for (let t=Math.round(w*.3); t<=w*.38; t++)
+      for (let h=Math.round(w*aspect*tall)-4; h<=w*aspect*tall+4; h++) {
+        const ring = zero(w,h,t), rest = n-zeros*ring.length;
+        const score = lead(w,h,t,rest)+Math.abs(h/(w*aspect*tall)-1)+Math.abs(t/w-.34);
+        if (rest>t*h && (!best || score<best.score)) best = {w,h,t,ring,rest,score};
+      }
+  const {w,h,t,ring,rest} = best;
+  const first = lead(w,h,t,rest,true);
+  const points = [], gap = Math.max(1,Math.round(w*.14));
+  const up = (a,b) => b.y-a.y || a.x-b.x;
+  points.push(...first.sort(up));
+  let start = Math.max(...first.map(p => p.x))+1+gap;
+  for (let i=0; i<zeros; i++, start+=w+gap)
+    points.push(...ring.map(p => ({x:start+p.x,y:p.y})).sort(up));
+  return {width:start-gap,height:h,points};
+}
+function zero(w,h,t) {
+  const W = w*aspect, T = t*aspect, cells = [];
+  const inside = (x,y,W,H) => {
+    const r = W/2, dy = Math.max(0,Math.abs(y)-(H/2-r));
+    return Math.abs(y)<H/2 && x*x+dy*dy<r*r;
+  };
+  for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
+    const X = (x+.5)*aspect-W/2, Y = y+.5-h/2;
+    if (inside(X,Y,W,h) && !inside(X,Y,W-2*T,h-2*T)) cells.push({x,y});
+  }
+  return cells;
+}
+
+let sims = [], tiles = [], active, timer, board = {hard:[],models:[]};
+function draw() {
+  closePreview();
+  for (const a of tiles) a.remove();
+  const {width,height,points} = digits(goal(sims.length));
+  grid.style.aspectRatio = width*aspect/height;
+  const gap = small.matches ? '.5px' : '1px';
+  tiles = points.map(({x,y},i) => {
+    const s = sims[i];
+    const a = document.createElement('a');
+    a.style.cssText = `left:${100*x/width}%;top:${100*y/height}%;width:calc(${100/width}% - ${gap});height:calc(${100/height}% - ${gap})`;
+    a.className = !s ? 'tile blank' : board.hard.includes(s.name) ? 'tile hard' : 'tile';
+    grid.append(a);
+    if (!s) {
+      a.href = 'https://github.com/'+repo+'/blob/main/docs/TASKS.md';
+      a.title = 'Pick a task';
+      a.tabIndex = -1;
+      a.ariaHidden = true;
+      return a;
+    }
+    a.href = 'https://github.com/'+repo+'/blob/main/sims/'+s.name+'/'+s.name+'.py';
+    a.setAttribute('aria-label',s.title);
+    a.tabIndex = i ? -1 : 0;
+    if (s.index != null) {
+      const rows = Math.ceil(data.length/32);
+      a.style.backgroundImage = 'url('+base+'atlas.webp)';
+      a.style.backgroundSize = '3200% '+rows*100+'%';
+      a.style.backgroundPosition = (s.index%32)*100/31+'% '+Math.floor(s.index/32)*100/Math.max(rows-1,1)+'%';
+    }
+    a.onpointerenter = e => { if (e.pointerType==='mouse') preview(i); };
+    a.onpointerleave = () => { if (!popup.classList.contains('pinned')) closePreview(); };
+    a.onfocus = () => { if (a.matches(':focus-visible')) preview(i); };
+    a.onblur = () => { if (!popup.classList.contains('pinned')) closePreview(); };
+    a.onkeydown = e => {
+      const v = {ArrowRight:1,ArrowLeft:-1,ArrowDown:1,ArrowUp:-1}[e.key];
+      if (e.key===' ') {
+        e.preventDefault();
+        if (popup.hidden || active!==a) preview(i);
+        toggle();
+      }
+      if (!v) return;
+      e.preventDefault();
+      let next = i+v;
+      if (e.key==='ArrowDown' || e.key==='ArrowUp') {
+        const row = points.slice(0,sims.length).filter(p => p.y===y+v);
+        if (!row.length) return;
+        next = points.indexOf(row.reduce((a,b) => Math.abs(a.x-x)<=Math.abs(b.x-x) ? a : b));
+      }
+      if (sims[next]) { a.tabIndex=-1; tiles[next].tabIndex=0; tiles[next].focus(); }
+    };
+    return a;
+  });
+}
+// Touch picks the nearest tile, so gutters count too.
+let touch;
+grid.onpointerdown = e => { touch = e.pointerType==='mouse' ? null : e; };
+grid.onclick = e => {
+  if (!touch || !e.detail) return;
+  e.preventDefault();
+  const {clientX,clientY} = touch;
+  touch = null;
+  let nearest = 0, distance = Infinity;
+  tiles.forEach((a,i) => {
+    const r = a.getBoundingClientRect();
+    const d = Math.hypot(clientX-r.left-r.width/2,clientY-r.top-r.height/2);
+    if (d < distance) { nearest = i; distance = d; }
+  });
+  if (sims[nearest]) preview(nearest,true);
+  else location.href = tiles[nearest].href;
+};
+function closePreview() {
+  clearTimeout(timer);
+  active?.classList.remove('active');
+  popup.hidden = true;
+  popup.classList.remove('pinned');
+  if (video.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
+}
+function play() {
+  clearTimeout(timer);
+  if (!video.hasAttribute('src')) video.src = video.dataset.clip;
+  video.play().catch(()=>{});
+}
+function preview(i,pinned=false) {
+  closePreview();
+  const s = sims[i];
+  active = tiles[i];
+  active.classList.add('active');
+  if (s.index==null) return;
+  popup.href = active.href;
+  popup.classList.toggle('pinned', pinned);
+  popup.hidden = false;
+  video.dataset.clip = base+'clips/'+encodeURIComponent(s.name)+'.mp4';
+  video.style.backgroundImage = active.style.backgroundImage;
+  video.style.backgroundSize = active.style.backgroundSize;
+  video.style.backgroundPosition = active.style.backgroundPosition;
+  if (!reduced.matches) {
+    if (pinned) play();
+    else timer = setTimeout(play,140);
+  }
+  const r = active.getBoundingClientRect(), w = popup.offsetWidth, h = popup.offsetHeight;
+  const side = innerWidth > 2*w+60;
+  const left = side ? (r.left>innerWidth/2 ? r.left-w-16 : r.right+16) : (innerWidth-w)/2;
+  const top = side ? r.top-h/2 : (r.top>innerHeight/2 ? 8 : innerHeight-h-8);
+  popup.style.left = Math.max(6,Math.min(innerWidth-w-6,left))+'px';
+  popup.style.top = Math.max(6,Math.min(innerHeight-h-6,top))+'px';
+}
+function toggle() {
+  if (popup.hidden) return;
+  video.paused ? play() : video.pause();
+}
+document.addEventListener('pointerdown',e => { if (!popup.contains(e.target)) closePreview(); });
+window.addEventListener('resize',closePreview);
+reduced.onchange = closePreview;
+document.addEventListener('keydown',e => {
+  if (e.key==='Escape') closePreview();
+  if (e.key===' ' && e.target===document.body && !popup.hidden) {
+    e.preventDefault();
+    toggle();
+  }
+});
+small.onchange = draw;
+count(795);
+const hard = document.querySelector('#hard');
+function mark(on) {
+  grid.classList.toggle('lit',on);
+  hard.ariaPressed = on;
+}
+hard.onclick = () => mark(!grid.classList.contains('lit'));
+mark(location.hash==='#hard');
+let data = [], live;
+function rank() {
+  const n = board.hard.length, list = document.querySelector('ol');
+  hard.hidden = document.querySelector('#leaderboard').hidden = !n;
+  hard.querySelector('span').textContent = format(n)+' benchmark tasks · goal 100';
+  document.querySelector('#leaderboard p span').textContent = format(n);
+  const add = (to,tag,text='') => to.appendChild(Object.assign(document.createElement(tag),{textContent:text}));
+  list.replaceChildren();
+  for (const {model,solved,failed} of board.models) {
+    const row = add(list,'li'), left = n-solved.length-failed;
+    const [name,strength=''] = model.split(/(?= \()/);
+    add(add(row,'b',name),'span',strength);
+    const bar = add(row,'div');
+    bar.className = 'bar';
+    bar.ariaHidden = true;
+    add(bar,'i').style.width = 100*solved.length/n+'%';
+    add(bar,'u').style.width = 100*failed/n+'%';
+    add(row,'b',Math.round(100*solved.length/n)+'%');
+    add(row,'small',solved.length+' of '+n+' solved'+(left ? ' · '+left+' not played yet' : ''));
+  }
+}
+fetch(base+'board.json').then(r => r.json()).then(b => { board = b; rank(); if (sims.length) draw(); }).catch(()=>{});
+function update() {
+  const byName = new Map(data.map((s,index) => [s.name,{...s,index}]));
+  sims = (live || [...byName.keys()]).map(name => byName.get(name) ||
+    {name,title:name.replaceAll('_',' ')});
+  if (!sims.length) return;
+  // Sims without a clip yet are the newest and sit at the growing edge.
+  sims.sort((a,b) => (a.index ?? Infinity)-(b.index ?? Infinity) || 0);
+  count(sims.length);
+  draw();
+}
+fetch(base+'sims.json').then(r => r.json()).then(rows => {
+  if (Array.isArray(rows)) { data = rows; update(); }
+}).catch(()=>{});
+fetch('https://api.github.com/repos/'+repo+'/git/trees/main:sims').then(r => r.json()).then(d => {
+  if (d.truncated || !d.tree) return;
+  const names = d.tree.filter(f => f.type==='tree').map(f => f.path);
+  if (!names.length) return;
+  live = names;
+  // A slow count request shouldn't interrupt someone watching a clip.
+  const current = new Set(sims.map(s => s.name));
+  if (current.size!==names.length || !names.every(n => current.has(n))) update();
+}).catch(()=>{});
+</script>
+</html>

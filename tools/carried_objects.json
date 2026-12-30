@@ -1,0 +1,773 @@
+{
+ "adapter_in_bin": [
+  "adapter"
+ ],
+ "aerosol_cap_off": [
+  "cap"
+ ],
+ "apple_out": [
+  "apple"
+ ],
+ "bandage_carton_out": [
+  "carton"
+ ],
+ "bar_on_arch": [
+  "bar"
+ ],
+ "bear_in_steel_pot": [
+  "bear"
+ ],
+ "berries_in_fridge": [
+  "plate"
+ ],
+ "black_pot_lid_on": [
+  "lid"
+ ],
+ "black_tape_plate": [
+  "tape"
+ ],
+ "block_in_case": [
+  "block"
+ ],
+ "block_in_tape": [
+  "block"
+ ],
+ "blocks_green_bucket": [
+  [
+   "green_front",
+   "green_back"
+  ]
+ ],
+ "blue_block_out_of_pot": [
+  "block"
+ ],
+ "blue_block_sorter": [
+  "block"
+ ],
+ "blue_block_to_basket": [
+  "blue"
+ ],
+ "blue_bottle_cap": [
+  "cap"
+ ],
+ "blue_bowl_on_washer_panel": [
+  "bowl"
+ ],
+ "blue_cup_beside_bowl": [
+  "cup"
+ ],
+ "blue_cup_by_lighter": [
+  "cup"
+ ],
+ "blue_cup_down": [
+  "cup"
+ ],
+ "blue_cup_out_to_sink": [
+  "blue"
+ ],
+ "blue_cup_up_on_plate": [
+  "cup"
+ ],
+ "blue_cup_upright": [
+  "cup"
+ ],
+ "blue_marker_plate": [
+  "marker"
+ ],
+ "blue_pan_lid_to_pot": [
+  "lid"
+ ],
+ "bottle_behind_frame": [
+  "bottle"
+ ],
+ "bottle_on_rack": [
+  "bottle"
+ ],
+ "bottle_out": [
+  "bottle"
+ ],
+ "bottle_out_of_carton": [
+  "bottle"
+ ],
+ "bottle_out_of_steel_bowl": [
+  "grinder"
+ ],
+ "bowl_in_microwave": [
+  "bowl"
+ ],
+ "bowl_in_sink": [
+  "bowl"
+ ],
+ "bowl_off_upper_rack": [
+  "bowl"
+ ],
+ "bowl_pair_in_light": [
+  "pair"
+ ],
+ "box_in_cream_bowl": [
+  "box"
+ ],
+ "bracket_in_drawer": [
+  "bracket"
+ ],
+ "braided_roll_in_bowl": [
+  "bread"
+ ],
+ "brick_in_drawer": [
+  "brick"
+ ],
+ "broom": [
+  "broom"
+ ],
+ "brown_bowl_to_table": [
+  "bowl"
+ ],
+ "brush_on_green_lid": [
+  "brush"
+ ],
+ "brush_on_microwave": [
+  "brush"
+ ],
+ "brush_on_mug": [
+  "brush"
+ ],
+ "brush_out": [
+  "brush"
+ ],
+ "bun_out_of_fridge": [
+  "plate"
+ ],
+ "butter_knife_mug_to_tray": [
+  "knife"
+ ],
+ "calc_off_plate": [
+  "calc"
+ ],
+ "can_beside_lid": [
+  "can"
+ ],
+ "can_out_of_bowl": [
+  "can"
+ ],
+ "candle_holder_to_mirror": [
+  "holder"
+ ],
+ "card_in_foot": [
+  "card"
+ ],
+ "carrot_in_basket": [
+  "carrot"
+ ],
+ "chess_stand_up": [
+  "queen"
+ ],
+ "clear_lid_on_tissue_box": [
+  "lid"
+ ],
+ "clip_on_peg": [
+  "clip"
+ ],
+ "clip_wood_peg": [
+  "clip"
+ ],
+ "coffee_jar_lid_off": [
+  "lid"
+ ],
+ "compact_drawer": [
+  "compact"
+ ],
+ "controller_out_of_dish": [
+  "controller"
+ ],
+ "cooker_lid_on": [
+  "lid"
+ ],
+ "corn_on_tap_away": [
+  "corn"
+ ],
+ "corn_out": [
+  "corn"
+ ],
+ "corn_wire_shelf": [
+  "corn"
+ ],
+ "cube_shelf_top": [
+  "cube"
+ ],
+ "cup_in_basket": [
+  "cup"
+ ],
+ "cup_in_bowl": [
+  "cup"
+ ],
+ "cup_microwave": [
+  "mug"
+ ],
+ "cup_on_saucer": [
+  "cup"
+ ],
+ "cup_out_bowl_in_rack": [
+  "cup",
+  "bowl"
+ ],
+ "cup_over_gap": [
+  "cup"
+ ],
+ "cup_unstack": [
+  "cup"
+ ],
+ "cup_upside_down": [
+  "cup"
+ ],
+ "cups_pair_in_orange": [
+  "pair"
+ ],
+ "cutter_beside_pen": [
+  "cutter"
+ ],
+ "dispenser_past_mug": [
+  "dispenser"
+ ],
+ "donut_on_red_plate": [
+  "donut"
+ ],
+ "driver_in_drawer": [
+  "driver"
+ ],
+ "duck_in_pot": [
+  "duck"
+ ],
+ "duck_into_basin": [
+  "duck"
+ ],
+ "duplo_on_crocodile": [
+  "block"
+ ],
+ "dustpan": [
+  "dustpan"
+ ],
+ "e_brush_in_mug": [
+  "brush"
+ ],
+ "egg_in_fridge": [
+  "plate"
+ ],
+ "egg_in_steel_pan": [
+  "egg"
+ ],
+ "eggplant_onto_plate": [
+  "eggplant"
+ ],
+ "far_black_lid_off_pot": [
+  "lid"
+ ],
+ "far_gold_lid_off_jar": [
+  "lid"
+ ],
+ "far_smoked_lid_off_pot": [
+  "lid"
+ ],
+ "far_tomato_out_of_pan": [
+  "tomato"
+ ],
+ "far_toy_lid_to_burner": [
+  "lid"
+ ],
+ "flask_cap_on": [
+  "cap"
+ ],
+ "flask_lid_off": [
+  "lid"
+ ],
+ "foam_bottle_up": [
+  "bottle"
+ ],
+ "food_out": [
+  "plate"
+ ],
+ "four_bricks_bowl": [
+  "red_brick",
+  "green_brick",
+  "yellow_brick",
+  "blue_brick"
+ ],
+ "fox_mug_across": [
+  "fox_mug"
+ ],
+ "frame_table": [
+  "frame"
+ ],
+ "fries_in_cup": [
+  "near_fry",
+  "far_fry"
+ ],
+ "frog_mug_to_glue": [
+  "mug"
+ ],
+ "glass_lid_off": [
+  "lid"
+ ],
+ "glass_lid_off_packet": [
+  "lid"
+ ],
+ "glass_lid_on_pot_counter": [
+  "lid"
+ ],
+ "glass_lid_onto_plate": [
+  "lid"
+ ],
+ "glass_out_of_bowl": [
+  "glass"
+ ],
+ "glasses_case_up": [
+  "case"
+ ],
+ "glasses_out": [
+  "glasses"
+ ],
+ "glue_in_bowl": [
+  "glue"
+ ],
+ "green_ball_in_white_bowl": [
+  "green_ball"
+ ],
+ "green_block_in_steel_pan": [
+  "block"
+ ],
+ "green_block_right": [
+  "block"
+ ],
+ "green_cup_off_tray": [
+  "cup"
+ ],
+ "grey_pot_lid_off": [
+  "lid"
+ ],
+ "grey_shaker_up": [
+  "shaker"
+ ],
+ "hand_fan_right": [
+  "fan"
+ ],
+ "hanger_along_rail": [
+  "hanger"
+ ],
+ "headphones_to_desk": [
+  "headphones"
+ ],
+ "herb_jar_up": [
+  "jar"
+ ],
+ "iodophor_out": [
+  "bottle"
+ ],
+ "jar_in_spice_rack": [
+  "jar"
+ ],
+ "jar_lid_on": [
+  "lid"
+ ],
+ "jar_up_lid_on": [
+  "jar",
+  "lid"
+ ],
+ "ketchup_in_red_bowl": [
+  "bottle"
+ ],
+ "kettle_lid_on": [
+  "lid"
+ ],
+ "knife_box": [
+  "knife"
+ ],
+ "knife_on_wire_shelf": [
+  "knife"
+ ],
+ "knob_lid_on_pot": [
+  "lid"
+ ],
+ "ladle_on_jar": [
+  "ladle"
+ ],
+ "lid_off_left": [
+  "lid"
+ ],
+ "lid_out_close_drawer": [
+  "lid"
+ ],
+ "lid_skillet_to_bowl": [
+  "lid"
+ ],
+ "lid_to_rack": [
+  "lid"
+ ],
+ "lid_tray_to_pan": [
+  "lid"
+ ],
+ "lipstick_behind_compact": [
+  "lipstick"
+ ],
+ "marker_beside_mug": [
+  "marker"
+ ],
+ "marker_box": [
+  "marker"
+ ],
+ "marker_in_pen_holder": [
+  "pen"
+ ],
+ "marker_out_and_bowl_aside": [
+  "marker"
+ ],
+ "marker_out_of_bowl": [
+  "marker"
+ ],
+ "marker_out_of_mug": [
+  "marker"
+ ],
+ "microwave_bottle_up": [
+  "bottle"
+ ],
+ "milk_carton_left": [
+  "milk"
+ ],
+ "mouse": [
+  "mouse"
+ ],
+ "mouse_right": [
+  "mouse"
+ ],
+ "move_brick_tower": [
+  "tower"
+ ],
+ "mug_beside_doily": [
+  "mug"
+ ],
+ "mug_between_bowls": [
+  "mug"
+ ],
+ "mug_on_microwave": [
+  "mug"
+ ],
+ "mug_on_rack_hook": [
+  "mug"
+ ],
+ "mug_onto_orange_box": [
+  "mug"
+ ],
+ "mug_plate_knife": [
+  "mug",
+  "knife"
+ ],
+ "oil_bottle_on_plate": [
+  "bottle"
+ ],
+ "orange_cup_on_tree": [
+  "cup"
+ ],
+ "orange_on_blue_cube": [
+  "orange_cube"
+ ],
+ "orange_pepper_in_steel_bowl": [
+  "pepper"
+ ],
+ "orange_stick_into_drawer": [
+  "bar"
+ ],
+ "oven_bowl_to_plate": [
+  "bowl"
+ ],
+ "pan_lid_into_drawer": [
+  "lid"
+ ],
+ "pan_off_cooker": [
+  "pan"
+ ],
+ "pan_to_corner": [
+  "pan"
+ ],
+ "paprika_down": [
+  "tin"
+ ],
+ "pen_out_red_cup": [
+  "pen"
+ ],
+ "phone_off_cradle": [
+  "handset"
+ ],
+ "pliers_in_red_bowl": [
+  "pliers"
+ ],
+ "pod_up": [
+  "pod"
+ ],
+ "pop_lid_on_snack_box": [
+  "lid"
+ ],
+ "pot_lid_to_counter": [
+  "lid"
+ ],
+ "pot_lid_to_table": [
+  "lid"
+ ],
+ "pot_spatula_out": [
+  "spatula"
+ ],
+ "pump_bottle_out": [
+  "pump"
+ ],
+ "purple_bowl_on_sill": [
+  "bowl"
+ ],
+ "rack_lift_turn": [
+  "rack"
+ ],
+ "radish_in_box": [
+  "radish"
+ ],
+ "red_bat_across_bed": [
+  "bat"
+ ],
+ "red_cap_bottle_up": [
+  "bottle"
+ ],
+ "red_cup_between_pot_and_dish": [
+  "cup"
+ ],
+ "red_disc_off_peg": [
+  "top_disc"
+ ],
+ "red_mug_closer": [
+  "mug"
+ ],
+ "red_mug_plate_pan": [
+  "mug"
+ ],
+ "red_pen_out_drawer": [
+  "pen"
+ ],
+ "regrip_red_peg": [
+  "peg"
+ ],
+ "remote_beside_tray": [
+  "remote"
+ ],
+ "remote_on_book": [
+  "remote"
+ ],
+ "remote_out_of_organizer": [
+  "remote"
+ ],
+ "rice_cooker_pot_tray": [
+  "pot",
+  "tray"
+ ],
+ "ring_in_pig": [
+  "ring"
+ ],
+ "ring_off_peg": [
+  "ring"
+ ],
+ "rings_by_colour": [
+  "blue_ring",
+  "far_ring",
+  "near_ring"
+ ],
+ "salt_in_steel_bowl": [
+  "shaker"
+ ],
+ "saucepan_on_grate": [
+  "pan"
+ ],
+ "scissors_out": [
+  "scissors"
+ ],
+ "scoop_between_cutlery": [
+  "scoop"
+ ],
+ "screwdriver_in_colander": [
+  "driver"
+ ],
+ "screwdriver_to_nightstand": [
+  "screwdriver"
+ ],
+ "shaker_in_red_mug": [
+  "shaker"
+ ],
+ "shaker_lid_off": [
+  "lid"
+ ],
+ "shower_in_rim": [
+  "shower"
+ ],
+ "shower_to_wall": [
+  "shower"
+ ],
+ "silver_lid_off": [
+  "lid"
+ ],
+ "silver_lid_on_pan": [
+  "lid"
+ ],
+ "small_pot_lid_beside": [
+  "lid"
+ ],
+ "small_spoon_in": [
+  "spoon"
+ ],
+ "soap_bottle_by_sponge": [
+  "soap"
+ ],
+ "soap_out": [
+  "soap"
+ ],
+ "sorter_toy_crate": [
+  "block",
+  "crate"
+ ],
+ "spice_from_pan": [
+  "jar"
+ ],
+ "spice_in_rack": [
+  "jar"
+ ],
+ "spoon_bowl_cup": [
+  "spoon",
+  "cup",
+  "bowl"
+ ],
+ "spoon_cup": [
+  "spoon"
+ ],
+ "spoon_in_drawer": [
+  "spoon"
+ ],
+ "stain_spray_past_hanger": [
+  "bottle"
+ ],
+ "stand_bottle": [
+  "bottle"
+ ],
+ "stapler_off_napkin": [
+  "stapler"
+ ],
+ "steel_bowls_spoon": [
+  "small",
+  "spoon"
+ ],
+ "stick_in_drawer": [
+  "stick"
+ ],
+ "stir_stick_in": [
+  "stick"
+ ],
+ "stirrer_out": [
+  "stirrer"
+ ],
+ "stove_lid_on_pot": [
+  "lid"
+ ],
+ "straw_out": [
+  "straw"
+ ],
+ "supplies_box": [
+  "scissors"
+ ],
+ "swabs_in_drawer": [
+  "swabs"
+ ],
+ "tape_into_toaster": [
+  "tape"
+ ],
+ "tape_measure_out": [
+  "tape"
+ ],
+ "tape_on_drawer_knob": [
+  "tape"
+ ],
+ "tape_onto_napkins": [
+  "tape"
+ ],
+ "tape_pick": [
+  "tape"
+ ],
+ "tennis_ball_in_can": [
+  "ball"
+ ],
+ "tennis_ball_on_stand": [
+  "ball"
+ ],
+ "tofu_out_of_fridge": [
+  "dish"
+ ],
+ "tongs_on_spatula": [
+  "tongs"
+ ],
+ "toy_screwdriver_out": [
+  "screwdriver"
+ ],
+ "tray_lid_on_pot": [
+  "lid"
+ ],
+ "tray_up": [
+  "tray"
+ ],
+ "tumbler_orange_off": [
+  "orange"
+ ],
+ "tumbler_out_of_dish_rack": [
+  "tumbler"
+ ],
+ "two_toothbrushes_in_glasses": [
+  "brush_a",
+  "brush_b"
+ ],
+ "umbrella_up": [
+  "umbrella"
+ ],
+ "vitamin_lid_on": [
+  "lid"
+ ],
+ "water_bottle_up": [
+  "bottle"
+ ],
+ "white_bottle_in_wooden_tray": [
+  "bottle"
+ ],
+ "white_kettle_lift": [
+  "kettle"
+ ],
+ "white_lid_onto_stove": [
+  "lid"
+ ],
+ "white_pan_lid_off": [
+  "lid"
+ ],
+ "whiteboard_wipe": [
+  "eraser"
+ ],
+ "wide_pan_pull": [
+  "pan"
+ ],
+ "wine_glass_round_toaster": [
+  "glass"
+ ],
+ "wooden_stirrer_out": [
+  "stirrer"
+ ],
+ "yellow_block_in_crate": [
+  "block"
+ ],
+ "yellow_cup_out_of_bowl": [
+  "cup"
+ ],
+ "yellow_cup_up": [
+  "cup"
+ ],
+ "yellow_cylinder_alone": [
+  "cylinder"
+ ],
+ "yellow_tape_on_plate": [
+  "tape"
+ ]
+}

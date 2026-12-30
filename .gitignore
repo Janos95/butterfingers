@@ -1,0 +1,12 @@
+data/
+__pycache__/
+*.mp4
+*.npz
+out/
+third_party/
+.venv*/
+models/tex/*
+!sims/*/*.npz
+!models/franka/*.npz
+!models/robotiq/*.npz
+engine/build/
