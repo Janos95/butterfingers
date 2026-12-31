@@ -107,6 +107,6 @@ python -m tools.tasks             # lists all sims
 
 Run `python -m play apple_out`. Connect a local MCP client to the printed URL as `robot` and give the printed prompt to an image-capable model. See [play](play/README.md) or [Python batches](docs/INTERFACE.md).
 
-The hardest sims form **[Sisyphus Bench](https://janosmeny.com/many-hands/#leaderboard)**, an eval that is never saturated. When a model solves more than half, the easiest tasks are swapped for ones no model has solved. [Add your model](play/README.md#get-on-the-leaderboard).
+The hardest sims form **[Sisyphus Bench](https://janosmeny.com/many-hands/#leaderboard)**, an eval that is never saturated. When a model solves more than half, the easiest tasks are swapped for ones that both Opus and Astra failed in our own runs. [Add your model](play/README.md#get-on-the-leaderboard).
 
 The [licence](LICENSE) covers original code. Each sim, its shapes and paths carry the terms of their sources. **Some are non-commercial.** See [credits](CREDITS.md).
