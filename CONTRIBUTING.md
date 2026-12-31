@@ -19,7 +19,7 @@
 
 We merge a new sim using existing physics when it meets all five conditions and passes [REVIEW.md](REVIEW.md). It must clearly show the same task as the video and score at least 1 on every point.
 
-The one try is your own check, and we rely on it. It doesn't put a sim into the benchmark. For [Sisyphus Bench](https://janosmeny.com/many-hands/#leaderboard) we run the strongest models ourselves, today Opus and Astra, and only take tasks that both fail.
+The one try is your own check, and we rely on it. It doesn't put a sim into the benchmark. For [Sisyphus Bench](https://janosmeny.com/many-hands/#leaderboard) we run the strongest models ourselves, today Opus and Astra, and only add tasks that both fail.
 
 **Not needed** — a robot test, polished looks, extra test files, a write-up or exact measurements. Mark estimates. Real trials are welcome and earn “tested on a real robot” in the header and credits.
 
