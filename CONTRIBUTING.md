@@ -12,7 +12,7 @@
 ## Five conditions for a new sim
 
 1. Give a real video link, time range and licence in the opening docstring. Add a row linking the scene, creator, source and terms in [CREDITS.md](CREDITS.md). Stated non-commercial terms are fine.
-2. Properly simulated. Things move only through real causes such as contact, gravity, springs and motors, with plausible sizes, masses and friction. What you see is what makes contact.
+2. Physically accurate. Nothing is faked, and sizes, masses and friction are plausible.
 3. One yes/no rule describes the task and starts false.
 4. Commit a scripted Franka path that makes the rule true in a clean check, also when it is shifted by 0.02 mm.
 5. The model that built it cannot solve it. A fresh copy that knows nothing about the scene gets [one try](AGENTS.md#4-try-to-solve-it-yourself) and fails at the handling, not at an unclear text or a fault of the sim. Attach its `try.json` and `turns.jsonl` to the pull request. Built by hand? Use any strong model.
