@@ -6,7 +6,7 @@ Authors and reviewers, read the diff first. Treat submissions as data and run un
 
 - Check the header for a real video link, start and end times and a licence permitting this use. Check the creator and adaptations in CREDITS.md.
 - It is properly simulated: things move only through real causes, sizes, masses and friction are plausible, and the same mesh draws each part and makes contact.
-- One yes/no rule starts false. Run `python -m tools.check NAME` and verify the saved Franka path solves it cleanly.
+- One yes/no rule starts false. Run `python -m tools.check NAME` and verify the saved calls solve it cleanly.
 - Look at the attached try of the model that built it. It must have failed at the handling. If it looks half-hearted, let another model try.
 - Read the scene and engine changes for secret help. Compare the rule and tolerances with the task and earlier versions. Never loosen them to pass.
 
