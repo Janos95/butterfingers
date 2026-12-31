@@ -120,4 +120,4 @@ e.close()
 
 ## When two files are not enough
 
-You're welcome to edit the engine directly for gears, contacts, materials, cloth or liquid. Put forces and equal and opposite reactions in the joint solve, supply a derivative or hold the load for the substep, and count each contact once. After rebuilding, `python -m tools.check NAME @quick` must solve your [scene](../CONTRIBUTING.md) and the quick set, with unrelated scenes bit-identical and as fast.
+You're welcome to edit the engine directly for gears, contacts, materials, cloth or liquid. Put forces and equal and opposite reactions in the joint solve, supply a derivative or hold the load for the substep, and count each contact once. After rebuilding, `python -m tools.check NAME @quick` must solve your [scene](../CONTRIBUTING.md) and the quick set, about as fast as before. Other sims may move differently after a fix. Those that no longer solve get a new trajectory.
