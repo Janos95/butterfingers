@@ -9,7 +9,6 @@ Delete the lines of a sim when its task changes.
 """
 import argparse
 import csv
-import importlib
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -17,6 +16,7 @@ from statistics import median
 
 from PIL import Image, ImageEnhance
 
+from engine.compile import find
 from tools.tasks import usable
 
 
@@ -94,7 +94,7 @@ def build(folder, stills):
     atlas = Image.new('RGBA', (32 * size, ((len(names) + 31) // 32) * size))
     data = []
     for i, name in enumerate(names):
-        title = importlib.import_module(f'sims.{name}.{name}').scene['title']
+        title = find(name).scene['title']
         data.append(dict(name=name, title=title, **results.get(name, fresh)))
         still = stills / (name + '.webp')
         if still.exists():

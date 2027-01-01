@@ -9,6 +9,7 @@ import errno
 import fcntl
 import hashlib
 from functools import lru_cache
+import importlib
 import json
 import os
 import re
@@ -241,13 +242,16 @@ def trim(free=0):
             os.close(f)
 
 
+def find(name):
+    return importlib.import_module(f'sims.{name}.{name}')
+
+
 def load(name, arm=False):
     """The sim's module and its compiled arrays, made if nobody has made just these yet. arm: with a Franka instead of the glove's gripper.
     Hold on to the path while you need the file."""
     if isinstance(name, dict):                           # a scene built on the fly, for tests
         sim, stem = SimpleNamespace(scene=name), '_scene'
     else:
-        from engine.success import find
         sim, stem = find(name), name
         stem += '-franka' if arm else '' if 'arm' in sim.scene or HAND == 'gripper' else f'-{HAND}'
     features.validate(sim.scene)

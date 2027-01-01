@@ -21,7 +21,6 @@ Writes the fitted path, stand and outside camera (tools/view.py) to sims/NAME/NA
 `tools.run --arm` plays it.
 """
 import argparse
-import importlib
 import json
 import os
 from pathlib import Path
@@ -31,7 +30,7 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')        # many threads only wa
 import numpy as np
 
 import models
-from engine.compile import load, load_model, quat_mat
+from engine.compile import find, load, load_model, quat_mat
 from engine.mesh_geometry import subdivide
 from engine import patient
 from engine.limits import SOLVE_LIMIT, SOLVE_RECOVERED, SOLVE_WARNINGS
@@ -152,7 +151,7 @@ def checker(name, goals, begin, ways=()):
     arm = {**skin('franka_arm', names), 'hand': skin('franka_hand', ['hand'])['hand']}
     body = np.stack([arm[k] for k in names[1:]+['hand']])
     column = skin('franka_arm', ['pedestal'], 1000)['pedestal']
-    ground = importlib.import_module(f'sims.{name}.{name}').scene.get('floor', FLOOR-.15)+.15          # `floor`: its height, in a scene whose z = 0 is not the table's top
+    ground = find(name).scene.get('floor', FLOOR-.15)+.15          # `floor`: its height, in a scene whose z = 0 is not the table's top
 
     def blocked(bases, Q):
         """Share of the path on which a link is inside something, and whether nothing but the floor is under the arm. What stands on furniture has it under half of its foot at least. A place from which the
@@ -268,7 +267,7 @@ def tips(name, goals, span=(0, None)):
     Pairs (second of the recording, m) hold it back only for a part, straight between them: `back=((14, 0), (15.5, .008))`.
     `aside` moves it in the world the same way, for the Franka's palm is wider: `aside=((0, 0, .006, 0), (.5, 0, 0, 0))`, second, x, y, z.
     `lean=((x, y, z), (ax, ay, az), deg)` turns the whole path about a line in the world: where the wide palm meets what stands beside a round knob, the Franka holds the knob a little further round (toaster_oven_upper_knob)."""
-    scene = importlib.import_module(f'sims.{name}.{name}').scene
+    scene = find(name).scene
     own = scene.get('arm')
     if not own:                                          # the glove's tips are where ours are; only `back`
         g = goals.copy()
@@ -430,7 +429,7 @@ def lags(place, goals, begin, hits):
 def attempt(name, g, tries, whole, span=(0, None)):
     """Give one path to the arm. Returns None if there is no place for it, 'early' if a cut path starts too late, or (passed, t, goals, arm, jaws adapted) of the best try."""
     # With no editable demo the saved path already targets the Franka fingers.
-    f = tips(name, g, span) if hasattr(importlib.import_module(f'sims.{name}.{name}'), 'demo') else g.copy()
+    f = tips(name, g, span) if hasattr(find(name), 'demo') else g.copy()
     begin = begins(name, f)
     e = patient(name, bake=None)
     states, _, notes = play(e, g)
@@ -499,7 +498,7 @@ def attempt(name, g, tries, whole, span=(0, None)):
 
 def paired(name, goals, tries):
     """Choose opposite pedestal sites and keep the two paths on a common clock."""
-    scene = importlib.import_module(f'sims.{name}.{name}').scene
+    scene = find(name).scene
     centre = np.median(goals[:, :, :2], axis=(0, 1))
     options = []
     for i, sign in enumerate((1, -1)):

@@ -27,7 +27,8 @@ for f in Path(K.__file__).parent.glob('*.py'):
             print(f'skipped {f.name}: {x!r}', file=sys.stderr)
 names = sys.argv[1:] or sorted(K.MODELS)
 if names[0] == '--sims':
-    scenes = [importlib.import_module(f'sims.{n}.{n}').scene for n in names[1:]]
+    from engine.compile import find
+    scenes = [find(n).scene for n in names[1:]]
     specs = [o['model'] for s in scenes for o in s['objects']]+[s['arm']['hand'] for s in scenes if 'arm' in s]
     shared = [Path(K.__file__), Path(K.__file__).with_name('textures.py'), Path(codec.__file__)]
 

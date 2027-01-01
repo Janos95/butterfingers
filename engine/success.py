@@ -1,15 +1,10 @@
-"""Load a scene and check grips, support and final poses for its success rule."""
-import importlib
+"""Check grips, support and final poses for scene success rules."""
 import numpy as np
-from engine.compile import quat_mat
+from engine.compile import find, quat_mat
 
 
 ROUND = np.stack([np.cos(np.arange(36)*np.pi/18), np.sin(np.arange(36)*np.pi/18)])
 WIDE = .0799                                             # m: jaws this far apart are open (.08). A bun of 79.7 mm is held
-
-
-def find(name):
-    return importlib.import_module(f'sims.{name}.{name}')
 
 
 def between(r, thing, s):
