@@ -44,10 +44,10 @@ def success(r):
     inside = [np.abs(x[:, 0]).max() < .088 and np.abs(x[:, 1]).max() < .058 and x[:, 2].max() < .030 and x[:, 2].min() > .0005 for x in p]
     hand = r.states[:, r.index('hand'), :3]              # taken by the tips (90 mm from the hand's point), never by the jaws themselves: they would be within 3 cm
     # Only while the washer is in the air on its way to the box: who picks the dropped tweezers up again may come near the ones that lie on the table.
-    box, turn = r.track('box'), quat_mat(r.states[:, r.index('box'), 3:7].T)
+    box, turn = r.track('box'), quat_mat(r.states[:, r.index('box'), 3:7])
     def nearest(w):
-        x, y, z = np.einsum('jit,tj->it', turn, r.track(w)-box)     # in the box's frame
-        low = (r.mesh(w) @ quat_mat(r.states[:, r.index(w), 3:7].T)[2]).min(0)+r.track(w)[:, 2]
+        x, y, z = np.einsum('tji,tj->it', turn, r.track(w)-box)     # in the box's frame
+        low = (r.mesh(w) @ quat_mat(r.states[:, r.index(w), 3:7])[:, 2].T).min(0)+r.track(w)[:, 2]
         air = (low > .015) & ~((abs(x) < .093) & (abs(y) < .063) & (z < .060))
         return np.linalg.norm(r.track(w)-hand, axis=1)[air].min(initial=1.)
     near = [nearest(w) for w in n]

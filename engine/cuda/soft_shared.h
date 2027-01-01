@@ -44,11 +44,19 @@ D V lever(const Shared &s, const SoftHere &H, int i, int b) {
 
 // Closest point of a triangle, with its shares of the three corners. True: inside, not on its rim.
 D bool nearest(V a, V e1, V e2, V p, V &q, float *wb) {
-    int z; Tri t{a, 0, e1, 0, e2, 0};
-    q = corner(t, p, z);
-    const V d = q-a; const float a11 = len2(e1), a12 = dot(e1, e2), a22 = len2(e2), b1 = dot(d, e1), b2 = dot(d, e2), k = 1/(a11*a22-a12*a12);
-    wb[1] = (a22*b1-a12*b2)*k; wb[2] = (a11*b2-a12*b1)*k; wb[0] = 1-wb[1]-wb[2];
-    return !z;
+    const V pa = p-a, pb = pa-e1, pc = pa-e2;
+    const float d1 = dot(e1, pa), d2 = dot(e2, pa), d3 = dot(e1, pb), d4 = dot(e2, pb), d5 = dot(e1, pc), d6 = dot(e2, pc);
+    if (d1 <= 0 && d2 <= 0) { wb[0] = 1; wb[1] = 0; wb[2] = 0; q = a; return false; }
+    if (d3 >= 0 && d4 <= d3) { wb[0] = 0; wb[1] = 1; wb[2] = 0; q = a+e1; return false; }
+    if (d6 >= 0 && d5 <= d6) { wb[0] = 0; wb[1] = 0; wb[2] = 1; q = a+e2; return false; }
+    const float vc = d1*d4-d3*d2, vb = d5*d2-d1*d6, va = d3*d6-d5*d4;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) { const float u = d1/(d1-d3); wb[0] = 1-u; wb[1] = u; wb[2] = 0; q = a+e1*u; return false; }
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) { const float u = d2/(d2-d6); wb[0] = 1-u; wb[1] = 0; wb[2] = u; q = a+e2*u; return false; }
+    if (va <= 0 && d4-d3 >= 0 && d5-d6 >= 0) { const float u = (d4-d3)/((d4-d3)+(d5-d6)); wb[0] = 0; wb[1] = 1-u; wb[2] = u; q = a+e1+(e2-e1)*u; return false; }
+    const float k = 1/(va+vb+vc);
+    wb[1] = vb*k; wb[2] = vc*k; wb[0] = 1-wb[1]-wb[2];
+    q = a+e1*wb[1]+e2*wb[2];
+    return true;
 }
 
 // The same normal and friction laws for condensation and matrix-free products.

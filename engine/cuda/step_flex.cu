@@ -174,7 +174,7 @@ crowd_kernel(const World w, const Body *body, const Pass *pass, int npass, int n
 }
 
 void flex_init_attrs() {
-    cudaFuncSetAttribute((const void *)crowd_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, cudaSharedmemCarveoutMaxShared);
+    cudaFuncSetAttribute((const void *)crowd_kernel, cudaFuncAttributePreferredSharedMemoryCarveout, cudaSharedmemCarveoutMaxL1);
     const int max_dyn = int(SOFT_ALIGNED+sizeof(CableShared));
     cudaFuncSetAttribute((const void *)crowd_kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, max_dyn);
 }

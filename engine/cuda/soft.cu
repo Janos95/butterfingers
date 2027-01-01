@@ -250,6 +250,15 @@ extern "C" int mesh_soft(Sim *s, const Body *bodies, const int *count, const Stu
         std::vector<Tri> own; CHECK(fetch(own, (const Tri *)s->w.tri+s->w.dsrc+s->cable_faces, s->w.dtris-s->cable_faces));
         h.source = 1<<30; for (const Tri &t : own) h.source = std::min(h.source, t.id);
         CHECK(put(h, o.stuff, stuff, o.nstuff)); CHECK(put(h, o.node, node, o.n)); CHECK(put(h, o.tri, tri, o.ntri)); CHECK(put(h, o.hinge, hinge, o.nhinge)); CHECK(put(h, o.spot, spot, o.nspot)); o.kins = (o.ntri+31)/32; CHECK(put(h, o.kin, kin, size_t(o.nspot)*o.kins));
+        o.kin_shared_only = true;
+        for (int i = o.n; i < o.nspot && o.kin_shared_only; i++) {
+            const int i0 = spot[i].v[0], i1 = spot[i].v[1];
+            const unsigned *ki = kin+size_t(i)*o.kins;
+            for (int f = 0; f < o.ntri; f++) if (ki[f>>5]>>(f&31)&1) {
+                const int *tv = tri[f].v;
+                if (tv[0] != i0 && tv[1] != i0 && tv[2] != i0 && tv[0] != i1 && tv[1] != i1 && tv[2] != i1) { o.kin_shared_only = false; break; }
+            }
+        }
         CHECK(put(h, o.corner, sharp.data(), sharp.size())); CHECK(put(h, o.skin, skin, own.size()*3));
         CHECK(put(h, o.tri_first, f[0].data(), f[0].size())); CHECK(put(h, o.tri_of, of[0].data(), of[0].size()));
         CHECK(put(h, o.hinge_first, f[1].data(), f[1].size())); CHECK(put(h, o.hinge_of, of[1].data(), of[1].size()));

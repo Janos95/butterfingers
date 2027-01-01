@@ -69,17 +69,15 @@ D bool plain(const Shared &s, const SRow &r) {
 // ---- Search (nearest() is in soft_shared.h)
 // Does an edge go through a triangle? Then p on the edge and q on the triangle are the places that have to change sides, the least way out if it is under `most`: one of its ends goes back, or the edge goes back over a rim
 // where the sheet ends or folds (open: whether edge k of the triangle is one, seen along d; 2: that is the only way, whatever is nearer). It tells the right side without knowing what was before.
-template<class F> D bool pierces(V p0, V p1, V a, V e1, V e2, float most, V &p, V &q, float *wb, float &u, F &&open) {
-    const V m = cross(e1, e2), d1 = p1-p0; const float s0 = dot(p0-a, m), s1 = dot(p1-a, m);
-    if (!(s0*s1 < 0)) return false;
-    const V h = p0+d1*(s0/(s0-s1))-a; const float mm = len2(m), h1 = dot(cross(h, e2), m), h2 = dot(cross(e1, h), m);
-    if (!(h1 > 0 && h2 > 0 && h1+h2 < mm)) return false;
+__device__ __noinline__ bool pierces_way(const Soft &o, const V *was, const V *normal, int i0, int i1, const int *v, V p0, V p1, V a, V e1, V e2, float most, V &p, V &q, float *wb, float &u) {
+    const V d1 = p1-p0;
     float best = most*most; bool found = false; const float l1 = len2(d1);
     for (int e = 0; e < 2; e++) {
         V z; float b[3]; const V y = e ? p1 : p0; nearest(a, e1, e2, y, z, b);
         const float l = len2(y-z);
         if (l < best && l > 1e-14f) { best = l; p = y; q = z; u = e; for (int j = 0; j < 3; j++) wb[j] = b[j]; found = true; }
     }
+    auto rim = [&](int e) { return o.near_first[e+1]-o.near_first[e] > o.tri_first[e+1]-o.tri_first[e]; };
     for (int k = 0; k < 3; k++) {
         const V b = k == 2 ? a+e1 : a, d2 = k == 0 ? e1 : k == 1 ? e2 : e2-e1, t = p0-b;
         const float l2 = len2(d2), n = dot(d1, d2), c = dot(d1, t), f = dot(d2, t), den = l1*l2-n*n;
@@ -87,7 +85,16 @@ template<class F> D bool pierces(V p0, V p1, V a, V e1, V e2, float most, V &p, 
         const float w = (l1*f-n*c)/den, z = (n*f-c*l2)/den;
         if (w <= 0 || w >= 1 || z <= 0 || z >= 1) continue;
         const V x = p0+d1*z, y = b+d2*w; float l = len2(x-y);
-        const int way = l < most*most && l > 1e-14f ? open(k, x-y) : 0;
+        int way = 0;
+        if (l < most*most && l > 1e-14f) {
+            const int vi = v[k == 2], vj = v[k ? 2 : 1]; const V up = normal[vi]+normal[vj], d = x-y;
+            for (int tt = o.tri_first[vi]; tt < o.tri_first[vi+1]; tt++) {
+                const STri &ty = o.tri[o.tri_of[tt]>>2]; int has = 0;
+                for (int e : ty.v) has |= e == vj ? 1 : e == i0 || e == i1 ? 2 : 0;
+                if (has == 3) { way = 2; break; }
+            }
+            if (!way) way = int((rim(vi) && rim(vj)) || sq(dot(d, up)) > .25f*len2(d)*len2(up));
+        }
         if (way == 2) l -= 1;
         if (!way || l >= best) continue;
         best = l; p = x; q = y; u = z; found = true;
@@ -95,12 +102,18 @@ template<class F> D bool pierces(V p0, V p1, V a, V e1, V e2, float most, V &p, 
     }
     return found;
 }
+D bool pierces_hit(V p0, V p1, V a, V e1, V e2, V m, float s0, float s1) {
+    if (!(s0*s1 < 0)) return false;
+    const V h = p0+(p1-p0)*(s0/(s0-s1))-a; const float mm = len2(m), h1 = dot(cross(h, e2), m), h2 = dot(cross(e1, h), m);
+    return h1 > 0 && h2 > 0 && h1+h2 < mm;
+}
 // Closest places of an edge p0 to p1 of a net, u along it, and a triangle. The middle, unless an edge of the triangle comes nearer: two nets that bend touch where their edges cross, between all nodes and middles.
-D V between(V p0, V p1, V a, V e1, V e2, V &q, float *wb, float &u) {
+D V between(V p0, V p1, V a, V e1, V e2, V &q, float *wb, float &u, float lim_mid2 = 1e30f) {
     V p = (p0+p1)*.5f; u = .5f;
     nearest(a, e1, e2, p, q, wb);
-    const V d1 = p1-p0; const float l1 = len2(d1);
     float best = len2(p-q);
+    if (best > lim_mid2) return p;
+    const V d1 = p1-p0; const float l1 = len2(d1);
     for (int k = 0; k < 3; k++) {
         const V b = k == 2 ? a+e1 : a, d2 = k == 0 ? e1 : k == 1 ? e2 : e2-e1, t = p0-b;
         const float l2 = len2(d2), m = dot(d1, d2), c = dot(d1, t), f = dot(d2, t), den = l1*l2-m*m;
@@ -114,51 +127,22 @@ D V between(V p0, V p1, V a, V e1, V e2, V &q, float *wb, float &u) {
     }
     return p;
 }
-D bool seg_cuts_bvh(const World &w, int root, V p, V q) {
-    const V lo = vmin(p, q), hi = vmax(p, q), mid = (p+q)*.5f, half = (q-p)*.5f, f = vabs(half)+v3(1e-7f);
-    int stack[STACK], top = 0;
-    stack[top++] = root;
-    while (top) {
-        const Node &k = w.node[stack[--top]];
-        for (int g = 0; g < 4; g++) {
-            if (k.count[g] < 0 || k.lo[0][g] > hi.x || k.hi[0][g] < lo.x || k.lo[1][g] > hi.y || k.hi[1][g] < lo.y || k.lo[2][g] > hi.z || k.hi[2][g] < lo.z) continue;
-            const V c = v3(k.lo[0][g]+k.hi[0][g], k.lo[1][g]+k.hi[1][g], k.lo[2][g]+k.hi[2][g])*.5f-mid,
-                    e = v3(k.hi[0][g]-k.lo[0][g], k.hi[1][g]-k.lo[1][g], k.hi[2][g]-k.lo[2][g])*.5f+v3(1e-6f), x = vabs(cross(c, half));
-            if (x.x > e.y*f.z+e.z*f.y || x.y > e.x*f.z+e.z*f.x || x.z > e.x*f.y+e.y*f.x) continue;
-            if (!k.count[g]) { if (top < STACK) stack[top++] = k.child[g]; continue; }
-            for (int i = k.child[g], z = i+k.count[g]; i < z; i++) {
-                const Tri &t = w.tri[i];
-                const V up = cross(t.e1, t.e2);
-                const float a = dot(up, p-t.a), b = dot(up, q-t.a);
-                if (a*b > 0 || a == b) continue;
-                const V at = p+(q-p)*(a/(a-b))-t.a;
-                const float u = dot(cross(at, t.e2), up), v = dot(cross(t.e1, at), up), l = len2(up);
-                if (u >= -1e-3f*l && v >= -1e-3f*l && u+v <= 1.001f*l) return true;
-            }
-        }
-    }
-    return false;
-}
+__device__ __noinline__ bool soft_inside(const World &w, int root, V p) { return inside(w, root, p); }
 // A straight piece of the sheet across sharp edges of a body: where they are under 5 degrees the points of the sheet find it flat enough.
 __device__ __noinline__ int rims(const World &w, const Soft &o, int root, V p0, V p1, float far, Touch *out, float *where, float *part) {
     if (!o.sharp_node[root]) return 0;
     const Node &rn = w.node[root];
     const V lo = vmin(p0, p1), hi = vmax(p0, p1);
-    bool in_box = false, p0_box = false;
+    bool in_box = false;
     for (int g = 0; g < 4; g++) if (rn.count[g] >= 0) {
         in_box |= !(rn.lo[0][g] > hi.x+1e-5f || rn.hi[0][g] < lo.x-1e-5f ||
                     rn.lo[1][g] > hi.y+1e-5f || rn.hi[1][g] < lo.y-1e-5f ||
                     rn.lo[2][g] > hi.z+1e-5f || rn.hi[2][g] < lo.z-1e-5f);
-        p0_box |= !(rn.lo[0][g] > p0.x+1e-5f || rn.hi[0][g] < p0.x-1e-5f ||
-                    rn.lo[1][g] > p0.y+1e-5f || rn.hi[1][g] < p0.y-1e-5f ||
-                    rn.lo[2][g] > p0.z+1e-5f || rn.hi[2][g] < p0.z-1e-5f);
     }
-    // Only a segment that enters the body can produce sep < 0; outside segments
-    // stay within `far` and never need DEPTH-inflated traversal or inside() rays.
-    const bool can_in = in_box && (seg_cuts_bvh(w, root, p0, p1) || (p0_box && inside(w, root, p0)));
+    // Only a segment intersecting the body's root AABB can produce sep < 0; check inside() lazily only on negative-sep sharp edges.
     int stack[STACK], top = 0, m = 0;
-    const float r = can_in ? fmaxf(far, DEPTH) : far;
-    const float min_sep = can_in ? -DEPTH : 0.f;
+    float r = in_box ? fmaxf(far, DEPTH) : far;
+    const float min_sep = in_box ? -DEPTH : 0.f;
     const V d1 = p1-p0, at = (p0+p1)*.5f, a = v3(fabsf(d1.x), fabsf(d1.y), fabsf(d1.z))*.5f; const float l1 = len2(d1);
     stack[top++] = root;
     while (top) {
@@ -171,34 +155,324 @@ __device__ __noinline__ int rims(const World &w, const Soft &o, int root, V p0, 
             const V x = cross(d1, t)*.5f;
             if (fabsf(x.x) > a.z*b.y+a.y*b.z || fabsf(x.y) > a.z*b.x+a.x*b.z || fabsf(x.z) > a.y*b.x+a.x*b.y) continue;
             if (!k.count[g]) { if (top < STACK) stack[top++] = k.child[g]; continue; }
-            for (int f = k.child[g], z = f+k.count[g]; f < z; f++) for (int u = 0; u < 3; u++) if (o.sharp_tri[f]&(1u<<u)) {
+            for (int f = k.child[g], z = f+k.count[g]; f < z; f++) {
+                const uint8_t st = o.sharp_tri[f];
+                if (!st) continue;
+                for (int u = 0; u < 3; u++) if (st&(1u<<u)) {
                 const Edge &y = w.edge[w.feat[f].e[u]];
-                const V d2 = y.b-y.a, t0 = y.a-p0, my = y.n0+y.n1; V n = cross(d1, d2);
+                const V d2 = y.b-y.a, t0 = y.a-p0; V n = cross(d1, d2);
                 const float nn = len2(n), l2 = len2(d2);
                 if (nn < 1e-3f*l1*l2) continue;
                 const float d12 = dot(d1, d2), a1 = dot(d1, t0), a2 = dot(d2, t0), u1 = (a1*l2-a2*d12)/nn, u2 = (a1*d12-a2*l1)/nn;
                 if (u1 <= 0 || u1 >= 1 || u2 < 0 || u2 > 1) continue;
-                n = n*(rsqrtf(nn)*(dot(n, my) < 0 ? -1.f : 1.f));
-                const float sep = -dot(t0, n);
+                const float sn = dot(t0, n);
+                if (sn*sn > nn*r*r) continue;
+                const V my = y.n0+y.n1;
+                const float inv_n = rsqrtf(nn)*(dot(n, my) < 0 ? -1.f : 1.f);
+                const float sep = -sn*inv_n;
                 if (sep > far || sep < min_sep) continue;
                 if (m == 2 && sep >= fmaxf(out[0].sep, out[1].sep)) continue;
+                n = n*inv_n;
                 // Between its two faces an edge is met as a whole. Turned further, the piece comes to lie on a face, but it is thick and soft: the edge lets go over .15 rad.
-                const float l = len(my), much = 1-(acosf(fminf(dot(n, my)/l, 1))-acosf(fminf(.5f*l, 1)))/.15f;
+                const float l = len(my), c0 = fminf(.5f*l, 1.f), cn = fminf(dot(n, my)/l, 1.f);
+                if (cn <= c0*.98877108f - sqrtf(fmaxf(0.f, 1.f-c0*c0))*.14943813f - 1e-5f) continue;
+                const float much = 1-(acosf(cn)-acosf(c0))/.15f;
                 if (much <= 0) continue;
-                if (sep < 0 && !inside(w, root, p0+d1*u1)) continue;
+                if (sep < 0 && !soft_inside(w, root, p0+d1*u1)) continue;
                 int j = 0;
                 while (j < m && !(fabsf(where[j]-u1)*sqrtf(l1) < .001f && dot(out[j].n, n) > .8f)) j++;
                 if (j == m) { if (m < 2) m++; else { j = out[0].sep > out[1].sep ? 0 : 1; if (out[j].sep <= sep) continue; } }
                 else if (out[j].sep <= sep) continue;
                 out[j] = {y.a+d2*u2, n, sep}; where[j] = u1; part[j] = fminf(much, 1);
+                if (m == 2) {
+                    const float top_sep = fmaxf(fmaxf(out[0].sep, out[1].sep), 0.f)+1e-6f;
+                    r = in_box ? fmaxf(fminf(far, top_sep), DEPTH) : fminf(far, top_sep);
+                }
+            }
             }
         }
     }
     return m;
 }
+D int cell_hash(int x, int y, int z) { return ((x*73856093)^(y*19349663)^(z*83492791))&(CELLS-1); }
 D int cell_of(V p) {
-    const int x = int(floorf(p.x)), y = int(floorf(p.y)), z = int(floorf(p.z));
-    return ((x*73856093)^(y*19349663)^(z*83492791))&(CELLS-1);
+    return cell_hash(int(floorf(p.x)), int(floorf(p.y)), int(floorf(p.z)));
+}
+
+D SRow &spot_begin(const Soft &o, const V *was, const SSpot &q, const Stuff &m, SRow *out, int &k, unsigned key, V nn) {
+    const bool node = q.v[1] < 0; const int i0 = q.v[0];
+    SRow &r = out[k++];
+    r = {}; r.a[0] = i0; r.a[1] = node ? -1 : q.v[1]; r.a[2] = -1; r.wa[0] = node ? 1 : .5f; r.wa[1] = node ? 0 : .5f; r.area = q.area; r.key = key; r.n = nn; r.scale = 1; r.body = -1;
+    if (m.core == -2) {
+        // Lump one third of each facing triangle's projected area at this vertex.
+        float area = 0;
+        for (int j = o.tri_first[i0]; j < o.tri_first[i0+1]; j++) {
+            const STri &t = o.tri[o.tri_of[j]>>2];
+            V a = was[t.v[0]];
+            area += fmaxf(0, -dot(nn, cross(was[t.v[1]]-a, was[t.v[2]]-a)));
+        }
+        r.area = area/6;
+    }
+    for (int &b : r.b) b = -1;
+    return r;
+}
+D bool spot_shared(const SSpotNow *seen, const SRow *raw, const SSpot &q, int b, int mate, V nn) {
+    if (q.v[1] < 0) return false;
+    for (int e : {q.v[0], q.v[1]}) {
+        bool there = false;
+        for (int j = 0; j < seen[e].n; j++) { const SRow &r = raw[e*SPOT_ROWS+j]; there |= r.body == b && r.mate == mate && dot(r.n, nn) > .98f; }
+        if (!there) return false;
+    }
+    return true;
+}
+D float spot_stuck(const SSpotNow *seen, const SRow *raw, const SRow *mine, int nold, const SSpot &q, int b, int mate, V nn, float over) {
+    for (int j = 0; j < nold; j++) if (mate ? mine[j].mate && dot(mine[j].n, nn) > .5f : mine[j].body == b) return 0.f;
+    if (q.v[1] >= 0) for (int e : {q.v[0], q.v[1]}) for (int j = 0; j < seen[e].n; j++) { const SRow &r = raw[e*SPOT_ROWS+j]; if (r.body == b && r.mate == mate && dot(r.n, nn) > .5f) return r.give; }
+    return fmaxf(over, 0);
+}
+D void spot_keep(const SSpotNow *seen, const SRow *raw, const SRow *mine, int nold, const SSpot &q, const Stuff &m, const Body *body, int b, SRow &r, V lb, float sep) {
+    r.body = b; r.lb = lb; r.give = spot_stuck(seen, raw, mine, nold, q, b, 0, r.n, -sep); r.mu = sqrtf(m.mu*body[b].mu);
+    float best = .8f;
+    for (int j = 0; j < nold; j++) if (mine[j].body == b && mine[j].key == r.key) { const float d = dot(mine[j].n, r.n); if (d > best) { best = d; r.hold = mine[j].hold; r.jn = mine[j].jn; r.give = mine[j].give; } }
+}
+D bool wrong_v(const int *rb, V rn, const int *ob, V on) {
+    bool same = false; for (int k = 0; k < 3; k++) same |= rb[k] == ob[0] || rb[k] == ob[1] || rb[k] == ob[2];
+    return same && dot(rn, on) < -.3f;
+}
+D int warp_claim(int *ctr) { int base = !(threadIdx.x&31) ? atomicAdd(ctr, 32) : 0; return __shfl_sync(0xffffffff, base, 0); }
+template<bool is_rim>
+__device__ __noinline__ void soft_rigid_work(const Shared &s, SoftShared &c, const Soft &o, const World &w, const Body *body, const V *was, const int *first, const SRow *old, const SRow *raw, const SSpotNow *seen, const int *work, int cap, int nmov, int nsta, SRow *scratch, int *head, int *next_hit, float reach, float tick, bool fresh) {
+    const int tot = nmov+nsta, lane = threadIdx.x&31;
+    for (int base; (base = warp_claim(&c.scan[is_rim ? 5 : 6])) < tot;) {
+        const int idx = base+lane;
+        if (idx >= tot) continue;
+        const int pair = idx < nmov ? work[idx] : work[cap-1-(idx-nmov)];
+        const int i = pair>>8, bj = pair&255, b = c.close[bj];
+        const BodyMesh &M = w.body[b]; const Pose &T = s.pose[b];
+        const SSpot &q = o.spot[i];
+        const int i0 = q.v[0], i1 = q.v[1] < 0 ? i0 : q.v[1];
+        const Stuff &m = o.stuff[o.node[i0].stuff];
+        const float far = m.half+fminf(reach+tick*s.quick[b], REACH);
+        Touch z[3]; float where[2], part[2];
+        int nt;
+        if constexpr (is_rim) nt = rims(w, o, M.root, inv(T, was[i0]), inv(T, was[i1]), far, z, where, part);
+        else { const V at = inv(T, (was[i0]+was[i1])*.5f); nt = m.core < 0 ? touching<true>(w, M.root, at, 0, far, z) : touching(w, M.root, at, m.half, far-m.half, z); }
+        if (!nt) continue;
+        const SRow *mine = old+first[i]; const int nold = fresh ? 0 : first[i+1]-first[i];
+        for (int j = 0; j < nt; j++) {
+            const V nn = rot(T.q, z[j].n);
+            if (!is_rim && spot_shared(seen, raw, q, b, 0, nn)) continue;
+            const int pos = atomicAdd(&c.scan[4], 1);
+            if (pos >= o.rows) break;
+            int slot = pos;
+            SRow &r = spot_begin(o, was, q, m, scratch, slot, is_rim ? 1 : 0, nn);
+            if constexpr (is_rim) { r.wa[0] = 1-where[j]; r.wa[1] = where[j]; r.area *= part[j]; }
+            spot_keep(seen, raw, mine, nold, q, m, body, b, r, z[j].q, is_rim ? z[j].sep-m.half : z[j].sep);
+            r.sep = float(bj*8+(is_rim ? 4 : 0)+j);
+            next_hit[pos] = atomicExch(&head[i], pos);
+        }
+    }
+}
+template<class F> D void around_tris(const Soft &o, const int *cell, const int *listed, const unsigned *centres, V low, float grain, float per, V p, float far, const unsigned *kin, F &&use) {
+    const V from = p-low-v3(.5f*grain); far += grain;
+    constexpr int MANY = 16;
+    const int ix = int(floorf(p.x*per)), iy = int(floorf(p.y*per)), iz = int(floorf(p.z*per));
+    int found[MANY], m = 0, k = 0, i = 0, end = 0;
+    while (k < 27 || i < end) {
+        while (m < MANY && (k < 27 || i < end)) {
+            if (i >= end) { const int q = cell_hash(ix+k%3-1, iy+k/3%3-1, iz+k/9-1); i = q ? cell[q-1] : 0; end = cell[q]; k++; continue; }
+            const unsigned y = centres[i];
+            if (len2(v3(float(y&1023), float(y>>10&1023), float(y>>20))*grain-from) < far*far) found[m++] = i;
+            i++;
+        }
+        int left = 0;
+        for (int j = 0; j < m; j++) { const int f = listed[found[j]]; if (!kin || !(kin[f>>5]>>(f&31)&1)) found[left++] = f; }
+        for (int j = 0; j < left; j++) use(found[j], o.tri[found[j]]);
+        m = 0;
+    }
+}
+__device__ __noinline__ void soft_self_spot(SoftShared &c, const Soft &o, const V *was, const V *normal, const int *cell, const int *listed, const unsigned *centres, const int *first, const SRow *old, SRow *raw, SSpotNow *seen, V low, float grain, float per, float thick, float ahead, bool fresh, bool sheets, int lim_spot) {
+    auto around = [&](V p, float far, const unsigned *kin, auto &&use) { around_tris(o, cell, listed, centres, low, grain, per, p, far, kin, use); };
+    auto rim = [&](int e) { return o.near_first[e+1]-o.near_first[e] > o.tri_first[e+1]-o.tri_first[e]; };
+    for (int i; (i = atomicAdd(&c.next, 1)) < lim_spot;) {
+        const SSpot &q = o.spot[i]; const bool node = q.v[1] < 0;
+        const int i0 = q.v[0], i1 = node ? i0 : q.v[1];
+        const Stuff &m = o.stuff[o.node[i0].stuff];
+        const V p0 = was[i0], p1 = was[i1], p = (p0+p1)*.5f;
+        SRow *out = raw+i*SPOT_ROWS; SSpotNow &here = seen[i];
+        here.cut = 0;
+        if (!q.area || !(len2(p) < 1e12f)) { here.n = 0; continue; }
+        const SRow *mine = old+first[i]; const int nold = fresh ? 0 : first[i+1]-first[i];
+        int k = here.n;
+        const float half_area = q.area*.5f, edge_l = node ? 0.f : len(p1-p0)*.5f;
+        auto beside = [&](const SRow &r, V d) {
+            if (m.press <= 0 || m.core < 0) return false;
+            const V a = was[r.b[0]], up = unit(cross(was[r.b[1]]-a, was[r.b[2]]-a));
+            if (len2(d-up*dot(d, up)) <= 1e-10f) return false;
+            bool border = true;
+            int corner = 0, count = 0;
+            for (int e = 0; e < 3; e++) if (r.wb[e] > 1e-5f) {
+                count++;
+                border &= rim(r.b[e]);
+                if (r.wb[e] > r.wb[corner]) corner = e;
+            }
+            if (border) return true;
+            if (!node || count == 3) return false;
+            const V contact = p-d;
+            for (int j = o.tri_first[r.b[corner]]; j < o.tri_first[r.b[corner]+1]; j++) {
+                const STri &t = o.tri[o.tri_of[j]>>2];
+                bool adjacent = true;
+                for (int e = 0; e < 3; e++) if (r.wb[e] > 1e-5f)
+                    adjacent &= r.b[e] == t.v[0] || r.b[e] == t.v[1] || r.b[e] == t.v[2];
+                if (adjacent) for (int v : t.v)
+                    if (v != r.b[0] && v != r.b[1] && v != r.b[2] && dot(d, was[v]-contact) > 0) return true;
+            }
+            return false;
+        };
+        if (!sheets) {
+            const auto *kin = o.kin+size_t(i)*o.kins;
+            for (int j = 0; j < nold && k < SPOT_ROWS; j++) if (mine[j].mate) {
+                SRow &r = out[k++]; r = mine[j];
+                bool cut = false;
+                auto to = [&](const STri &y, V &qq, float *wb, float &u) {
+                    const V b = was[y.v[0]], e1 = was[y.v[1]]-b, e2 = was[y.v[2]]-b; u = 0;
+                    if (!node) {
+                        V at;
+                        if (m.core >= 0) {
+                            const V mt = cross(e1, e2);
+                            if (pierces_hit(p0, p1, b, e1, e2, mt, dot(p0-b, mt), dot(p1-b, mt))
+                                && pierces_way(o, was, normal, i0, i1, y.v, p0, p1, b, e1, e2, ahead, at, qq, wb, u)) { cut = true; return at; }
+                        }
+                        cut = false;
+                        return between(p0, p1, b, e1, e2, qq, wb, u);
+                    }
+                    nearest(b, e1, e2, p, qq, wb); return p;
+                };
+                float u; STri t; for (int e = 0; e < 3; e++) t.v[e] = r.b[e];
+                V qq, at = to(t, qq, r.wb, u);
+                if (fminf(fminf(r.wb[0], r.wb[1]), r.wb[2]) <= 0) {
+                    const int z = r.wb[0] > r.wb[1] ? r.wb[0] > r.wb[2] ? 0 : 2 : r.wb[1] > r.wb[2] ? 1 : 2, corner = r.b[z];
+                    float close = (cut ? -1.f : 0.f)+len2(at-qq)-1e-12f;
+                    bool was_cut = cut;
+                    for (int tt = o.tri_first[corner]; tt < o.tri_first[corner+1]; tt++) {
+                        const int f = o.tri_of[tt]>>2;
+                        const STri &y = o.tri[f];
+                        if (y.v[0] == i0 || y.v[1] == i0 || y.v[2] == i0 || y.v[0] == i1 || y.v[1] == i1 || y.v[2] == i1) continue;
+                        const bool is_kin = kin[f>>5]>>(f&31)&1;
+                        if (is_kin && node) continue;
+                        V zz; float wb[3], w; const V x = to(y, zz, wb, w);
+                        if (is_kin && !cut) continue;
+                        const float l = (cut ? -1.f : 0.f)+len2(x-zz);
+                        if (l >= close) continue;
+                        close = l; was_cut = cut; qq = zz; at = x; u = w;
+                        for (int e = 0; e < 3; e++) { r.b[e] = y.v[e]; r.wb[e] = wb[e]; }
+                    }
+                    cut = was_cut;
+                }
+                r.wa[0] = 1-u; r.wa[1] = u;
+                const V d = at-qq; const float l = len(d);
+                const bool was_cut_row = r.key == CUT;
+                r.key = cut ? CUT : 0;
+                if (cut) { r.area = half_area; r.n = d/-l; r.scale = r.mu = r.give = 0; r.hold = v3(0); here.cut = -1; atomicAdd(&c.cut, 1); continue; }
+                if (was_cut_row) { r.area = 0; continue; }
+                r.area = beside(r, d) ? 0 : half_area;
+                if (l < 1e-6f) continue;
+                const bool through = r.jn > 0 && dot(d, r.n) < 0, back = l < THROUGH*m.half;
+                r.n = through && back ? d/-l : d/l;
+                if (through && !back) { r.hold = v3(0); r.jn = 0; r.give = m.half/r.scale-l; }
+            }
+            here.n = k;
+            continue;
+        }
+        const V own = node ? normal[i0] : unit(normal[i0]+normal[i1]);
+        struct Best { V n; float u, wb[3]; } best[5]; float close[5] = {1e9f, 1e9f, 1e9f, 1e9f, -1e9f}; int which[5] = {-1, -1, -1, -1, -1};
+        V first_way[2]; bool any[2] = {}, wedge = false;
+        uint16_t cand[16]; int ncand = 0;
+        const auto *kin = o.kin+size_t(i)*o.kins;
+        const V elo = node ? p : vmin(p0, p1), ehi = node ? p : vmax(p0, p1);
+        auto check_tri = [&](int more, int f, const STri &t) {
+            if (!more) { for (int e : t.v) if (e == i0 || e == i1) return; }
+            const bool is_kin = !node && !more && !o.kin_shared_only && m.core >= 0 && (kin[f>>5]>>(f&31)&1);
+            V qq; float wb[3];
+            const V a = was[t.v[0]], b_v = was[t.v[1]], c_v = was[t.v[2]];
+            const V tlo = vmin(vmin(a, b_v), c_v), thi = vmax(vmax(a, b_v), c_v);
+            float u = 0; V at = p;
+            if (!node && !more && m.core >= 0 && !(elo.x > thi.x || ehi.x < tlo.x || elo.y > thi.y || ehi.y < tlo.y || elo.z > thi.z || ehi.z < tlo.z)) {
+                const V e1 = b_v-a, e2 = c_v-a, mt = cross(e1, e2);
+                if (pierces_hit(p0, p1, a, e1, e2, mt, dot(p0-a, mt), dot(p1-a, mt))
+                    && pierces_way(o, was, normal, i0, i1, t.v, p0, p1, a, e1, e2, ahead, at, qq, wb, u)) {
+                    const float l = -len(at-qq);
+                    if (l < close[4] || (l == close[4] && f >= which[4])) return;
+                    close[4] = l; which[4] = f;
+                    Best &r = best[4]; r.u = u; r.n = (at-qq)/l;
+                    for (int j = 0; j < 3; j++) r.wb[j] = wb[j];
+                    return;
+                }
+            }
+            if (is_kin) return;
+            const Stuff &z = o.stuff[t.stuff];
+            const float lim = m.half+z.half+ahead;
+            if (!more) {
+                const V gap = vmax(v3(0), vmax(elo-thi, tlo-ehi));
+                if (len2(gap) > lim*lim) return;
+            }
+            const V e1 = b_v-a, e2 = c_v-a;
+            if (node) nearest(a, e1, e2, p, qq, wb); else at = between(p0, p1, a, e1, e2, qq, wb, u, sq(lim+edge_l+1e-6f));
+            V d = at-qq; float l = len(d);
+            if (l > lim) return;
+            if (!more) { if (o.ntri <= 65535 && ncand < 16) cand[ncand] = uint16_t(f); ncand++; }
+            V nn = l > 1e-6f ? d/l : unit(cross(e1, e2));
+            for (int j = 0; j < nold; j++) if (mine[j].mate && mine[j].jn > 0) {
+                const SRow &r = mine[j];
+                bool there = false; for (int e : t.v) there |= e == r.b[0] || e == r.b[1] || e == r.b[2];
+                if (there && dot(r.n, nn) < -.3f && l < THROUGH*m.half) { nn = -nn; l = -l; break; }
+            }
+            const int own_side = dot(nn, own) > 0 ? 0 : 1, side = own_side+more;
+            if (!more) { if (!any[own_side]) { any[own_side] = true; first_way[own_side] = nn; } else wedge |= dot(nn, first_way[own_side]) < .87f; }
+            else if (dot(nn, best[own_side].n) > .5f) return;
+            if (l > close[side] || (l == close[side] && f >= which[side])) return;
+            close[side] = l; which[side] = f;
+            Best &r = best[side]; r.u = u; r.n = nn;
+            for (int j = 0; j < 3; j++) r.wb[j] = wb[j];
+        };
+        around(p, o.wide+2*thick+ahead, node || m.core < 0 || o.kin_shared_only ? kin : nullptr, [&](int f, const STri &t) { check_tri(0, f, t); });
+        if (wedge) {
+            if (o.ntri <= 65535 && ncand <= 16) { for (int ci = 0; ci < ncand; ci++) check_tri(2, cand[ci], o.tri[cand[ci]]); }
+            else around(p, o.wide+2*thick+ahead, kin, [&](int f, const STri &t) { check_tri(2, f, t); });
+        }
+        auto wanted = [&](int side) {
+            if (node) return true;
+            const bool mid = best[side].u == .5f;
+            if (m.press < 0 || m.core < 0) return !(mid && spot_shared(seen, raw, q, -1, 1, best[side].n));
+            if (mid) return false;
+            float least = 1e9f; bool had = false;
+            for (int e : {i0, i1}) for (int j = 0; j < seen[e].n; j++) {
+                const SRow &r = raw[e*SPOT_ROWS+j];
+                if (!r.mate || dot(r.n, best[side].n) < .5f) continue;
+                V qq = v3(0); for (int z = 0; z < 3; z++) qq += was[r.b[z]]*r.wb[z];
+                least = fminf(least, dot(was[e]-qq, r.n));
+            }
+            for (int j = 0; j < nold; j++) had |= mine[j].mate && mine[j].jn > 0 && dot(mine[j].n, best[side].n) > .7f;
+            return close[side] < least-(had ? 0 : .1f*m.half);
+        };
+        const bool cut = which[4] >= 0;
+        if (cut) { here.cut = which[4]+1; atomicAdd(&c.cut, 1); if (best[4].u == 0 || 1-best[4].u == 0) atomicMax(&seen[best[4].u == 0 ? i0 : i1].cut, i); }
+        auto emit = [&](int side) {
+            if (which[side] < 0 || k >= SPOT_ROWS || (side < 4 && ((cut && wrong_v(o.tri[which[side]].v, best[side].n, o.tri[which[4]].v, best[4].n)) || !wanted(side)))) return;
+            const STri &bt = o.tri[which[side]];
+            SRow &r = spot_begin(o, was, q, m, out, k, side == 4 ? CUT : 0, best[side].n); r.wa[0] = 1-best[side].u; r.wa[1] = best[side].u;
+            r.mu = m.mu; r.mate = 1; r.scale = side == 4 ? 0 : (m.half > 0 ? m.half/(m.half+o.stuff[bt.stuff].half) : 1);
+            for (int j = 0; j < 3; j++) { r.b[j] = bt.v[j]; r.wb[j] = best[side].wb[j]; }
+            r.area = side < 4 && beside(r, best[side].n*close[side]) ? 0 : half_area;
+            if (side == 4) { r.mu = 0; return; }
+            r.give = spot_stuck(seen, raw, mine, nold, q, -1, 1, r.n, m.half/r.scale-close[side]);
+            float d = .7f;
+            for (int j = 0; j < nold; j++) if (mine[j].mate && dot(mine[j].n, r.n) > d) { d = dot(mine[j].n, r.n); r.hold = mine[j].hold; r.jn = mine[j].jn; r.give = mine[j].give; }
+        };
+        if (cut) emit(4);
+        for (int side = 0; side < 4; side++) emit(side);
+        here.n = k;
+    }
 }
 
 #include "glue.h"
@@ -300,285 +574,121 @@ __device__ __noinline__ void soft_search(Shared &s, SoftShared &c, const Soft &o
     meet();
     // Triangles within `far` of a place, but none that is kin to the spot (Soft.kin; null: all): calls back with each, some twice. First all that are near are found, then all are
     // looked up, then all are used: so the 32 threads that walk together wait for the memory together.
-    auto around = [&](V p, float far, const unsigned *kin, auto &&use) {
-        const V from = p-low-v3(.5f*grain); far += grain;
-        constexpr int MANY = 40;
-        const V in = v3(floorf(p.x*per), floorf(p.y*per), floorf(p.z*per));
-        int found[MANY], m = 0, k = 0, i = 0, end = 0;
-        while (k < 27 || i < end) {
-            while (m < MANY && (k < 27 || i < end)) {
-                if (i >= end) { const int q = cell_of(in+v3(k%3-.5f, k/3%3-.5f, k/9-.5f)); i = q ? cell[q-1] : 0; end = cell[q]; k++; continue; }
-                const unsigned y = centres[i];
-                if (len2(v3(float(y&1023), float(y>>10&1023), float(y>>20))*grain-from) < far*far) found[m++] = i;
-                i++;
-            }
-            int left = 0;
-            for (int j = 0; j < m; j++) { const int f = listed[found[j]]; if (!kin || !(kin[f>>5]>>(f&31)&1)) found[left++] = f; }
-            for (int j = 0; j < left; j++) use(found[j], o.tri[found[j]]);
-            m = 0;
-        }
-    };
+    auto around = [&](V p, float far, const unsigned *kin, auto &&use) { around_tris(o, cell, listed, centres, low, grain, per, p, far, kin, use); };
     const int *first = H.first(); const SRow *old = H.rows(E.flip);
     SRow *raw = H.of(o.raw, o.nspot*SPOT_ROWS+NEAR_CORNERS);
     SSpotNow *seen = H.of(o.seen, o.nspot);
-    auto wrong = [](const SRow &r, const SRow &out) {    // does it push further into what is to be left?
-        bool same = false; for (int j : r.b) same |= j == out.b[0] || j == out.b[1] || j == out.b[2];
-        return same && dot(r.n, out.n) < -.3f;
-    };
-    auto spot = [&](int i) {
-        const SSpot &q = o.spot[i]; const bool node = q.v[1] < 0;
-        const int i0 = q.v[0], i1 = node ? i0 : q.v[1];
-        const Stuff &m = o.stuff[o.node[i0].stuff];
-        const V p0 = was[i0], p1 = was[i1], p = (p0+p1)*.5f; const float reach = .0005f+tick*fast;
-        SRow *out = raw+i*SPOT_ROWS; SSpotNow &here = seen[i];
-        here.cut = 0;
-        if (!q.area || !(len2(p) < 1e12f)) { here.n = 0; return; }  // its place is not a number: this copy is lost, but must not hold up the others
-        const SRow *mine = old+first[i]; const int nold = fresh ? 0 : first[i+1]-first[i];
-        int k = 0;
-        auto begin = [&](unsigned key, V nn) -> SRow & {
-            SRow &r = out[k++];
-            r = {}; r.a[0] = i0; r.a[1] = node ? -1 : i1; r.a[2] = -1; r.wa[0] = node ? 1 : .5f; r.wa[1] = node ? 0 : .5f; r.area = q.area; r.key = key; r.n = nn; r.scale = 1; r.body = -1;
-            if (m.core == -2) {
-                // Lump one third of each facing triangle's projected area at this vertex.
-                float area = 0;
-                for (int j = o.tri_first[i0]; j < o.tri_first[i0+1]; j++) {
-                    const STri &t = o.tri[o.tri_of[j]>>2];
-                    V a = was[t.v[0]];
-                    area += fmaxf(0, -dot(nn, cross(was[t.v[1]]-a, was[t.v[2]]-a)));
-                }
-                r.area = area/6;
-            }
-            for (int &b : r.b) b = -1;
-            return r;
-        };
-        auto shared = [&](int b, int mate, V nn) {       // both ends touch the same thing on the same side: the middle need not
-            if (node) return false;
-            for (int e : {i0, i1}) {
-                bool there = false;
-                for (int j = 0; j < seen[e].n; j++) { const SRow &r = raw[e*SPOT_ROWS+j]; there |= r.body == b && r.mate == mate && dot(r.n, nn) > .98f; }
-                if (!there) return false;
-            }
-            return true;
-        };
-        // Contact that begins starts at the surface; if it is found deep inside, two parts have got stuck in each other, and what is in is not pressed. But where the same thing was touched before, only the place is new; of another sheet, the same side: the second face of a wedge is new, and began as a blow.
-        auto stuck = [&](int b, int mate, V nn, float over) {
-            for (int j = 0; j < nold; j++) if (mate ? mine[j].mate && dot(mine[j].n, nn) > .5f : mine[j].body == b) return 0.f;
-            if (!node) for (int e : {i0, i1}) for (int j = 0; j < seen[e].n; j++) { const SRow &r = raw[e*SPOT_ROWS+j]; if (r.body == b && r.mate == mate && dot(r.n, nn) > .5f) return r.give; }
-            return fmaxf(over, 0);
-        };
-        // The rim of a hard thin sheet is sharp: what lies beside it is not touched by it. (Its own spots find the other sheet.) A cloth's rim is round.
-        auto rim = [&](int e) { return o.near_first[e+1]-o.near_first[e] > o.tri_first[e+1]-o.tri_first[e]; };
-        auto beside = [&](const SRow &r, V d) {
-            if (m.press <= 0 || m.core < 0) return false;
-            const V a = was[r.b[0]], up = unit(cross(was[r.b[1]]-a, was[r.b[2]]-a));
-            if (len2(d-up*dot(d, up)) <= 1e-10f) return false;
-            bool border = true;
-            int corner = 0, count = 0;
-            for (int e = 0; e < 3; e++) if (r.wb[e] > 1e-5f) {
-                count++;
-                border &= rim(r.b[e]);
-                if (r.wb[e] > r.wb[corner]) corner = e;
-            }
-            if (border) return true;
-            if (!node || count == 3) return false;
-            // A second face of a wedge must be locally closest too. On a
-            // flat sheet the line to a triangle across an internal edge
-            // can point sideways. Such a row would brake a sliding page.
-            const V contact = p-d;
-            for (int j = o.tri_first[r.b[corner]]; j < o.tri_first[r.b[corner]+1]; j++) {
-                const STri &t = o.tri[o.tri_of[j]>>2];
-                bool adjacent = true;
-                for (int e = 0; e < 3; e++) if (r.wb[e] > 1e-5f)
-                    adjacent &= r.b[e] == t.v[0] || r.b[e] == t.v[1] || r.b[e] == t.v[2];
-                if (adjacent) for (int v : t.v)
-                    if (v != r.b[0] && v != r.b[1] && v != r.b[2] && dot(d, was[v]-contact) > 0) return true;
-            }
-            return false;
-        };
-        auto cuts = [&](const int *v, V &x, V &y, float *wb, float &u) {        // of another part of a sheet
-            const V a = was[v[0]];
-            return !node && m.core >= 0 && pierces(p0, p1, a, was[v[1]]-a, was[v[2]]-a, ahead, x, y, wb, u, [&](int k, V d) {
-                const int i = v[k == 2], j = v[k ? 2 : 1]; const V up = normal[i]+normal[j];
-                // Two edges of one triangle fan that have slipped over each other, where cloth is crumpled to a tip: the ends lie right, only the edges do not.
-                for (int t = o.tri_first[i]; t < o.tri_first[i+1]; t++) {
-                    const STri &y = o.tri[o.tri_of[t]>>2]; int has = 0;
-                    for (int e : y.v) has |= e == j ? 1 : e == i0 || e == i1 ? 2 : 0;
-                    if (has == 3) return 2;
-                }
-                return int((rim(i) && rim(j)) || sq(dot(d, up)) > .25f*len2(d)*len2(up));
-            });
-        };
-        const float half_area = q.area*.5f;                  // of contact with a sheet: the other side looks for it as well
-        const float l = len(p1-p0)*.5f;
-        if (fresh) here.with[0] = here.with[1] = -1;
-        bool used = false;
-        for (int j = 0; j < c.nclose; j++) {
-            const int b = c.close[j]; const BodyMesh &M = w.body[b];
-            if (o.parent && b && o.parent[i0] == b && o.parent[i1] == b) continue;
-            const float far = m.half+fminf(reach+tick*s.quick[b], REACH);
-            const Pose &T = s.pose[b]; const V at = inv(T, p);
-            if (!b) {                                    // the room is large and stays: far from it, or where nothing changed, there is nothing to look for
-                const float way = len(p-here.seen);
-                if (!fresh && here.clear > way+far+l) continue;
-                if (!fresh && here.clear <= 0 && way < 1e-4f) { for (int j = 0; j < nold && k < SPOT_ROWS; j++) if (!mine[j].mate && !mine[j].body) out[k++] = mine[j]; continue; }
-                here.seen = p; here.clear = !near(w, M.root, at, .04f) ? .04f : !near(w, M.root, at, .02f) ? .02f : 0;
-                if (here.clear > far+l) continue;
-                here.clear = 0;
-            } else {
-                if (!(len2(at-M.c) < sq(M.r+far+l))) continue;
-                int z = here.with[1] == b;
-                // A foundation column can catch on a rounded edge if it keeps the old normal as the edge slips by.
-                if (!o.foundation && !fresh && here.with[z] == b && len2(at-here.there[z]) < 1e-8f) { for (int j = 0; j < nold && k < SPOT_ROWS; j++) if (mine[j].body == b) out[k++] = mine[j]; continue; }
-                z = here.with[0] != b && (here.with[1] == b || used); used = true;
-                here.with[z] = b; here.there[z] = at;
-                const float bound = sq((m.core < 0 ? fmaxf(far, DEPTH) : far)+l);
-                const Node &rn = w.node[M.root];
-                bool near_b = false;
-                for (int g = 0; g < 4; g++) if (rn.count[g] >= 0 && outside(rn, g, at) < bound) { near_b = true; break; }
-                if (!near_b) continue;
-            }
-            auto keep = [&](SRow &r, V lb, float sep) {
-                r.body = b; r.lb = lb; r.give = stuck(b, 0, r.n, -sep); r.mu = sqrtf(m.mu*body[b].mu);
-                float best = .8f;
-                for (int j = 0; j < nold; j++) if (mine[j].body == b && mine[j].key == r.key) { const float d = dot(mine[j].n, r.n); if (d > best) { best = d; r.hold = mine[j].hold; r.jn = mine[j].jn; r.give = mine[j].give; } }
-            };
-            Touch z[3]; float where[2], part[2];
-            const int nt = m.core < 0 ? touching<true>(w, M.root, at, 0, far, z) : touching(w, M.root, at, m.half, far-m.half, z);
-            for (int j = 0; j < nt && k < SPOT_ROWS-2; j++) {
-                const V nn = rot(T.q, z[j].n);
-                if (!shared(b, 0, nn)) keep(begin(0, nn), z[j].q, z[j].sep);
-            }
-            if (!node) for (int j = 0, nt = rims(w, o, M.root, inv(T, p0), inv(T, p1), far, z, where, part); j < nt && k < SPOT_ROWS-2; j++) {
-                SRow &r = begin(1, rot(T.q, z[j].n));
-                r.wa[0] = 1-where[j]; r.wa[1] = where[j]; r.area *= part[j];
-                keep(r, z[j].q, z[j].sep-m.half);
-            }
+    auto wrong = [](const SRow &r, const SRow &out) { return wrong_v(r.b, r.n, out.b, out.n); };
+    int *work = H.of(o.links, 6*o.rows);
+    const int cap = 2*o.rows;
+    int *rim_work = work+cap, *head = work+4*o.rows, *next_hit = head+o.nspot;
+    SRow *scratch = H.rows(E.flip^1);
+    const float reach = .0005f+tick*fast;
+    for (int pass = 0; pass < (o.paired ? 1 : 2); pass++) {
+        const int start = pass ? n : 0, lim = pass ? o.nspot : n;
+        for (int i = start+tid; i < lim; i += THREADS) {
+            seen[i].n = 0; seen[i].cut = 0; head[i] = -1;
+            if (fresh) seen[i].with[0] = seen[i].with[1] = -1;
         }
-        if (o.paired) { here.n = k; return; }
-        // Other sheets, and other parts of its own.
-        if (!sheets) {                                   // the same triangles as before, and from the rim of one on to the next
-            const auto *kin = o.kin+size_t(i)*o.kins;        // its own neighbours
-            for (int j = 0; j < nold && k < SPOT_ROWS; j++) if (mine[j].mate) {
-                SRow &r = out[k++]; r = mine[j];
-                bool cut = false;
-                auto to = [&](const STri &y, V &q, float *wb, float &u) { const V b = was[y.v[0]]; u = 0; if (!node) { V at; if ((cut = cuts(y.v, at, q, wb, u))) return at; return between(p0, p1, b, was[y.v[1]]-b, was[y.v[2]]-b, q, wb, u); } nearest(b, was[y.v[1]]-b, was[y.v[2]]-b, p, q, wb); return p; };
-                float u; STri t; for (int e = 0; e < 3; e++) t.v[e] = r.b[e];
-                V q, at = to(t, q, r.wb, u);
-                if (fminf(fminf(r.wb[0], r.wb[1]), r.wb[2]) <= 0) {
-                    const int z = r.wb[0] > r.wb[1] ? r.wb[0] > r.wb[2] ? 0 : 2 : r.wb[1] > r.wb[2] ? 1 : 2, corner = r.b[z];
-                    float close = (cut ? -1.f : 0.f)+len2(at-q)-1e-12f;      // what it goes through comes first
-                    bool was_cut = cut;
-                    for (int t = o.tri_first[corner]; t < o.tri_first[corner+1]; t++) {
-                        const int f = o.tri_of[t]>>2;
-                        const STri &y = o.tri[f];
-                        if (y.v[0] == i0 || y.v[1] == i0 || y.v[2] == i0 || y.v[0] == i1 || y.v[1] == i1 || y.v[2] == i1) continue;
-                        const bool is_kin = kin[f>>5]>>(f&31)&1;
-                        if (is_kin && node) continue;
-                        V z; float wb[3], w; const V x = to(y, z, wb, w);
-                        if (is_kin && !cut) continue;
-                        const float l = (cut ? -1.f : 0.f)+len2(x-z);
-                        if (l >= close) continue;
-                        close = l; was_cut = cut; q = z; at = x; u = w;
-                        for (int e = 0; e < 3; e++) { r.b[e] = y.v[e]; r.wb[e] = wb[e]; }
+        // Compact active (spot, body) pairs across close bodies in batches of 16, moving bodies first for warp coherence.
+        for (int j0 = 0; j0 < max(c.nclose, 1); j0 += 16) {
+            const int j1 = min(j0+16, c.nclose);
+            ONCE { for (int q = 0; q < 7; q++) c.scan[q] = 0; c.next = start; }
+            meet();
+            for (int i = start+tid; i < lim; i += THREADS) {
+                const SSpot &q = o.spot[i];
+                const int i0 = q.v[0], i1 = pass ? q.v[1] : i0;
+                const V p0 = was[i0], p1 = was[i1], p = (p0+p1)*.5f;
+                if (!q.area || !(len2(p) < 1e12f)) continue;
+                const Stuff &m = o.stuff[o.node[i0].stuff];
+                const float l = pass ? len(p1-p0)*.5f : 0.f;
+                SSpotNow &here = seen[i];
+                const SRow *mine = old+first[i]; const int nold = fresh ? 0 : first[i+1]-first[i];
+                SRow *out = raw+i*SPOT_ROWS; int k = here.n;
+                bool used = here.cut != 0;
+                for (int j = j0; j < j1; j++) {
+                    const int b = c.close[j]; const BodyMesh &M = w.body[b];
+                    if (o.parent && b && o.parent[i0] == b && o.parent[i1] == b) continue;
+                    const float far = m.half+fminf(reach+tick*s.quick[b], REACH);
+                    const Pose &T = s.pose[b]; const V at = inv(T, p);
+                    const bool has_rim = pass && o.sharp_node[M.root];
+                    if (!b) {
+                        const float way = len(p-here.seen);
+                        if (!fresh && here.clear > way+far+l) continue;
+                        if (!fresh && here.clear <= 0 && way < 1e-4f) {
+                            for (int rj = 0; rj < nold && k < SPOT_ROWS; rj++) if (!mine[rj].mate && !mine[rj].body) { out[k] = mine[rj]; out[k].sep = float(j*8); k++; }
+                            continue;
+                        }
+                        here.seen = p; here.clear = !near(w, M.root, at, .04f) ? .04f : !near(w, M.root, at, .02f) ? .02f : !near(w, M.root, at, .01f) ? .01f : 0;
+                        if (here.clear > far+l) continue;
+                        here.clear = 0;
+                        const int s0 = atomicAdd(&c.scan[1], 1); if (s0 < cap) work[cap-1-s0] = (i<<8)|j;
+                        if (has_rim) { const int s1 = atomicAdd(&c.scan[3], 1); if (s1 < cap) rim_work[cap-1-s1] = (i<<8)|j; }
+                    } else {
+                        if (!(len2(at-M.c) < sq(M.r+far+l))) continue;
+                        int z = here.with[1] == b;
+                        if (!o.foundation && !fresh && here.with[z] == b && len2(at-here.there[z]) < 1e-8f) {
+                            for (int rj = 0; rj < nold && k < SPOT_ROWS; rj++) if (mine[rj].body == b) { out[k] = mine[rj]; out[k].sep = float(j*8); k++; }
+                            continue;
+                        }
+                        z = here.with[0] != b && (here.with[1] == b || used); used = true;
+                        here.with[z] = b; here.there[z] = at;
+                        const float tfar = m.core < 0 ? fmaxf(far, DEPTH) : far;
+                        const float bt2 = sq(tfar), br2 = sq(tfar+l);
+                        const Node &rn = w.node[M.root];
+                        bool near_t = false, near_r = false;
+                        for (int g = 0; g < 4; g++) if (rn.count[g] >= 0) {
+                            const float d2 = outside(rn, g, at);
+                            if (d2 < bt2) near_t = true;
+                            if (has_rim && d2 < br2) near_r = true;
+                        }
+                        if (near_t) { const int s0 = atomicAdd(&c.scan[0], 1); if (s0 < cap) work[s0] = (i<<8)|j; }
+                        if (near_r) { const int s1 = atomicAdd(&c.scan[2], 1); if (s1 < cap) rim_work[s1] = (i<<8)|j; }
                     }
-                    cut = was_cut;
                 }
-                r.wa[0] = 1-u; r.wa[1] = u;
-                const V d = at-q; const float l = len(d);
-                const bool was_cut_row = r.key == CUT;
-                r.key = cut ? CUT : 0;
-                if (cut) { r.area = half_area; r.n = d/-l; r.scale = r.mu = r.give = 0; r.hold = v3(0); here.cut = -1; atomicAdd(&c.cut, 1); continue; }
-                if (was_cut_row) { r.area = 0; continue; }
-                r.area = beside(r, d) ? 0 : half_area;
-                if (l < 1e-6f) continue;
-                const bool through = r.jn > 0 && dot(d, r.n) < 0, back = l < THROUGH*m.half;
-                r.n = through && back ? d/-l : d/l;
-                if (through && !back) { r.hold = v3(0); r.jn = 0; r.give = m.half/r.scale-l; }
+                here.n = k; here.cut = j1 < c.nclose ? used : 0;
             }
-            here.n = k;
-            return;
+            meet();
+            const int nmt = min(c.scan[0], cap), nst = min(c.scan[1], cap-nmt);
+            const int nmr = min(c.scan[2], cap), nsr = min(c.scan[3], cap-nmr);
+            if (nmr+nsr) soft_rigid_work<true>(s, c, o, w, body, was, first, old, raw, seen, rim_work, cap, nmr, nsr, scratch, head, next_hit, reach, tick, fresh);
+            if (nmt+nst) soft_rigid_work<false>(s, c, o, w, body, was, first, old, raw, seen, work, cap, nmt, nst, scratch, head, next_hit, reach, tick, fresh);
+            if (j1 == c.nclose && !o.paired) soft_self_spot(c, o, was, normal, cell, listed, centres, first, old, raw, seen, low, grain, per, thick, ahead, fresh, sheets, lim);
+            meet();
+            // Scatter only the spots with new rigid hits, keeping rigid rows before self rows in exact close-body order.
+            if (c.scan[4]) {
+                for (int i = start+tid; i < lim; i += THREADS) if (head[i] >= 0) {
+                    int ids[16], nh = 0;
+                    for (int p = head[i]; p >= 0 && nh < 16; p = next_hit[p]) ids[nh++] = p;
+                    head[i] = -1;
+                    for (int a = 1; a < nh; a++) {
+                        const int key = ids[a]; const float ks = scratch[key].sep; int b = a;
+                        while (b > 0 && scratch[ids[b-1]].sep > ks) { ids[b] = ids[b-1]; b--; }
+                        ids[b] = key;
+                    }
+                    SRow *out = raw+i*SPOT_ROWS;
+                    const int ntot = seen[i].n;
+                    int nrig = 0;
+                    while (nrig < ntot && !out[nrig].mate) nrig++;
+                    const int nself = ntot-nrig, new_nrig = max(nrig, min(nrig+nh, SPOT_ROWS-2)), keep_self = min(nself, SPOT_ROWS-new_nrig);
+                    for (int q = keep_self-1; q >= 0; q--) out[new_nrig+q] = out[nrig+q];
+                    int k = nrig;
+                    for (int a = 0; a < nh; a++) {
+                        const SRow &nr = scratch[ids[a]];
+                        int pos = k;
+                        while (pos > 0 && out[pos-1].sep > nr.sep) pos--;
+                        if (pos >= SPOT_ROWS-2) continue;
+                        for (int q = min(k, SPOT_ROWS-3); q > pos; q--) out[q] = out[q-1];
+                        out[pos] = nr;
+                        if (k < SPOT_ROWS-2) k++;
+                    }
+                    seen[i].n = k+keep_self;
+                }
+                meet();
+            }
         }
-        const V own = node ? normal[i0] : unit(normal[i0]+normal[i1]);
-        // The nearest on either side of it; and where another sheet folds around it, both faces of the wedge lie on the same side: then also the nearest that pushes another way. With the first alone
-        // a crease went through the crease that lies around it.
-        SRow best[5]; bool middle[5]; float close[5] = {1e9f, 1e9f, 1e9f, 1e9f, -1e9f}; int which[5] = {-1, -1, -1, -1, -1};       // the last: what the edge goes through
-        V first_way[2]; bool any[2] = {}, wedge = false;
-        const auto *kin = o.kin+size_t(i)*o.kins;
-        const V elo = node ? p : vmin(p0, p1), ehi = node ? p : vmax(p0, p1);
-        for (int more = 0; more < (wedge ? 4 : 2); more += 2) around(p, o.wide+2*thick+ahead, node || more ? kin : nullptr, [&](int f, const STri &t) {
-            for (int e : t.v) if (e == i0 || e == i1) return;
-            const bool is_kin = !node && !more && (kin[f>>5]>>(f&31)&1);
-            V q; float wb[3];
-            const V a = was[t.v[0]], b_v = was[t.v[1]], c_v = was[t.v[2]];
-            const V tlo = vmin(vmin(a, b_v), c_v), thi = vmax(vmax(a, b_v), c_v);
-            float u = 0; V at = p;
-            if (!node && !(elo.x > thi.x || ehi.x < tlo.x || elo.y > thi.y || ehi.y < tlo.y || elo.z > thi.z || ehi.z < tlo.z)
-                && cuts(t.v, at, q, wb, u)) {
-                const float l = -len(at-q);
-                if (l < close[4] || (l == close[4] && f >= which[4])) return;
-                close[4] = l; which[4] = f; middle[4] = false;
-                SRow &r = best[4]; r.wa[0] = 1-u; r.wa[1] = u; r.n = (at-q)/l; r.scale = 0;
-                for (int j = 0; j < 3; j++) { r.b[j] = t.v[j]; r.wb[j] = wb[j]; }
-                return;
-            }
-            if (is_kin) return;
-            const Stuff &z = o.stuff[t.stuff];
-            const float lim = m.half+z.half+ahead;
-            if (elo.x-lim > thi.x || ehi.x+lim < tlo.x || elo.y-lim > thi.y || ehi.y+lim < tlo.y || elo.z-lim > thi.z || ehi.z+lim < tlo.z) return;
-            const V e1 = b_v-a, e2 = c_v-a;
-            if (node) nearest(a, e1, e2, p, q, wb); else at = between(p0, p1, a, e1, e2, q, wb, u);
-            V d = at-q; float l = len(d);
-            if (l > lim) return;
-            V nn = l > 1e-6f ? d/l : unit(cross(e1, e2));
-            for (int j = 0; j < nold; j++) if (mine[j].mate && mine[j].jn > 0) {                 // it was pressed against the other side: it has come through
-                const SRow &r = mine[j];
-                bool there = false; for (int e : t.v) there |= e == r.b[0] || e == r.b[1] || e == r.b[2];
-                if (there && dot(r.n, nn) < -.3f && l < THROUGH*m.half) { nn = -nn; l = -l; break; }
-            }
-            const int own_side = dot(nn, own) > 0 ? 0 : 1, side = own_side+more;
-            if (!any[own_side]) { any[own_side] = true; first_way[own_side] = nn; } else wedge |= dot(nn, first_way[own_side]) < .87f;      // 30 degrees: whatever comes first, no two farther than 60 from each other are missed
-            if (more && dot(nn, best[own_side].n) > .5f) return;
-            if (l > close[side] || (l == close[side] && f >= which[side])) return;
-            close[side] = l; which[side] = f; middle[side] = u == .5f;
-            SRow &r = best[side]; r.wa[0] = 1-u; r.wa[1] = u;
-            r.n = nn; r.scale = m.half > 0 ? m.half/(m.half+z.half) : 1;
-            for (int j = 0; j < 3; j++) { r.b[j] = t.v[j]; r.wb[j] = wb[j]; }
-        });
-        // The nodes of both layers find each other's triangles; an edge is only wanted where it crosses one of the other layer that comes nearer than what its two nodes touch (or did: then until it is no nearer).
-        auto wanted = [&](int side) {
-            if (node) return true;
-            if (m.press < 0 || m.core < 0) return !(middle[side] && shared(-1, 1, best[side].n));
-            if (middle[side]) return false;              // on the face of the other: its ends find that
-            float least = 1e9f; bool had = false;
-            for (int e : {i0, i1}) for (int j = 0; j < seen[e].n; j++) {
-                const SRow &r = raw[e*SPOT_ROWS+j];
-                if (!r.mate || dot(r.n, best[side].n) < .5f) continue;
-                V q = v3(0); for (int z = 0; z < 3; z++) q += was[r.b[z]]*r.wb[z];
-                least = fminf(least, dot(was[e]-q, r.n));
-            }
-            for (int j = 0; j < nold; j++) had |= mine[j].mate && mine[j].jn > 0 && dot(mine[j].n, best[side].n) > .7f;
-            return close[side] < least-(had ? 0 : .1f*m.half);
-        };
-        const bool cut = which[4] >= 0;
-        if (cut) { here.cut = which[4]+1; atomicAdd(&c.cut, 1); if (best[4].wa[1] == 0 || best[4].wa[0] == 0) atomicMax(&seen[best[4].wa[1] == 0 ? i0 : i1].cut, i); }
-        auto emit = [&](int side) {
-            if (which[side] < 0 || k >= SPOT_ROWS || (side < 4 && ((cut && wrong(best[side], best[4])) || !wanted(side)))) return;
-            SRow &r = begin(side == 4 ? CUT : 0, best[side].n); r.wa[0] = best[side].wa[0]; r.wa[1] = best[side].wa[1];
-            r.mu = m.mu; r.mate = 1; r.scale = best[side].scale;
-            for (int j = 0; j < 3; j++) { r.b[j] = best[side].b[j]; r.wb[j] = best[side].wb[j]; }
-            r.area = side < 4 && beside(r, best[side].n*close[side]) ? 0 : half_area;
-            if (side == 4) { r.mu = 0; return; }
-            r.give = stuck(-1, 1, r.n, m.half/r.scale-close[side]);
-            float d = .7f;
-            for (int j = 0; j < nold; j++) if (mine[j].mate && dot(mine[j].n, r.n) > d) { d = dot(mine[j].n, r.n); r.hold = mine[j].hold; r.jn = mine[j].jn; r.give = mine[j].give; }
-        };
-        if (cut) emit(4);
-        for (int side = 0; side < 4; side++) emit(side);
-        here.n = k;
-    };
-    for (int i; (i = atomicAdd(&c.next, 1)) < n;) spot(i);
-    meet();
-    ONCE c.next = n;
+    }
+    ONCE { c.next = n; c.near = 0; }
     meet();
     // A vertex on the rim of a flat punch can slide off its mate under
     // an arbitrarily small lateral shift. Integrate pressure inside the
@@ -628,9 +738,9 @@ __device__ __noinline__ void soft_search(Shared &s, SoftShared &c, const Soft &o
             raw[i*SPOT_ROWS] = r;
             seen[i].n = 1;
         }
-    } else for (int i; (i = atomicAdd(&c.next, 1)) < o.nspot;) spot(i);
+        meet();
+    }
     // A node that has gone through a sheet finds it on the wrong side: there only the edge brings it back.
-    meet();
     const bool cut = c.cut > 0;
     if (cut && sheets) for (int i = tid; i < n; i += THREADS) if (const int e = seen[i].cut) for (int j = 0; j < seen[e].n; j++) {
         const SRow &out = raw[e*SPOT_ROWS+j];
@@ -651,7 +761,7 @@ __device__ __noinline__ void soft_search(Shared &s, SoftShared &c, const Soft &o
             V nn = unit(cross(e1, e2)); if (dot(nn, up) < 0) nn = -nn;
             const float sep = dot(q-p, nn), l = fabsf(sep);
             if (dot(nn, up) < .3f || sep > o.stuff[t.stuff].half+reach || sep < -DEPTH || l > close || (l == close && f >= which)) return;
-            if (sep < 0 && !inside(w, w.body[b].root, inv(T, q))) return;
+            if (sep < 0 && !soft_inside(w, w.body[b].root, inv(T, q))) return;
             close = l; which = f; r.n = nn; r.area = t.area*.5f;
             for (int j = 0; j < 3; j++) { r.a[j] = t.v[j]; r.wa[j] = wb[j]; }
         });
@@ -1031,7 +1141,8 @@ D V pulled(const Soft &o, const V *look, const float4 *block, int i) {          
 // ---- Per-substep CCD velocity filter (VF + EE over [0, h] + 10 um proximity guard + Union-Find rigid impact zones, covering all vertex-disjoint pairs including kin)
 struct CcdHit { int idx[4]; float w[4]; V n; float gap; unsigned key0, key1; };
 constexpr float CCD_EPS = 1e-5f, CCD_PAD = 2e-5f;        // 10 um safety cushion, 20 um AABB test pad
-D int cell_hash(int x, int y, int z) { return ((x*73856093)^(y*19349663)^(z*83492791))&(CELLS-1); }
+// cell_hash is defined above with cell_of.
+D int cell_hash_unused() { return 0; }
 D D3 ccd_sub(V a, V b) { return {double(a.x)-double(b.x), double(a.y)-double(b.y), double(a.z)-double(b.z)}; }
 D D3 ccd_cross(D3 a, D3 b) { return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x}; }
 D double ccd_dot(D3 a, D3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }

@@ -119,11 +119,12 @@ template<bool solid = false, bool bearing = false> D int touching(const World &w
     int stack[STACK], top = 0, m = 0;
     const float far = radius+reach;
     const float search = solid ? fmaxf(far, DEPTH) : far;
+    float bound2 = search*search;
     float deep = DEPTH; V dq, dn;
     stack[top++] = root;
     while (top) {
         const Node &k = w.node[stack[--top]];
-        for (int g = 0; g < 4; g++) if (k.count[g] >= 0 && outside(k, g, p) < search*search) {
+        for (int g = 0; g < 4; g++) if (k.count[g] >= 0 && outside(k, g, p) < bound2) {
             if (!k.count[g]) { if (top < STACK) stack[top++] = k.child[g]; continue; }
             for (int f = k.child[g], e = f+k.count[g]; f < e; f++) {
                 const Tri &t = w.tri[f];
@@ -131,15 +132,20 @@ template<bool solid = false, bool bearing = false> D int touching(const World &w
                 if constexpr (solid) {
                     face = unit(cross(t.e1, t.e2)); q = surface_point(t, p, face, z); d = p-q;
                 } else {
-                    q = corner(t, p, z); d = p-q; face = unit(cross(t.e1, t.e2));
+                    q = corner(t, p, z); d = p-q;
                 }
-                float l = len(d), side = dot(p-t.a, face);
+                const float l2 = len2(d);
+                if constexpr (!solid) {
+                    if (l2 >= bound2) continue;
+                    face = unit(cross(t.e1, t.e2));
+                }
+                float l = sqrtf(l2), side = dot(p-t.a, face);
                 if constexpr (bearing) if (!z && l < 1e-8f) {
                     out[0] = {q, face, side};
                     return 1;
                 }
                 if (l >= (solid && side <= 0 ? search : far)) continue;
-                if (side <= 0) { if (l < deep) { deep = l; dq = q; dn = face; } continue; }
+                if (side <= 0) { if ((solid || !m) && l < deep) { deep = l; dq = q; dn = face; } continue; }
                 V n = l > 1e-6f && (!solid || z) ? d/l : face;
                 if (z >= 4) { int o = w.feat[f].e[z-4]; const Edge &y = w.edge[o < 0 ? ~o : o]; V a = y.n0+y.n1; if (dot(n, a) < .5f*len2(a)-2e-3f) continue; }
                 else if (z && dot(n, w.vert[w.feat[f].v[z-1]].n) < .3f) continue;
@@ -149,6 +155,10 @@ template<bool solid = false, bool bearing = false> D int touching(const World &w
                 if (j == m) { if (m < 3) m++; else { j = 0; for (int i = 1; i < 3; i++) if (out[i].sep > out[j].sep) j = i; if (out[j].sep <= c.sep) continue; } }
                 else if (out[j].sep <= c.sep) continue;
                 out[j] = c;
+                if constexpr (!solid) if (m == 3) {
+                    const float b = fminf(far, fmaxf(fmaxf(out[0].sep, out[1].sep), out[2].sep)+radius+1e-6f);
+                    bound2 = b*b;
+                }
             }
         }
     }

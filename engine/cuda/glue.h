@@ -24,7 +24,7 @@ D V upwards(const Soft &o, const D3 *x, int a) {         // from the sheet's upp
     return unit(m);
 }
 // The rows of all holds, behind those of contact. `now` has `n` of them. Before that: what touches takes hold, if it never did or if the glue sticks again.
-D int glue_rows(Shared &s, SoftShared &c, const SoftHere &H, const int *first, SRow *now, int n, float h) {
+__device__ __noinline__ int glue_rows(Shared &s, SoftShared &c, const SoftHere &H, const int *first, SRow *now, int n, float h) {
     const Soft &o = H.o; const D3 *x = H.x(); Bond *bond = H.of(o.bond, o.n); const int tid = threadIdx.x;
     for (int i = tid; i < o.nspot; i += THREADS) {
         if (o.spot[i].v[1] >= 0) continue;

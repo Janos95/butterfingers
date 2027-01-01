@@ -185,7 +185,7 @@ D void whole_precond_apply(const Whole &W, const float r[][6], float z[][6]) {
 // CG acts on increments, and walls and patches already use differences.
 D V mesh_force(const Soft &o, const V *look, const float4 *block, int i,
                const float4 *base, V load, V hinge) {
-    if (o.nb || o.nwall || o.npatch)
+    if (o.nb || o.nwall || (o.npatch && o.pof[i] >= 0))
         return load+sym(base, look[i])+pulled(o, look, block, i)+hinge;
     const float4 a = base[0], b = base[1];
     const D3 v = d3(look[i]);

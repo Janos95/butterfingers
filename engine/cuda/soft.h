@@ -108,6 +108,7 @@ struct Soft {                                            // on the card. First w
     SWallNow *wall_now; D3 *kept; float4 *factor, *sweep;
     const Stuff *stuff; const SNode *node; const STri *tri; const SHinge *hinge; const SSpot *spot; const SCorner *corner;
     const unsigned *kin; int kins;                       // a bit for every spot and triangle: so close in the net itself that they are no contact; words of a spot
+    bool kin_shared_only;                                // every edge-spot kin bit shares an endpoint of the edge, so around() can filter kin on pass 1
     const int *tri_first, *tri_of, *hinge_first, *hinge_of, *near_first, *slice; const SNear *near;   // of a node: 4 * triangle + corner; its neighbours; of each 32 nodes, where the most that one of them has begin
     int rows, *full;                                     // room for contacts, per copy; the most that was asked for beyond the room, in whichever copy: contacts, sharp corners, things that move
     SEnv *env; D3 *x; float4 *v, *imp; float *rest; SRub *rub;
