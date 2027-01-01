@@ -12,7 +12,7 @@ struct Take { short x, y; };                             // a block loses x time
 struct Touching {
     V u, du, lam, j0;  // speed, step, current and initial impulses along n, t, s
     float n, mu, b, c, Rn, Rt, prior_load, prior_error;  // n limits friction during the line search
-    float w, dw, spin, initial, Rw, patch;  // relative speed and impulse about n, inverse inertia, a^3 per normal impulse
+    float w, dw, spin, initial, Rw, patch, rad;  // relative speed and impulse about n, inverse inertia, a^3 per normal impulse, cached Hertz traction radius for frozen load n
 };
 
 // On retry, extrapolate each friction disk from its own last two load
@@ -48,6 +48,7 @@ struct Whole {
     uint8_t who[WHOLE_MAX_MOVER], free[WHOLE_MAX_MOVER], level[WHOLE_MAX_MOVER+1]; bool still[WHOLE_MAX_MOVER];          // the things in the order they go, how many coordinates each has, where a level begins: those of one level do not meet
     short col[WHOLE_MAX_MOVER+1], where[WHOLE_MAX_MOVER][WHOLE_MAX_MOVER], adds[MOST_BLOCK+2], takes[MOST_BLOCK+2]; Block at[MOST_BLOCK]; Add add[MOST_ADD]; Take take[MOST_TAKE]; Twist way[MOST_PART];
     Touching touch[MANY]; Rolling roll[MANY];
+    float ocache[MANY][10];  // cached law(t, u, w, share) from gather(true) so ws_err skips recomputing o
     Clamp clamp[MOST_CLAMP]; int nclamp; float wind[2][MANY_PAIR];
     float sums[MOST_SPAN+MANY/32+2][27], pair[MOST_ELEM][27], block[MOST_BLOCK][36];
     float mass[WHOLE_MAX_MOVER][7], least[WHOLE_MAX_MOVER][6], x[WHOLE_MAX_MOVER][6], d[WHOLE_MAX_MOVER][6], r[WHOLE_MAX_MOVER][6], held[WHOLE_MAX_MOVER];

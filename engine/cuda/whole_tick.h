@@ -22,21 +22,61 @@ __device__ __noinline__ void whole_build(Shared &s, const Body *body, const EnvV
     // Between searches the same rigid rows touch the same bodies. The
     // graph already includes every joint and hand-elbow edge, even for
     // inactive stops. Recompute all numeric terms in whole_solve as usual.
-    if (!fresh && !searched && !tied && !s.ctx.soft && !s.ctx.cord && !s.mechanisms &&
-        !P.seated && W.n && W.nmine == s.nrow) return;
+    const bool cacheable = !tied && !s.ctx.soft && !s.ctx.cord && !s.mechanisms && !P.seated && W.n > 0;
+    if (cacheable && !fresh && !searched && W.nmine == s.nrow) return;
     const int tid = threadIdx.x;
-    for (int b = tid; b < nb; b += THREADS) W.at_body[b] = false;
-    for (int i = tid; i < P.npair; i += THREADS) { W.slot[i] = -1; if (fresh) W.wind[0][i] = W.wind[1][i] = 0; }
-    const WholeExtTable &ext = *s.ext;
-    const int end = ext.nextra ? MAX_BODY+min(ext.nextra, WHOLE_MAX_EXTRA) : nb;
-    for (int i = tid; i < end*end; i += THREADS) W.where[i/end][i%end] = -1;
-    if (fresh) { sync128(); ONCE W.like[0] = W.like[1] = false; }
-    else if (searched) for (int f = 0; f < 2; f++) {                   // the changes go with their contacts
+    if (fresh) {
+        for (int i = tid; i < P.npair; i += THREADS) W.wind[0][i] = W.wind[1][i] = 0;
+        ONCE W.like[0] = W.like[1] = false;
+    } else if (searched) for (int f = 0; f < 2; f++) {                   // the changes go with their contacts
         for (int i = tid; i < s.nrow; i += THREADS) { const int o = W.was[i]; W.other[0][i] = o < 0 ? v3(0) : W.dj[f][o]; W.other[1][i] = o < 0 ? v3(0) : W.dt[f][o]; }
         sync128();
         for (int i = tid; i < s.nrow; i += THREADS) { W.dj[f][i] = W.other[0][i]; W.dt[f][i] = W.other[1][i]; }
         sync128();
     }
+    auto pack = [&](bool ok) {
+        int from = 0;
+        for (int k = 0; k < W.nspan; k++) { W.span[k].from = from; from += W.span[k].n; W.span[k].n = 0; }
+        for (int i = 0; ok && i < s.nrow; i++) {
+            const int k = W.slot[e.meta[i].pair]; Span &z = W.span[k];
+            const int c = z.from+z.n++; W.mine[c] = short(i); W.home[c] = short(k);
+        }
+        W.nmine = from; W.nseg = 0;
+        for (int c = 0; c < W.nmine; c++) {              // the sums over 32 contacts at a time
+            if (c%32 == 0 || W.home[c] != W.home[c-1]) { W.seg[W.nseg] = short(c); if (!c || W.home[c] != W.home[c-1]) W.span[W.home[c]].seg = short(W.nseg); W.nseg++; }
+            W.sum_of[c] = short(W.nseg-1);
+        }
+        W.seg[W.nseg] = short(W.nmine);
+        for (int k = W.nelem-1; k >= 0 && !W.span[k].n; --k) W.span[k].seg = short(W.nseg);
+        W.span[W.nelem].seg = short(W.nseg);
+    };
+    if (cacheable) {
+        if (!s.nrow && !W.nspan) { ONCE pack(true); sync128(); return; }
+        if (s.nrow > 0 && W.nspan > 0) {
+            for (int k = tid; k < W.nspan; k += THREADS) W.span[k].n = 0;
+            ONCE s.more = false;
+            sync128();
+            bool miss = false;
+            for (int i = tid; i < s.nrow; i += THREADS) {
+                const short at = W.slot[e.meta[i].pair];
+                if (at < 0) miss = true; else atomicAdd(&W.span[at].n, 1);
+            }
+            if (miss) s.more = true;
+            sync128();
+            if (!s.more) {
+                bool drop = false;
+                for (int k = tid; k < W.nspan; k += THREADS) if (!W.span[k].n) drop = true;
+                if (drop) s.more = true;
+            }
+            sync128();
+            if (!s.more) { ONCE pack(true); sync128(); return; }
+        }
+    }
+    for (int b = tid; b < nb; b += THREADS) W.at_body[b] = false;
+    for (int i = tid; i < P.npair; i += THREADS) W.slot[i] = -1;
+    const WholeExtTable &ext = *s.ext;
+    const int end = ext.nextra ? MAX_BODY+min(ext.nextra, WHOLE_MAX_EXTRA) : nb;
+    for (int i = tid; i < end*end; i += THREADS) W.where[i/end][i%end] = -1;
     sync128();
     ONCE {
         W.nspan = W.nelem = W.nmine = W.nseg = W.nblock = W.nadd = W.n = 0;
@@ -171,27 +211,14 @@ __device__ __noinline__ void whole_build(Shared &s, const Body *body, const EnvV
             if (fits) { for (int i = W.nblock; i > 0; i--) W.adds[i] = W.adds[i-1]; W.adds[0] = 0; }
         }
         if (!fits) { s.overflow |= OWNER_BAD_BIT; W.nspan = W.nelem = W.n = W.nblock = W.nlevel = 0; }
-        int from = 0;
-        for (int k = 0; k < W.nspan; k++) { W.span[k].from = from; from += W.span[k].n; W.span[k].n = 0; }
-        for (int i = 0; fits && i < s.nrow; i++) {
-            const int k = W.slot[e.meta[i].pair]; Span &z = W.span[k];
-            const int c = z.from+z.n++; W.mine[c] = short(i); W.home[c] = short(k);
-        }
-        W.nmine = from;
+        pack(fits);
         if (!fits) { W.nclamp = 0; s.overflow |= 1<<10; }
-        for (int c = 0; c < W.nmine; c++) {              // the sums over 32 contacts at a time
-            if (c%32 == 0 || W.home[c] != W.home[c-1]) { W.seg[W.nseg] = short(c); if (!c || W.home[c] != W.home[c-1]) W.span[W.home[c]].seg = short(W.nseg); W.nseg++; }
-            W.sum_of[c] = short(W.nseg-1);
-        }
-        W.seg[W.nseg] = short(W.nmine);
         for (int b = 1; b < nb; b++) if (!(fits && in[b])) {     // what touches nothing any more gets at once what it is owed
             float *o = s.owe[b]; const Body &m = body[b]; const V f = v3(o[0], o[1], o[2]), t = v3(o[3], o[4], o[5]);
             if (m.kind == FREE && !m.on) { s.kin[b].v += f*s.kin[b].invm; s.kin[b].w += s.kin[b].I*t; }
             else if (m.kind == GRIPPER && b == P.hand[m.hand]) { s.hv[m.hand] += f*s.kin[b].invm; s.hw[m.hand] += s.kin[b].I*t; }
             for (int i = 0; i < 6; i++) o[i] = 0;
         }
-        for (int k = W.nelem-1; k >= 0 && !W.span[k].n; --k) W.span[k].seg = short(W.nseg);
-        W.span[W.nelem].seg = short(W.nseg);
     }
     sync128();
 }
@@ -200,20 +227,34 @@ __device__ __noinline__ void whole_build(Shared &s, const Body *body, const EnvV
 // Freeze the load during Newton and the line search. Reproject at the actual
 // normal impulse on acceptance, including when the contact opens.
 struct Answer { V j, z; float spin, dn, dt, dw; };
+D float patch_rad(float patch, float load) { return load > 0 ? .58904862f*fminf(.005f, cbrtf(patch*load)) : 0.f; }
+template<bool deriv = true>
 D Answer law(const Touching &q, V u, float w, float share, bool accept = false) {
     share = fmaxf(share, CONTACT_MISS);
     const float Rn = q.Rn*share, Rt = q.Rt*share, Rw = q.Rw*share;
     Answer p = {};
-    const float n = (q.lam.x*Rn-u.x-q.b)/(q.c+Rn);
-    p.j.x = fmaxf(0, n); p.dn = n > 0 ? 1/(q.c+Rn) : 0;
+    const float inv_n = 1/(q.c+Rn);
+    const float n = (q.lam.x*Rn-u.x-q.b)*inv_n;
+    p.j.x = fmaxf(0, n); if constexpr (deriv) p.dn = n > 0 ? inv_n : 0;
     const float load = accept ? p.j.x : q.n, cap = q.mu*load;
     if (cap == 0) return p;
     // Hertz pressure: mean traction radius b = 3 pi a / 16. In coordinates
     // (spin impulse / b, traction) the limit is a ball, but the inverse
     // masses differ. Using Rt for both would barely arrest a slow spin.
-    const float b = .58904862f*fminf(.005f,cbrtf(q.patch*load));
+    // q.rad caches b for the frozen load q.n (refreshed whenever q.n changes); recompute only on accept when p.j.x != q.n.
+    const float b = accept ? (p.j.x == q.n ? q.rad : patch_rad(q.patch, load)) : q.rad;
     float R = b > 0 ? Rw*b*b : Rt, T = Rt;
     V v = v3(b*(Rw*q.spin-w), Rt*q.lam.y-u.y, Rt*q.lam.z-u.z);
+    // Sticking shortcut: when the unconstrained impulse lies inside the cap ball, k = 0 is exact without sqrt or Newton.
+    if (cap >= 1e-10f) {
+        const float g0 = 1/R, d0 = 1/T;
+        const V j0 = v3(v.x*g0, v.y*d0, v.z*d0);
+        if (len2(j0) <= cap*cap) {
+            p.spin = b*j0.x; p.j.y = j0.y; p.j.z = j0.z;
+            if constexpr (deriv) { p.dt = d0; p.dw = b*b*g0; }
+            return p;
+        }
+    }
     // At separation dot(j,z) can be as small as cap cubed divided by
     // slip speed. Change units before it underflows, including in the
     // derivative. The physical limit and the Newton tolerances stay put.
@@ -221,29 +262,31 @@ D Answer law(const Touching &q, V u, float w, float share, bool accept = false) 
     if (cap < 1e-10f) {
         const float speed = fmaxf(cap, fmaxf(fabsf(v.x), fmaxf(fabsf(v.y), fabsf(v.z))));
         unit = cap; slope = cap/speed; limit = 1;
-        v = v3(v.x/speed, v.y/speed, v.z/speed);
+        const float inv_s = 1/speed;
+        v = v3(v.x*inv_s, v.y*inv_s, v.z*inv_s);
         R *= slope; T *= slope;
     }
+    const float inv_lim = 1/limit;
     const float t = sqrtf(sq(v.y)+sq(v.z));
-    float k = fmaxf(0.f, fmaxf(t/limit-T, fabsf(v.x)/limit-R));
+    float k = fmaxf(0.f, fmaxf(t*inv_lim-T, fabsf(v.x)*inv_lim-R));
     // Scalar KKT multiplier. Newton on 1/|j(k)| (increasing and concave)
     // starts at a lower bound from each axis and approaches from below.
     for (int i = 0; ; ++i) {
         const float g = 1/(R+k), d = 1/(T+k);
         V j = v3(v.x*g, v.y*d, v.z*d);
-        const float l = len(j);
+        const float l2 = len2(j), l = sqrtf(l2);
         const V z = v3(g*j.x, d*j.y, d*j.z);
         if (l <= limit*1.000001f || i == 16) {
             if (k > 0 || l > limit) {
-                p.z = v3(b*z.x,z.y,z.z)*(sqrtf(slope)*rsqrtf(dot(j,z)));
+                if constexpr (deriv) p.z = v3(b*z.x,z.y,z.z)*(sqrtf(slope)*rsqrtf(dot(j,z)));
                 j *= limit/l;
             }
             j *= unit;
             p.spin = b*j.x; p.j.y = j.y; p.j.z = j.z;
-            p.dt = slope*d; p.dw = slope*b*b*g;
+            if constexpr (deriv) { p.dt = slope*d; p.dw = slope*b*b*g; }
             return p;
         }
-        k += len2(j)*(l/limit-1)/dot(j,z);
+        k += l2*(l*inv_lim-1)/dot(j,z);
     }
 }
 D V turned(const Rolling &q, V w, float push, V n, float share, float &d, V &z) {
@@ -287,11 +330,93 @@ D float2 residual(const Shared &s, const Body *body, int m) {
     return {v, len(s.kin[m].I*t)};
 }
 
+__device__ __noinline__ Twist where_to_chain(const Shared &s, const Body *body, const EnvView &e, const Params &P, int nb, int b) {
+    const Whole &W = *s.whole;
+    Part p[DEEP_CHAIN]; Twist t = {v3(0), v3(0)};
+    const int n = chain(body, P, nb, b, p, 1);
+    for (int i = 0; i < n; i++) if (W.where[p[i].mover][p[i].mover] >= 0)
+        for (int q = 0; q < coordinates(body, P, p[i].mover); q++) {
+            V w; const V v = column(s, body, e, P, p[i], q, s.kin[b].x, w);
+            const float x = W.d[p[i].mover][q]; t.v += v*x; t.w += w*x;
+        }
+    return t;
+}
+
+// Cholesky, level by level: every block takes what the columns before it leave of it, then the things of the level are solved for. The right side goes along; what stands on the diagonal is stored as 1/x.
+__device__ __noinline__ void whole_factor(Whole &W) {
+    const int tid = threadIdx.x;
+    for (int l = 0; l < W.nlevel; l++) {
+        const int k0 = W.level[l], k1 = W.level[l+1], b0 = W.col[k0], b1 = W.col[k1];
+        const bool last_lvl = l == W.nlevel-1;
+        if (l) {
+            for (int q = tid; q < 6*(b1-b0); q += THREADS) {
+                const int b = b0+q/6, i = q%6, u0 = W.takes[b], u1 = W.takes[b+1];
+                if (u0 == u1) continue;
+                float *Z = W.block[b]+6*i, z[6], y = 0; const int I = W.at[b].i; const bool own = I == W.at[b].j;
+                for (int c = 0; c < 6; c++) z[c] = Z[c];
+                for (int u = u0; u < u1; u++) {
+                    const Take a = W.take[u]; const float *X = W.block[a.x]+6*i, *Y = W.block[a.y]; float x[6];
+                    for (int o = 0; o < 6; o++) x[o] = X[o];
+                    for (int c = 0; c < 6; c++) for (int o = 0; o < 6; o++) z[c] -= x[o]*Y[6*c+o];
+                    if (own) { const float *g = W.d[W.at[a.x].j]; for (int o = 0; o < 6; o++) y += x[o]*g[o]; }
+                }
+                for (int c = 0; c < 6; c++) Z[c] = z[c];
+                if (own) W.d[I][i] -= y;
+            }
+            sync128();
+        }
+        for (int k = k0+tid; k < k1; k += THREADS) {
+            float *A = W.block[W.col[k]], *g = W.d[W.who[k]], L[6][6], y[6]; const float *least = W.least[W.who[k]];   // contacts only add to what a thing weighs: less than that left is lost digits, and may even be below 0
+            for (int i = 0; i < 6; i++) { y[i] = g[i]; for (int c = 0; c <= i; c++) L[i][c] = A[6*i+c]; }
+            for (int c = 0; c < 6; c++) {
+                float x = L[c][c]; for (int q = 0; q < c; q++) x -= sq(L[c][q]);
+                const float v = rsqrtf(fmaxf(x, fmaxf(least[c], 1e-6f*L[c][c]))); L[c][c] = v;
+                for (int i = c+1; i < 6; i++) { float z = L[i][c]; for (int q = 0; q < c; q++) z -= L[i][q]*L[c][q]; L[i][c] = z*v; }
+                float z = y[c]; for (int q = 0; q < c; q++) z -= L[c][q]*y[q]; y[c] = z*v;
+            }
+            // Always write L back even on the last level: coupled PCG applies W.block as a preconditioner.
+            for (int i = 0; i < 6; i++) for (int c = 0; c <= i; c++) A[6*i+c] = L[i][c];
+            if (last_lvl) {
+                for (int c = 6; c--;) { float x = y[c]; for (int q = c+1; q < 6; q++) x -= L[q][c]*y[q]; y[c] = x*L[c][c]; }
+            }
+            for (int i = 0; i < 6; i++) g[i] = y[i];
+        }
+        sync128();
+        if (last_lvl) break;
+        for (int q = tid; q < 6*(b1-b0); q += THREADS) {
+            const int b = b0+q/6;
+            if (W.at[b].i == W.at[b].j) continue;
+            float *R = W.block[b]+6*(q%6), y[6]; const float *A = W.block[W.where[W.at[b].j][W.at[b].j]];
+            for (int c = 0; c < 6; c++) { float x = R[c]; for (int o = 0; o < c; o++) x -= A[6*c+o]*y[o]; y[c] = x*A[7*c]; }
+            for (int c = 0; c < 6; c++) R[c] = y[c];
+        }
+        sync128();
+    }
+    for (int l = W.nlevel-1; l--;) {                   // and back (last level solved in registers above)
+        const int k0 = W.level[l], k1 = W.level[l+1];
+        for (int q = tid; q < 6*(k1-k0); q += THREADS) {
+            const int k = k0+q/6, i = q%6; float x = 0;
+            if (W.col[k+1] == W.col[k]+1) continue;
+            for (int b = W.col[k]+1; b < W.col[k+1]; b++) { const float *R = W.block[b], *y = W.d[W.at[b].i]; for (int o = 0; o < 6; o++) x += R[6*o+i]*y[o]; }
+            W.d[W.who[k]][i] -= x;
+        }
+        sync128();
+        for (int k = k0+tid; k < k1; k += THREADS) {
+            const float *L = W.block[W.col[k]]; float *g = W.d[W.who[k]], y[6];
+            for (int c = 6; c--;) { float x = g[c]; for (int q = c+1; q < 6; q++) x -= L[6*q+c]*y[q]; y[c] = x*L[7*c]; }
+            for (int c = 0; c < 6; c++) g[c] = y[c];
+        }
+        sync128();
+    }
+}
+
 // One solution of all contacts, with everything else as it is. `again`: only if something has changed since the last one.
 __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e, const Params &P, int nb, float h, bool biased, bool again, bool roll, bool tied, int attempt) {
     const bool retry = attempt > 0, gradual = attempt == 2;
     Whole &W = *s.whole;
     const int tid = threadIdx.x, lane = tid&31, warp = tid>>5, nc = W.nmine;
+    // Reuse gather(true)'s law(t, u, w, share) in the error check instead of calling law() twice at the same state.
+    Answer *ocache = (Answer *)W.ocache; static_assert(sizeof(Answer) <= sizeof(W.ocache[0]));
     WholeCtx &ctx = s.ctx;
     WholeExtTable &ext = *s.ext;
     const bool large = biased && ctx.soft && ext.use_pcg;
@@ -315,7 +440,9 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     auto total = [&](auto &x) { over_all(x, [](float a, float b) { return a+b; }); };
     auto peak = [&](auto &x) { over_all(x, [](float a, float b) { return fmaxf(a, b); }); };
     // Per contact: how it gives way, and its velocity now.
-    float share = gradual ? SOFT_MISS : MISS, first[1] = {}, &most = first[0];
+    // Start soft when rigid contacts are present: step 0 at MISS otherwise hits
+    // a contact bend and drops to SOFT_MISS on nearly every substep.
+    float share = gradual || (!retry && !again && !large && !small && !ctx.cord && nc) ? SOFT_MISS : MISS, first[1] = {}, &most = first[0];
     for (int c = tid; c < nc; c += THREADS) {
         const int i = W.mine[c]; const Row &r = s.row[i]; Touching &t = W.touch[c];
         if (biased && !again && !retry) contact_owner_claim(s.owner, CDOM_RIGID, i);
@@ -335,6 +462,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         // a^3 = 3 N R / (4 E*). Effective moduli for rubber and hard
         // solids. Each point receives only its own share of the load.
         t.patch = .75f*e.meta[i].radius/((r.pad ? 5e6f : 1e9f)*h);
+        t.rad = patch_rad(t.patch, t.n);
         auto angular = [&](int b) {
             if (s.bkind[b] == GRIPPER) return s.hw[s.bhand[b]];
             if (s.bkind[b] == LINK && s.bhand[b]) {
@@ -353,9 +481,11 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         t.Rw = fmaxf(spin_mass(r.a,*IA)+spin_mass(r.b,*IB), 1e-9f);
         t.w = dot(w,r.n);
         t.spin = t.initial = r.spin;
-        const Answer p = law(t, t.u, t.w, share);
-        most = fmaxf(most, fabsf(p.spin-t.spin)*t.Rw*share*(LINEAR_ERROR/ANGULAR_ERROR));
-        most = fmaxf(most, fmaxf(fabsf(p.j.x-r.jn)*t.Rn, sqrtf(sq(p.j.y-r.jt)+sq(p.j.z-r.js))*t.Rt)*share);
+        if (again && !retry) {
+            const Answer p = law<false>(t, t.u, t.w, share);
+            most = fmaxf(most, fabsf(p.spin-t.spin)*t.Rw*share*(LINEAR_ERROR/ANGULAR_ERROR));
+            most = fmaxf(most, fmaxf(fabsf(p.j.x-r.jn)*t.Rn, sqrtf(sq(p.j.y-r.jt)+sq(p.j.z-r.js))*t.Rt)*share);
+        }
         if (roll) {
             const float rr = PAIR(e.meta[i].pair).roll; const unsigned short keen = e.meta[i].keen; Rolling &q = W.roll[c];
             q.Rw = 0;
@@ -372,36 +502,46 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     for (int k = tid; k < W.nclamp; k += THREADS) {
         Clamp &c = W.clamp[k];
         prepare_clamp(s,body,e,P,c,h,biased && !again);
-        if (c.R > 0) { float K; most = fmaxf(most, fabsf(wind(c,c.v,share,K)-c.old)*c.R*share); }
+        if (again && !retry && c.R > 0) { float K; most = fmaxf(most, fabsf(wind(c,c.v,share,K)-c.old)*c.R*share); }
     }
-    peak(first);
-    if (again && !retry && most < SETTLED) return true;
+    if (again && !retry) { peak(first); if (most < SETTLED) return true; }
+    const int kind = biased ? 0 : 1; const bool like = !again && W.like[kind];
+    int gap_m[MAX_HAND];
+    for (int g = 0; g < P.nhand; g++) {
+        int f = 1; while (f < nb && (body[f].kind != GRIPPER || body[f].hand != g || f == P.hand[g])) f++;
+        gap_m[g] = f;
+    }
     for (int k = tid; k < W.nelem; k += THREADS) {
         const Span &z = W.span[k];
         W.centre[k] = z.n ? s.kin[z.a].x+s.row[W.mine[z.from]].ra : s.kin[z.a].x;
     }
-    for (int b = tid; b < nb; b += THREADS) W.gone[b] = W.goes[b] = {v3(0), v3(0)};
+    if (!like) for (int b = tid; b < nb; b += THREADS) W.gone[b] = {v3(0), v3(0)};
+    float light[1] = {};
     for (int k = tid; k < W.n; k += THREADS) {
         const int m = W.who[k]; float *M = W.mass[m];
-        for (int i = 0; i < 6; i++) W.x[m][i] = W.d[m][i] = 0;
-        W.free[m] = uint8_t(coordinates(body, P, m)); W.still[m] = stuck(body, e, m);
+        const uint8_t fm = uint8_t(coordinates(body, P, m)); const bool sm = stuck(body, e, m);
+        W.free[m] = fm; W.still[m] = sm;
+        for (int i = 0; i < 6; i++) W.x[m][i] = W.d[m][i] = like && i < fm && !sm ? W.dx[kind][m][i] : 0;
         for (int i = 0; i < 7; i++) M[i] = 0;
         float *least = W.least[m]; for (int i = 0; i < 6; i++) least[i] = 0;
         if (is_extra_mover(m)) {
             const float *mass = s.ext->extra_mass[m-MAX_BODY];
             M[0] = mass[0]; M[1] = M[2] = M[3] = mass[1];
             for (int i = 0; i < 6; i++) least[i] = mass[i/3];
+            if (fm == 6) light[0] = fmaxf(light[0], 1/M[0]);
             continue;
         }
         const Body &z = body[m];
         if (z.kind == LINK) { M[0] = least[0] = ELBOW; continue; }
-        if (z.on) { if (!W.still[m]) least[0] = 1/e.tie[z.tie-1].free; continue; }
-        if (coordinates(body, P, m) == 1) { M[0] = least[0] = z.kind == GRIPPER ? 1/P.invm_gap : 1/z.invI.a.x; continue; }
+        if (z.on) { if (!sm) least[0] = 1/e.tie[z.tie-1].free; continue; }
+        if (fm == 1) { M[0] = least[0] = z.kind == GRIPPER ? 1/P.invm_gap : 1/z.invI.a.x; continue; }
         const M3 J = z.kind == FREE ? rotated(z.I, e.dyn[m].q) : inverse(s.kin[m].I);
         M[0] = 1/s.kin[m].invm; M[1] = J.a.x; M[2] = J.b.y; M[3] = J.c.z; M[4] = J.a.y; M[5] = J.a.z; M[6] = J.b.z;
         least[0] = least[1] = least[2] = M[0]; least[3] = M[1]; least[4] = M[2]-M[4]*M[4]/M[1]; const float y = M[6]-M[4]*M[5]/M[1]; least[5] = M[3]-M[5]*M[5]/M[1]-y*y/least[4];
+        light[0] = fmaxf(light[0], s.kin[m].invm);
     }
-    sync128();
+    peak(light);
+    const float little = sq(EVEN)/fmaxf(light[0], 1e-3f);     // so much energy is a speed of EVEN of the lightest
     for (int k = tid; k < W.nelem; k += THREADS) for (int i = W.of[k]; i < W.of[k+1]; i++) if (W.free[W.part[i].mover] == 1) { V w; const V v = column(s, body, e, P, W.part[i], 0, W.centre[k], w); W.way[i] = {v, w}; }
     auto heavy = [&](int m, const float *x, float *y) {  // the thing's own mass times a velocity
         const float *M = W.mass[m];
@@ -411,7 +551,6 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     auto weigh = [&](int k, V v, V w, V &f, V &t) {      // the same for what hangs on another
         const int b = W.span[k].a; f = v*(1/body[b].invm); t = rotated(body[b].I, e.dyn[b].q)*w;
     };
-    sync128();
     // The servos of a hand push with it: springs towards where it should go, up to their limit (the same law as in solve_joints, once it has come to rest).
     struct Pull { V v, w; float Kv, Kw; V along; };
     auto pull = [&](int g, V v, V w) {
@@ -472,6 +611,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             const float c = fminf(lo,hi);
             q.stop = !(z.on && z.stall); q.dir = lo < hi ? 1 : -1; q.bias = c > 0 ? c/h : biased ? fmaxf(c*s.bc, -2.f) : 0; q.ll = d.jl; q.j = d.jf+q.dir*q.ll;
         }
+        if (like && q.R > 0) { q.lf = clamp(W.ends[kind][m][0], -q.rub, q.back); q.ll = fmaxf(W.ends[kind][m][1], 0); q.v += W.x[m][0]; }
     }
     struct Bend { float j, K, f, l; };                   // the push on a joint beyond what there was, how it falls with the speed, and its two hard parts
     auto bend = [&](int m, float x, float share) {      // share 0: the pushes as they stand
@@ -499,7 +639,6 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                          dot(z.by[i], s.hv[g])+dot(z.turn[i], s.hw[g])+z.null[i]*s.swing[g],
                          s.u.turn.arm_iv[g][i], z.end[i], z.end[i]};
     }
-    sync128();
     auto rate = [&](int g, int i, const float (*v)[6]) {
         const ArmEnv &z = e.arm[g]; const float *x = v[P.hand[g]];
         return dot(z.by[i],v3(x[0],x[1],x[2])) + dot(z.turn[i],v3(x[3],x[4],x[5])) + z.null[i]*v[P.link[g*LINKS]][0];
@@ -512,26 +651,64 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         K = 1/R;
         return (clamp(free, l.lo, l.hi)-free)*K;
     };
+    auto where_to = [&](int b) {                     // the change of a body's velocity
+        const Body &m = body[b];
+        if (m.kind == STATIC || m.kind == CABLE) return Twist{};
+        if (!m.on) {
+            if (m.kind == FREE) {
+                if (W.where[b][b] < 0) return Twist{};
+                const float *x = W.d[b]; return Twist{v3(x[0], x[1], x[2]), v3(x[3], x[4], x[5])};
+            }
+            if (m.kind == HINGE) return W.where[b][b] < 0 ? Twist{} : Twist{v3(0), m.axis*W.d[b][0]};
+            if (m.kind == SLIDE) return W.where[b][b] < 0 ? Twist{} : Twist{m.axis*W.d[b][0], v3(0)};
+            if (m.kind == GRIPPER) {
+                const int hand = P.hand[m.hand];
+                if (b == hand) {
+                    if (W.where[b][b] < 0) return Twist{};
+                    const float *x = W.d[b]; return Twist{v3(x[0], x[1], x[2]), v3(x[3], x[4], x[5])};
+                }
+                // Link and finger poses follow the hand, elbow and gap coordinates.
+                // Only a contact or another element on the body needs its local twist.
+                if (!coupled && !W.at_body[b]) return Twist{};
+                Twist t = {v3(0), v3(0)};
+                if (W.where[hand][hand] >= 0) {
+                    const float *x = W.d[hand];
+                    t.w = v3(x[3], x[4], x[5]);
+                    t.v = v3(x[0], x[1], x[2])+cross(t.w, s.kin[b].x-s.kin[hand].x);
+                }
+                const int fm = gap_m[m.hand];
+                if (fm < nb && W.where[fm][fm] >= 0) t.v += s.kin[b].axis*W.d[fm][0];
+                return t;
+            }
+            if (!coupled && !W.at_body[b] && m.kind == LINK) return Twist{};
+        }
+        return where_to_chain(s, body, e, P, nb, b);
+    };
     // The pushes of all contacts, and how they fall with the speeds, summed for every pair of things about one place between them.
-    auto gather = [&](bool slopes) {
-        const int nv = slopes ? 27 : 6;
+    const bool one_seg = !tied && !W.nclamp && W.nelem == W.nspan && W.nseg == W.nspan;
+    auto gather = [&](auto slopes_tag) {
+        constexpr bool slopes = decltype(slopes_tag)::value;
+        constexpr int nv = slopes ? 27 : 6;
+        const bool copy_d = slopes && !coupled;
         for (int g = warp*32; g < nc; g += THREADS) {
-            float v[27]; for (int i = 0; i < nv; i++) v[i] = 0;
+            float v[nv]; for (int i = 0; i < nv; i++) v[i] = 0;
             const int c = g+lane; const bool on = c < nc; int first = 32, sg = -1;
             if (on) {
                 const Row &r = s.row[W.mine[c]]; const Touching &t = W.touch[c];
                 sg = W.sum_of[c]; first = W.seg[sg]-g;
-                Answer p = {}; if (slopes) p = law(t, t.u, t.w, share); else { p.j = t.lam; p.spin = t.spin; }       // at the end: the pushes as they stand
+                Answer p = {};
+                if constexpr (slopes) { p = law(t, t.u, t.w, share); ocache[c] = p; }
+                else { p.j = t.lam; p.spin = t.spin; }       // at the end: the pushes as they stand
                 const V sv = cross(r.n, r.t), at = s.kin[r.a].x+r.ra-W.centre[W.home[c]], j = p.j-t.j0;
                 V f = r.n*j.x+r.t*j.y+sv*j.z, m = cross(at, f)+r.n*(p.spin-t.initial);
                 M3 L = {};
                 if (roll && W.roll[c].Rw > 0) {
                     const Rolling &q = W.roll[c]; float d; V z;
                     m += (slopes ? turned(q, q.w, t.n, r.n, share, d, z) : q.lam)-q.j0;
-                    if (slopes) { if (len2(q.only) > 0) L = outer(q.only, len2(z) > 0 ? 0 : d); else { const V nz = z; L = M3{v3(d, 0, 0), v3(0, d, 0), v3(0, 0, d)}-outer(r.n, d)-outer(nz, d); } }
+                    if constexpr (slopes) { if (len2(q.only) > 0) L = outer(q.only, len2(z) > 0 ? 0 : d); else { const V nz = z; L = M3{v3(d, 0, 0), v3(0, d, 0), v3(0, 0, d)}-outer(r.n, d)-outer(nz, d); } }
                 }
                 v[0] = f.x; v[1] = f.y; v[2] = f.z; v[3] = m.x; v[4] = m.y; v[5] = m.z;
-                if (slopes) {
+                if constexpr (slopes) {
                     const V z = r.t*p.z.y+sv*p.z.z, moment = cross(at,z)+r.n*p.z.x;
                     const M3 F = M3{v3(p.dt,0,0),v3(0,p.dt,0),v3(0,0,p.dt)}+outer(r.n,p.dn-p.dt), C = before(at,F);
                     const M3 K = F-outer(z,z), B = C-outer(moment,z), D_ = L-behind(C,at)+outer(r.n,p.dw)-outer(moment,moment);
@@ -544,30 +721,35 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 const bool take = on && lane-o >= first;
                 for (int i = 0; i < nv; i++) { const float y = __shfl_up_sync(~0u, v[i], o); if (take) v[i] += y; }
             }
-            if (on && c+1 == min(int(W.seg[sg+1]), g+32)) for (int i = 0; i < nv; i++) W.sums[sg][i] = v[i];
+            if (on && c+1 == min(int(W.seg[sg+1]), g+32)) {
+                float *dst = one_seg ? W.pair[W.home[c]] : W.sums[sg];
+                for (int i = 0; i < nv; i++) dst[i] = v[i];
+            }
         }
         sync128();
-        for (int k = tid; k < W.nelem; k += THREADS) {
-            float v[27]; for (int i = 0; i < nv; i++) v[i] = 0;
-            if (k < W.nspan) for (int q = W.span[k].seg; q < W.span[k+1].seg; q++) for (int i = 0; i < nv; i++) v[i] += W.sums[q][i];
-            else {
-                const Twist &x = W.gone[W.span[k].a]; V f, t; weigh(k, x.v, x.w, f, t);
-                v[0] = -f.x; v[1] = -f.y; v[2] = -f.z; v[3] = -t.x; v[4] = -t.y; v[5] = -t.z;
-                if (slopes) { const Body &b = body[W.span[k].a]; const M3 J = rotated(b.I, e.dyn[W.span[k].a].q); v[6] = v[9] = v[11] = 1/b.invm; v[21] = J.a.x; v[22] = J.a.y; v[23] = J.a.z; v[24] = J.b.y; v[25] = J.b.z; v[26] = J.c.z; }
+        if (!one_seg) {
+            for (int k = tid; k < W.nelem; k += THREADS) {
+                float v[nv]; for (int i = 0; i < nv; i++) v[i] = 0;
+                if (k < W.nspan) for (int q = W.span[k].seg; q < W.span[k+1].seg; q++) for (int i = 0; i < nv; i++) v[i] += W.sums[q][i];
+                else {
+                    const Twist &x = W.gone[W.span[k].a]; V f, t; weigh(k, x.v, x.w, f, t);
+                    v[0] = -f.x; v[1] = -f.y; v[2] = -f.z; v[3] = -t.x; v[4] = -t.y; v[5] = -t.z;
+                    if constexpr (slopes) { const Body &b = body[W.span[k].a]; const M3 J = rotated(b.I, e.dyn[W.span[k].a].q); v[6] = v[9] = v[11] = 1/b.invm; v[21] = J.a.x; v[22] = J.a.y; v[23] = J.a.z; v[24] = J.b.y; v[25] = J.b.z; v[26] = J.c.z; }
+                }
+                for (int i = 0; i < W.nclamp; i++) if (const Clamp &c = W.clamp[i]; c.elem == k && c.R > 0) {
+                    float K; const V x = c.axis, m = x*(wind(c, c.v, slopes ? share : 0, K)-c.old);
+                    v[3] += m.x; v[4] += m.y; v[5] += m.z;
+                    if constexpr (slopes) { v[21] += K*x.x*x.x; v[22] += K*x.x*x.y; v[23] += K*x.x*x.z; v[24] += K*x.y*x.y; v[25] += K*x.y*x.z; v[26] += K*x.z*x.z; }
+                }
+                for (int i = 0; i < nv; i++) W.pair[k][i] = v[i];
             }
-            for (int i = 0; i < W.nclamp; i++) if (const Clamp &c = W.clamp[i]; c.elem == k && c.R > 0) {
-                float K; const V x = c.axis, m = x*(wind(c, c.v, slopes ? share : 0, K)-c.old);
-                v[3] += m.x; v[4] += m.y; v[5] += m.z;
-                if (slopes) { v[21] += K*x.x*x.x; v[22] += K*x.x*x.y; v[23] += K*x.x*x.z; v[24] += K*x.y*x.y; v[25] += K*x.y*x.z; v[26] += K*x.z*x.z; }
-            }
-            for (int i = 0; i < nv; i++) W.pair[k][i] = v[i];
+            sync128();
         }
-        sync128();
         // Every block by one thread; that of a thing with itself also gets what still pushes it.
         for (int b = tid; b < W.nblock; b += THREADS) {
             const int I = W.at[b].i, J = W.at[b].j; const bool own = I == J, still = W.still[I] || W.still[J];
             if (!own && !slopes) continue;
-            float H[6][6], r[6]; for (int i = 0; i < 6; i++) { r[i] = 0; for (int j = 0; j < 6; j++) H[i][j] = 0; }
+            float H[6][6], r[6]; for (int i = 0; i < 6; i++) { r[i] = 0; if constexpr (slopes) for (int j = 0; j < 6; j++) H[i][j] = 0; }
             const int ni = W.free[I], nj = W.free[J];
             if (own) {
                 float y[6]; heavy(I, W.x[I], y); for (int i = 0; i < ni; i++) r[i] = s.owe[I][i]-y[i];
@@ -575,15 +757,20 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 if (biased) for (int g = 0; g < P.nhand; g++) {
                     const Drive &q = W.drive[g];
                     if (q.hand == I) {
-                        const Pull p = pull(g, q.v+v3(W.x[I][0], W.x[I][1], W.x[I][2]), q.w+v3(W.x[I][3], W.x[I][4], W.x[I][5])); const V f = p.v-q.jv, t = p.w-q.jw; const M3 &K = s.u.turn.servo[g].I; const V n = p.along;
+                        const Pull p = pull(g, q.v+v3(W.x[I][0], W.x[I][1], W.x[I][2]), q.w+v3(W.x[I][3], W.x[I][4], W.x[I][5])); const V f = p.v-q.jv, t = p.w-q.jw;
                         r[0] += f.x; r[1] += f.y; r[2] += f.z; r[3] += t.x; r[4] += t.y; r[5] += t.z;
-                        const float a[3] = {n.x, n.y, n.z}; const V *k = &K.a;
-                        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { H[i][j] = p.Kv*((i == j)-a[i]*a[j]); H[i+3][j+3] = p.Kw*(j == 0 ? k[i].x : j == 1 ? k[i].y : k[i].z); }
+                        if constexpr (slopes) {
+                            const M3 &K = s.u.turn.servo[g].I; const V n = p.along;
+                            const float a[3] = {n.x, n.y, n.z}; const V *k = &K.a;
+                            for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { H[i][j] = p.Kv*((i == j)-a[i]*a[j]); H[i+3][j+3] = p.Kw*(j == 0 ? k[i].x : j == 1 ? k[i].y : k[i].z); }
+                        }
                     }
                 }
-                if (ni == 1) { const Bend p = bend(I, 0, slopes ? share : 0); r[0] += p.j; H[0][0] = p.K; }
-                if (ni == 1) { H[0][0] += M[0]; for (int i = 1; i < 6; i++) H[i][i] = 1; }
-                else { H[0][0] += M[0]; H[1][1] += M[0]; H[2][2] += M[0]; H[3][3] += M[1]; H[4][4] += M[2]; H[5][5] += M[3]; H[3][4] += M[4]; H[4][3] += M[4]; H[3][5] += M[5]; H[5][3] += M[5]; H[4][5] += M[6]; H[5][4] += M[6]; }
+                if (ni == 1) { const Bend p = bend(I, 0, slopes ? share : 0); r[0] += p.j; if constexpr (slopes) H[0][0] = p.K; }
+                if constexpr (slopes) {
+                    if (ni == 1) { H[0][0] += M[0]; for (int i = 1; i < 6; i++) H[i][i] = 1; }
+                    else { H[0][0] += M[0]; H[1][1] += M[0]; H[2][2] += M[0]; H[3][3] += M[1]; H[4][4] += M[2]; H[5][5] += M[3]; H[3][4] += M[4]; H[4][3] += M[4]; H[3][5] += M[5]; H[5][3] += M[5]; H[4][5] += M[6]; H[5][4] += M[6]; }
+                }
             }
             for (int q = W.adds[b]; q < W.adds[b+1]; q++) {
                 const Add &z = W.add[q]; const Part &A = W.part[z.i], &B = W.part[z.j]; const float *v = W.pair[z.elem]; const V at = W.centre[z.elem];
@@ -595,60 +782,63 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                         V aw; V av = column(s,body,e,P,A,i,at,aw);
                         av = av*float(A.sign); aw = aw*float(A.sign);
                         if (own && z.i == z.j) r[i] += dot(av,f)+dot(aw,m);
-                        if (!slopes || still) continue;
-                        const M3 K = {v3(v[6],v[7],v[8]),v3(v[7],v[9],v[10]),v3(v[8],v[10],v[11])};
-                        const M3 C = {v3(v[12],v[13],v[14]),v3(v[15],v[16],v[17]),v3(v[18],v[19],v[20])};
-                        const M3 Dk = {v3(v[21],v[22],v[23]),v3(v[22],v[24],v[25]),v3(v[23],v[25],v[26])};
-                        const V fv = K*av+times(C,aw), fw = C*av+Dk*aw;
-                        for (int j = 0; j < nj; j++) {
-                            V bw; const V bv = column(s,body,e,P,B,j,at,bw);
-                            H[i][j] += float(B.sign)*(dot(fv,bv)+dot(fw,bw));
+                        if constexpr (slopes) {
+                            if (still) continue;
+                            const M3 K = {v3(v[6],v[7],v[8]),v3(v[7],v[9],v[10]),v3(v[8],v[10],v[11])};
+                            const M3 C = {v3(v[12],v[13],v[14]),v3(v[15],v[16],v[17]),v3(v[18],v[19],v[20])};
+                            const M3 Dk = {v3(v[21],v[22],v[23]),v3(v[22],v[24],v[25]),v3(v[23],v[25],v[26])};
+                            const V fv = K*av+times(C,aw), fw = C*av+Dk*aw;
+                            for (int j = 0; j < nj; j++) {
+                                V bw; const V bv = column(s,body,e,P,B,j,at,bw);
+                                H[i][j] += float(B.sign)*(dot(fv,bv)+dot(fw,bw));
+                            }
                         }
                     }
                     continue;
                 }
                 V da, db, av, aw, bv, bw;                // six coordinates: from the thing to the place between them; one: how it moves that place
                 if (ni == 6) da = at-s.kin[I].x; else { av = W.way[z.i].v*float(A.sign); aw = W.way[z.i].w*float(A.sign); }
-                if (nj == 6) db = at-s.kin[J].x; else { bv = W.way[z.j].v*float(B.sign); bw = W.way[z.j].w*float(B.sign); }
+                if constexpr (slopes) { if (nj == 6) db = at-s.kin[J].x; else { bv = W.way[z.j].v*float(B.sign); bw = W.way[z.j].w*float(B.sign); } }
                 if (own && z.i == z.j) {
                     if (ni == 1) r[0] += dot(av, f)+dot(aw, m);
                     else { const V t = m+cross(da, f); const float g = float(A.sign); r[0] += g*f.x; r[1] += g*f.y; r[2] += g*f.z; r[3] += g*t.x; r[4] += g*t.y; r[5] += g*t.z; }
                 }
-                if (!slopes || still) continue;
-                const M3 K = {v3(v[6], v[7], v[8]), v3(v[7], v[9], v[10]), v3(v[8], v[10], v[11])}, C = {v3(v[12], v[13], v[14]), v3(v[15], v[16], v[17]), v3(v[18], v[19], v[20])},
-                         D_ = {v3(v[21], v[22], v[23]), v3(v[22], v[24], v[25]), v3(v[23], v[25], v[26])};
-                if (nj == 6) {
-                    // push and turn at the place, per unit of each coordinate of J
-                    const M3 fw = flip(C)-behind(K, db), tw = D_-behind(C, db); const float g = float(B.sign);
-                    if (ni == 6) {
-                        const M3 wv = C+before(da, K), ww = tw+before(da, fw); const float h = g*float(A.sign);
-                        const V *q[4] = {&K.a, &fw.a, &wv.a, &ww.a};
-                        for (int i = 0; i < 3; i++) {
-                            H[i][0] += h*q[0][i].x; H[i][1] += h*q[0][i].y; H[i][2] += h*q[0][i].z; H[i][3] += h*q[1][i].x; H[i][4] += h*q[1][i].y; H[i][5] += h*q[1][i].z;
-                            H[i+3][0] += h*q[2][i].x; H[i+3][1] += h*q[2][i].y; H[i+3][2] += h*q[2][i].z; H[i+3][3] += h*q[3][i].x; H[i+3][4] += h*q[3][i].y; H[i+3][5] += h*q[3][i].z;
+                if constexpr (slopes) {
+                    if (still) continue;
+                    const M3 K = {v3(v[6], v[7], v[8]), v3(v[7], v[9], v[10]), v3(v[8], v[10], v[11])}, C = {v3(v[12], v[13], v[14]), v3(v[15], v[16], v[17]), v3(v[18], v[19], v[20])},
+                             D_ = {v3(v[21], v[22], v[23]), v3(v[22], v[24], v[25]), v3(v[23], v[25], v[26])};
+                    if (nj == 6) {
+                        // push and turn at the place, per unit of each coordinate of J
+                        const M3 fw = flip(C)-behind(K, db), tw = D_-behind(C, db); const float g = float(B.sign);
+                        if (ni == 6) {
+                            const M3 wv = C+before(da, K), ww = tw+before(da, fw); const float h_ = g*float(A.sign);
+                            const V *q[4] = {&K.a, &fw.a, &wv.a, &ww.a};
+                            for (int i = 0; i < 3; i++) {
+                                H[i][0] += h_*q[0][i].x; H[i][1] += h_*q[0][i].y; H[i][2] += h_*q[0][i].z; H[i][3] += h_*q[1][i].x; H[i][4] += h_*q[1][i].y; H[i][5] += h_*q[1][i].z;
+                                H[i+3][0] += h_*q[2][i].x; H[i+3][1] += h_*q[2][i].y; H[i+3][2] += h_*q[2][i].z; H[i+3][3] += h_*q[3][i].x; H[i+3][4] += h_*q[3][i].y; H[i+3][5] += h_*q[3][i].z;
+                            }
+                        } else {
+                            const V x = times(K, av)+times(C, aw), y = times(fw, av)+times(tw, aw);
+                            H[0][0] += g*x.x; H[0][1] += g*x.y; H[0][2] += g*x.z; H[0][3] += g*y.x; H[0][4] += g*y.y; H[0][5] += g*y.z;
                         }
                     } else {
-                        const V x = times(K, av)+times(C, aw), y = times(fw, av)+times(tw, aw);
-                        H[0][0] += g*x.x; H[0][1] += g*x.y; H[0][2] += g*x.z; H[0][3] += g*y.x; H[0][4] += g*y.y; H[0][5] += g*y.z;
+                        const V x = K*bv+times(C, bw), y = C*bv+D_*bw;
+                        if (ni == 1) H[0][0] += dot(av, x)+dot(aw, y);
+                        else { const V u = y+cross(da, x); const float g = float(A.sign); H[0][0] += g*x.x; H[1][0] += g*x.y; H[2][0] += g*x.z; H[3][0] += g*u.x; H[4][0] += g*u.y; H[5][0] += g*u.z; }
                     }
-                } else {
-                    const V x = K*bv+times(C, bw), y = C*bv+D_*bw;
-                    if (ni == 1) H[0][0] += dot(av, x)+dot(aw, y);
-                    else { const V u = y+cross(da, x); const float g = float(A.sign); H[0][0] += g*x.x; H[1][0] += g*x.y; H[2][0] += g*x.z; H[3][0] += g*u.x; H[4][0] += g*u.y; H[5][0] += g*u.z; }
                 }
             }
             if (own) {
-                if (still) { H[0][0] = 1; W.held[I] = r[0]; r[0] = 0; }
-                for (int i = 0; i < 6; i++) W.r[I][i] = r[i];
+                if (still) { if constexpr (slopes) H[0][0] = 1; W.held[I] = r[0]; r[0] = 0; }
+                for (int i = 0; i < 6; i++) { W.r[I][i] = r[i]; if (copy_d) W.d[I][i] = r[i]; }
             }
-            if (slopes) for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++) W.block[b][6*i+j] = H[i][j];
+            if constexpr (slopes) for (int i = 0; i < 6; i++) for (int j = 0; j < 6; j++) W.block[b][6*i+j] = H[i][j];
         }
         sync128();
         // Screen the seven stops of each arm in parallel, then accumulate
         // the active ones in joint order to preserve the rounding order.
         static_assert(7*MAX_HAND <= 32);
-        unsigned stops = 0;
-        if (!warp && arms) {
+        if (arms) {
             bool active = false;
             if (lane < 7*arms) {
                 const int g = lane/7, i = lane%7;
@@ -656,66 +846,50 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 const float j = limit(l,rate(g,i,W.x),slopes ? share : 0,K)-l.old;
                 active = j != 0 || K != 0;
             }
-            stops = __ballot_sync(~0u, active);
-        }
-        if (tid < arms && stops) {
-            const int g = tid, hand = P.hand[g], elbow = P.link[g*LINKS];
-            const int cross_block = max(int(W.where[hand][elbow]),int(W.where[elbow][hand]));
-            for (unsigned bits = (stops>>(7*g))&127; bits; bits &= bits-1) {
-                const int i = __ffs(bits)-1;
-                const ArmStop &l = W.limit[g][i]; float K;
-                const float j = limit(l,rate(g,i,W.x),slopes ? share : 0,K)-l.old;
-                const ArmEnv &arm = e.arm[g];
-                const V a = arm.by[i], b = arm.turn[i]; const float n = arm.null[i];
-                const float J[6] = {a.x,a.y,a.z,b.x,b.y,b.z};
-                W.r[elbow][0] += n*j;
-                if (slopes) W.block[W.where[elbow][elbow]][0] += K*n*n;
-                for (int u = 0; u < 6; u++) {
-                    W.r[hand][u] += J[u]*j;
-                    if (!slopes) continue;
-                    W.block[cross_block][W.at[cross_block].i == hand ? 6*u : u] += K*J[u]*n;
-                    for (int v = 0; v < 6; v++) W.block[W.where[hand][hand]][6*u+v] += K*J[u]*J[v];
+            const unsigned stops = __ballot_sync(~0u, active);
+            if (stops) {
+                if (tid < arms) {
+                    const int g = tid, hand = P.hand[g], elbow = P.link[g*LINKS];
+                    const int cross_block = max(int(W.where[hand][elbow]),int(W.where[elbow][hand]));
+                    for (unsigned bits = (stops>>(7*g))&127; bits; bits &= bits-1) {
+                        const int i = __ffs(bits)-1;
+                        const ArmStop &l = W.limit[g][i]; float K;
+                        const float j = limit(l,rate(g,i,W.x),slopes ? share : 0,K)-l.old;
+                        const ArmEnv &arm = e.arm[g];
+                        const V a = arm.by[i], b = arm.turn[i]; const float n = arm.null[i];
+                        const float J[6] = {a.x,a.y,a.z,b.x,b.y,b.z};
+                        W.r[elbow][0] += n*j; if (copy_d) W.d[elbow][0] += n*j;
+                        if constexpr (slopes) W.block[W.where[elbow][elbow]][0] += K*n*n;
+                        for (int u = 0; u < 6; u++) {
+                            W.r[hand][u] += J[u]*j; if (copy_d) W.d[hand][u] += J[u]*j;
+                            if constexpr (slopes) {
+                                W.block[cross_block][W.at[cross_block].i == hand ? 6*u : u] += K*J[u]*n;
+                                for (int v = 0; v < 6; v++) W.block[W.where[hand][hand]][6*u+v] += K*J[u]*J[v];
+                            }
+                        }
+                    }
                 }
+                sync128();
             }
         }
-        if (arms) sync128();
-    };
-    auto where_to = [&](int b) {                     // the change of a body's velocity
-        const Body &m = body[b];
-        if (m.kind == STATIC) return Twist{};
-        if ((m.kind == FREE && !m.on) || (m.kind == GRIPPER && b == P.hand[m.hand])) {
-            const float *x = W.d[b];
-            return W.where[b][b] < 0 ? Twist{} : Twist{v3(x[0], x[1], x[2]), v3(x[3], x[4], x[5])};
-        }
-        // Link and finger poses follow the hand, elbow and gap coordinates.
-        // Only a contact or another element on the body needs its local twist.
-        if (!coupled && !W.at_body[b] && (m.kind == LINK || m.kind == GRIPPER)) return Twist{};
-        Part p[DEEP_CHAIN]; Twist t = {v3(0), v3(0)};
-        const int n = chain(body, P, nb, b, p, 1);
-        for (int i = 0; i < n; i++) if (W.where[p[i].mover][p[i].mover] >= 0) for (int q = 0; q < coordinates(body, P, p[i].mover); q++) { V w; const V v = column(s, body, e, P, p[i], q, s.kin[b].x, w); const float x = W.d[p[i].mover][q]; t.v += v*x; t.w += w*x; }
-        return t;
     };
     // Nearly the same happens in every step: it begins with what the last solution of this kind has changed.
-    const int kind = biased ? 0 : 1; const bool like = !again && W.like[kind];
     if (like) {
-        for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; if (W.free[m] == 1 && W.joint[m].R > 0) { Joint &q = W.joint[m]; q.lf = clamp(W.ends[kind][m][0], -q.rub, q.back); q.ll = fmaxf(W.ends[kind][m][1], 0); } }
-        for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; for (int i = 0; i < 6; i++) W.x[m][i] = W.d[m][i] = i < W.free[m] && !W.still[m] ? W.dx[kind][m][i] : 0; }
-        sync128();
-        for (int k = tid; k < W.n; k += THREADS) if (const int m = W.who[k]; W.free[m] == 1 && W.joint[m].R > 0) W.joint[m].v += W.x[m][0];
         for (int b = tid; b < nb; b += THREADS) if (b) W.gone[b] = where_to(b);
         sync128();
         for (int c = tid; c < nc; c += THREADS) {
             const int i = W.mine[c]; const Row &r = s.row[i]; Touching &t = W.touch[c]; const Twist &A = W.gone[r.a], &B = W.gone[r.b];
             const V u = A.v+cross(A.w, r.ra)-B.v-cross(B.w, r.rb), sv = cross(r.n, r.t), j = W.dj[kind][i];
             t.u += v3(dot(u, r.n), dot(u, r.t), dot(u, sv)); t.lam += v3(dot(j, r.n), dot(j, r.t), dot(j, sv)); t.n = t.lam.x = fmaxf(t.lam.x, 0);
+            t.rad = patch_rad(t.patch, t.n);
             t.w += dot(r.n,A.w-B.w);
             const float spin = dot(r.n,W.dt[kind][i]);
             t.spin += spin;
             if (roll && W.roll[c].Rw > 0) { W.roll[c].w += A.w-B.w; W.roll[c].lam += W.dt[kind][i]-r.n*spin; }
         }
         for (int k = tid; k < W.nclamp; k += THREADS) { Clamp &c = W.clamp[k]; const Span &z = W.span[c.elem]; c.v += dot(c.axis, W.gone[z.a].w-W.gone[z.b].w); c.lam = clamp(W.wind[kind][c.pair], c.lo, c.hi); }
-        sync128();
     }
+    sync128();
     bool good = false, even_out = false; float before = 1e9f, accepted_share = 0;
     // Multipliers only change at the end of a completed inner solve. If
     // Newton runs out of steps in the next solve, restore the matching
@@ -745,10 +919,9 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         if (small || large) soft_checkpoint_dev(ctx, restore);
         sync128();
     };
-    float light[1] = {}; for (int k = tid; k < W.n; k += THREADS) if (W.free[W.who[k]] == 6) light[0] = fmaxf(light[0], 1/W.mass[W.who[k]][0]);
-    peak(light); const float little = sq(EVEN)/fmaxf(light[0], 1e-3f);     // so much energy is a speed of EVEN of the lightest
-    auto linearize = [&](bool slopes, bool start) {
-        gather(slopes);
+    auto linearize = [&](auto slopes_tag, bool start) {
+        constexpr bool slopes = decltype(slopes_tag)::value;
+        gather(slopes_tag);
         if (!coupled) return;
         ext_iter_reset(&ext);
         if (s.mechanisms) { mech_linearize(ctx, slopes, share, start); sync128(); }
@@ -769,72 +942,18 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     float plateau = 0, last_share = 0;
     int stagnant = 0;
     for (int step = 0; step < budget && !good; step++) {
-        linearize(true, step == 0);
+        linearize(std::true_type{}, step == 0);
         if (large) {
             for (int q = tid; q < 36*W.nblock; q += THREADS) W.pcgA[q/36][q%36] = W.block[q/36][q%36];
             sync128();
             large_precond_rigid(ctx);
         }
         float sums[3] = {}, &dd = sums[0], &dx = sums[1], &fall = sums[2];
-        for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; for (int i = 0; i < 6; i++) W.d[m][i] = W.r[m][i]; }
-        sync128();
-        // Cholesky, level by level: every block takes what the columns before it leave of it, then the things of the level are solved for. The right side goes along; what stands on the diagonal is stored as 1/x.
-        for (int l = 0; l < W.nlevel; l++) {
-            const int k0 = W.level[l], k1 = W.level[l+1], b0 = W.col[k0], b1 = W.col[k1];
-            if (l) {
-                for (int q = tid; q < 6*(b1-b0); q += THREADS) {
-                    const int b = b0+q/6, i = q%6, u0 = W.takes[b], u1 = W.takes[b+1];
-                    if (u0 == u1) continue;
-                    float *Z = W.block[b]+6*i, z[6], y = 0; const int I = W.at[b].i; const bool own = I == W.at[b].j;
-                    for (int c = 0; c < 6; c++) z[c] = Z[c];
-                    for (int u = u0; u < u1; u++) {
-                        const Take a = W.take[u]; const float *X = W.block[a.x]+6*i, *Y = W.block[a.y]; float x[6];
-                        for (int o = 0; o < 6; o++) x[o] = X[o];
-                        for (int c = 0; c < 6; c++) for (int o = 0; o < 6; o++) z[c] -= x[o]*Y[6*c+o];
-                        if (own) { const float *g = W.d[W.at[a.x].j]; for (int o = 0; o < 6; o++) y += x[o]*g[o]; }
-                    }
-                    for (int c = 0; c < 6; c++) Z[c] = z[c];
-                    if (own) W.d[I][i] -= y;
-                }
-                sync128();
-            }
-            for (int k = k0+tid; k < k1; k += THREADS) {
-                float *A = W.block[W.col[k]], *g = W.d[W.who[k]], L[6][6], y[6]; const float *least = W.least[W.who[k]];   // contacts only add to what a thing weighs: less than that left is lost digits, and may even be below 0
-                for (int i = 0; i < 6; i++) { y[i] = g[i]; for (int c = 0; c <= i; c++) L[i][c] = A[6*i+c]; }
-                for (int c = 0; c < 6; c++) {
-                    float x = L[c][c]; for (int q = 0; q < c; q++) x -= sq(L[c][q]);
-                    const float v = rsqrtf(fmaxf(x, fmaxf(least[c], 1e-6f*L[c][c]))); L[c][c] = v;
-                    for (int i = c+1; i < 6; i++) { float z = L[i][c]; for (int q = 0; q < c; q++) z -= L[i][q]*L[c][q]; L[i][c] = z*v; }
-                    float z = y[c]; for (int q = 0; q < c; q++) z -= L[c][q]*y[q]; y[c] = z*v;
-                }
-                for (int i = 0; i < 6; i++) { g[i] = y[i]; for (int c = 0; c <= i; c++) A[6*i+c] = L[i][c]; }
-            }
-            sync128();
-            for (int q = tid; q < 6*(b1-b0); q += THREADS) {
-                const int b = b0+q/6;
-                if (W.at[b].i == W.at[b].j) continue;
-                float *R = W.block[b]+6*(q%6), y[6]; const float *A = W.block[W.where[W.at[b].j][W.at[b].j]];
-                for (int c = 0; c < 6; c++) { float x = R[c]; for (int o = 0; o < c; o++) x -= A[6*c+o]*y[o]; y[c] = x*A[7*c]; }
-                for (int c = 0; c < 6; c++) R[c] = y[c];
-            }
+        if (coupled) {
+            for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; for (int i = 0; i < 6; i++) W.d[m][i] = W.r[m][i]; }
             sync128();
         }
-        for (int l = W.nlevel; l--;) {                   // and back
-            const int k0 = W.level[l], k1 = W.level[l+1];
-            for (int q = tid; q < 6*(k1-k0); q += THREADS) {
-                const int k = k0+q/6, i = q%6; float x = 0;
-                if (W.col[k+1] == W.col[k]+1) continue;
-                for (int b = W.col[k]+1; b < W.col[k+1]; b++) { const float *R = W.block[b], *y = W.d[W.at[b].i]; for (int o = 0; o < 6; o++) x += R[6*o+i]*y[o]; }
-                W.d[W.who[k]][i] -= x;
-            }
-            sync128();
-            for (int k = k0+tid; k < k1; k += THREADS) {
-                const float *L = W.block[W.col[k]]; float *g = W.d[W.who[k]], y[6];
-                for (int c = 6; c--;) { float x = g[c]; for (int q = c+1; q < 6; q++) x -= L[6*q+c]*y[q]; y[c] = x*L[7*c]; }
-                for (int c = 0; c < 6; c++) g[c] = y[c];
-            }
-            sync128();
-        }
+        whole_factor(W);
         if (large) { large_coupled_step(ctx); sync128(); }
         if (small) { small_coupled_step(ctx); sync128(); }
         if (ctx.cord) { cord_coupled_step(ctx); sync128(); }
@@ -856,12 +975,14 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         for (int k = tid; k < W.nclamp; k += THREADS) { Clamp &c = W.clamp[k]; const Span &z = W.span[c.elem]; c.dv = dot(c.axis, W.goes[z.a].w-W.goes[z.b].w); }
         total(sums);
         if (coupled) fall += ext.fall;
+        V pj = v3(0), upd_j = v3(0); float pspin = 0, upd_spin = 0;
         // How steep the function still is at a share a of the step: 0 at its lowest place along it.
         auto steep = [&](float a) {
             float q_[1] = {}, &x = q_[0];
             for (int c = tid; c < nc; c += THREADS) {
                 const Touching &t = W.touch[c];
-                const Answer p = law(t, t.u+t.du*a, t.w+t.dw*a, share);
+                const Answer p = law<false>(t, t.u+t.du*a, t.w+t.dw*a, share);
+                if (c == tid) { pj = p.j; pspin = p.spin; }
                 x -= dot(t.du, p.j-t.j0)+t.dw*(p.spin-t.initial);
                 if (roll && W.roll[c].Rw > 0) { const Rolling &q = W.roll[c]; const Row &r = s.row[W.mine[c]]; float d; V k; x -= dot(q.dw, turned(q, q.w+q.dw*a, t.n, r.n, share, d, k)-q.j0); }
             }
@@ -889,13 +1010,14 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             if (ctx.cord) { cord_steep(ctx, a, share); sync128(); }
             return x+dx+a*dd+ext.line_dir_deriv;
         };
-        float a = 1;
+        float a = 1, last_a = 1;
         const float near = .1f*fabsf(fall);
         float p = steep(1);
         if (p > near) {
             float lo = 0, hi = 1, pl = -fall, ph = p;
             for (int k = 0; k < (retry ? 28 : 12); k++) {
                 a = k%3 == 2 ? .5f*(lo+hi) : lo+(hi-lo)*clamp(pl/(pl-ph), .05f, .95f);
+                last_a = a;
                 p = steep(a);
                 if (fabsf(p) <= near) break;
                 if (p > 0) { hi = a; ph = p; } else { lo = a; pl = p; }
@@ -906,25 +1028,34 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         for (int b = tid; b < nb; b += THREADS) { W.gone[b].v += W.goes[b].v*a; W.gone[b].w += W.goes[b].w*a; }
         // How far the pushes are from what the step took them for (off), and the speeds from what the law asks (miss).
         float rough[2] = {}, worst[4] = {}, &off = worst[0], &miss = worst[1], &left = worst[2], &fast = worst[3];
+        const bool have_p = a == last_a;
         for (int c = tid; c < nc; c += THREADS) {
             Touching &t = W.touch[c];
-            const Answer o = law(t, t.u, t.w, share); t.u += t.du*a; t.w += t.dw*a;
-            const Answer p = law(t, t.u, t.w, share);
+            const Answer o = ocache[c];
+            t.u += t.du*a; t.w += t.dw*a;
+            V p_j; float p_spin;
+            if (have_p && c == tid) { p_j = pj; p_spin = pspin; }
+            else { const Answer pa = law<false>(t, t.u, t.w, share); p_j = pa.j; p_spin = pa.spin; }
             left = fmaxf(left, len2(t.du)); fast = fmaxf(fast, len2(t.u));
             const float contact_share = fmaxf(share, CONTACT_MISS);
             const float along = o.z.x*t.dw+o.z.y*t.du.y+o.z.z*t.du.z;
             const V guess = o.j-v3(o.dn*t.du.x, o.dt*t.du.y-o.z.y*along, o.dt*t.du.z-o.z.z*along)*a;
-            const float err = p.spin-o.spin+a*(o.dw*t.dw-o.z.x*along);
+            const float err = p_spin-o.spin+a*(o.dw*t.dw-o.z.x*along);
             auto size = [&](V j, float m) {
                 return fmaxf(fabsf(m)*t.Rw*(LINEAR_ERROR/ANGULAR_ERROR), fmaxf(fabsf(j.x)*t.Rn,sqrtf(sq(j.y)+sq(j.z))*t.Rt));
             };
-            off = fmaxf(off, size(p.j-guess,err)*contact_share);
-            rough[0] += (sq(p.j.x-guess.x)*t.Rn+(sq(p.j.y-guess.y)+sq(p.j.z-guess.z))*t.Rt+sq(err)*t.Rw)*contact_share;
-            miss = fmaxf(miss, size(p.j-t.lam,p.spin-t.spin)*contact_share);
-            const Answer updated = law(t, t.u, t.w, share, true);
-            const float slip = size(updated.j-p.j,updated.spin-p.spin);
-            miss = fmaxf(miss, slip);
-            rough[1] += slip;
+            off = fmaxf(off, size(p_j-guess,err)*contact_share);
+            rough[0] += (sq(p_j.x-guess.x)*t.Rn+(sq(p_j.y-guess.y)+sq(p_j.z-guess.z))*t.Rt+sq(err)*t.Rw)*contact_share;
+            miss = fmaxf(miss, size(p_j-t.lam,p_spin-t.spin)*contact_share);
+            V u_j = p_j; float u_spin = p_spin;
+            if (p_j.x != t.n) {
+                const Answer updated = law<false>(t, t.u, t.w, share, true);
+                u_j = updated.j; u_spin = updated.spin;
+                const float slip = size(u_j-p_j,u_spin-p_spin);
+                miss = fmaxf(miss, slip);
+                rough[1] += slip;
+            }
+            if (c == tid) { upd_j = u_j; upd_spin = u_spin; }
             if (roll && W.roll[c].Rw > 0) {
                 Rolling &q = W.roll[c];
                 const Row &r = s.row[W.mine[c]];
@@ -940,7 +1071,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                     const float err = len(predicted-trial), R = q.Rw*fmaxf(share,CONTACT_MISS);
                     off = fmaxf(off,err*R*(LINEAR_ERROR/ANGULAR_ERROR));
                     rough[0] += sq(err)*R;
-                    const V updated = turned(q, q.w+dw, p.j.x, r.n, share, d, z);
+                    const V updated = turned(q, q.w+dw, p_j.x, r.n, share, d, z);
                     const float revision = len(updated-trial)*q.Rw*(LINEAR_ERROR/ANGULAR_ERROR);
                     rough[1] += revision;
                     miss = fmaxf(miss,revision);
@@ -998,9 +1129,10 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 previous_error = rough[1];
                 for (int c = tid; c < nc; c += THREADS) {
                     Touching &t = W.touch[c];
-                    const float load = law(t, t.u, t.w, share).j.x;
+                    const float load = c == tid ? upd_j.x : law<false>(t, t.u, t.w, share).j.x;
                     if (large || gradual) t.n += relax*(load-t.n);
                     else t.n = retry ? retry_load(t, t.n, load) : load;
+                    t.rad = patch_rad(t.patch, t.n);
                 }
                 for (int k = tid; k < W.nclamp; k += THREADS) {
                     Clamp &c = W.clamp[k];
@@ -1017,13 +1149,14 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             share = accepted_share;
             break;
         }
-        for (int c = tid; c < nc; c += THREADS) {
-            Touching &t = W.touch[c]; const Row &r = s.row[W.mine[c]];
-            if (!take) continue;
-            const Answer p = law(t, t.u, t.w, share, true);
-            t.n = p.j.x;
-            if (roll && W.roll[c].Rw > 0) { Rolling &q = W.roll[c]; float d; V k; q.lam = turned(q, q.w, t.n, r.n, share, d, k); }
-            t.lam = p.j; t.spin = p.spin;
+        if (take) for (int c = tid; c < nc; c += THREADS) {
+            Touching &t = W.touch[c];
+            V uj; float us;
+            if (c == tid) { uj = upd_j; us = upd_spin; }
+            else { const Answer p = law<false>(t, t.u, t.w, share, true); uj = p.j; us = p.spin; }
+            if (uj.x != t.n) { t.n = uj.x; t.rad = patch_rad(t.patch, t.n); }
+            if (roll && W.roll[c].Rw > 0) { const Row &r = s.row[W.mine[c]]; Rolling &q = W.roll[c]; float d; V k; q.lam = turned(q, q.w, t.n, r.n, share, d, k); }
+            t.lam = uj; t.spin = us;
         }
         if (take && tid < 7*arms) {
             const int g = tid/7, i = tid%7; ArmStop &l = W.limit[g][i]; float K;
@@ -1046,7 +1179,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         const bool tiny = large && !good && take && solved && last &&
                           rough[1] <= DISK_ERROR && a < .02f && a*miss < .1f*HOLDS;
         if (large && (good || tiny)) {
-            linearize(false, false);
+            linearize(std::false_type{}, false);
             good = good && ext.max_res < HOLDS;
         }
         // Four rounds at one penalty, too short to change kinetic energy
@@ -1080,7 +1213,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     }
     // Check the actual accepted impulses before writing to the environment.
     // Restart before post_substep commits any extension state.
-    if (!large || !good) linearize(false, false);
+    if (!large || !good) linearize(std::false_type{}, false);
     if (tied) {
         for (int k = tid; k < W.n; k += THREADS) {
             const int m = W.who[k];
@@ -1139,31 +1272,27 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     if (small) { small_post_substep(ctx); sync128(); }
     if (ctx.cord) { cord_post_substep(ctx); sync128(); }
     if (s.mechanisms) { mech_post_substep(ctx); sync128(); }
-    for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; for (int i = 0; i < 6; i++) s.owe[m][i] = even_out ? 0 : W.r[m][i]; }
     for (int c = tid; c < nc; c += THREADS) {
         const Touching &t = W.touch[c]; const int i = W.mine[c]; Row &r = s.row[i];
         r.jn = t.lam.x; r.jt = t.lam.y; r.js = t.lam.z;
         r.spin = t.spin;
         if (roll && W.roll[c].Rw > 0) e.turn[i] = W.roll[c].lam;
+        if (!again) {
+            const V j = t.lam-t.j0;
+            W.dj[kind][i] = r.n*j.x+r.t*j.y+cross(r.n, r.t)*j.z;
+            W.dt[kind][i] = r.n*(t.spin-t.initial)+(roll && W.roll[c].Rw > 0 ? W.roll[c].lam-W.roll[c].j0 : v3(0));
+        }
     }
     for (int k = tid; k < W.nclamp; k += THREADS) if (const Clamp &c = W.clamp[k]; c.R > 0) { float K; e.twist[c.pair] = wind(c, c.v, 0, K); if (!again) W.wind[kind][c.pair] = c.lam; }
     if (!again) {
-        for (int i = tid; i < s.nrow; i += THREADS) W.dj[kind][i] = W.dt[kind][i] = v3(0);
-        for (int b = tid; b < nb; b += THREADS) { for (int i = 0; i < 6; i++) W.dx[kind][b][i] = 0; W.ends[kind][b][0] = W.ends[kind][b][1] = 0; }
-        sync128();
-        for (int c = tid; c < nc; c += THREADS) {
-            const Touching &t = W.touch[c]; const int i = W.mine[c]; const Row &r = s.row[i];
-            const V j = t.lam-t.j0;
-            W.dj[kind][i] = r.n*j.x+r.t*j.y+cross(r.n, r.t)*j.z;
-            W.dt[kind][i] = r.n*(t.spin-t.initial);
-            if (roll && W.roll[c].Rw > 0) W.dt[kind][i] += W.roll[c].lam-W.roll[c].j0;
-        }
-        for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; for (int i = 0; i < 6; i++) W.dx[kind][m][i] = W.x[m][i]; }
+        for (int b = tid; b < nb; b += THREADS) if (W.where[b][b] < 0) { for (int i = 0; i < 6; i++) W.dx[kind][b][i] = 0; W.ends[kind][b][0] = W.ends[kind][b][1] = 0; }
         ONCE W.like[kind] = true;
-        sync128();
     }
-    ONCE for (int k = 0; k < W.n; k++) {
-        const int m = W.who[k]; if (is_extra_mover(m)) continue; const Body &z = body[m];
+    for (int k = tid; k < W.n; k += THREADS) {
+        const int m = W.who[k];
+        for (int i = 0; i < 6; i++) { s.owe[m][i] = even_out ? 0 : W.r[m][i]; if (!again) W.dx[kind][m][i] = W.x[m][i]; }
+        if (is_extra_mover(m)) continue;
+        const Body &z = body[m];
         if (const Joint &q = W.joint[m]; W.free[m] == 1 && q.R > 0) {
             const float v = q.v; if (!again) { W.ends[kind][m][0] = q.lf; W.ends[kind][m][1] = q.ll; }
             if (z.kind == LINK) {
@@ -1175,7 +1304,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             }
             if (z.kind != GRIPPER) { e.dyn[m].jf = q.lf-q.drag*v+clamp(q.turn-q.less*v, -q.most, q.most); e.dyn[m].jl = q.ll; }
             else { s.u.turn.met[z.hand] = q.ll; if (biased) { const float K = s.mg/(s.ig*P.invm_gap), cap = P.max_pinch*h; const Servo &y = s.u.turn.servo[z.hand]; e.grip[z.hand].jg = clamp((y.gapspeed+s.bg*(y.gapgoal-e.grip[z.hand].gap)-v)*K, -cap, cap); } }
-        }
+        } else if (!again) { W.ends[kind][m][0] = W.ends[kind][m][1] = 0; }
         if (z.kind == GRIPPER) { if (m == P.hand[z.hand]) { s.hv[z.hand] += W.gone[m].v; s.hw[z.hand] += W.gone[m].w; } else s.gapv[z.hand] += W.x[m][0]; continue; }
         s.kin[m].v += W.gone[m].v; s.kin[m].w += W.gone[m].w;
         if (tied && stuck(body, e, m)) e.dyn[m].jf -= W.held[m];

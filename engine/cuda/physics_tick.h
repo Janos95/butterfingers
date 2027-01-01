@@ -177,16 +177,19 @@ __device__ __noinline__ void tick_substep_prep_dev(Shared &s, const World &w, co
         r.bias = sep > 0 ? sep/h : fmaxf(b_rate*fminf(0, sep+P.slop), -P.max_push);
         r.ms = sep > 0 ? 1.f : rms;
     }
-    ONCE {
-        for (int b = 1; b < nb; b++) if (body[b].kind == FREE) s.kin[b].v += P.gravity*h;
-        else if (body[b].kind == HINGE || body[b].kind == SLIDE) {
-            const Body &m = body[b];
+    for (int b = 1+tid; b < nb; b += THREADS) {
+        const Body &m = body[b];
+        if (m.kind == FREE) s.kin[b].v += P.gravity*h;
+        else if (m.kind == HINGE || m.kind == SLIDE) {
             V weight = P.gravity*(1/m.invm);
             float force = m.kind == SLIDE ? dot(m.axis, weight) : dot(m.axis, cross(rot(e.dyn[b].q, m.com), weight));
             force += m.stiffness*(m.spring-e.dyn[b].angle);
             (m.kind == SLIDE ? s.kin[b].v : s.kin[b].w) += m.axis*(force*m.invI.a.x*h);
             e.dyn[b].jf = e.dyn[b].jl = 0;
         }
+    }
+    sync128();
+    ONCE {
         if (tied) tie_go(s, body, e, nb, h);
         for (int g = 0; g < P.nhand; g++) { s.hv[g] = s.kin[P.hand[g]].v; s.hw[g] = s.kin[P.hand[g]].w; s.gapv[g] = e.grip[g].gapv; }
         float f0 = float(sub)/substeps;
@@ -243,7 +246,7 @@ __device__ __noinline__ void tick_substep_warm_dev(Shared &s, const Body *body, 
 }
 
 __device__ __noinline__ void tick_integrate_dev(Shared &s, const World &w, const Body *body, EnvView &e, const Params &P, float h, bool tied) {
-    const int nb = w.nb;
+    const int tid = threadIdx.x, nb = w.nb;
     auto rate = [&](int g, int i) { const ArmEnv &a = e.arm[g]; return dot(a.by[i], s.hv[g])+dot(a.turn[i], s.hw[g])+a.null[i]*s.swing[g]; };
     auto follow = [&](int b) {
         const Body &m = body[b], &p = body[m.on]; Dyn &d = e.dyn[b]; const Dyn &o = e.dyn[m.on]; const Tie &z = e.tie[m.tie-1];
@@ -258,62 +261,81 @@ __device__ __noinline__ void tick_integrate_dev(Shared &s, const World &w, const
         carried_links(s, body, e, P);
         for (int g = 0; g < P.nlink/LINKS; g++) e.arm[g].turned += s.swing[g]*h;
         for (int g = 0; g < P.nlink/LINKS; g++) for (int i = 0; i < 7; i++) e.arm[g].gone[i] += rate(g, i)*h;
-        for (int b = 1; b < nb; b++) {
-            Dyn &d = e.dyn[b];
-            const Body &m = body[b];
-            if (tied && m.on) continue;
-            if (m.kind == FREE || m.kind == LINK) { d.x += s.kin[b].v*h; d.q = unit(expmap(s.kin[b].w*h)*d.q); }
-            else if ((m.kind == HINGE || m.kind == SLIDE) && !m.endless) {
-                V &vel = m.kind == HINGE ? s.kin[b].w : s.kin[b].v;
-                const float most = m.kind == HINGE ? 8/(len(w.body[b].c)+w.body[b].r) : 8.f, sp = dot(vel, m.axis), give_s = m.kind == HINGE ? .05f : .005f;
-                if (fabsf(sp) > most) vel = vel*(most/fabsf(sp));
-                const float to = d.angle+dot(vel, m.axis)*h;
-                d.angle = clamp(to, fminf(d.angle, m.lo-give_s), fmaxf(d.angle, m.hi+give_s));
-                if (d.angle != to) vel = v3(0);
-                if (m.kind == HINGE) d.q = turn(m.axis, d.angle-m.rest)*m.base;
-            }
-            else if (m.kind == GRIPPER && b == P.hand[m.hand]) { d.x += s.hv[m.hand]*h; d.q = unit(expmap(s.hw[m.hand]*h)*d.q); }
+        for (int g = 0; g < P.nhand; g++) e.grip[g].gap += s.gapv[g]*h;
+    }
+    sync128();
+    for (int b = 1+tid; b < nb; b += THREADS) {
+        Dyn &d = e.dyn[b];
+        const Body &m = body[b];
+        if (tied && m.on) continue;
+        if (m.kind == FREE || m.kind == LINK) { d.x += s.kin[b].v*h; d.q = unit(expmap(s.kin[b].w*h)*d.q); }
+        else if ((m.kind == HINGE || m.kind == SLIDE) && !m.endless) {
+            V &vel = m.kind == HINGE ? s.kin[b].w : s.kin[b].v;
+            const float most = m.kind == HINGE ? 8/(len(w.body[b].c)+w.body[b].r) : 8.f, sp = dot(vel, m.axis), give_s = m.kind == HINGE ? .05f : .005f;
+            if (fabsf(sp) > most) vel = vel*(most/fabsf(sp));
+            const float to = d.angle+dot(vel, m.axis)*h;
+            d.angle = clamp(to, fminf(d.angle, m.lo-give_s), fmaxf(d.angle, m.hi+give_s));
+            if (d.angle != to) vel = v3(0);
+            if (m.kind == HINGE) d.q = turn(m.axis, d.angle-m.rest)*m.base;
         }
-        if (tied) { for (int b = 1; b < nb; b++) {
+        else if (m.kind == GRIPPER && b == P.hand[m.hand]) { d.x += s.hv[m.hand]*h; d.q = unit(expmap(s.hw[m.hand]*h)*d.q); }
+    }
+    if (tied) {
+        sync128();
+        ONCE for (int b = 1; b < nb; b++) {
             if (body[b].on) follow(b);
             if (body[b].key < 0) track_cam_dev(body[b], e, e.dyn[b].angle);
-        } }
-        for (int g = 0; g < P.nhand; g++) e.grip[g].gap += s.gapv[g]*h;
+        }
     }
 }
 
 __device__ __noinline__ void tick_substep_diag_dev(Shared &s, const World &w, const Body *body, EnvView &e, const Params &P, const Cord *cord, const CableEnv *cables, int en, int substeps, float h, bool tied) {
-    const int nb = w.nb;
+    const int tid = threadIdx.x, lane = tid&31, warp = tid>>5, nb = w.nb;
     ONCE {
         carried_links(s, body, e, P);
         if (tied) { for (int b = 1; b < nb; b++) if (body[b].on) {
             if (body[b].stall) bit_pressure_dev(s, body[b], e, h);
             else if (b != P.reel && !body[b].driver && !body[b].tooth) hold_on_dev(s, body, e, b, h);
         } }
-        for (int g = 0; g < P.nhand; g++) e.grip[g].gapv = s.gapv[g];
-        for (int b = 1; b < nb; b++) { Dyn &d = e.dyn[b]; int g = body[b].hand; bool own = body[b].kind == GRIPPER; d.v = own ? s.hv[g] : s.kin[b].v; d.w = own ? s.hw[g] : s.kin[b].w; }
-        float pinch = 0;
+        for (int g = 0; g < P.nhand; g++) { e.grip[g].gapv = s.gapv[g]; e.diag->v[ARM] = fmaxf(e.diag->v[ARM], len(e.grip[g].js)/h); }
+        float cpinch = 0;
         if (cord) {
             const CableEnv &c = cables[en];
             for (int k = 0; k < c.nrow; k++) {
                 const CRow &r = c.row[k];
                 e.diag->v[CABLE_DEEP] = fminf(e.diag->v[CABLE_DEEP], r.sep);
-                if (r.j < 0 && body[r.b].kind == GRIPPER) pinch += r.jn/h;
+                if (r.j < 0 && body[r.b].kind == GRIPPER) cpinch += r.jn/h;
             }
         }
-        for (int i = 0; i < s.nrow; i++) {
-            const Row &r = s.row[i];
-            e.diag->v[DEEPEST] = fminf(e.diag->v[DEEPEST], e.meta[i].sep);
-            if (r.jn > 0) e.diag->v[CONTACTS] += 1.f/substeps;
-            for (int b : {int(r.a), int(r.b)}) if (body[b].kind == GRIPPER) {
-                int other = b == r.a ? r.b : r.a;
-                if (body[other].kind == FREE) pinch += r.jn/h; else e.diag->v[BUMP] = fmaxf(e.diag->v[BUMP], r.jn/h);
-            }
-        }
-        e.diag->v[PINCH] = fmaxf(e.diag->v[PINCH], pinch);
-        for (int g = 0; g < P.nhand; g++) e.diag->v[ARM] = fmaxf(e.diag->v[ARM], len(e.grip[g].js)/h);
+        s.said[1][0][0] = cpinch;
     }
     sync128();
+    for (int b = 1+tid; b < nb; b += THREADS) { Dyn &d = e.dyn[b]; int g = s.bhand[b]; bool own = s.bkind[b] == GRIPPER; d.v = own ? s.hv[g] : s.kin[b].v; d.w = own ? s.hw[g] : s.kin[b].w; }
+    float deep = 1e30f, cnt = 0, pinch = 0, bump = 0;
+    const float inv_h = 1/h, inv_sub = 1.f/substeps;
+    for (int i = tid; i < s.nrow; i += THREADS) {
+        const Row &r = s.row[i];
+        deep = fminf(deep, e.meta[i].sep);
+        if (r.jn > 0) cnt += inv_sub;
+        const bool ga = s.bkind[r.a] == GRIPPER, gb = s.bkind[r.b] == GRIPPER;
+        if (ga) { if (s.bkind[r.b] == FREE) pinch += r.jn*inv_h; else bump = fmaxf(bump, r.jn*inv_h); }
+        if (gb) { if (s.bkind[r.a] == FREE) pinch += r.jn*inv_h; else bump = fmaxf(bump, r.jn*inv_h); }
+    }
+    for (int o = 16; o; o >>= 1) {
+        deep = fminf(deep, __shfl_down_sync(~0u, deep, o));
+        cnt += __shfl_down_sync(~0u, cnt, o);
+        pinch += __shfl_down_sync(~0u, pinch, o);
+        bump = fmaxf(bump, __shfl_down_sync(~0u, bump, o));
+    }
+    if (!lane) { s.said[0][warp][0] = deep; s.said[0][warp][1] = cnt; s.said[0][warp][2] = pinch; s.said[0][warp][3] = bump; }
+    sync128();
+    ONCE {
+        float d0 = e.diag->v[DEEPEST], c0 = e.diag->v[CONTACTS], p0 = s.said[1][0][0], b0 = e.diag->v[BUMP];
+        for (int q = 0; q < THREADS/32; q++) {
+            d0 = fminf(d0, s.said[0][q][0]); c0 += s.said[0][q][1]; p0 += s.said[0][q][2]; b0 = fmaxf(b0, s.said[0][q][3]);
+        }
+        e.diag->v[DEEPEST] = d0; e.diag->v[CONTACTS] = c0; e.diag->v[PINCH] = fmaxf(e.diag->v[PINCH], p0); e.diag->v[BUMP] = b0;
+    }
     refresh_bodies(s, body, e, P, nb);
     sync128();
 }

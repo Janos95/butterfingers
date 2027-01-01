@@ -25,7 +25,8 @@ if [[ -z $ARCH ]]; then
 fi
 echo "Building Many Hands for NVIDIA GPU ($ARCH)"
 command -v g++-14 >/dev/null || fail "Install g++-14 and put it on PATH before building."
-BASE_FLAGS="-ccbin g++-14 -std=c++17 -arch=$ARCH -O3 --default-stream per-thread -Xcompiler=-fPIC -dc"
+# Fast hardware reciprocal/sqrt (<=2 ULP) without --use_fast_math so IEEE NaN/Inf/isfinite semantics stay intact.
+BASE_FLAGS="-ccbin g++-14 -std=c++17 -arch=$ARCH -O3 --prec-div=false --prec-sqrt=false --default-stream per-thread -Xcompiler=-fPIC -dc"
 
 # Hash all sources the same way engine/__init__.py:built() checks them, and baked-light sources as lighting.py checks them.
 source=$(cd ../.. && python3 -c 'from engine import features; features.generate(); print(features.source())')

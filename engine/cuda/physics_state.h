@@ -54,6 +54,7 @@ int physics_set(Sim &s, const float *x) {
     for (int e = 0; e < s.batch; e++) {
         CHECK(set_environment(s, x+14*size_t(e)*s.w.nb, e, *v));
         CHECK(cudaMemset(f.env[e].owe, 0, sizeof(f.env[e].owe)));
+        CHECK(cudaMemset(&f.env[e].whole.n, 0, sizeof(int)));
         CHECK(cudaMemcpy(f.env+e, v.get(), sizeof(Crowd), cudaMemcpyHostToDevice));
     }
     return 0;

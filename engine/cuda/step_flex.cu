@@ -30,6 +30,7 @@ __device__ __noinline__ void tick_backup(CrowdEnv &c, CableEnv *cable, const Sof
     if (restore) {
         keep_bytes(c.owe, c.saved_owe, sizeof(c.owe));
         for (int p = threadIdx.x; p < npass; p += THREADS) c.list[p] = {-1};
+        ONCE c.whole.n = 0;
     } else keep_bytes(c.saved_owe, c.owe, sizeof(c.owe));
     if (cable) {
         CableEnv &a = cable[en];

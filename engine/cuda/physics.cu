@@ -201,7 +201,7 @@ static int replay_chunk(Sim &s, const ReplayBuffers &x, int start, int ticks, in
     else CHECK(cudaMemcpy2D(f.goals, sizeof(Target)*B*each, x.goals+(size_t(start)*s.batch+from)*each, sizeof(Target)*s.batch*each, sizeof(Target)*B*each, ticks, cudaMemcpyHostToDevice));
     if (x.states) { CHECK(grow(f.log, f.logged, one*ticks)); if (f.host_log.size() < one*ticks) f.host_log.resize(one*ticks); }
     for (int t = 0, go; t < ticks; t += go) {
-        go = std::min(LAUNCH, ticks-t);
+        go = std::min(s.soft || s.loose || s.liquid ? LAUNCH : 20, ticks-t);
         char *log = x.states ? f.log+one*t : nullptr;
         const Log keep{log, nullptr, one, start+t, 0};
         if (s.loose || s.liquid) {
