@@ -1,11 +1,10 @@
 """Slot board."""
-from math import cos, pi, radians, sin
+from math import cos, radians, sin
 
 import numpy as np
 
 from models import kit as K
 from models.file_rack import _axes, _plate
-from models.kit import model
 
 
 def slots(cols, rows, px, pz, low, w, h, n=5):
@@ -18,7 +17,7 @@ def slots(cols, rows, px, pz, low, w, h, n=5):
     return out
 
 
-@model
+@K.model
 def slot_board(cols=15, rows=11, px=.0185, pz=.0372, low=.0205, w=.0050, h=.0150, t=.003, side=.026, lean=10., out=.095):
     """Black plastic board with rows of upright slots on two flat feet, leaning back by `lean` degrees. Origin on the table under the middle of the lower edge of its front, which looks to -y."""
     black, feet = K.material('workshop_board', (.030, .030, .033), .42), K.material('workshop_feet', (.022, .022, .024), .45)
@@ -36,7 +35,7 @@ def slot_board(cols=15, rows=11, px=.0185, pz=.0372, low=.0205, w=.0050, h=.0150
     return parts
 
 
-@model
+@K.model
 def hook_box(W=.0396, D=.061, H=.0515, wall=.0014, taper=.0006, neck=.0045, lip=.0070, thick=.0041, board=.003, play=.0008, low=.0318):
     """Small white plastic box, open at the top, with one hook in the middle of its back that goes through a slot and then down behind the board.
     Origin: middle of the outside of its back at the foot; the back looks to +y, the box reaches to -y. Underside of the hook's neck at height `low`; the hook leaves `play` more room than the board is thick."""
@@ -52,14 +51,17 @@ def hook_box(W=.0396, D=.061, H=.0515, wall=.0014, taper=.0006, neck=.0045, lip=
         raise ValueError([len(r) for r in outer+inner])
     ob = K.loft('box', outer+inner, white)
     g = board+play
-    side = [(-.0007, low), (g, low), (g, low-lip+.0008), (g+.0008, low-lip), (g+.0022, low-lip), (g+.0030, low-lip+.0012), (g+.0030, low+neck-.0012), (g+.0018, low+neck), (-.0007, low+neck)]
+    side = [(-.0007, low), (g, low), (g, low-lip+.0008), (g+.0008, low-lip), (g+.0022, low-lip), (g+.0030, low-lip+.0012),
+            (g+.0030, low+neck-.0012), (g+.0018, low+neck), (-.0007, low+neck)]
     return [K.join(ob, K.extrude('hook', side, -thick/2, thick/2, white, axes='yzx'))]
 
 
-@model
+@K.model
 def slot_white_table(r=.45, height=.74):
     """Round white table on one pillar. Its top is at z = 0, the origin in its middle."""
     white, steel = K.material('workshop_table', (.84, .84, .83), .45), K.material('workshop_pillar', (.70, .70, .71), .35, .3)
     top = K.revolve('top', [(0, -.025), (r-.004, -.025), (r, -.021), (r, -.003), (r-.003, 0), *[(r*k/9, 0) for k in range(8, 0, -1)], (0, 0)], white, 72)
-    leg = K.revolve('pillar', [(0, -height), (.24, -height), (.24, -height+.012), (.05, -height+.03), (.035, -height+.06), (.035, -.0252), (0, -.0252)], steel, 48)
+    leg = K.revolve('pillar',
+                    [(0, -height), (.24, -height), (.24, -height+.012), (.05, -height+.03), (.035, -height+.06), (.035, -.0252), (0, -.0252)],
+                    steel, 48)
     return [top, leg]

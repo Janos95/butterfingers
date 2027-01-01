@@ -1,10 +1,9 @@
 """Sink and cabinet. Cabinet coordinates in metres, x into the cabinet."""
 from models import kit as K
-from models.kit import model
 from math import pi
 
 
-@model
+@K.model
 def basin_sink():
     white = K.material('birch_enamel', (.87,.86,.82), .35)
     steel = K.material('birch_steel', (.56,.57,.55), .32, .82)

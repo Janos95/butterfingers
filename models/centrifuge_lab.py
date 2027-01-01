@@ -9,7 +9,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K
-from models.kit import model
 
 
 def _map(name, image, rough, metal=0., clear=0.):
@@ -196,7 +195,7 @@ def _bench():
     return parts+[back]
 
 
-@model
+@K.model
 def centrifuge_bench():
     """Worktop with a paper roll and lab supplies, origin at its rear edge."""
     parts = _bench()
@@ -204,7 +203,7 @@ def centrifuge_bench():
     return parts+[K.move(ob, (0, .22, 0), (0, 0, 180)) for ob in equipment]
 
 
-@model
+@K.model
 def centrifuge_room():
     """Small studio with a bank of lights over the work and a cool fill strip."""
     wall = K.material('chess_limewash', (.91, .87, .81), .87)

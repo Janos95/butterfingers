@@ -1,10 +1,36 @@
 """The IRIS steel kitchenette, June 12."""
 from math import radians
+import numpy as np
 
 from models import kit as K
-from models.lab_tableware import cut_up
-from models.kitchen_island import gather
-from models.valve_and_sink import _bar_handle, _birch_wood, _grid_box
+from models.valve_and_sink import _bar_handle, _birch_wood
+
+
+def _grid_box(name, lo, hi, mat, step=.008):
+    import bmesh
+    x0, y0, z0 = lo
+    x1, y1, z1 = hi
+    nx, ny, nz = (max(1, int(np.ceil((b - a) / step))) for a, b in zip(lo, hi))
+    xs, ys, zs = np.linspace(x0, x1, nx + 1), np.linspace(y0, y1, ny + 1), np.linspace(z0, z1, nz + 1)
+    bm, verts = bmesh.new(), {}
+    def v(i, j, k):
+        key = (i, j, k)
+        if key not in verts:
+            verts[key] = bm.verts.new((float(xs[i]), float(ys[j]), float(zs[k])))
+        return verts[key]
+    for i in range(nx):
+        for j in range(ny):
+            bm.faces.new((v(i, j, 0), v(i, j + 1, 0), v(i + 1, j + 1, 0), v(i + 1, j, 0)))
+            bm.faces.new((v(i, j, nz), v(i + 1, j, nz), v(i + 1, j + 1, nz), v(i, j + 1, nz)))
+    for i in range(nx):
+        for k in range(nz):
+            bm.faces.new((v(i, 0, k), v(i + 1, 0, k), v(i + 1, 0, k + 1), v(i, 0, k + 1)))
+            bm.faces.new((v(i, ny, k), v(i, ny, k + 1), v(i + 1, ny, k + 1), v(i + 1, ny, k)))
+    for j in range(ny):
+        for k in range(nz):
+            bm.faces.new((v(0, j, k), v(0, j, k + 1), v(0, j + 1, k + 1), v(0, j + 1, k)))
+            bm.faces.new((v(nx, j, k), v(nx, j + 1, k), v(nx, j + 1, k + 1), v(nx, j, k + 1)))
+    return K._object(name, bm, mat)
 
 
 @K.model
@@ -60,7 +86,7 @@ def steel_sink():
     door = _grid_box('front', (0,-.009,-.76), (.425,.009,-.037), birch, .008)
     K.box_uv(door, .65)
     bar = _bar_handle('handle', .235,.389,-.0105,-.092,chrome)
-    return cut_up(parts)+[gather([door, bar], 'door')], dict(
+    return K.cut_up(parts)+[K.gather('door', [door, bar])], dict(
         door=dict(joint='hinge', axis=[0,0,-1], limits=[0.,radians(90)], q0=0.))
 
 
@@ -68,7 +94,6 @@ def steel_sink():
 def steel_sink_mixer():
     """May 24 IRIS kitchen. The lever pivots at the crown, toward the sink."""
     from models.valve_and_sink import white_sink_kitchen
-    from models.doors import hinged
     parts, _ = white_sink_kitchen(plate=False)
     parts = [p for p in parts if p.name not in ('tap_base', 'tap_lever', 'tap')]
     chrome = K.material('mixer', (.81,.82,.83), .17, .93)
@@ -81,6 +106,6 @@ def steel_sink_mixer():
     cap = K.revolve('hub', [(0,0),(.024,0),(.026,.005),(.026,.020),
                             (.022,.023),(0,.023)], chrome, 32)
     grip = K.box('paddle', (-.018,-.104,.015),(.018,-.002,.023),chrome,.0038,3)
-    lever = gather([cap, grip], 'lever')
-    return parts+[lever], dict(lever=hinged(lever, (0,0,.121),
+    lever = K.gather('lever', [cap, grip])
+    return parts+[lever], dict(lever=K.hinged(lever, (0,0,.121),
         (0.,radians(21)), radians(21), (-1.,0.,0.)))

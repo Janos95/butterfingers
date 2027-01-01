@@ -1,7 +1,6 @@
 """Computer and scales. Dimensions here in mm."""
 import numpy as np
 from models import kit as K
-from models.kit import model
 
 
 def box(name, lo, hi, color, radius=0):
@@ -20,14 +19,14 @@ def palette():
         ('white', (.8, .8, .78), 0), ('red', (.67, .045, .026), 0)]]
 
 
-@model
+@K.model
 def computer_bench():
     black, steel, board, gold, white, red = palette()
     return [lamp(), box('table', (-620, -440, -32), (620, 440, 0), black, 3),
             box('wall', (-1500, 460, -800), (1500, 480, 1500), white)]
 
 
-@model
+@K.model
 def tower_graphics_card():
     black, steel, board, gold, white, red = palette()
     parts = [box('pcb', (5, -.8, 8), (166, .8, 108), board),
@@ -47,7 +46,7 @@ def tower_graphics_card():
     return parts
 
 
-@model
+@K.model
 def computer_tower():
     black, steel, board, gold, white, red = palette()
     p = [box('tray', (0, -58, 0), (416, 257, 1), steel),
@@ -82,7 +81,7 @@ def disc(name, r, z, h, mat, x=0, y=0, bevel=0):
     return K.move(part, (.001*x, .001*y, 0))
 
 
-@model
+@K.model
 def coin():
     black, steel, board, gold, white, red = palette()
     cell = K.revolve('cell', [(0, 0), (.0087, 0), (.009, .0003), (.009, .0005),
@@ -91,7 +90,7 @@ def coin():
     return [cell]
 
 
-@model
+@K.model
 def scales():
     black, steel, board, gold, white, red = palette()
     shell = box('scales', (-87, -107, 3), (87, 107, 20), black, 7)
@@ -108,7 +107,7 @@ def scales():
     return parts
 
 
-@model
+@K.model
 def scale_tile(grey=False):
     """Unstrained boundary only. Opposite sides use the same cutting line."""
     mat = K.material('tile', (.27, .39, .45) if grey else (.91, .91, .88), .74)
@@ -125,7 +124,7 @@ def scale_tile(grey=False):
     return [K.extrude('foam', np.array(outline)*.001, 0, .010, mat)]
 
 
-@model
+@K.model
 def pool_table():
     black, steel, blue, gold, white, red = palette()
     return [lamp(), box('felt', (-400, -280, -48), (520, 390, 0), blue),
@@ -133,7 +132,7 @@ def pool_table():
             box('wall', (-450, -600, -600), (-420, 620, 900), white)]
 
 
-@model
+@K.model
 def computer_stool():
     from models.threads import ridge
     black, steel, board, gold, white, red = palette()
@@ -154,7 +153,7 @@ def computer_stool():
     return parts
 
 
-@model
+@K.model
 def computer_nut():
     from models.threads import ridge
     steel = palette()[1]
@@ -163,7 +162,7 @@ def computer_nut():
     return [nut, ridge('female', .0041, -.0007, .00068, .00125, 4.4, 0, .000575, steel, 24, .0001)]
 
 
-@model
+@K.model
 def computer_spanner():
     steel = palette()[1]
     tool = disc('ring', 11, 0, 3, steel)
@@ -172,7 +171,7 @@ def computer_spanner():
     return [tool]
 
 
-@model
+@K.model
 def enclosure():
     from models.threads import ridge
     steel = palette()[1]
@@ -187,7 +186,7 @@ def enclosure():
     return parts
 
 
-@model
+@K.model
 def computer_lid():
     steel = palette()[1]
     lid = box('lid', (-50, -50, 0), (50, 50, 6), steel, 1)
@@ -198,7 +197,7 @@ def computer_lid():
     return [lid, box('tape', (46, -6, 6), (50, 6, 6.2), palette()[5])]
 
 
-@model
+@K.model
 def computer_screw():
     from models.threads import ridge
     black = palette()[0]
@@ -208,7 +207,7 @@ def computer_screw():
             ridge('thread', .00161, .00039, .00037, .0007, 16, 0, -.01165, black, 16, .00006)]
 
 
-@model
+@K.model
 def computer_rack():
     block = box('rack', (-22, -6, 0), (22, 6, 16), K.material('rack_green', (.02, .34, .14)))
     for x in (-15, 0, 15):
@@ -216,7 +215,7 @@ def computer_rack():
     return [block]
 
 
-@model
+@K.model
 def computer_driver():
     black, steel, board, gold, white, red = palette()
     handle = disc('motor', 18, 65, 155, black, bevel=3)
@@ -227,14 +226,14 @@ def computer_driver():
                                         limits=[-1000., 1000.], q0=0.))
 
 
-@model
+@K.model
 def ivory_workbench():
     white = palette()[4]
     return [lamp(), box('top', (-560, -440, -30), (560, 440, 0), white),
             box('wall', (-600, 440, -600), (600, 470, 900), white)]
 
 
-@model
+@K.model
 def computer_needle():
     black, steel, board, gold, white, red = palette()
     grey = K.material('base_grey', (.52, .51, .52))
@@ -251,7 +250,7 @@ def computer_needle():
 PINS = [(x, z) for x in (-6, 6) for z in (-11, -4, 3, 9)]
 
 
-@model
+@K.model
 def computer_relay():
     black, steel, board, gold, white, red = palette()
     return [box('relay', (-10, -32, -15), (10, 0, 15), K.material('amber', (.57, .28, .06)), .7),
@@ -259,7 +258,7 @@ def computer_relay():
         box('blade', (x-1, 0, z-.25), (x+1, 7, z+.25), steel, .08) for x, z in PINS]
 
 
-@model
+@K.model
 def computer_panel():
     black, steel, board, gold, white, red = palette()
     socket = box('socket', (-13, 0, -22), (13, 15, 22), black, .6)
@@ -292,7 +291,7 @@ def computer_panel():
     return parts
 
 
-@model
+@K.model
 def game_console():
     black, steel, board, gold, white, red = palette()
     case = box('shell', (-86, -51, 0), (86, 51, 14), black, 2)
@@ -308,7 +307,7 @@ def game_console():
     return parts, dict(ejector=dict(joint='slide', axis=[0., 1., 0.], limits=[-.001, .0045], q0=.0045))
 
 
-@model
+@K.model
 def game_card():
     black, steel, board, gold, white, red = palette()
     shape = [(-.0105, 0), (.008, 0), (.0105, .0025), (.0105, .031), (-.0105, .031)]
@@ -318,14 +317,14 @@ def game_card():
     return [case]
 
 
-@model
+@K.model
 def controller():
     black = palette()[0]
     return [box('grip', (-59, -32, 0), (59, 32, 26), black, 8)] + [
         box('handle', (x-15, -49, 0), (x+15, -32, 25), black, 6) for x in (-42, 42)]
 
 
-@model
+@K.model
 def taped_preserve_jar():
     black, steel, board, gold, white, red = palette()
     glass = K.material('preserve', (.072, .019, .009), .2)
@@ -338,14 +337,14 @@ def taped_preserve_jar():
             box('tape', (-55, 46, -4), (55, 67, -3.6), steel)]
 
 
-@model
+@K.model
 def honey_workbench():
     wood = K.material('honey', (.66, .32, .081))
     return [lamp(), box('wood', (-510, -410, -34), (510, 410, 0), wood),
             box('wall', (-700, 445, -710), (700, 465, 1200), palette()[0])]
 
 
-@model
+@K.model
 def roll_tweezers(bend=0, length=120):
     """Two 0.8 mm spring strips, joined at the blunt end. Rest surfaces."""
     black, steel = palette()[:2]
@@ -365,7 +364,7 @@ def roll_tweezers(bend=0, length=120):
     return parts
 
 
-@model
+@K.model
 def orange_tool_roll():
     """Unloaded envelope. Both binding and mat need deformable cloth."""
     black, steel = palette()[:2]
@@ -389,7 +388,7 @@ def orange_tool_roll():
     return pieces
 
 
-@model
+@K.model
 def baking_peg(blue=True):
     mat = K.material('peg', (.032, .16, .49) if blue else (.12, .11, .10))
     edge = [(0, -25), (4, -25), (6, -7), (6, 4), (9, 39), (5, 39),
@@ -400,7 +399,7 @@ def baking_peg(blue=True):
         moving=dict(joint='hinge', axis=[0., 0., -1.], limits=[0., .35], q0=0.))
 
 
-@model
+@K.model
 def loaf_tin():
     steel = palette()[1]
     tin = box('tin', (-110, -56, 0), (110, 56, 62), steel, 2)
@@ -410,7 +409,7 @@ def loaf_tin():
     return [tin, rim]
 
 
-@model
+@K.model
 def folded_liner():
     """Two crossed lengths, unloaded creases along four edges. 60 micron paper."""
     paper = K.material('parchment', (.76, .77, .73))
@@ -424,7 +423,7 @@ def folded_liner():
     return parts
 
 
-@model
+@K.model
 def folded_jeans():
     denim = K.material('denim', (.045, .084, .151), .9)
     edge = K.material('loop', (.08, .15, .24), .87)
@@ -439,7 +438,7 @@ def folded_jeans():
     return parts
 
 
-@model
+@K.model
 def braided_belt():
     brown = K.material('braid', (.116, .052, .023), .8)
     tan = K.material('leather', (.34, .133, .068))
@@ -477,7 +476,7 @@ def edison_shell(name, socket, mat):
     return [wall, ridge_ob]
 
 
-@model
+@K.model
 def screw_lamp():
     black, steel, board, gold, white, red = palette()
     cap = edison_shell('cap', False, steel)
@@ -488,7 +487,7 @@ def screw_lamp():
                                  (.017, .093), (0, .094)], white, 40)]
 
 
-@model
+@K.model
 def clamped_socket():
     black, steel, board, gold, white, red = palette()
     from models.closures import socket_contact
@@ -505,14 +504,14 @@ def clamped_socket():
             box('frame', (-51, -62, 0), (154, -49, 24), black, 4)]+pads, joint
 
 
-@model
+@K.model
 def green_laundry_table():
     green = K.material('laundry_felt', (.072, .24, .223), .95)
     return [lamp(), box('felt', (-490, -370, -30), (490, 370, 0), green, 5),
             box('wall', (-700, 500, -700), (700, 540, 1300), palette()[4])]
 
 
-@model
+@K.model
 def foam_display_head():
     white = palette()[4]
     # Horizontal elliptical sections incl. recessed neck and chin.
@@ -530,7 +529,7 @@ def foam_display_head():
     return [form]
 
 
-@model
+@K.model
 def clip_badge():
     black, steel, board, gold, white, red = palette()
     # Clip bar through which the flat strap runs, its opening faces +/- x.
@@ -542,14 +541,14 @@ def clip_badge():
             box('cross', (-4, -5, 19), (4, 5, 20.3), steel)]
 
 
-@model
+@K.model
 def badge_desk():
     blue = K.material('badge_cloth', (.018, .081, .124))
     return [lamp(), box('felt', (-570, -410, -30), (570, 410, 0), blue),
             box('wall', (-700, 480, -620), (700, 510, 1200), palette()[0])]
 
 
-@model
+@K.model
 def linen_trolley():
     black, steel, blue, gold, white, red = palette()
     brown = K.material('bag', (.125, .054, .025))
@@ -573,13 +572,13 @@ def linen_trolley():
     return parts
 
 
-@model
+@K.model
 def blue_linen_packet():
     return [box('packet', (-46, -3, -31), (46, 3, 31), K.material('navy', (.018, .037, .36)), 1.4),
             box('label', (-31, -3.12, -21), (-5, -3, -14), palette()[4])]
 
 
-@model
+@K.model
 def open_mint_folder():
     mint = K.material('mint', (.45, .69, .47))
     return [box('back', (-156, -177, 0), (135, 177, .85), mint),
@@ -590,7 +589,7 @@ def open_mint_folder():
             disc('snap', 11, .85, 3, palette()[1], -187, -87)]
 
 
-@model
+@K.model
 def filing_desk():
     black, steel, blue, gold, white, red = palette()
     grey = K.material('woodgrain', (.36, .34, .31))
@@ -603,7 +602,7 @@ def filing_desk():
             box('felt', (-630, 80, 321), (116, 229, 322), red)]
 
 
-@model
+@K.model
 def rear_feed_printer():
     black, steel, board, gold, white, red = palette()
     return [box('printer', (-198, -260, 0), (198, -6, 126), white, 7),
@@ -616,7 +615,7 @@ def rear_feed_printer():
             box('keyboard', (-194, 62, 0), (220, 205, 19), black, 3)]
 
 
-@model
+@K.model
 def blue_tape_dispenser():
     """Fixed housing, origin on spindle. Unloaded exposed tape until peel/tear."""
     blue = K.material('blue_dispenser', (.024, .109, .48), .25)
@@ -639,14 +638,14 @@ def blue_tape_dispenser():
     return parts, dict(roll=dict(joint='hinge', axis=[1., 0., 0.], limits=[-1000.,1000.], q0=0.))
 
 
-@model
+@K.model
 def packing_bench():
     green = K.material('packing_green', (.028, .223, .158))
     return [lamp(), box('table', (-620, -150, -40), (620, 540, 0), green),
             box('rail', (-620, -154, -40), (620, -150, 0), palette()[1])]
 
 
-@model
+@K.model
 def parcel_station():
     black, steel, board, gold, white, red = palette()
     wood = K.material('label_table', (.29, .129, .052))
@@ -660,7 +659,7 @@ def parcel_station():
     return parts
 
 
-@model
+@K.model
 def orange_parcel():
     orange = K.material('parcel_wrap', (.91, .245, .014), .37)
     return [box('packet', (-130, -106, 0), (130, 106, 47), orange, 17),

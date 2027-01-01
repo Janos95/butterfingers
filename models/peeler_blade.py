@@ -1,10 +1,9 @@
 """Two pivoting flexures and a loose swivelling blade. mm."""
 import numpy as np
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def swivel():
     steel=K.material('roadster_cut',(.49,.54,.56),.29,.68)
     edge=K.subdivide(K.rounded_rect((-.0045,-.0215),(.0045,.0215),.0008),.0018)
@@ -14,7 +13,7 @@ def swivel():
     return [strip,*pins]
 
 
-@model
+@K.model
 def peeler_fork():
     green=K.material('roadster_green',(.47,.72,.015),.32)
     outline=K.subdivide(K.rounded_rect((.044,-.014),(.159,.014),.009),.004)

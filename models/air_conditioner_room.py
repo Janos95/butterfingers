@@ -1,24 +1,19 @@
 """(DROID, TRI 52ca9b6a in houses, autumn 2023): air conditioner, coffee maker, candle holder and what stands around them."""
-from math import atan2, cos, degrees, pi, sin
+from math import cos, pi, sin
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from models import kit as K, textures as T
-from models.kitchen_robot_stand import slab
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 
-
-def _ring(a, b, z, n=48, p=5.):
-    """Rounded rectangle, half sides a and b, at height z."""
-    return [(x, y, z) for x, y in K.oval(0, 0, a, b, b, p, n)]
 
 
 def _curtain(name, a, b, z0, z1, mat, wave=.018, step=.022, thick=.012):
     """Pleated cloth from a to b (x, y)."""
     a, b = np.array(a, float), np.array(b, float)
-    L = np.linalg.norm(b-a); u = (b-a)/L; v = np.array([-u[1], u[0]])
+    L = np.linalg.norm(b-a)
+    u = (b-a)/L
+    v = np.array([-u[1], u[0]])
     n = int(L/step)
     line = [a+u*L*k/n+v*wave*sin(k*2*pi/7.3)*(1+.3*sin(k*.37)) for k in range(n+1)]
     return K.extrude(name, [tuple(p+v*thick/2) for p in line]+[tuple(p-v*thick/2) for p in line[::-1]], z0, z1, mat)
@@ -32,7 +27,8 @@ CAP, CAP_UP, CAP_IN = .0066, .0042, .0016                # radius of a button, h
 def _panel_print(path, half=(.153, .0238), s=5000):
     """The grey field round the buttons: white line round it, words under each button, small lamps, a dark window with a blue 17."""
     w, h = round(2*half[0]*s), round(2*half[1]*s)
-    im = Image.new('RGB', (w, h), (172, 172, 170)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (172, 172, 170))
+    d = ImageDraw.Draw(im)
     f = ImageFont.load_default
     d.rounded_rectangle([2, 2, w-3, h-3], 10, outline=(240, 240, 238), width=7)
     x = lambda v: (half[0]+v)*s
@@ -46,19 +42,21 @@ def _panel_print(path, half=(.153, .0238), s=5000):
 
 
 def _digits(path, w=360, h=240):
-    im = Image.new('RGB', (w, h), (8, 9, 20)); d = ImageDraw.Draw(im); blue = (70, 110, 255)
+    im = Image.new('RGB', (w, h), (8, 9, 20))
+    d = ImageDraw.Draw(im)
+    blue = (70, 110, 255)
     d.line([(150, 50), (150, 190)], fill=blue, width=20)
     d.line([(210, 50), (290, 50), (290, 190)], fill=blue, width=20)
     im.save(path)
     return path
 
 
-@model
+@K.model
 def aircon(height=.8114, w=.470, depth=.26):
     """Portable air conditioner, its front to -y. Origin on the floor under the middle of the button panel, which slopes down to the front by 21.8 degrees; `height`: that of the panel's middle.
     Eight round push buttons, each a part of its own on a short spring: red, clean, white, mode, | display |, up, down, timer, saver, from left to right seen from the front."""
     shell, grey, dark = K.material('air_conditioner_ac_shell', (.80, .80, .79), .32), K.material('air_conditioner_ac_body', (.33, .35, .39), .45), K.material('air_conditioner_ac_vent', (.10, .105, .115), .5)
-    slope = K.material('air_conditioner_ac_panel', rough=.45, image=_panel_print(TEX/'air_conditioner_ac_panel.png'))
+    slope = K.material('air_conditioner_ac_panel', rough=.45, image=_panel_print(K.TEX/'air_conditioner_ac_panel.png'))
     H, W, t = height, w/2, .400
     z = lambda y: H+t*y
     parts = [K.extrude('shell', [(-.0560, .035), (.078, .035), (.078, z(.046)-.004), (.070, z(.046)), (.046, z(.046)), (-.041, z(-.041)), (-.0530, z(-.046)-.004), (-.0560, z(-.046)-.016)], -W, W, shell, .009, 3, axes='yzx')]
@@ -83,7 +81,7 @@ def aircon(height=.8114, w=.470, depth=.26):
         joints[n] = dict(joint='slide', axis=ax.tolist(), limits=[-CAP_IN, 0.], q0=0., stiffness=300., rest=.004)
     parts.append(sheet)
     lit = K.box('display', (-.0205, -.0125, .0007), (.0205, .0125, .0014), dark)
-    K.paint(lit, K.material('air_conditioner_ac_digits', rough=.2, image=_digits(TEX/'air_conditioner_ac_digits.png'), emit=0.), lambda c, n: n.z > .9)
+    K.paint(lit, K.material('air_conditioner_ac_digits', rough=.2, image=_digits(K.TEX/'air_conditioner_ac_digits.png'), emit=0.), lambda c, n: n.z > .9)
     K.fit_uv(lit, (-.0205, -.0125), (.0205, .0125))
     parts.append(on(lit))
     # the outlet under the panel: a dark opening with slats, and the badge
@@ -95,7 +93,7 @@ def aircon(height=.8114, w=.470, depth=.26):
     return parts+caps, joints
 
 
-@model
+@K.model
 def hose(line=((0, 0, 0), (.06, .014, 0), (.16, .015, -.02), (.34, -.12, -.05), (.54, -.20, .03), (.74, -.25, .16)), r=.065):
     """Grey ribbed hose along a line."""
     grey = K.material('hose', (.30, .305, .32), .6)
@@ -103,10 +101,13 @@ def hose(line=((0, 0, 0), (.06, .014, 0), (.16, .015, -.02), (.34, -.12, -.05), 
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     k = np.arange(0, s[-1], .010)
     Q = np.stack([np.interp(k, s, P[:, i]) for i in range(3)], 1)
-    T_ = np.gradient(Q, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]
+    T_ = np.gradient(Q, axis=0)
+    T_ /= np.linalg.norm(T_, axis=1)[:, None]
     loops = []
     for i, (q, d) in enumerate(zip(Q, T_)):
-        u = np.cross(d, [0, 1, 0]); u /= np.linalg.norm(u); v = np.cross(d, u)
+        u = np.cross(d, [0, 1, 0])
+        u /= np.linalg.norm(u)
+        v = np.cross(d, u)
         rr = r-(.007 if i % 2 else 0)
         loops.append([tuple(q+rr*(u*cos(2*pi*j/24)+v*sin(2*pi*j/24))) for j in range(24)])
     return [K.loft('hose', loops, grey)]
@@ -126,7 +127,9 @@ def _marble(path):
 
 
 def _brick(path, n=1000):
-    im = Image.new('RGB', (n, n), (196, 198, 200)); d = ImageDraw.Draw(im); r = np.random.default_rng(4)
+    im = Image.new('RGB', (n, n), (196, 198, 200))
+    d = ImageDraw.Draw(im)
+    r = np.random.default_rng(4)
     for j in range(14):
         for i in range(-1, 5):
             x, y = i*n/4.5+(j % 2)*n/9, j*n/14
@@ -136,16 +139,16 @@ def _brick(path, n=1000):
     return path
 
 
-@model
+@K.model
 def air_living_room(ground=-.78, h=1.62, sofa=True, day=3.2):
     """The living room in a frame of its own: x to the windows, y to the fireplace. Windows with blinds at x = 1.70, white brick and a black hearth and a white cupboard with glass doors at y = 1.95,
     an olive sofa under the wide window. The far side of the room (behind the arm) is a guess: plain walls."""
     wall, white, carpet = K.material('air_conditioner_lr_wall', (.56, .54, .49), .85), K.material('air_conditioner_lr_white', (.78, .79, .79), .55), K.material('air_conditioner_lr_carpet', (.36, .33, .28), .95)
-    pane, blind = K.material('air_conditioner_lr_day', (.95, .98, 1.), .5, emit=day), K.material('air_conditioner_lr_blind', rough=.6, image=_blinds(TEX/'air_conditioner_lr_blind.jpg'))
-    brick, black, gold = K.material('air_conditioner_lr_brick', rough=.7, image=_brick(TEX/'air_conditioner_lr_brick.png')), K.material('air_conditioner_lr_hearth', (.020, .018, .016), .6), K.material('air_conditioner_lr_gold', (.62, .45, .16), .3, .8)
+    pane, blind = K.material('air_conditioner_lr_day', (.95, .98, 1.), .5, emit=day), K.material('air_conditioner_lr_blind', rough=.6, image=_blinds(K.TEX/'air_conditioner_lr_blind.jpg'))
+    brick, black, gold = K.material('air_conditioner_lr_brick', rough=.7, image=_brick(K.TEX/'air_conditioner_lr_brick.png')), K.material('air_conditioner_lr_hearth', (.020, .018, .016), .6), K.material('air_conditioner_lr_gold', (.62, .45, .16), .3, .8)
     cloth, glass, lamp = K.material('air_conditioner_lr_sofa', (.29, .27, .22), .95), K.material('air_conditioner_lr_glass', (.25, .29, .30), .1), K.material('air_conditioner_lr_lamp', (1., .97, .90), .5, emit=9.)
     g, X0, X1, Y0, Y1 = ground, -2.3, 1.70, -2.6, 1.95
-    parts = [slab('floor', (X0-.1, Y0-.1, g-.05), (X1+.1, Y1+.1, g), carpet, 1., 0), K.box('ceiling', (X0-.1, Y0-.1, h+.0002), (X1+.1, Y1+.1, h+.05), wall),
+    parts = [K.slab('floor', (X0-.1, Y0-.1, g-.05), (X1+.1, Y1+.1, g), carpet, 1., 0), K.box('ceiling', (X0-.1, Y0-.1, h+.0002), (X1+.1, Y1+.1, h+.05), wall),
              K.box('wall_back', (X0-.1, Y0-.1, g+.0002), (X0, Y1+.1, h), wall), K.box('wall_right', (X0, Y0-.1, g+.0002), (X1, Y0, h), wall), K.box('wall_far', (X0, Y1, g+.0002), (X1, Y1+.1, h), wall)]
     # window wall: pieces round two openings
     lo, hi = -.17, 1.42
@@ -171,13 +174,13 @@ def air_living_room(ground=-.78, h=1.62, sofa=True, day=3.2):
         rust, navy = K.material('air_conditioner_lr_rust', (.55, .16, .07), .9), K.material('air_conditioner_lr_navy', (.035, .035, .07), .9)
         parts += [K.move(K.box('pillow', (-.05, -.16, -.15), (.05, .16, .15), rust, .04, 3), (1.00, -.95, -.10), (0, 25, 0)), K.move(K.box('roll', (-.075, -.24, 0), (.075, .24, .13), navy, .055, 3), (.80, -1.00, -.247))]
     parts += [K.box(f'lamp_{i}', (x-.25, y-.25, h-.03), (x+.25, y+.25, h-.0004), lamp, .01, 2) for i, (x, y) in enumerate(((-.6, .2), (-1.5, -1.3)))]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def lamp_table(top=-.210, ground=-.78):
     """Brown side table with a curved marble top, z = 0 at the arm's height, x and y in the room's frame about the table's middle. On it a tall lamp with a white drum shade, a green clip lamp, telephones."""
-    marble, wood = K.material('air_conditioner_marble', rough=.25, image=_marble(TEX/'air_conditioner_marble.jpg')), K.material('air_conditioner_dark_wood', (.17, .065, .035), .4)
+    marble, wood = K.material('air_conditioner_marble', rough=.25, image=_marble(K.TEX/'air_conditioner_marble.jpg')), K.material('air_conditioner_dark_wood', (.17, .065, .035), .4)
     steel, shade, green, white, black = K.material('air_conditioner_lamp_steel', (.60, .59, .57), .35, .7), K.material('air_conditioner_shade', (.86, .83, .75), .9, emit=.15), K.material('air_conditioner_lamp_green', (.36, .47, .26), .35), K.material('air_conditioner_lamp_white', (.82, .82, .84), .35), K.material('air_conditioner_phone', (.025, .025, .03), .4)
     n, line = 96, []
     for k in range(n):
@@ -198,19 +201,23 @@ def lamp_table(top=-.210, ground=-.78):
     return parts
 
 
-@model
+@K.model
 def armchair(ground=-.78, pillow=True):
     """Beige rocking armchair with wooden runners, origin at the arm's height over the middle of its seat, facing -y."""
     cloth, wood = K.material('air_conditioner_chair_cloth', (.50, .44, .35), .95), K.material('air_conditioner_chair_wood', (.42, .19, .07), .4)
     g = ground
-    parts = [K.box('seat', (-.27, -.30, -.47), (.27, .24, -.33), cloth, .05, 4), K.move(K.box('back', (-.27, -.07, 0), (.27, .07, .62), cloth, .06, 4), (0, .28, -.40), (-14, 0, 0)), K.box('base', (-.25, -.25, g+.12), (.25, .22, -.4702), wood, .01, 2),
+    parts = [K.box('seat', (-.27, -.30, -.47), (.27, .24, -.33), cloth, .05, 4),
+             K.move(K.box('back', (-.27, -.07, 0), (.27, .07, .62), cloth, .06, 4), (0, .28, -.40), (-14, 0, 0)),
+             K.box('base', (-.25, -.25, g+.12), (.25, .22, -.4702), wood, .01, 2),
              K.box('foot', (-.27, -.30, g+.0002), (.27, .30, g+.05), wood, .01, 2)]
     parts += [K.box(f'pillar_{i}', (-.05, y-.03, g+.0502), (.05, y+.03, g+.1198), wood) for i, y in enumerate((-.15, .15))]
     for s in (-1, 1):
-        parts += [K.box(f'pad_{s}', (min(s*.275, s*.36), -.26, -.21), (max(s*.275, s*.36), .16, -.14), cloth, .025, 3), K.box(f'rail_{s}', (min(s*.29, s*.345), -.22, -.55), (max(s*.29, s*.345), .14, -.2102), wood, .006, 2)]
+        parts += [K.box(f'pad_{s}', (min(s*.275, s*.36), -.26, -.21), (max(s*.275, s*.36), .16, -.14), cloth, .025, 3),
+                  K.box(f'rail_{s}', (min(s*.29, s*.345), -.22, -.55), (max(s*.29, s*.345), .14, -.2102), wood, .006, 2)]
     if pillow:
         yellow, navy = K.material('air_conditioner_yellow', (.72, .50, .015), .9), K.material('air_conditioner_navy', (.03, .035, .08), .9)
-        parts += [K.move(K.box('yellow', (-.19, -.17, 0), (.19, .17, .10), yellow, .045, 4), (.02, -.17, -.3295), (0, 0, 15)), K.move(K.box('navy', (-.14, -.05, -.12), (.14, .05, .12), navy, .045, 3), (.12, .115, -.185), (-20, 0, 0))]
+        parts += [K.move(K.box('yellow', (-.19, -.17, 0), (.19, .17, .10), yellow, .045, 4), (.02, -.17, -.3295), (0, 0, 15)),
+                  K.move(K.box('navy', (-.14, -.05, -.12), (.14, .05, .12), navy, .045, 3), (.12, .115, -.185), (-20, 0, 0))]
     return parts
 
 
@@ -218,7 +225,7 @@ def armchair(ground=-.78, pillow=True):
 KNOBS, PUSH, ROW = dict(left_knob=-.0425, right_knob=.0425), dict(left_button=-.0115, right_button=.0120), .2625       # along the panel from its middle (m), and their height over the counter
 
 
-@model
+@K.model
 def steel_coffee_maker(turned=0., row=ROW, works=True, button_rgb=None):
     """Steel and black filter coffee machine, its front to -y, x to the right as seen from the front. Origin on the counter under the middle of its upright control panel: a black knob, two round buttons and
     another black knob in one row, an oval display above them. Each knob has a grip bar that points down at 0 and turns about the panel's normal, + counterclockwise; `turned`: degrees it is drawn turned by; `row`: height of that row;
@@ -270,7 +277,9 @@ def _stone(path, n=1024):
 
 
 def _slate(path, n=1000, rows=9, cols=5):
-    im = Image.new('RGB', (n, n), (46, 44, 40)); d = ImageDraw.Draw(im); r = np.random.default_rng(9)
+    im = Image.new('RGB', (n, n), (46, 44, 40))
+    d = ImageDraw.Draw(im)
+    r = np.random.default_rng(9)
     tone = [(92, 88, 78), (112, 104, 86), (78, 82, 76), (120, 92, 70), (88, 74, 62), (104, 106, 98)]
     for j in range(rows):
         for i in range(-1, cols+1):
@@ -281,23 +290,45 @@ def _slate(path, n=1000, rows=9, cols=5):
     return path
 
 
-@model
+@K.model
 def stone_counter(ground=-.87, h=1.55, day=3.):
     """The kitchen of N135 and N136 with x and y as the arm has them, z = 0 the counter's top: dark green stone, slate tiles, a white window at the back, a black curtain, a brown wall on the right with a knife block
     and a round spice rack before it. The room behind the arm is a guess."""
-    stone, slate, white = K.material('air_conditioner_stone', rough=.16, image=_stone(TEX/'air_conditioner_stone.jpg')), K.material('air_conditioner_slate', rough=.6, image=_slate(TEX/'air_conditioner_slate.png')), K.material('air_conditioner_k_white', (.80, .81, .80), .5)
-    wood, floor, wall, cloth = K.material('air_conditioner_cherry', (.30, .095, .035), .4), K.material('air_conditioner_k_floor', (.42, .22, .085), .4), K.material('air_conditioner_k_wall', (.23, .125, .06), .7), K.material('air_conditioner_k_curtain', (.016, .016, .018), .95)
-    grey, pane, steel, black, pale = K.material('air_conditioner_k_grey', (.30, .32, .27), .85), K.material('air_conditioner_k_day', (.93, .97, 1.), .5, emit=day), K.material('air_conditioner_k_steel', (.62, .62, .64), .2, .8), K.material('air_conditioner_k_black', (.025, .025, .027), .4), K.material('air_conditioner_k_pale', (.74, .58, .33), .5)
+    stone = K.material('air_conditioner_stone', rough=.16, image=_stone(K.TEX/'air_conditioner_stone.jpg'))
+    slate = K.material('air_conditioner_slate', rough=.6, image=_slate(K.TEX/'air_conditioner_slate.png'))
+    white = K.material('air_conditioner_k_white', (.80, .81, .80), .5)
+    wood, floor = K.material('air_conditioner_cherry', (.30, .095, .035), .4), K.material('air_conditioner_k_floor', (.42, .22, .085), .4)
+    wall = K.material('air_conditioner_k_wall', (.23, .125, .06), .7)
+    cloth = K.material('air_conditioner_k_curtain', (.016, .016, .018), .95)
+    grey = K.material('air_conditioner_k_grey', (.30, .32, .27), .85)
+    pane = K.material('air_conditioner_k_day', (.93, .97, 1.), .5, emit=day)
+    steel = K.material('air_conditioner_k_steel', (.62, .62, .64), .2, .8)
+    black, pale = K.material('air_conditioner_k_black', (.025, .025, .027), .4), K.material('air_conditioner_k_pale', (.74, .58, .33), .5)
     g, X0, X1, Y0, Y1 = ground, -1.7, .955, -.735, 1.35
-    parts = [slab('counter', (.300, Y0+.0002, -.036), (X1-.0002, Y1-.0002, 0), stone, .75), slab('floor', (X0-.1, -2.1, g-.05), (X1+.1, Y1+.1, g), floor, 1., 0), K.box('ceiling', (X0-.1, -2.1, h+.0002), (X1+.1, Y1+.1, h+.05), white)]
+    parts = [K.slab('counter', (.300, Y0+.0002, -.036), (X1-.0002, Y1-.0002, 0), stone, .75),
+             K.slab('floor', (X0-.1, -2.1, g-.05), (X1+.1, Y1+.1, g), floor, 1., 0),
+             K.box('ceiling', (X0-.1, -2.1, h+.0002), (X1+.1, Y1+.1, h+.05), white)]
     parts += [K.box('carcass', (.345, Y0+.0002, g+.0002), (X1-.0002, Y1-.0002, -.0362), wood)]
     for i in range(4):
         y = Y0+.03+.51*i
-        parts += [K.box(f'front_{i}', (.325, y, g+.10), (.3448, y+.49, -.235), wood, .004, 1), K.box(f'drawer_{i}', (.325, y, -.215), (.3448, y+.49, -.050), wood, .004, 1), K.move(K.revolve(f'pull_{i}', [(0, .0001), (.006, .0001), (.006, .012), (.014, .018), (.012, .026), (0, .028)], black, 16), (.3249, y+.245, -.130), (0, -90, 0))]
-    parts += [K.box('wall_right', (.02, Y0-.1, g+.0002), (X1, Y0, h), wall), K.box('wall_side', (.02, -2.1, g+.0002), (.10, Y0-.1002, h), wall), K.box('wall_left', (X0, Y1, g+.0002), (X1, Y1+.1, h), grey), K.box('wall_back', (X0-.1, -2.1, g+.0002), (X0, Y1+.1, h), grey), K.box('wall_far', (X0, -2.2, g+.0002), (.10, -2.1002, h), grey)]
+        parts += [K.box(f'front_{i}', (.325, y, g+.10), (.3448, y+.49, -.235), wood, .004, 1), K.box(f'drawer_{i}',
+                        (.325, y, -.215), (.3448, y+.49, -.050), wood, .004,
+                        1), K.move(K.revolve(f'pull_{i}', [(0, .0001), (.006, .0001), (.006, .012), (.014, .018), (.012, .026), (0, .028)], black, 16),
+                        (.3249, y+.245, -.130), (0, -90, 0))]
+    parts += [K.box('wall_right', (.02, Y0-.1, g+.0002), (X1, Y0, h), wall),
+              K.box('wall_side', (.02, -2.1, g+.0002), (.10, Y0-.1002, h), wall),
+              K.box('wall_left', (X0, Y1, g+.0002), (X1, Y1+.1, h), grey),
+              K.box('wall_back', (X0-.1, -2.1, g+.0002), (X0, Y1+.1, h), grey),
+              K.box('wall_far', (X0, -2.2, g+.0002), (.10, -2.1002, h), grey)]
     lo, hi, a, b = .150, 1.30, -.700, .180
-    parts += [K.box('win_low', (X1, Y0-.1, g+.0002), (X1+.1, Y1+.1, lo), grey), K.box('win_high', (X1, Y0-.1, hi), (X1+.1, Y1+.1, h), grey), K.box('win_r', (X1, Y0-.1, lo+.0002), (X1+.1, a, hi-.0002), white), K.box('win_l', (X1, b, lo+.0002), (X1+.1, Y1+.1, hi-.0002), grey),
-              K.box('pane', (X1+.055, a+.0002, lo+.0002), (X1+.065, b-.0002, hi-.0002), pane), K.box('sash', (X1+.02, -.315, lo+.0002), (X1+.054, -.265, hi-.0002), white, .003, 1), K.box('sash_low', (X1+.02, a+.0002, lo+.0002), (X1+.054, -.3152, lo+.045), white, .003, 1), K.box('sash_low_2', (X1+.02, -.2648, lo+.0002), (X1+.054, b-.0002, lo+.045), white, .003, 1),
+    parts += [K.box('win_low', (X1, Y0-.1, g+.0002), (X1+.1, Y1+.1, lo), grey),
+              K.box('win_high', (X1, Y0-.1, hi), (X1+.1, Y1+.1, h), grey),
+              K.box('win_r', (X1, Y0-.1, lo+.0002), (X1+.1, a, hi-.0002), white),
+              K.box('win_l', (X1, b, lo+.0002), (X1+.1, Y1+.1, hi-.0002), grey),
+              K.box('pane', (X1+.055, a+.0002, lo+.0002), (X1+.065, b-.0002, hi-.0002), pane),
+              K.box('sash', (X1+.02, -.315, lo+.0002), (X1+.054, -.265, hi-.0002), white, .003, 1),
+              K.box('sash_low', (X1+.02, a+.0002, lo+.0002), (X1+.054, -.3152, lo+.045), white, .003, 1),
+              K.box('sash_low_2', (X1+.02, -.2648, lo+.0002), (X1+.054, b-.0002, lo+.045), white, .003, 1),
               K.box('sill', (X1-.045, a-.03, lo-.022), (X1+.0198, b+.03, lo), white, .003, 1)]
     for n_, y0, y1, z1 in (('slate_low', Y0+.0002, b+.0298, lo-.0224), ('slate_left', b+.03, Y1-.0002, .46)):
         parts.append(K.box_uv(K.box(n_, (X1-.014, y0, .0002), (X1-.0002, y1, z1), slate), .62))
@@ -306,27 +337,34 @@ def stone_counter(ground=-.87, h=1.55, day=3.):
     # knife block and spice rack
     block = K.extrude('knife_block', [(-.075, 0), (.045, 0), (.075, .115), (-.035, .205)], -.045, .045, pale, .003, 2, axes='yzx')
     parts.append(K.move(block, (.560, -.645, .0002)))
-    d = np.array([-.0, -.63, .77]); d /= np.linalg.norm(d)
+    d = np.array([-.0, -.63, .77])
+    d /= np.linalg.norm(d)
     for i in range(6):
         x, k = .530+.020*(i % 4), i//4
         p = np.array([x+.010*k, -.640+.045-.052*k-.030*(i % 2), .150+.030*k+.016*(i % 2)])
-        parts.append(K.move(K.box(f'knife_{i}', (-.007, -.011, 0), (.007, .011, .095), black, .003, 2), tuple(p+np.array([0, .02, .012])), (-39.-0, 0, 0)) if False else K.move(K.box(f'knife_{i}', (-.007, -.010, 0), (.007, .010, .100), black, .003, 2), (float(p[0]), float(-.640+.032-.050*k), float(.158+.040*k)), (39., 0, 0)))
-    parts += [K.move(K.revolve('rack', [(0, .0002), (.062, .0002), (.062, .012), (.018, .016), (.018, .300), (.045, .306), (.045, .312), (0, .312)], steel, 40), (.800, -.620, 0))]
+        parts.append(K.move(K.box(f'knife_{i}', (-.007, -.011, 0), (.007, .011, .095), black, .003, 2),
+                            tuple(p+np.array([0, .02, .012])),
+                            (-39.-0, 0, 0)) if False else K.move(K.box(f'knife_{i}', (-.007, -.010, 0), (.007, .010, .100), black, .003, 2),
+                            (float(p[0]), float(-.640+.032-.050*k), float(.158+.040*k)), (39., 0, 0)))
+    parts += [K.move(K.revolve('rack',
+                               [(0, .0002), (.062, .0002), (.062, .012), (.018, .016), (.018, .300), (.045, .306), (.045, .312), (0, .312)],
+                               steel, 40), (.800, -.620, 0))]
     for j in range(4):
         for i in range(6):
             t = pi*i/3+.2
-            parts.append(K.move(K.revolve(f'jar_{j}_{i}', [(0, 0), (.0165, 0), (.0165, .046), (0, .046)], steel if i % 2 else pale, 14), (.800+.040*cos(t), -.620+.040*sin(t), .0165+.068*j)))
-    return cut_up(parts)
+            parts.append(K.move(K.revolve(f'jar_{j}_{i}', [(0, 0), (.0165, 0), (.0165, .046), (0, .046)], steel if i % 2 else pale, 14),
+                                (.800+.040*cos(t), -.620+.040*sin(t), .0165+.068*j)))
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def air_cup(rgb=(.66, .78, .035), r=.0375, foot=.0275, height=.106, wall=.0024):
     """Plastic cup, upside down: its mouth on the table, z = 0 there."""
     m = K.material('air_conditioner_cup_%02x%02x%02x' % tuple(int(255*c) for c in rgb), rgb, .3)
     return [K.revolve('cup', [(0, height), (foot-.003, height), (foot, height-.003), (r-.0008, .004), (r, 0), (r-wall, 0), (foot-wall-.0006, height-.006), (foot-wall-.004, height-wall-.001), (0, height-wall-.001)], m, 40)]
 
 
-@model
+@K.model
 def two_bowls(r=.064, foot=.040, height=.076):
     """A red bowl in an orange one."""
     red, orange = K.material('air_conditioner_bowl_red', (.74, .035, .14), .3), K.material('air_conditioner_bowl_orange', (.90, .36, .02), .3)
@@ -346,63 +384,111 @@ def _weave(path, n=512):
     return T._save(path, np.clip(v[..., None]*np.array([.66, .49, .29])*(1+.10*T._noise(n, n, (40, 9), 31)[..., None]), 0, 1))
 
 
-@model
+@K.model
 def pale_crate(length=.292, wide=.182, height=.118, t=.011):
     """Open box: a pale wooden frame above, wooden floor, sides of woven strands; long side along x. In it lie a flat pack of clear sleeves and a few small things, fixed."""
-    wood, weave = K.material('air_conditioner_crate_wood', (.60, .42, .20), .55), K.material('air_conditioner_weave', rough=.8, image=_weave(TEX/'air_conditioner_weave.jpg'))
-    sleeve, blue, tan, tape = K.material('air_conditioner_sleeve', (.66, .69, .70), .18), K.material('air_conditioner_tool_blue', (.02, .36, .60), .4), K.material('air_conditioner_tan', (.52, .33, .14), .6), K.material('air_conditioner_tape', (.74, .72, .30), .5)
+    wood = K.material('air_conditioner_crate_wood', (.60, .42, .20), .55)
+    weave = K.material('air_conditioner_weave', rough=.8, image=_weave(K.TEX/'air_conditioner_weave.jpg'))
+    sleeve = K.material('air_conditioner_sleeve', (.66, .69, .70), .18)
+    blue, tan = K.material('air_conditioner_tool_blue', (.02, .36, .60), .4), K.material('air_conditioner_tan', (.52, .33, .14), .6)
+    tape = K.material('air_conditioner_tape', (.74, .72, .30), .5)
     a, b, h = length/2, wide/2, height
     parts = [K.box('floor', (-a+t, -b+t, .0002), (a-t, b-t, .008), wood)]
     for nm, z0, z1, m, i in (('low', .0002, .058, weave, .0015), ('top', .0582, h, wood, 0.)):
         k = 0
-        for lo, hi in (((-a+i, -b+i), (a-i, -b+t)), ((-a+i, b-t), (a-i, b-i)), ((-a+i, -b+t+.0002), (-a+t, b-t-.0002)), ((a-t, -b+t+.0002), (a-i, b-t-.0002))):
-            ob = K.box(f'{nm}_{k}', (*lo, z0), (*hi, z1), m, .0012 if nm == 'top' else 0., 1); K.box_uv(ob, .115); parts.append(ob); k += 1
-    parts += [K.move(K.box('sleeves', (-.080, -.062, 0), (.080, .062, .020), sleeve, .004, 2), (.030, -.004, .0083), (0, 0, 3)), K.move(K.box('tool', (-.045, -.008, 0), (.045, .008, .014), blue, .005, 2), (-.094, .020, .0083), (0, 0, 78)),
-              K.move(K.box('chip', (-.020, -.016, 0), (.020, .016, .018), tan, .004, 2), (-.108, -.055, .0083), (0, 0, 20)), K.move(K.box('eraser', (-.012, -.009, 0), (.012, .009, .012), tape, .003, 1), (.123, .062, .0083), (0, 0, 10))]
+        for lo, hi in (((-a+i, -b+i), (a-i, -b+t)), ((-a+i, b-t), (a-i, b-i)), ((-a+i, -b+t+.0002), (-a+t, b-t-.0002)),
+                       ((a-t, -b+t+.0002), (a-i, b-t-.0002))):
+            ob = K.box(f'{nm}_{k}', (*lo, z0), (*hi, z1), m, .0012 if nm == 'top' else 0., 1)
+            K.box_uv(ob, .115)
+            parts.append(ob)
+            k += 1
+    parts += [K.move(K.box('sleeves', (-.080, -.062, 0), (.080, .062, .020), sleeve, .004, 2), (.030, -.004, .0083), (0, 0, 3)),
+              K.move(K.box('tool', (-.045, -.008, 0), (.045, .008, .014), blue, .005, 2), (-.094, .020, .0083), (0, 0, 78)),
+              K.move(K.box('chip', (-.020, -.016, 0), (.020, .016, .018), tan, .004, 2), (-.108, -.055, .0083), (0, 0, 20)),
+              K.move(K.box('eraser', (-.012, -.009, 0), (.012, .009, .012), tape, .003, 1), (.123, .062, .0083), (0, 0, 10))]
     return parts
 
 
 # ---- the white dresser of N132 (23 October 2023)
-@model
+@K.model
 def candle_holder():
     """Black pewter candle holder, 95 mm high: a wide domed foot, a thin neck, a cup with a flared rim."""
     m = K.material('air_conditioner_pewter', (.050, .050, .052), .45, .5)
-    return [K.revolve('holder', [(0, .0006), (.044, .0006), (.0455, 0), (.0485, .0012), (.0490, .0040), (.0455, .0085), (.030, .0140), (.0160, .0220), (.0115, .0300), (.0105, .0380), (.0078, .0460), (.0074, .0505), (.0100, .0560),
-                                 (.0122, .0620), (.0130, .0740), (.0140, .0860), (.0205, .0925), (.0212, .0940), (.0205, .0950), (.0130, .0922), (.0112, .0880), (.0108, .0700), (0, .0690)], m, 56)]
+    return [K.revolve('holder', [(0, .0006), (.044, .0006), (.0455, 0), (.0485, .0012), (.0490, .0040), (.0455, .0085),
+                                 (.030, .0140), (.0160, .0220), (.0115, .0300), (.0105, .0380), (.0078, .0460),
+                                 (.0074, .0505), (.0100, .0560),
+                                 (.0122, .0620), (.0130, .0740), (.0140, .0860), (.0205, .0925), (.0212, .0940),
+                                 (.0205, .0950), (.0130, .0922), (.0112, .0880), (.0108, .0700), (0, .0690)], m, 56)]
 
 
-@model
+@K.model
 def dresser_room(ground=-.70, h=1.9, day=1.2):
     """White built-in dresser below a window with blinds, in a frame of its own: x to the wall, y along it to the left, z = 0 the low top. At y > .066 the top is .214 higher and carries a wooden box; at the back of the
     low part a mirror (drawn as a pale pane, it mirrors nothing), further right a green lamp. The room behind the arm is a guess."""
-    white, wall, carpet, pane = K.material('air_conditioner_d_white', (.70, .71, .67), .4), K.material('air_conditioner_d_wall', (.40, .38, .33), .85), K.material('air_conditioner_d_carpet', (.30, .26, .21), .95), K.material('air_conditioner_d_day', (.95, .98, 1.), .5, emit=day)
-    glass, dark, blind, green = K.material('air_conditioner_d_mirror', (.60, .63, .60), .08, .6), K.material('air_conditioner_d_glass', (.10, .13, .11), .1), K.material('air_conditioner_lr_blind', rough=.6, image=_blinds(TEX/'air_conditioner_lr_blind.jpg')), K.material('air_conditioner_d_green', (.44, .58, .33), .3)
-    knob, chrome, shade, wood, lamp = K.material('air_conditioner_d_knob', (.72, .74, .74), .15), K.material('air_conditioner_d_chrome', (.72, .73, .74), .1, .95), K.material('air_conditioner_d_shade', (.86, .87, .85), .6, emit=.15), K.material('air_conditioner_d_chair', (.20, .055, .025), .4), K.material('air_conditioner_d_lamp', (1., .97, .92), .5, emit=9.)
+    white, wall = K.material('air_conditioner_d_white', (.70, .71, .67), .4), K.material('air_conditioner_d_wall', (.40, .38, .33), .85)
+    carpet = K.material('air_conditioner_d_carpet', (.30, .26, .21), .95)
+    pane = K.material('air_conditioner_d_day', (.95, .98, 1.), .5, emit=day)
+    glass = K.material('air_conditioner_d_mirror', (.60, .63, .60), .08, .6)
+    dark = K.material('air_conditioner_d_glass', (.10, .13, .11), .1)
+    blind = K.material('air_conditioner_lr_blind', rough=.6, image=_blinds(K.TEX/'air_conditioner_lr_blind.jpg'))
+    green = K.material('air_conditioner_d_green', (.44, .58, .33), .3)
+    knob = K.material('air_conditioner_d_knob', (.72, .74, .74), .15)
+    chrome = K.material('air_conditioner_d_chrome', (.72, .73, .74), .1, .95)
+    shade = K.material('air_conditioner_d_shade', (.86, .87, .85), .6, emit=.15)
+    wood = K.material('air_conditioner_d_chair', (.20, .055, .025), .4)
+    lamp = K.material('air_conditioner_d_lamp', (1., .97, .92), .5, emit=9.)
     g, F, B, H, S = ground, .305, .806, .214, .066
-    parts = [K.box('low_top', (F, -1.60, -.024), (B-.0002, S-.0002, 0), white, .004, 2), K.box('low_body', (F+.02, -1.60, g+.0002), (B-.0002, S-.0002, -.0242), white), K.box('high_top', (F-.02, S-.008, H-.030), (B+.10, 1.30, H), white, .004, 2),
+    parts = [K.box('low_top', (F, -1.60, -.024), (B-.0002, S-.0002, 0), white, .004, 2),
+             K.box('low_body', (F+.02, -1.60, g+.0002), (B-.0002, S-.0002, -.0242), white),
+             K.box('high_top', (F-.02, S-.008, H-.030), (B+.10, 1.30, H), white, .004, 2),
              K.box('high_body', (F, S, g+.0002), (B+.10, 1.30, H-.0302), white)]
     for i in range(3):
         y = -1.58+.535*i
         for j, (z0, z1) in enumerate(((-.21, -.045), (-.44, -.225), (g+.05, -.455))):
-            parts += [K.box(f'drawer_{i}_{j}', (F+.004, y, z0), (F+.0198, y+.52, z1), white, .003, 1), K.move(K.revolve(f'knob_{i}_{j}', [(0, .0001), (.006, .0001), (.006, .010), (.014, .018), (.012, .026), (0, .028)], knob, 14), (F+.0039, y+.26, (z0+z1)/2), (0, -90, 0))]
+            parts += [K.box(f'drawer_{i}_{j}', (F+.004, y, z0), (F+.0198, y+.52, z1), white, .003,
+                            1), K.move(K.revolve(f'knob_{i}_{j}', [(0, .0001), (.006, .0001), (.006, .010), (.014, .018), (.012, .026), (0, .028)], knob, 14),
+                            (F+.0039, y+.26, (z0+z1)/2), (0, -90, 0))]
     for i in range(2):
         y = S+.03+.60*i
         parts.append(K.box(f'door_{i}', (F-.016, y, g+.06), (F-.0002, y+.57, H-.06), white, .003, 1))
-        parts += [K.box(f'light_{i}_{j}', (F-.0175, y+.06+.155*(j % 3), H-.40-.27*(j//3)), (F-.0162, y+.195+.155*(j % 3), H-.16-.27*(j//3)), dark) for j in range(6)]
+        parts += [K.box(f'light_{i}_{j}', (F-.0175, y+.06+.155*(j % 3), H-.40-.27*(j//3)),
+                        (F-.0162, y+.195+.155*(j % 3), H-.16-.27*(j//3)), dark) for j in range(6)]
     # back of the low part: a frame, the mirror, a post, bare wall; the window over it
-    parts += [K.box('back_low', (B, -1.60, .0002), (B+.10, S-.0002, .036), white), K.box('back_high', (B, -1.60, .210), (B+.10, S-.0002, .330), white), K.box('post_l', (B, .030, .0362), (B+.10, S-.0002, .2098), white), K.box('post_r', (B, -.420, .0362), (B+.10, -.290, .2098), white),
-              K.box('mirror', (B+.012, -.2898, .0362), (B+.10, .0298, .2098), glass), K.box('niche', (B+.05, -1.60, .0362), (B+.10, -.4202, .2098), wall), K.box('sill', (B-.050, -1.70, .3302), (B+.12, 1.30, .352), white, .004, 1),
+    parts += [K.box('back_low', (B, -1.60, .0002), (B+.10, S-.0002, .036), white),
+              K.box('back_high', (B, -1.60, .210), (B+.10, S-.0002, .330), white),
+              K.box('post_l', (B, .030, .0362), (B+.10, S-.0002, .2098), white),
+              K.box('post_r', (B, -.420, .0362), (B+.10, -.290, .2098), white),
+              K.box('mirror', (B+.012, -.2898, .0362), (B+.10, .0298, .2098), glass),
+              K.box('niche', (B+.05, -1.60, .0362), (B+.10, -.4202, .2098), wall),
+              K.box('sill', (B-.050, -1.70, .3302), (B+.12, 1.30, .352), white, .004, 1),
               K.box('high_back', (B+.06, S, H+.0002), (B+.10, 1.30, .330), white)]
-    parts += [K.box('pane', (B+.105, -1.70, .3522), (B+.115, 1.00, 1.50), pane), K.box('lintel', (B+.06, -1.70, 1.5002), (B+.16, 1.30, h), wall), K.box('jamb', (B+.06, 1.0002, .3522), (B+.16, 1.30, 1.4998), white)]
+    parts += [K.box('pane', (B+.105, -1.70, .3522), (B+.115, 1.00, 1.50), pane),
+              K.box('lintel', (B+.06, -1.70, 1.5002), (B+.16, 1.30, h), wall),
+              K.box('jamb', (B+.06, 1.0002, .3522), (B+.16, 1.30, 1.4998), white)]
     parts += [K.fit_uv(K.box('blind', (B+.070, -1.69, .3522), (B+.080, .995, 1.4998), blind), (-1.69, .3522), (.995, 1.4998), (1, 2))]
     parts += [K.box('casing', (B+.040, .345, .3522), (B+.0598, .425, 1.4998), white, .003, 1)]
-    parts += [slab('floor', (-1.8, -2.8, g-.05), (B+.2, 1.7, g), carpet, 1., 0), K.box('ceiling', (-1.8, -2.8, h+.0002), (B+.2, 1.7, h+.05), white), K.box('wall_front', (B+.1202, -2.8, g+.0002), (B+.2, -1.7002, h), wall), K.box('wall_left', (-1.7998, 1.3002, g+.0002), (B+.2, 1.7, h), wall),
-              K.box('wall_back', (-1.9, -2.8, g+.0002), (-1.8002, 1.7, h), wall), K.box('wall_right', (-1.8, -2.9, g+.0002), (B+.2, -2.8002, h), wall), K.box('partition', (.10, -2.10, g+.0002), (.70, -2.02, h-.0002), wall)]
+    parts += [K.slab('floor', (-1.8, -2.8, g-.05), (B+.2, 1.7, g), carpet, 1., 0),
+              K.box('ceiling', (-1.8, -2.8, h+.0002), (B+.2, 1.7, h+.05), white),
+              K.box('wall_front', (B+.1202, -2.8, g+.0002), (B+.2, -1.7002, h), wall),
+              K.box('wall_left', (-1.7998, 1.3002, g+.0002), (B+.2, 1.7, h), wall),
+              K.box('wall_back', (-1.9, -2.8, g+.0002), (-1.8002, 1.7, h), wall),
+              K.box('wall_right', (-1.8, -2.9, g+.0002), (B+.2, -2.8002, h), wall),
+              K.box('partition', (.10, -2.10, g+.0002), (.70, -2.02, h-.0002), wall)]
     # lamp: a green glass cone, a chrome neck, a bent stalk and a white shade
     lx, ly = .578, -.433
-    parts += [K.move(K.revolve('lamp', [(0, .0002), (.076, .0002), (.080, .006), (.078, .022), (.058, .080), (.038, .150), (.027, .205), (0, .205)], green, 48), (lx, ly, 0)), K.move(K.revolve('lamp_neck', [(0, .2052), (.027, .2052), (.027, .262), (.006, .264), (0, .264)], chrome, 32), (lx, ly, 0)),
-              K.sweep('lamp_stalk', K.smooth([(lx, ly, .2642), (lx-.004, ly, .33), (lx+.012, ly+.006, .39), (lx+.030, ly+.012, .425)], 6), K.circle(.006, 10), chrome, (0, 1, 0)), K.move(K.revolve('lamp_shade', [(0, 0), (.026, 0), (.029, .003), (.058, .130), (.055, .130), (.026, .006), (0, .006)], shade, 40), (lx+.032, ly+.013, .4265), (0, 8, 0))]
+    parts += [K.move(K.revolve('lamp',
+                               [(0, .0002), (.076, .0002), (.080, .006), (.078, .022), (.058, .080), (.038, .150), (.027, .205), (0, .205)],
+                               green, 48), (lx, ly, 0)), K.move(K.revolve('lamp_neck',
+                               [(0, .2052), (.027, .2052), (.027, .262), (.006, .264), (0, .264)], chrome, 32), (lx, ly,
+                               0)),
+              K.sweep('lamp_stalk', K.smooth([(lx, ly, .2642), (lx-.004, ly, .33), (lx+.012, ly+.006, .39), (lx+.030, ly+.012, .425)],
+                                             6), K.circle(.006, 10), chrome, (0, 1, 0)), K.move(K.revolve('lamp_shade',
+                                             [(0, 0), (.026, 0), (.029, .003), (.058, .130), (.055, .130), (.026, .006), (0, .006)],
+                                             shade, 40), (lx+.032, ly+.013, .4265), (0, 8, 0))]
     # a chair and the ceiling light
-    parts += [K.box('chair_seat', (-.30, -1.45, -.30), (.10, -1.03, -.27), wood, .006, 2)]+[K.box(f'chair_leg_{i}', (x-.018, y-.018, g+.0002), (x+.018, y+.018, -.3002 if y > -1.3 else .16), wood, .003, 1) for i, (x, y) in enumerate(((-.28, -1.05), (.08, -1.05), (-.28, -1.4702), (.08, -1.4702)))]
-    parts += [K.box('chair_back', (-.26, -1.482, .0), (.06, -1.458, .16), wood, .004, 1), K.box('light', (-.7, -.6, h-.02), (-.2, -.1, h-.0002), lamp, .005, 1)]
-    return cut_up(parts)
+    parts += [K.box('chair_seat', (-.30, -1.45, -.30), (.10, -1.03, -.27), wood, .006, 2)]+[K.box(f'chair_leg_{i}',
+                    (x-.018, y-.018, g+.0002), (x+.018, y+.018, -.3002 if y > -1.3 else .16), wood, .003,
+                    1) for i, (x, y) in enumerate(((-.28, -1.05), (.08, -1.05), (-.28, -1.4702), (.08, -1.4702)))]
+    parts += [K.box('chair_back', (-.26, -1.482, .0), (.06, -1.458, .16), wood, .004, 1),
+              K.box('light', (-.7, -.6, h-.02), (-.2, -.1, h-.0002), lamp, .005, 1)]
+    return K.cut_up(parts)

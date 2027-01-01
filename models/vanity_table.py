@@ -1,12 +1,10 @@
 """a dressing table with make-up, a table with building blocks, a cup on a tray, a pressure cooker, a bin with a spring lid. Built after the glove recordings N21 to N30."""
-from math import cos, degrees, pi, radians, sin
+from math import cos, pi, radians, sin
 
 import numpy as np
 from mathutils import Matrix
 
 from models import kit as K
-from models.furniture import _dense
-from models.kit import model
 
 GROUND = -.74
 
@@ -24,7 +22,7 @@ def _stadium(long, wide, step=.005):
     return arc(a, -pi/2)+side+arc(-a, pi/2)+[(-x, -y) for x, y in side]
 
 
-@model
+@K.model
 def kidney_table(ground=GROUND):
     """White dressing table with a kidney shaped top on two white columns and a foot board. Its top is z = 0, the long side along x, the hollow side towards -y; the origin is where the wearer of N21 has it."""
     white, pale = K.material('vanity_table_table_white', (.86, .88, .88), .22), K.material('vanity_table_table_leg', (.80, .81, .80), .4)
@@ -40,7 +38,7 @@ def kidney_table(ground=GROUND):
     return parts
 
 
-@model
+@K.model
 def red_brush(length=.114, r=.0048):
     """Red make-up brush lying along x, its pink hair towards +x: handle, metal ferrule in the middle, a flat fan of hair. The origin is the middle of its axis."""
     red, metal, hair = K.material('vanity_table_brush_red', (.60, .13, .14), .3), K.material('vanity_table_ferrule', (.80, .50, .47), .25, .5), K.material('vanity_table_hair', (.88, .42, .50), .9)
@@ -53,7 +51,7 @@ def red_brush(length=.114, r=.0048):
     return [parts]
 
 
-@model
+@K.model
 def black_compact(size=.060, height=.0145):
     """Black powder box, square with round corners and bowed sides, a gold line on its lid. It lies on z = 0."""
     black, gold = K.material('vanity_table_compact_black', (.045, .055, .050), .28), K.material('vanity_table_gold', (.74, .60, .30), .3, .8)
@@ -70,7 +68,7 @@ def _in(line, f):
     return [(x*f, y*f) for x, y in line]
 
 
-@model
+@K.model
 def eye_tin(r=.0225, height=.0200):
     """Small round black tin with three fields of eye shadow, brown, beige and white. It stands on z = 0."""
     black = K.material('vanity_table_tin_black', (.050, .045, .045), .35)
@@ -83,26 +81,26 @@ def eye_tin(r=.0225, height=.0200):
     return parts
 
 
-@model
+@K.model
 def vanity_cube(size=.0311, rgb=(.02, .42, .62)):
     """Painted wooden cube with mesh points every 5 mm. It stands on z = 0."""
     a = size/2
     ob = K.box('cube', (-a, -a, 0), (a, a, size), K.material('vanity_table_blue', rgb, .42), .0009, 1)
-    _dense(ob, (-a, -a, 0), (a, a, size), .0053)
+    K.bisect(ob, (-a, -a, 0), (a, a, size), .0053)
     return [ob]
 
 
-@model
+@K.model
 def wooden_bridge(size=(.068, .0358, .0300), bow=.0105):
     """Bare wooden block, its long side along x, with a half round gate through its foot along y. It stands on z = 0."""
     x, y, h = size[0]/2, size[1]/2, size[2]
     line = [(-x, 0), (-bow, 0)]+[(-bow*cos(t), bow*sin(t)) for t in np.linspace(0, pi, 13)[1:-1]]+[(bow, 0), (x, 0), (x, h), (-x, h)]
     ob = K.extrude('bridge', line, -y, y, K.material('vanity_table_wood', (.84, .68, .49), .55), .0009, 1, axes='xzy')
-    _dense(ob, (-x, -y, 0), (x, y, h), (.0057, .0060, .0050))
+    K.bisect(ob, (-x, -y, 0), (x, y, h), (.0057, .0060, .0050))
     return [ob]
 
 
-@model
+@K.model
 def vanity_hex_cup(foot=.0220, r=.0390, height=.1110, wall=.0024, rgb=(.24, .70, .46)):
     """Green plastic cup with six flat sides, wider at the top. foot and r go to its corners; two flat sides look along x. It stands on z = 0."""
     green = K.material('vanity_table_cup_green', rgb, .4)
@@ -117,70 +115,89 @@ def vanity_hex_cup(foot=.0220, r=.0390, height=.1110, wall=.0024, rgb=(.24, .70,
     return [K.loft('cup', out+inner, green)]
 
 
-@model
+@K.model
 def vanity_tray(size=(.360, .225), height=.016, rgb=(.40, .55, .52)):
     """Grey-green serving tray with a rim, its long side along x. It lies on z = 0; its floor is 3.5 mm thick."""
     a, b = size[0]/2, size[1]/2
     line = lambda d, z: [(x, y, z) for x, y in K.rounded_rect((-a+d, -b+d), (a-d, b-d), .030-d*.6, 6)]
     m = K.material('vanity_tray', rgb, .5)
-    return [K.loft('tray', [line(.012, 0), line(.0105, .0012), line(.001, height-.0030), line(0, height-.0018), line(.0008, height), line(.0085, height), line(.0098, height-.0010), line(.0160, .0040), line(.0180, .0035)], m)]
+    return [K.loft('tray', [line(.012, 0), line(.0105, .0012), line(.001, height-.0030), line(0, height-.0018),
+                            line(.0008, height), line(.0085, height), line(.0098, height-.0010), line(.0160, .0040),
+                            line(.0180, .0035)], m)]
 
 
-@model
+@K.model
 def vanity_round_table(r=.262, top=(.88, .89, .89), leg=(.70, .55, .36), ground=-.50, thick=.020, legs=4):
     """Round table with thin slanting legs; its top is z = 0."""
     a, b = K.material('vanity_table_round_top', top, .3), K.material('vanity_table_round_leg', leg, .5)
-    parts = [K.revolve('top', [(0, -thick), (r-.004, -thick), (r, -thick+.004), (r, -.004), (r-.004, 0), (0, 0)], a, 96), K.revolve('ring', [(0, -thick-.030), (r*.62, -thick-.030), (r*.62, -thick-.0002), (0, -thick-.0002)], b, 48)]
+    parts = [K.revolve('top', [(0, -thick), (r-.004, -thick), (r, -thick+.004), (r, -.004), (r-.004, 0), (0, 0)], a, 96),
+             K.revolve('ring', [(0, -thick-.030), (r*.62, -thick-.030), (r*.62, -thick-.0002), (0, -thick-.0002)], b, 48)]
     for k in range(legs):
         t = 2*pi*(k+.5)/legs
         parts.append(K.sweep(f'leg_{k}', [(.50*r*cos(t), .50*r*sin(t), -thick-.0302), (.88*r*cos(t), .88*r*sin(t), ground+.0002)], K.circle(.013, 12), b))
     return parts
 
 
-@model
+@K.model
 def vanity_cooker(height=.205, r=.137, bore=.1135):
     """Electric pressure cooker without its lid: steel body, black ring and two ears at the top, a dark pot in it. It stands on z = 0, the ears along x; its rim is at `height`."""
-    steel, black, pot = K.material('vanity_table_steel', (.62, .63, .64), .35, .7), K.material('vanity_table_cooker_black', (.035, .035, .040), .35), K.material('vanity_table_pot', (.075, .055, .050), .4)
+    steel = K.material('vanity_table_steel', (.62, .63, .64), .35, .7)
+    black, pot = K.material('vanity_table_cooker_black', (.035, .035, .040), .35), K.material('vanity_table_pot', (.075, .055, .050), .4)
     h = height
-    body = K.revolve('body', [(0, .004), (.105, .004), (.118, .012), (.122, .030), (.124, h-.055), (r-.005, h-.045), (r-.001, h-.040), (r, h-.030), (r, h-.004), (r-.004, h), (bore+.002, h), (bore, h-.002), (bore-.002, .060), (bore-.020, .045), (0, .043)], steel, 72)
+    body = K.revolve('body', [(0, .004), (.105, .004), (.118, .012), (.122, .030), (.124, h-.055), (r-.005, h-.045),
+                              (r-.001, h-.040), (r, h-.030), (r, h-.004), (r-.004, h), (bore+.002, h), (bore, h-.002),
+                              (bore-.002, .060), (bore-.020, .045), (0, .043)], steel, 72)
     K.paint(body, black, lambda c, m: c.z > h-.050 or c.z < .028)
     K.paint(body, pot, lambda c, m: (c.x*m.x+c.y*m.y < 0 and .02 < c.z < h-.001) or (m.z > .3 and .040 < c.z < .065))
-    ear = lambda s: K.extrude(f'ear_{s}', [(s*x, y) for x, y in ((r-.006, -.036), (r+.026, -.026), (r+.029, -.018), (r+.029, .018), (r+.026, .026), (r-.006, .036))][::s], h-.040, h-.016, black, .003, 2)
+    ear = lambda s: K.extrude(f'ear_{s}',
+                              [(s*x, y) for x, y in ((r-.006, -.036), (r+.026, -.026), (r+.029, -.018), (r+.029, .018), (r+.026, .026), (r-.006, .036))][::s],
+                              h-.040, h-.016, black, .003, 2)
     panel = K.box('panel', (-.045, -.1262, .045), (.045, -.110, .135), black, .003, 2)
     return [body, ear(1), ear(-1), panel, K.box('feet', (-.07, -.07, 0), (.07, .07, .0045), black)]
 
 
-@model
+@K.model
 def black_cooker_lid(r=.137, plug=.1000, wide=.0677, long=.112):
     """Lid of the pressure cooker: black rim, chrome dome, a black slab with the steam valve towards -y and the knob, a thick bar with round ends along x. z = 0 is the
     plane that rests on the cooker's rim; the plug under it goes 8 mm into the pot."""
-    chrome, black, matt, grey = K.material('vanity_table_chrome', (.70, .73, .76), .18, .8), K.material('vanity_table_lid_black', (.030, .030, .034), .3), K.material('vanity_table_knob', (.060, .062, .068), .5), K.material('vanity_table_valve', (.25, .25, .26), .4)
-    lid = K.revolve('lid', [(0, -.008), (plug-.003, -.008), (plug, -.005), (plug, 0), (r-.004, 0), (r, .004), (r, .013), (r-.005, .020), (r-.014, .0235), (r-.018, .0240), (.095, .0310), (.060, .0350), (0, .0360)], black, 72)
+    chrome = K.material('vanity_table_chrome', (.70, .73, .76), .18, .8)
+    black, matt = K.material('vanity_table_lid_black', (.030, .030, .034), .3), K.material('vanity_table_knob', (.060, .062, .068), .5)
+    grey = K.material('vanity_table_valve', (.25, .25, .26), .4)
+    lid = K.revolve('lid', [(0, -.008), (plug-.003, -.008), (plug, -.005), (plug, 0), (r-.004, 0), (r, .004), (r, .013),
+                            (r-.005, .020), (r-.014, .0235), (r-.018, .0240), (.095, .0310), (.060, .0350),
+                            (0, .0360)], black, 72)
     K.paint(lid, chrome, lambda c, m: m.z > .1 and (c.x*c.x+c.y*c.y)**.5 < r-.017)
-    slab = K.extrude('slab', [(-.034, -.146), (-.024, -.153), (.024, -.153), (.034, -.146), (.036, .030), (.020, .046), (-.020, .046), (-.036, .030)], .0060, .0400, black, .004, 2)
+    slab = K.extrude('slab',
+                     [(-.034, -.146), (-.024, -.153), (.024, -.153), (.034, -.146), (.036, .030), (.020, .046), (-.020, .046), (-.036, .030)],
+                     .0060, .0400, black, .004, 2)
     line = _stadium(long, wide)
     shift = lambda q: [(x, y+.010, z) for x, y, z in q]
-    knob = K.loft('knob', [shift(_ring(line, z, f)) for z, f in ((.0390, .95), (.0405, .98), (.0430, 1.))]+[shift(_ring(line, z)) for z in np.arange(.0480, .0700, .0050)]+[shift(_ring(line, z, f)) for z, f in ((.0720, 1.), (.0760, .96), (.0785, .86), (.0798, .60), (.0800, .3))], matt)
+    knob = K.loft('knob', [shift(_ring(line, z, f)) for z, f in ((.0390, .95), (.0405, .98),
+            (.0430, 1.))]+[shift(_ring(line, z)) for z in np.arange(.0480, .0700,
+            .0050)]+[shift(_ring(line, z, f)) for z, f in ((.0720, 1.), (.0760, .96), (.0785, .86), (.0798, .60),
+            (.0800, .3))], matt)
     valve = K.revolve('valve', [(0, .0390), (.0130, .0390), (.0130, .0440), (.0090, .0460), (.0090, .0530), (.0070, .0550), (0, .0550)], grey, 24)
     return [lid, slab, knob, K.move(valve, (.012, -.115, 0))]
 
 
-@model
+@K.model
 def vanity_basket(lift=.036):
     """White tub with a red lining turned down over its rim, half full of building blocks (fixed): toy_basket in the size of N22, its blocks `lift` higher."""
     from models.storage import toy_basket
     foot = .088
     tub, *pile = toy_basket(r=.1000, height=.188, foot=foot, cuff=.078)
-    bed = K.revolve('bed', [(0, .0130), (foot-.0135, .0130), (foot-.0125, .0150), (foot-.0125, .008+lift), (foot-.0150, .012+lift), (0, .012+lift)], K.material('lining_red'), 48)
+    bed = K.revolve('bed',
+                    [(0, .0130), (foot-.0135, .0130), (foot-.0125, .0150), (foot-.0125, .008+lift), (foot-.0150, .012+lift), (0, .012+lift)],
+                    K.material('lining_red'), 48)
     return [tub, bed]+[K.move(p, (0, 0, lift)) for p in pile]
 
 
-@model
+@K.model
 def press_bin(height=.485, stop=98.):
     """Tall cream bin whose lid jumps open when the grey button at its front is pressed. Origin on the floor under the middle of the rim, button and front towards -y, hinge at y = +.120.
     'lid': 0 shut; 'button': a slide, way down in m."""
-    from models.doors import hinged
-    cream, grey, card = K.material('vanity_table_bin', (.82, .80, .66), .42), K.material('vanity_table_button', (.42, .44, .43), .45), K.material('vanity_table_bin_paper', (.50, .40, .28), .85)
+    cream, grey = K.material('vanity_table_bin', (.82, .80, .66), .42), K.material('vanity_table_button', (.42, .44, .43), .45)
+    card = K.material('vanity_table_bin_paper', (.50, .40, .28), .85)
     line = lambda i, z, r=.050: [(x, y, z) for x, y in K.rounded_rect((-.120+i, -.1420+i), (.120-i, .1420-i), max(.012, r-i), 8)]
     tub = K.loft('tub', [line(.024, 0), line(.021, .004), line(.0025, height-.016), line(0, height-.013), line(0, height-.001), line(.001, height)], cream)
     K.cut(tub, K.loft('hollow', [line(.030, .014), line(.0095, height-.014), line(.0085, height+.01)], cream))
@@ -191,27 +208,30 @@ def press_bin(height=.485, stop=98.):
     shut = lambda i, z: [(x*(1-i/.12), -.132+(y+.132)*(1-i/.13), z) for x, y in top]
     lid = K.loft('lid', [shut(.0015, .0012), shut(0, .0025), shut(0, .0095), shut(.0025, .0120), shut(.020, .0138), shut(.055, .0145)], cream)
     button = K.box('button', (-.036, -.1860, -.0100), (.036, -.1470, .0045), grey, .0018, 2)
-    _dense(button, (-.036, -.1860, -.0100), (.036, -.1470, .0045), .006)
+    K.bisect(button, (-.036, -.1860, -.0100), (.036, -.1470, .0045), .006)
     button.location = (0, 0, height)
-    return [tub, paper, lid, button], {'lid': hinged(lid, (0, .1200, height), (0, radians(stop)), 0., (-1., 0., 0.)), 'button': dict(joint='slide', axis=[0., 0., -1.], limits=[0., .0100], q0=0.)}
+    return [tub, paper, lid, button], {'lid': K.hinged(lid, (0, .1200, height), (0, radians(stop)), 0., (-1., 0., 0.)),
+            'button': dict(joint='slide', axis=[0., 0., -1.], limits=[0., .0100], q0=0.)}
 
 
-@model
+@K.model
 def cloth_desk(size=(1.20, .60), height=.74, drop=.09):
     """White wooden table under a yellow-green cloth that hangs down a little. Origin on the floor."""
     a, b = size[0]/2, size[1]/2
     cloth, wood = K.material('vanity_table_green_cloth', (.60, .64, .20), .85), K.material('vanity_table_white_wood', (.84, .82, .78), .5)
     top = K.box('cloth', (-a, -b, height-drop), (a, b, height), cloth, .004, 2)
     K.cut(top, K.box('under', (-a+.006, -b+.006, height-drop-.01), (a-.006, b-.006, height-.030), wood))
-    return [top]+[K.box(f'leg_{i}', (sx*(a-.045)-.025, sy*(b-.045)-.025, 0), (sx*(a-.045)+.025, sy*(b-.045)+.025, height-.0302), wood, .003, 1) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
+    return [top]+[K.box(f'leg_{i}', (sx*(a-.045)-.025, sy*(b-.045)-.025, 0),
+                        (sx*(a-.045)+.025, sy*(b-.045)+.025, height-.0302), wood, .003,
+                        1) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
 
 
-@model
+@K.model
 def swivel_dustpan(width=.245, depth=.215, wall=.070, pole=.480, r=.0100, stop=97.):
     """Green lobby dustpan whose steel pole swivels on the pan. Origin on the floor under the swivel at the pan's back; the pan reaches to -x, the fallen pole lies along +x.
     'pole': 0 lying, 3 degrees below level with its end on the floor, 93 upright; its grip is a bar across the end."""
-    from models.doors import hinged
-    teal, steel, label = K.material('vanity_table_pan', (.16, .60, .46), .35), K.material('vanity_table_pole', (.72, .74, .76), .28, .85), K.material('vanity_table_pan_label', (.80, .88, .85), .5)
+    teal, steel = K.material('vanity_table_pan', (.16, .60, .46), .35), K.material('vanity_table_pole', (.72, .74, .76), .28, .85)
+    label = K.material('vanity_table_pan_label', (.80, .88, .85), .5)
     hy, t, z0 = width/2, .0035, .040
     line = lambda d: [(-.016-depth+d, -hy+d), (-.016-.022, -hy+d), (-.016-d, -hy+.022), (-.016-d, hy-.022), (-.016-.022, hy-d), (-.016-depth+d, hy-d)]
     pan = K.extrude('pan', line(0), 0, wall, teal)
@@ -222,8 +242,10 @@ def swivel_dustpan(width=.245, depth=.215, wall=.070, pole=.480, r=.0100, stop=9
     tag = K.box('label', (-.150, -.035, t), (-.090, .035, t+.0006), label)
     ring = lambda x, q: [(x, q*cos(a), q*sin(a)) for a in [2*pi*k/20 for k in range(20)]]
     shaft = K.loft('pole', [ring(x, r) for x in [-.004, .02, .10, .20, *np.arange(.285, .4445, .0053), .455]], steel)
-    grip = K.sweep('grip', [(pole+.004, -.060, 0), (pole+.012, -.030, 0), (pole+.014, 0, 0), (pole+.012, .030, 0), (pole+.004, .060, 0)], K.circle(.0115, 14), teal)
+    grip = K.sweep('grip',
+                   [(pole+.004, -.060, 0), (pole+.012, -.030, 0), (pole+.014, 0, 0), (pole+.012, .030, 0), (pole+.004, .060, 0)],
+                   K.circle(.0115, 14), teal)
     K.join(grip, K.loft('collar', [ring(pole-.045, .0125), ring(pole-.010, .0140), ring(pole+.010, .0110)], teal))
     K.join(shaft, grip)
     shaft.data.transform(Matrix.Rotation(radians(3.05), 4, 'Y'))
-    return [pan, tag, shaft], {'pole': hinged(shaft, (0, 0, z0), (0, radians(stop)), 0., (0., -1., 0.))}
+    return [pan, tag, shaft], {'pole': K.hinged(shaft, (0, 0, z0), (0, radians(stop)), 0., (0., -1., 0.))}

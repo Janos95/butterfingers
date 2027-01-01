@@ -1,19 +1,12 @@
 """Desk lamp. Dimensions in millimetres except at the kit boundary."""
 from models import kit as K
-from models.kit import model
-
-def m(v):
-    return tuple(x/1000 for x in v)
 
 
-def box(name, lo, hi, mat, r=0):
-    return K.box(name, m(lo), m(hi), mat, r/1000, 2)
-
-@model
+@K.model
 def lamp_bench():
-    return [box('table', (-800,-600,-32), (800,600,0), K.material('maple', (.61,.45,.29))),
-            box('light', (-480,-460,1050), (480,280,1070), K.material('lamp', (1,.98,.95), emit=14.)),
-            box('wall', (-900,600,-800), (900,625,1300), K.material('wall', (.75,.74,.71)))]
+    return [K.box('table', K.mm((-800,-600,-32)), K.mm((800,600,0)), K.material('maple', (.61,.45,.29))),
+            K.box('light', K.mm((-480,-460,1050)), K.mm((480,280,1070)), K.material('lamp', (1,.98,.95), emit=14.)),
+            K.box('wall', K.mm((-900,600,-800)), K.mm((900,625,1300)), K.material('wall', (.75,.74,.71)))]
 
 
 
@@ -33,7 +26,7 @@ def chair_part(name, source='chair'):
     bmesh.ops.holes_fill(bm,edges=[e for e in bm.edges if e.is_boundary],sides=0)
     return K._object(name,bm,K.material('print',(.85,.86,.84)))
 
-@model
+@K.model
 def desk_lamp(part='base'):
     from math import pi, sqrt
     from models.threads import arc_ridge
@@ -56,10 +49,10 @@ def desk_lamp(part='base'):
     return [ob]
 
 
-@model
+@K.model
 def desk_fence():
     white = K.material('fence',(.9,.9,.89))
-    return [box('front',(-295,-156,0),(295,-146,33),white),
-            box('right',(195,-146,0),(205,-36,32),white),
-            box('left',(-205,-146,0),(-195,-36,32),white)]
+    return [K.box('front', K.mm((-295,-156,0)), K.mm((295,-146,33)), white),
+            K.box('right', K.mm((195,-146,0)), K.mm((205,-36,32)), white),
+            K.box('left', K.mm((-205,-146,0)), K.mm((-195,-36,32)), white)]
 

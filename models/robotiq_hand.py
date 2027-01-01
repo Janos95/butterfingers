@@ -59,7 +59,9 @@ def robotiq_hand(grip=0., full=False, points=0.):
     a = at(grip)
     shut, wide, half = linkage(a), linkage(0.), linkage(a/2)
     w = spread(a)[0]
-    parts, joints = [part('base', [('base', shut['base'])], black), part('coupling', [('coupling', shut['coupling'])], K.material('robotiq_grey', (.12, .12, .125), .5))], {}
+    parts = [part('base', [('base', shut['base'])], black),
+             part('coupling', [('coupling', shut['coupling'])], K.material('robotiq_grey', (.12, .12, .125), .5))]
+    joints = {}
 
     def slide(name, pieces, middle, posture, mat):
         """A jaw: `posture` moved so that `middle` is right at both ends of the way."""
@@ -68,7 +70,8 @@ def robotiq_hand(grip=0., full=False, points=0.):
         now = np.mean([(posture[n] @ [*c, 1])[:3] for n, c in middle], 0)
         shift = np.eye(4)
         shift[:3, 3] = p0-axis*w-now                     # drawn as at a gap of zero
-        parts.append(part(name, [(n[1:], shift @ posture[n]) for n in pieces], mat, thick=PAD[0]-.0239 if full else 0., points=points if name.endswith('_pad') else 0.))
+        parts.append(part(name, [(n[1:], shift @ posture[n]) for n in pieces], mat, thick=PAD[0]-.0239 if full else 0.,
+                          points=points if name.endswith('_pad') else 0.))
         joints[name] = dict(joint='slide', axis=[float(x) for x in axis])
     for side, name in (('L', 'jaw_left'), ('R', 'jaw_right')):
         slide(name, [side+'inner_finger'], [(side+'inner_finger', (0, 0, 0))], shut, black)

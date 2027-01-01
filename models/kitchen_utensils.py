@@ -1,20 +1,16 @@
 """Rough kitchen reconstructions. Geometry helpers in mm."""
 import numpy as np
 from models import kit as K
-from models.kit import model
 
-
-def mm(p):
-    return np.asarray(p, float)/1000
 
 
 def rod(name, a, b, r, mat, n=12):
-    a, b = mm(a), mm(b)
+    a, b = np.asarray(K.mm(a)), np.asarray(K.mm(b))
     up = np.eye(3)[np.argmin(abs(b-a))]
     return K.sweep(name, [a, b], K.circle(r/1000, n), mat, up=up)
 
 
-@model
+@K.model
 def kitchen_counter():
     from models.room import lamps
     surface = K.material('steel', (.58, .59, .59), .42, .48)
@@ -24,7 +20,7 @@ def kitchen_counter():
             *lamps([(-.52, -.28), (.53, -.28)], 1.55)]
 
 
-@model
+@K.model
 def lunch_lid():
     """A moulded PP lid, central web, sloped shoulder and two lips, x normal."""
     mat = K.material('polypropylene', (.96, .91, .85), .36, clear=.67)
@@ -40,7 +36,7 @@ def lunch_lid():
     return [K.loft('lid', [loop(*v) for v in profile], mat)]
 
 
-@model
+@K.model
 def wire_dryer():
     m = K.material('chrome', (.65, .66, .67), .29, .75)
     parts = []
@@ -64,7 +60,7 @@ def wire_dryer():
     return parts
 
 
-@model
+@K.model
 def wood_peel():
     m = K.material('bamboo', (.79, .55, .33))
     return [K.extrude('board', K.rounded_rect((-.157, -.105), (.157, .105), .046),
@@ -72,9 +68,9 @@ def wood_peel():
             rod('handle', (0, 146, 72), (0, 220, 72), 8, m)]
 
 
-@model
+@K.model
 def small_pan():
     m = K.material('enamel', (.93, .86, .76))
-    pan = K.revolve('pan', mm([(0, 54), (64, 54), (82, 40), (89, 28), (93, 0),
+    pan = K.revolve('pan', K.mm([(0, 54), (64, 54), (82, 40), (89, 28), (93, 0),
                                 (96, 0), (92, 29), (85, 42), (65, 58), (0, 58)]), m, 40)
     return [pan, rod('handle', (88, 0, 14), (294, 0, 14), 11, K.material('wood', (.69, .43, .25)))]

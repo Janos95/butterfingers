@@ -1,13 +1,12 @@
 """What was put into and taken out of small microwaves and refrigerators: the appliances, the dishes with food, and the rooms.
 Dishes and appliances stand on z = 0. Sizes were fitted to clicked points in the wrist videos, together with the recorded hand path."""
-from math import atan2, cos, pi, radians, sin
+from math import cos, pi, radians, sin
 
 import bmesh
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K, textures as T
-from models.kit import TEX, model
 from models.room import GROUND, ceiling, lamps
 
 
@@ -122,7 +121,7 @@ GLASS = .0425                                            # upper face of the gla
 HUB = .133                                               # its middle, behind the opening
 
 
-@model
+@K.model
 def compact_microwave(door='white', angle=-94., cord=True):
     """Small microwave with two knobs. x right, y into the cavity, z up from the table, origin at the middle of the opening.
     The door swings about its left edge; `angle` is how far it stands open. door='dark' has a black glass door."""
@@ -146,7 +145,7 @@ def compact_microwave(door='white', angle=-94., cord=True):
     parts += [pad('pad_back', (-.105, .062), (.110, .190), .022, 1, .300, -1), pad('pad_left', (.055, .062), (.255, .180), .020, 0, x0, 1),
               pad('pad_right', (.055, .052), (.255, .108), .014, 0, x1, -1), pad('pad_top', (-.105, .050), (.110, .262), .045, 2, z1, -1)]
     # Punched vents and the wave guide's cover.
-    perf = K.material('mw_holes', rough=.35, image=T.holes(TEX/'mw_holes.png', (.80, .835, .85), 16, .33))
+    perf = K.material('mw_holes', rough=.35, image=T.holes(K.TEX/'mw_holes.png', (.80, .835, .85), 16, .33))
 
     def punched(name, lo, hi, axes, pitch):
         p = K.box(name, lo, hi, perf, .0003, 1)
@@ -159,16 +158,18 @@ def compact_microwave(door='white', angle=-94., cord=True):
     for name, z in (('latch_top', LIP+.127), ('latch_low', LIP+.040)):
         slot = K.box(name, (W+.030, -.0004, z-.0095), (W+.0385, .004, z+.0095), black)
         parts.append(slot)
-    note = K.box('note', (W+.0265, -.0003, LIP+.058), (W+.0385, .003, LIP+.112), K.material('mw_note', rough=.35, image=_warning(TEX/'mw_note.png')))
+    note = K.box('note', (W+.0265, -.0003, LIP+.058), (W+.0385, .003, LIP+.112), K.material('mw_note', rough=.35, image=_warning(K.TEX/'mw_note.png')))
     uv = K.fit_uv(note, (W+.0265, LIP+.058), (W+.0385, LIP+.112), (0, 2)).data.uv_layers['UVMap'].data
     for q in uv:
         q.uv = 1-q.uv[1], q.uv[0]                        # the lines run downwards
     parts.append(note)
     fy, px = -.030, (RIGHT+SIDE)/2
-    sheet = K.box('panel_print', (RIGHT+.004, fy-.0003, .017), (SIDE-.004, fy+.003, TOP-.006), K.material('mw_panel', rough=.24, image=_panel_print(TEX/'mw_panel.png')))
+    sheet = K.box('panel_print', (RIGHT+.004, fy-.0003, .017), (SIDE-.004, fy+.003, TOP-.006),
+                  K.material('mw_panel', rough=.24, image=_panel_print(K.TEX/'mw_panel.png')))
     parts.append(K.fit_uv(sheet, (RIGHT+.004, .017), (SIDE-.004, TOP-.006), (0, 2)))
     red = K.material('mw_mark', (.78, .16, .12), .4)
-    knob = [(0, -.004), (.0255, -.004), (.0262, -.001), (.0262, .0022), (.0246, .0036), (.0222, .0042), (.0212, .0190), (.0200, .0208), (.0180, .0215), (0, .0215)]
+    knob = [(0, -.004), (.0255, -.004), (.0262, -.001), (.0262, .0022), (.0246, .0036), (.0222, .0042), (.0212, .0190),
+            (.0200, .0208), (.0180, .0215), (0, .0215)]
     for name, z, turn in (('knob_power', .177, 0), ('knob_timer', .073, 90)):
         k = K.revolve(name, knob, white, 56)
         mark = K.box('mark', (-.0011, .0085, .0205), (.0011, .0190, .0219), red, .0003, 1)
@@ -181,8 +182,10 @@ def compact_microwave(door='white', angle=-94., cord=True):
     # Roller ring, coupler and the glass on top.
     glass, grey = K.material('mw_glass', (.72, .79, .79), .06), K.material('mw_roller', (.62, .65, .66), .45)
     z = GLASS-.0055
-    plate = [(0, .0020), (.0110, .0020), (.0130, .0026), (.0560, .0026), (.0590, .0030), (.1090, .0030), (.1145, .0022), (.1225, .0040), (.1262, .0062), (.1275, .0078), (.1266, .0088),
-             (.1246, .0086), (.1205, .0068), (.1140, .0055), (.0905, .0055), (.0890, .0062), (.0875, .0055), (.0600, .0055), (.0585, .0062), (.0570, .0055), (.0170, .0055), (.0155, .0063), (.0130, .0063), (.0115, .0055), (0, .0055)]
+    plate = [(0, .0020), (.0110, .0020), (.0130, .0026), (.0560, .0026), (.0590, .0030), (.1090, .0030), (.1145, .0022),
+             (.1225, .0040), (.1262, .0062), (.1275, .0078), (.1266, .0088),
+             (.1246, .0086), (.1205, .0068), (.1140, .0055), (.0905, .0055), (.0890, .0062), (.0875, .0055), (.0600, .0055),
+             (.0585, .0062), (.0570, .0055), (.0170, .0055), (.0155, .0063), (.0130, .0063), (.0115, .0055), (0, .0055)]
     parts.append(K.move(K.revolve('glass', plate, glass, 96), (0, HUB, z)))
     parts.append(K.move(K.revolve('hub', [(0, -.009), (.012, -.009), (.012, .0010), (.009, .0030), (0, .0030)], grey, 24), (0, HUB, z)))
     hoop = K.revolve('hoop', [(.084+.0022*cos(a), -.0028+.0016*sin(a)) for a in [2*pi*k/10 for k in range(10)]], grey, 72)
@@ -192,9 +195,11 @@ def compact_microwave(door='white', angle=-94., cord=True):
         wheel = K.revolve(f'wheel_{k}', [(0, .0868), (.0036, .0868), (.0042, .0874), (.0042, .0926), (.0036, .0932), (0, .0932)], grey, 20)
         parts.append(K.move(K.move(wheel, rot=(0, 90, 0)), (0, HUB, z-.0024), (0, 0, a*180/pi)))
     if cord:                                             # the mains lead lies in a loop beside the oven
-        run = [(LEFT+.060, BACK+.004, .060), (LEFT+.050, BACK+.022, .040), (LEFT+.010, BACK+.025, .010), (LEFT-.040, .245, .0032), (LEFT-.085, .150, .0032), (LEFT-.092, .070, .0032),
+        run = [(LEFT+.060, BACK+.004, .060), (LEFT+.050, BACK+.022, .040), (LEFT+.010, BACK+.025, .010),
+               (LEFT-.040, .245, .0032), (LEFT-.085, .150, .0032), (LEFT-.092, .070, .0032),
                (LEFT-.060, .014, .0032), (LEFT-.018, .002, .0032)]
-        parts.append(K.sweep('lead', K.smooth(run, 8), K.circle(.0030, 12), K.material('mw_lead', (.84, .85, .83) if door == 'white' else (.06, .06, .065), .5)))
+        parts.append(K.sweep('lead', K.smooth(run, 8), K.circle(.0030, 12),
+                             K.material('mw_lead', (.84, .85, .83) if door == 'white' else (.06, .06, .065), .5)))
 
     # The door in its own frame: hinge at the origin, closed along +x, its outside at -y.
     dark = door == 'dark'
@@ -203,11 +208,13 @@ def compact_microwave(door='white', angle=-94., cord=True):
     leaf = K.box('door', (0, -t, zl), (w, 0, zh), skin, .0045, 4)
     ring = lambda m, y, r: [(x, y, z) for x, z in K.rounded_rect((m, zl+m), (w-m, zh-m), r, 6)]
     K.join(leaf, K.loft('ridge', [ring(.0215, -.004, .018), ring(.0215, .0004, .018), ring(.0238, .0020, .017)], skin))      # a raised frame, then the pressed dish
-    K.cut(leaf, K.loft('dish', [ring(.0270, .006, .018), ring(.0275, .0018, .018), ring(.0310, -.0008, .017), ring(.0350, -.0062, .016), ring(.0395, -.0100, .015)], skin))
+    K.cut(leaf, K.loft('dish',
+                       [ring(.0270, .006, .018), ring(.0275, .0018, .018), ring(.0310, -.0008, .017), ring(.0350, -.0062, .016), ring(.0395, -.0100, .015)],
+                       skin))
     K.cut(leaf, K.loft('pane', [ring(.024, -.05, .014), ring(.024, -t+.0016, .014)], skin))
     K.bevel(leaf, .0010, 2)
-    screen = K.material('mw_screen_dark', rough=.10, image=T.holes(TEX/'mw_screen_dark.png', (.13, .14, .145), 16, .30)) if dark else \
-        K.material('mw_screen', rough=.22, image=T.holes(TEX/'mw_screen.png', (.80, .815, .82), 16, .20))
+    screen = K.material('mw_screen_dark', rough=.10, image=T.holes(K.TEX/'mw_screen_dark.png', (.13, .14, .145), 16, .30)) if dark else \
+        K.material('mw_screen', rough=.22, image=T.holes(K.TEX/'mw_screen.png', (.80, .815, .82), 16, .20))
     K.paint(leaf, screen, lambda c, n: abs(n.y) > .99 and .040 < c.x < w-.040 and zl+.040 < c.z < zh-.040 and abs(c.y+.0100) < .0004)
     K.paint(leaf, K.material('mw_pane', (.02, .022, .026), .05), lambda c, n: abs(n.y) > .99 and abs(c.y+t-.0016) < .0004)
     K.fit_uv(leaf, [0, 0], [.048, .048], (0, 2))
@@ -241,7 +248,7 @@ def _grating(name, bars, z0, z1, mat, r=.0008):
 BAR_LIP = .055                                           # floor of the bar fridge's inside above the table
 
 
-@model
+@K.model
 def bar_fridge(angle=135., shelf=.21):
     """Small black refrigerator with a white inside, its door open. x right, y into it, z up from the table, origin in the middle of the front.
     The door hangs on the right and is turned `angle` degrees. `shelf` is how high the top of the white grating lies above the inside's floor."""
@@ -251,7 +258,9 @@ def bar_fridge(angle=135., shelf=.21):
     X, top, back = w+.016, z0+h+.018, .43
     body = K.box('bar_body', (-X, 0, .020), (X, back, top), black, .004, 3)
     K.cut(body, K.box('bar_inside', (-w, -.02, z0), (w, deep, z0+h), white, .010, 4))
-    K.cut(body, K.loft('bar_flare', [[(x, y, z) for x, z in K.rounded_rect((-w-q, z0-q), (w+q, z0+h+q), .010, 5)] for q, y in ((.0045, -.01), (.0035, 0), (-.0005, .006))], white))
+    K.cut(body, K.loft('bar_flare',
+                       [[(x, y, z) for x, z in K.rounded_rect((-w-q, z0-q), (w+q, z0+h+q), .010, 5)] for q, y in ((.0045, -.01), (.0035, 0), (-.0005, .006))],
+                       white))
     parts = [body]
     gasket = lambda q, y: [(x, y, z) for x, z in K.rounded_rect((-w-q, z0-q), (w+q, z0+h+q), .012, 5)]
     line = K.loft('bar_line', [gasket(.0075, .002), gasket(.0075, -.0012), gasket(.0060, -.0018)], rubber)
@@ -283,10 +292,13 @@ def bar_fridge(angle=135., shelf=.21):
     parts.append(K.sweep('dial', [(x, y-.0002, q) for x, q in dial], [(-.0014, -.0008), (.0014, -.0008), (.0014, .0008), (-.0014, .0008)], dark, (0, 1, 0)))
     parts.append(K.box('dial_plate', (.045, y-.0004, z0+.320), (.103, y+.002, z0+.384), K.material('bar_plate', (.86, .875, .87), .35), .0003, 1))
     # On top the yellow note, below the feet.
-    parts.append(K.box('bar_note', (-X+.012, .010, top-.001), (-X+.122, .066, top+.0004), K.material('bar_note', rough=.6, image=_bar_note(TEX/'bar_note.png'))))
+    parts.append(K.box('bar_note', (-X+.012, .010, top-.001), (-X+.122, .066, top+.0004),
+                       K.material('bar_note', rough=.6, image=_bar_note(K.TEX/'bar_note.png'))))
     K.fit_uv(parts[-1], (-X+.012, .010), (-X+.122, .066))
     for i, (x, q) in enumerate(((-X+.045, .035), (X-.045, .035), (-X+.045, back-.05), (X-.045, back-.05))):
-        parts.append(K.move(K.revolve(f'bar_foot_{i}', [(0, 0), (.015, 0), (.0165, .002), (.0165, .006), (.007, .008), (.007, .0198), (0, .0198)], rubber, 28), (x, q, 0)))
+        parts.append(K.move(K.revolve(f'bar_foot_{i}',
+                                      [(0, 0), (.015, 0), (.0165, .002), (.0165, .006), (.007, .008), (.007, .0198), (0, .0198)],
+                                      rubber, 28), (x, q, 0)))
     # Door, in its own frame: hinge at the origin, closed along -x, its inside at +y.
     b, t = 2*X-.002, .043
     leaf = K.box('bar_door', (-b, -t, .024-0), (0, 0, top-.002), black, .006, 4)
@@ -306,7 +318,7 @@ def bar_fridge(angle=135., shelf=.21):
     return parts
 
 
-@model
+@K.model
 def display_fridge(angle=115., shelves=(.843, .68, .562, .30), width=.39, depth=.344, height=1.21):
     """Narrow black display refrigerator, black inside too, with glass shelves behind black front bars and a glass door. x right, y into it, z up from the
     floor, origin in the middle of the front. The door hangs on the right and is turned `angle` degrees. `shelves`: heights of the shelves' upper sides."""
@@ -323,7 +335,8 @@ def display_fridge(angle=115., shelves=(.843, .68, .562, .30), width=.39, depth=
     for i, z in enumerate((foot+.030, top-.034)):
         for k in range(16):
             x = -.075+.010*k
-            parts.append(K.box(f'display_slot_{i}_{k}', (x-.0030, back-.0008, z-.009), (x+.0030, back+.003, z+.009), K.material('display_slot', (.10, .105, .11), .5), .0004, 1))
+            parts.append(K.box(f'display_slot_{i}_{k}', (x-.0030, back-.0008, z-.009), (x+.0030, back+.003, z+.009),
+                               K.material('display_slot', (.10, .105, .11), .5), .0004, 1))
     parts.append(K.box('display_lamp', (-w+t+.002, .016, top-.020), (w-t-.002, .050, top+.003), bar, .003, 3))
     for i, z in enumerate(shelves):
         parts.append(K.box(f'display_shelf_{i}', (-w+t+.0012, .0425, z-.0050), (w-t-.0012, back-.0075, z), glass, .0008, 2))
@@ -347,7 +360,7 @@ def display_fridge(angle=115., shelves=(.843, .68, .562, .30), width=.39, depth=
 
 # ---- food and dishes
 
-@model
+@K.model
 def flat_rim_plate(r=.070, height=.017):
     """Small white dish as thick as a mug's wall: a flat bowl with a sloping side and a narrow, nearly level rim. Its outer profile was read off its outline in the video."""
     glaze = K.material('dish_white', (.94, .955, .95), .14)
@@ -358,30 +371,34 @@ def flat_rim_plate(r=.070, height=.017):
     return [K.revolve('dish', K.smooth(top, 3)[:-1]+K.smooth(low, 3), glaze, 96)]
 
 
-@model
+@K.model
 def shallow_plate(r=.068, height=.015):
     """Small thin plate: a flat middle and a wide rim that rises 14 degrees all the way to its sharp edge."""
     glaze = K.material('plate_white', (.94, .95, .945), .13)
     q, h, t = r-.068, height, .0040
     top = [(0, .0040), (q+.034, .0040), (q+.0385, .0052), (q+.042, .0074), (q+.046, h-.0053), (r-.0030, h-.0004), (r-.0012, h), (r-.0003, h-.0004)]
-    low = [(r, h-.0014), (r-.0006, h-.0027), (r-.0030, h-.0004-t-.0001), (q+.046, h-.0053-t), (q+.0425, .0036), (q+.0405, .0010), (q+.0385, 0), (q+.0360, 0), (q+.0345, .0012), (0, .0012)]
+    low = [(r, h-.0014), (r-.0006, h-.0027), (r-.0030, h-.0004-t-.0001), (q+.046, h-.0053-t), (q+.0425, .0036),
+           (q+.0405, .0010), (q+.0385, 0), (q+.0360, 0), (q+.0345, .0012), (0, .0012)]
     return [K.revolve('plate', K.smooth(top, 3)[:-1]+K.smooth(low, 3), glaze, 96)]
 
 
-@model
+@K.model
 def wide_rim_plate(r=.0865, rim=.031, height=.0175):
     """White plate with a shallow well and a wide, level rim of even thickness."""
     glaze = K.material('plate_white', (.94, .95, .945), .13)
     w, h, t = r-rim, height, .0036
-    top = [(0, .0046), (w-.013, .0046), (w-.0085, .0056), (w-.0035, h-.0044), (w, h-.0014), (w+.004, h-.0005), (r-.0030, h-.0001), (r-.0012, h), (r-.0003, h-.0004)]
-    low = [(r, h-.0014), (r-.0006, h-.0026), (r-.0030, h-.0001-t), (w+.004, h-.0005-t), (w+.0005, h-.0014-t), (w-.0040, h-.0066-t), (w-.0075, .0030), (w-.0095, .0006), (w-.0115, 0), (w-.0140, 0), (w-.0155, .0014), (0, .0014)]
+    top = [(0, .0046), (w-.013, .0046), (w-.0085, .0056), (w-.0035, h-.0044), (w, h-.0014), (w+.004, h-.0005),
+           (r-.0030, h-.0001), (r-.0012, h), (r-.0003, h-.0004)]
+    low = [(r, h-.0014), (r-.0006, h-.0026), (r-.0030, h-.0001-t), (w+.004, h-.0005-t), (w+.0005, h-.0014-t),
+           (w-.0040, h-.0066-t), (w-.0075, .0030), (w-.0095, .0006), (w-.0115, 0), (w-.0140, 0), (w-.0155, .0014),
+           (0, .0014)]
     plate = K.revolve('plate', K.smooth(top[:6], 3)+top[6:]+low[:2]+K.smooth(low[2:], 3), glaze, 96)
     if min(plate.data.polygons, key=lambda f: f.center.z).normal.z > 0:                             # the kit cannot tell which side is out when the well is as wide as the rim
         plate.data.flip_normals()
     return [plate]
 
 
-@model
+@K.model
 def noodles(r=.030, height=.013, strands=26, seed=3):
     """Small heap of yellow noodles on z = 0: a soaked lump with single strands curling over it."""
     lump, pale = K.material('noodle_lump', (.86, .74, .36), .5), K.material('noodle', (.93, .82, .45), .38)
@@ -390,7 +407,8 @@ def noodles(r=.030, height=.013, strands=26, seed=3):
     rise = lambda f: height*(.86*(1-f**2.2)**.8 if f < 1 else 0)
     n, loops = 72, []
     for f, z in [(.5, 0), (.90, 0), (.97, .0012)]+[(f, max(rise(f), .0022)) for f in (.985, .93, .85, .74, .60, .45, .30, .15, .03)]:
-        loops.append([(r*f*edge(a)*cos(a), r*f*edge(a)*sin(a)*.86, z*(1+(.10*sin(9*a+20*f)+.08*sin(5*a-14*f) if z > .0022 else 0))) for a in (2*pi*k/n for k in range(n))])
+        loops.append([(r*f*edge(a)*cos(a), r*f*edge(a)*sin(a)*.86,
+                       z*(1+(.10*sin(9*a+20*f)+.08*sin(5*a-14*f) if z > .0022 else 0))) for a in (2*pi*k/n for k in range(n))])
     parts = [K.loft('lump', loops, lump)]
     for i in range(strands):
         a, c, w = rnd.uniform(0, 2*pi), rnd.uniform(.05, .5)*r, rnd.uniform(.35, .75)*r
@@ -407,13 +425,14 @@ def noodles(r=.030, height=.013, strands=26, seed=3):
     return parts
 
 
-@model
+@K.model
 def steamed_bun(size=(.054, .060, .043)):
     """Knife-cut mantou: flat below, a pillow with straight cut faces towards -y and +y."""
-    dough = K.material('dough', rough=.62, image=_steamed(TEX/'dough.jpg'))
+    dough = K.material('dough', rough=.62, image=_steamed(K.TEX/'dough.jpg'))
     a, b, h = size[0]/2, size[1]/2, size[2]
     n, loops = 88, []
-    prof = [(.90, 0), (.945, .0012), (.975, .0040), (.992, .010), (1., .018), (.996, .026), (.965, .0332), (.90, .0380), (.80, .0410), (.62, .0424), (.36, .0429), (.12, .0430)]
+    prof = [(.90, 0), (.945, .0012), (.975, .0040), (.992, .010), (1., .018), (.996, .026), (.965, .0332), (.90, .0380),
+            (.80, .0410), (.62, .0424), (.36, .0429), (.12, .0430)]
     for f, z in prof:
         z *= h/.043
         q = 4.6 if f > .9 else 3.4
@@ -430,27 +449,30 @@ def steamed_bun(size=(.054, .060, .043)):
     return [K.box_uv(bun, .09)]
 
 
-@model
+@K.model
 def coupe_plate(r=.074, height=.024, flat=.030, slope=22.):
     """Small white dish without a separate rim: a flat middle, then one curve that ends in a straight side rising `slope` degrees."""
     glaze, t = K.material('plate_white', (.94, .95, .945), .13), .0036
     tan = sin(radians(slope))/cos(radians(slope))
     x1 = r-(height-.0056)/tan+.004                       # where the straight side would meet the floor of the dish
     side = lambda x: height-(r-x)*tan
-    top = [(0, .0050), (flat-.008, .0050), (x1-.012, .0052), (x1+.004, .5*(.0052+side(x1+.004))+.0006), (x1+.014, side(x1+.014)+.0002), (r-.012, side(r-.012)), (r-.0022, side(r-.0022)), (r-.0008, height-.0002)]
-    low = [(r, height-.0014), (r-.0004, height-.0028), (r-.0030, side(r-.0030)-t-.0002), (x1+.018, side(x1+.018)-t-.0003), (x1+.007, side(x1+.007)-t+.0004), (flat+.0030, .0022), (flat+.0015, .0004), (flat, 0), (flat-.0022, 0), (flat-.0040, .0012), (0, .0014)]
+    top = [(0, .0050), (flat-.008, .0050), (x1-.012, .0052), (x1+.004, .5*(.0052+side(x1+.004))+.0006),
+           (x1+.014, side(x1+.014)+.0002), (r-.012, side(r-.012)), (r-.0022, side(r-.0022)), (r-.0008, height-.0002)]
+    low = [(r, height-.0014), (r-.0004, height-.0028), (r-.0030, side(r-.0030)-t-.0002), (x1+.018, side(x1+.018)-t-.0003),
+           (x1+.007, side(x1+.007)-t+.0004), (flat+.0030, .0022), (flat+.0015, .0004), (flat, 0), (flat-.0022, 0),
+           (flat-.0040, .0012), (0, .0014)]
     dish = K.revolve('dish', K.smooth(top, 3)[:-1]+K.smooth(low, 3), glaze, 96)
     return [dish]
 
 
-@model
+@K.model
 def tofu(size=(.044, .046, .030)):
     """Block of soft white tofu."""
     x, y, z = size
     return [K.box('tofu', (-x/2, -y/2, 0), (x/2, y/2, z), K.material('tofu', (.955, .95, .90), .38), .0035, 4)]
 
 
-@model
+@K.model
 def melon_slice(r=.074, thick=.030, half=31.):
     """Slice of watermelon standing on its rind, its tip up, 1 to 2 cm of the rind cut flat. Faces +-y."""
     tones = K.material('melon', (.86, .17, .15), .32), K.material('melon_white', (.86, .90, .74), .45), K.material('melon_rind', (.20, .42, .16), .4)
@@ -462,24 +484,30 @@ def melon_slice(r=.074, thick=.030, half=31.):
     return parts
 
 
-@model
+@K.model
 def food_jar(r=.024, height=.098, rgb=(.70, .45, .20), lid=(.90, .90, .88)):
     """Small jar with a paper label and a screw lid."""
     key = '%02x%02x%02x' % tuple(int(c*255) for c in rgb)
-    body, cap, paper = K.material(f'jar_{key}', rgb, .15), K.material('jar_lid_%02x%02x%02x' % tuple(int(c*255) for c in lid), lid, .4), K.material('jar_label', (.86, .88, .82), .5)
+    body, cap = K.material(f'jar_{key}', rgb, .15), K.material('jar_lid_%02x%02x%02x' % tuple(int(c*255) for c in lid), lid, .4)
+    paper = K.material('jar_label', (.86, .88, .82), .5)
     z = height-.018
-    jar = K.revolve('jar', [(0, .002), (r*.8, .002), (r*.9, 0), (r, .003), (r, .018), (r, z-.026), (r, z-.012), (r*.84, z-.002), (r*.84, z+.004), (0, z+.004)], body, 40)
+    jar = K.revolve('jar',
+                    [(0, .002), (r*.8, .002), (r*.9, 0), (r, .003), (r, .018), (r, z-.026), (r, z-.012), (r*.84, z-.002), (r*.84, z+.004), (0, z+.004)],
+                    body, 40)
     K.paint(jar, paper, lambda c, n: .018 < c.z < z-.026 and abs(n.z) < .2)
     return [K.join(jar, K.revolve('lid', [(0, z), (r*.90, z), (r*.94, z+.001), (r*.94, height-.0015), (r*.88, height), (0, height)], cap, 40))]
 
 
-@model
+@K.model
 def small_cola(height=.165, r=.0290, neck=.0167):
     """Small full bottle of cola: a red cap, the wide ring of the neck below it, a red label around the middle. `neck`: radius of that ring."""
-    dark, red, print_ = K.material('cola_dark', (.045, .025, .020), .07), K.material('cola_cap', (.80, .13, .09), .38), K.material('cola_label', rough=.38, image=_cola_label(TEX/'cola_label.png'))
+    dark, red = K.material('cola_dark', (.045, .025, .020), .07), K.material('cola_cap', (.80, .13, .09), .38)
+    print_ = K.material('cola_label', rough=.38, image=_cola_label(K.TEX/'cola_label.png'))
     white, h = K.material('cola_ring', (.80, .82, .82), .3), height
     k = min(1, (h-.099)/.066)                            # a shorter bottle has a shorter belly under its label
-    side = [(0, .004), (r*.45, .004), (r*.62, .0004), (r*.84, 0), (r*.95, .003), (r*.985, .012*k), (r*.97, .030*k), (r*.93, .048*k), (r*.965, h-.099), (r*.97, h-.096), (r*.97, h-.058), (r*.96, h-.055), (r*.86, h-.046), (r*.66, h-.036), (r*.50, h-.028), (.0131, h-.0235), (.0131, h-.0205)]
+    side = [(0, .004), (r*.45, .004), (r*.62, .0004), (r*.84, 0), (r*.95, .003), (r*.985, .012*k), (r*.97, .030*k),
+            (r*.93, .048*k), (r*.965, h-.099), (r*.97, h-.096), (r*.97, h-.058), (r*.96, h-.055), (r*.86, h-.046),
+            (r*.66, h-.036), (r*.50, h-.028), (.0131, h-.0235), (.0131, h-.0205)]
     body = K.revolve('cola', side[:5]+K.smooth(side[5:9], 3)[:-1]+side[8:11]+K.smooth(side[10:], 3)[1:]+[(.0131, h-.0168), (0, h-.0168)], dark, 72)
     K.paint(body, print_, lambda c, n: h-.0965 < c.z < h-.0575 and abs(n.z) < .2)
     uv = (body.data.uv_layers.get('UVMap') or body.data.uv_layers.new(name='UVMap')).data
@@ -496,11 +524,11 @@ def small_cola(height=.165, r=.0290, neck=.0167):
 
 # ---- furniture and rooms
 
-@model
+@K.model
 def flower_table(r=.488, drop=.17):
     """Round table under a teal cloth with white flowers that hangs over its edge in folds."""
     size = 2*(r+drop+.03)
-    cloth = K.material('flower_cloth', rough=.85, image=_flower_cloth(TEX/'flower_cloth.jpg', size))
+    cloth = K.material('flower_cloth', rough=.85, image=_flower_cloth(K.TEX/'flower_cloth.jpg', size))
     n, loops, flat = 288, [], []
 
     def ring(z, out, run):
@@ -531,21 +559,26 @@ def flower_table(r=.488, drop=.17):
         uv[loop.index].uv = x/size+.5, y/size+.5
     white = K.material('table_white', (.90, .92, .92), .32)
     top = K.extrude('table_top', K.circle(r-.001, 96), -.025, -.0020, white, .0015, 2)
-    foot = K.revolve('table_foot', [(0, GROUND), (.25, GROUND), (.25, GROUND+.006), (.20, GROUND+.014), (.036, GROUND+.024), (.032, GROUND+.032), (.032, -.040), (.13, -.0302), (.13, -.0252), (0, -.0252)], white, 64)
+    foot = K.revolve('table_foot', [(0, GROUND), (.25, GROUND), (.25, GROUND+.006), (.20, GROUND+.014), (.036, GROUND+.024),
+                                    (.032, GROUND+.032), (.032, -.040), (.13, -.0302), (.13, -.0252),
+                                    (0, -.0252)], white, 64)
     return [ob, top, foot]
 
 
-@model
+@K.model
 def oven_lead():
     """Black mains lead with its plug, lying on z = 0 along x."""
     black, pin = K.material('lead_black', (.05, .05, .055), .5), K.material('plug_pin', (.75, .76, .77), .25, .9)
     r = .0031
-    run = K.smooth([(-.108, 0, .0085), (-.092, .001, .006), (-.075, .004, r), (-.050, .020, r), (-.015, .024, r), (.030, .004, r), (.080, -.012, r), (.130, .002, r), (.175, .020, r)], 8)
-    plug = K.loft('plug', [[(x, y*w, .0085+z*h) for y, z in K.rounded_rect((-1, -1), (1, 1), .35, 4)] for x, w, h in ((-.145, .0105, .0080), (-.1445, .0115, .0085), (-.130, .0115, .0085), (-.118, .0070, .0060), (-.106, .0045, .0045))], black)
-    return [K.sweep('lead', run, K.circle(r, 12), black), plug]+[K.box(f'pin_{i}', (-.160, y-.0030, .0077), (-.1455, y+.0030, .0093), pin, .0005, 1) for i, y in enumerate((-.0058, .0058))]
+    run = K.smooth([(-.108, 0, .0085), (-.092, .001, .006), (-.075, .004, r), (-.050, .020, r), (-.015, .024, r),
+                    (.030, .004, r), (.080, -.012, r), (.130, .002, r), (.175, .020, r)], 8)
+    plug = K.loft('plug', [[(x, y*w, .0085+z*h) for y, z in K.rounded_rect((-1, -1), (1, 1), .35, 4)] for x, w, h in ((-.145, .0105, .0080),
+            (-.1445, .0115, .0085), (-.130, .0115, .0085), (-.118, .0070, .0060), (-.106, .0045, .0045))], black)
+    return [K.sweep('lead', run, K.circle(r, 12), black),
+            plug]+[K.box(f'pin_{i}', (-.160, y-.0030, .0077), (-.1455, y+.0030, .0093), pin, .0005, 1) for i, y in enumerate((-.0058, .0058))]
 
 
-@model
+@K.model
 def white_stool(x0=-.17, x1=.245, y0=-.097, y1=.255, height=.425):
     """Low white side table on splayed legs. Its top is at z = 0."""
     white, g = K.material('stool_white', (.89, .90, .89), .35), -height
@@ -558,7 +591,7 @@ def white_stool(x0=-.17, x1=.245, y0=-.097, y1=.255, height=.425):
     return parts
 
 
-@model
+@K.model
 def mop(lean=22., length=1.0):
     """Flat mop with a teal head on the floor; its stick leans towards +y."""
     grey, teal = K.material('mop_stick', (.45, .47, .48), .35, .3), K.material('mop_teal', (.30, .62, .60), .8)
@@ -568,19 +601,23 @@ def mop(lean=22., length=1.0):
     return [head, K.box('mop_joint', (-.025, -.022, .0301), (.025, .030, .055), grey, .006, 2), stick]
 
 
-@model
+@K.model
 def white_room(x0=-3.0, x1=2.7, depth=4.2, h=2.2, floor=None, ledge=.53, pier=None, hall=None):
     """A corner of an office: a long white wall along x at y = 0 with a grey pipe casing across it, old plank floor. The floor lies `floor` below z = 0;
     `pier`: x where a wall end with a small rhombus on it cuts the casing off; `hall`: x where the long wall ends, with a hall behind it to the left."""
     ground = GROUND if floor is None else -floor
     paint, grey = K.material('white_wall', (.88, .90, .90), .8), K.material('casing', (.66, .69, .70), .6)
     back = .2 if hall is None else 2.6
-    slab = K.box_uv(K.box('floor', (x0-.2, -depth-.2, ground-.1), (x1+.2, back, ground), K.material('planks', rough=.42, image=T.planks(TEX/'planks.jpg'))), 1.45)
-    parts = [slab, K.box('wall_back', (x0 if hall is None else hall, 0, ground), (x1, .2, h), paint), K.box('wall_right', (x1, -depth, ground), (x1+.2, .2, h), paint),
+    slab = K.box_uv(K.box('floor', (x0-.2, -depth-.2, ground-.1), (x1+.2, back, ground),
+                          K.material('planks', rough=.42, image=T.planks(K.TEX/'planks.jpg'))), 1.45)
+    parts = [slab, K.box('wall_back', (x0 if hall is None else hall, 0, ground), (x1, .2, h), paint),
+             K.box('wall_right', (x1, -depth, ground), (x1+.2, .2, h), paint),
              K.box('wall_front', (x0, -depth-.2, ground), (x1, -depth, h), paint), K.box('wall_left', (x0-.2, -depth, ground), (x0, back, h), paint),
-             K.box('skirting', ((x0 if hall is None else hall)+.001, -.014, ground+.0002), (x1-.001, -.0003, ground+.07), K.material('skirting_dark', (.13, .13, .14), .5), .003, 2)]
+             K.box('skirting', ((x0 if hall is None else hall)+.001, -.014, ground+.0002), (x1-.001, -.0003, ground+.07),
+                   K.material('skirting_dark', (.13, .13, .14), .5), .003, 2)]
     if hall is not None:
-        parts += [K.box('hall_back', (x0-.2, back, ground-.1), (x1+.2, back+.2, h), K.material('hall_wall', (.62, .64, .64), .8)), K.box('hall_right', (hall+.9, .2, ground), (hall+1.1, back, h), paint)]
+        parts += [K.box('hall_back', (x0-.2, back, ground-.1), (x1+.2, back+.2, h), K.material('hall_wall', (.62, .64, .64), .8)),
+                  K.box('hall_right', (hall+.9, .2, ground), (hall+1.1, back, h), paint)]
     if ledge:
         parts.append(K.box('casing', (x0+.001 if pier is None else pier+.0005, -.075, ledge), (x1-.001, -.0003, ledge+.22), grey, .006, 3))
     if pier is not None:
@@ -591,7 +628,7 @@ def white_room(x0=-3.0, x1=2.7, depth=4.2, h=2.2, floor=None, ledge=.53, pier=No
     return parts+[ceiling(x0, x1, -depth, back-.2, h)]+lamps([(x, y) for x in (x0+1.1, (x0+x1)/2, x1-1.0) for y in (-1.1, -2.9)], h-.05)
 
 
-@model
+@K.model
 def whiteboard(width=1.37, height=.88, base=.82):
     """Black-framed whiteboard on two posts with feet. Stands on z = 0 and faces -y."""
     black, face = K.material('board_black', (.04, .04, .045), .35), K.material('board_white', (.90, .92, .93), .12)

@@ -2,7 +2,6 @@
 Numbers in mm. The rods run along x, z = 0 is the top of the metal plate; rod axis 20 above it, the two rods 42 apart."""
 
 from models import kit as K
-from models.kit import model
 
 AXIS, HALF, ROD, LONG = 20., 21., 4., 287.              # height of the rods over the plate, half their distance, their radius and length
 INNER, DEEP, HOLE, BORE = 128.5, 15.5, 4.3, 4.2          # inner faces of the end blocks from the middle, depth and radius of their holes, radius of the bores in the carriage
@@ -10,7 +9,8 @@ CAR = (48., 64., 26.)                                    # carriage: along the r
 
 
 def _mats():
-    return K.material('glass_cutter_red', (.62, .035, .05), .5), K.material('glass_cutter_grey', (.44, .46, .49), .5), K.material('glass_cutter_steel', (.60, .60, .60), .3, metal=.8)
+    return K.material('glass_cutter_red', (.62, .035, .05), .5), K.material('glass_cutter_grey', (.44, .46, .49),
+                      .5), K.material('glass_cutter_steel', (.60, .60, .60), .3, metal=.8)
 
 
 def _along(ob, y, z):
@@ -22,11 +22,12 @@ def _block(name, mat):
     """End block with two holes in its face x = 0, solid to +x; z = 0 is where it stands."""
     ob = K.extrude(name, [(x/1e3, y/1e3) for x, y in K.rounded_rect((0, -32), (30, 32), 11, 6)], 0, .033, mat, .0015, 2)
     for s in (-1, 1):
-        K.cut(ob, _along(K.revolve('hole', [(0, -.002), ((HOLE+3.5)/1e3, -.002), (HOLE/1e3, .0015), (HOLE/1e3, DEEP/1e3), (0, DEEP/1e3)], mat, 40), s*HALF, AXIS))
+        K.cut(ob, _along(K.revolve('hole', [(0, -.002), ((HOLE+3.5)/1e3, -.002), (HOLE/1e3, .0015), (HOLE/1e3, DEEP/1e3), (0, DEEP/1e3)], mat, 40),
+                         s*HALF, AXIS))
     return ob
 
 
-@model
+@K.model
 def glass_cutter_plate():
     """Metal plate with its two rows of red rulers and the end block that is screwed on already (left, its holes look to the right)."""
     red, grey, steel = _mats()
@@ -45,7 +46,7 @@ def glass_cutter_plate():
     return out
 
 
-@model
+@K.model
 def glass_cutter_rod():
     """Steel rod along x, origin in its middle."""
     _, _, steel = _mats()
@@ -53,7 +54,7 @@ def glass_cutter_rod():
     return [K.move(K.revolve('rod', [(0, -h), (r-.0008, -h), (r, -h+.0008), (r, h-.0008), (r-.0008, h), (0, h)], steel, 40), rot=(0, 90, 0))]
 
 
-@model
+@K.model
 def glass_cutter_carriage():
     """Red carriage, origin in the middle of its underside; the rods run along x 13 above it, through steel bearings; slot for the cutter block in its middle."""
     red, _, steel = _mats()
@@ -66,14 +67,14 @@ def glass_cutter_carriage():
     return [ob]+[_along(K.revolve(f'bearing_{s}', [(r+.0018, -e), (.0075, -e), (.0075, e), (r+.0018, e), (r, e-.0018), (r, -e+.0018)], steel, 40), s*HALF, 13) for s in (-1, 1)]
 
 
-@model
+@K.model
 def glass_cutter_end():
     """The loose grey end block: its two holes are in the face x = 0, z = 0 is where it stands on the plate."""
     _, grey, _ = _mats()
     return [_block('end', grey)]
 
 
-@model
+@K.model
 def glass_cutting_head():
     """Small red block that carries the cutting wheel at its lower end, z = 0; it stands in the carriage's slot."""
     red, _, steel = _mats()
@@ -81,15 +82,17 @@ def glass_cutting_head():
     return [ob]+[K.move(K.revolve('axle', [(0, -.0057), (.0012, -.0057), (.0012, .0057), (0, .0057)], steel, 20), (0, 0, .005), (90, 0, 0))]
 
 
-@model
+@K.model
 def glass_cutter_table():
     """Grey laboratory bench, z = 0 is its top."""
     top = K.material('glass_cutter_bench', (.36, .42, .50), .5)
     leg = K.material('glass_cutter_leg', (.25, .26, .28), .5)
-    return [K.box('top', (-.40, -.26, -.03), (.42, .27, 0), top, .004, 2)]+[K.box(f'leg_{i}{j}', (x-.025, y-.025, -.60), (x+.025, y+.025, -.0302), leg, .003, 1) for i, x in enumerate((-.34, .36)) for j, y in enumerate((-.21, .22))]
+    return [K.box('top', (-.40, -.26, -.03), (.42, .27, 0), top, .004, 2)]+[K.box(f'leg_{i}{j}', (x-.025, y-.025, -.60),
+                  (x+.025, y+.025, -.0302), leg, .003,
+                  1) for i, x in enumerate((-.34, .36)) for j, y in enumerate((-.21, .22))]
 
 
-@model
+@K.model
 def glass_cutter_rest():
     """Two grey strips on the bench with a groove each for the two rods, which lie in them 40 apart, axis 11 above the bench. Origin between the strips."""
     _, grey, _ = _mats()

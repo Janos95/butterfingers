@@ -26,5 +26,6 @@ def rim_hold(name, down, a, rim, slope, low, grip, turn=0.):
     def held(p=(0, 0, 0), yaw=0.):
         c, q = np.cos(np.radians(yaw)), np.sin(np.radians(yaw))
         turn = R0 @ R1.T
-        return dict(at=(turn @ (middle+dish @ np.array(p, float)-end[:3])+start[:3]).tolist(), quat=mat_quat(turn @ dish @ [[c, -q, 0], [q, c, 0], [0, 0, 1]]).tolist())
+        return dict(at=(turn @ (middle+dish @ np.array(p, float)-end[:3])+start[:3]).tolist(),
+                    quat=mat_quat(turn @ dish @ [[c, -q, 0], [q, c, 0], [0, 0, 1]]).tolist())
     return middle, held

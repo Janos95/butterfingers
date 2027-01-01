@@ -1,10 +1,9 @@
 """Furniture and rooms of the DROID recordings. Heights are those of the recording: z = 0 is where the arm stands."""
-from math import cos, pi, radians, sin
+from math import cos, pi, sin
 
 import numpy as np
 
 from models import kit as K, textures as T
-from models.kit import TEX, model
 
 
 def _strips(path, light, dark, rows=16, cuts=3, seed=5, streak=.5):
@@ -33,34 +32,13 @@ def _pine(path):
     return _strips(path, [.93, .79, .58], [.87, .69, .46], 5, 1, 9, .9)
 
 
-def slab(name, lo, hi, mat, scale, r=.003, along=0):
-    """A box with a tiled picture whose grain runs along x or y."""
-    ob = K.box(name, lo, hi, mat, r, 2)
-    K.box_uv(ob, scale)
-    if along:
-        for d in ob.data.uv_layers['UVMap'].data:
-            d.uv = d.uv[1], d.uv[0]
-    return ob
-
 
 def handle(name, y0, y1, z, out, mat, r=.0055):
     """Bent rod in front (-x) of a drawer."""
-    line = [(.002, y0, z), (-out+.012, y0, z), (-out+.004, y0+.003, z), (-out, y0+.012, z), (-out, y1-.012, z), (-out+.004, y1-.003, z), (-out+.012, y1, z), (.002, y1, z)]
+    line = [(.002, y0, z), (-out+.012, y0, z), (-out+.004, y0+.003, z), (-out, y0+.012, z), (-out, y1-.012, z),
+            (-out+.004, y1-.003, z), (-out+.012, y1, z), (.002, y1, z)]
     return K.sweep(name, K.smooth(line, 3), K.circle(r, 14), mat, (0, 0, 1))
 
-
-def knife(name, x, y, z, yaw, blade=.17, grip=.115, wide=.030, teeth=False):
-    """Kitchen knife lying flat, the handle towards -x."""
-    steel, black = K.material('steel_blade', (.72, .73, .74), .25, .8), K.material('knife_black', (.045, .045, .05), .4)
-    b = K.extrude(f'{name}_blade', [(0, -wide*.45), (blade*.75, -wide*.45), (blade, wide*.30), (blade*.6, wide*.5), (0, wide*.5)], 0, .0022, steel, .0004, 1)
-    h = K.extrude(f'{name}_grip', [(-grip, -.011), (-grip+.012, -.015), (-.03, -.011), (.004, -.012), (.004, .012), (-grip+.006, .011)], -.0065, .0085, black, .003, 2)
-    parts = [b, h]
-    for i in range(3):
-        parts.append(K.box(f'{name}_rivet_{i}', (-.026-.032*i-.003, -.003, .0084), (-.026-.032*i+.003, .003, .0092), steel, .0003, 1))
-    for p in parts:
-        K.move(p, rot=(0, 0, yaw))
-        K.move(p, (x, y, z))
-    return parts
 
 
 def _tool(name, path, half, mat, up=(0, 0, 1)):
@@ -78,7 +56,7 @@ def _tool(name, path, half, mat, up=(0, 0, 1)):
     return K.loft(name, loops, mat)
 
 
-@model
+@K.model
 def robot_stand(x0=-.75, x1=.096, half=.252, ground=-.7065):
     """The rolling table of the arm: aluminium profiles on a wooden top. The arm stands on it at z = 0."""
     alu, wood = K.material('profile', (.70, .71, .72), .35, .7), K.material('stand_top', (.60, .42, .25), .5)
@@ -92,14 +70,14 @@ def robot_stand(x0=-.75, x1=.096, half=.252, ground=-.7065):
     return parts
 
 
-@model
+@K.model
 def old_kitchen(ground=-.72, x0=-2.2, x1=2.3, y0=-2.15, y1=1.30, h=1.75):
     """Small old kitchen: oak floor, cream walls, a tiled counter with a sink under a window, painted cupboards and drawers."""
-    floor = K.material('oak_boards', rough=.35, image=_oak_floor(TEX/'oak.jpg'))
+    floor = K.material('oak_boards', rough=.35, image=_oak_floor(K.TEX/'oak.jpg'))
     cream, paint = K.material('cream_wall', (.86, .84, .74), .8), K.material('cupboard_paint', (.80, .81, .72), .45)
     tile, knob, edge = K.material('counter_tile', (.90, .91, .90), .25), K.material('knob', (.55, .50, .42), .3, .7), K.material('counter_edge', (.80, .78, .56), .4)
     lamp, sky = K.material('tube', (1., .985, .95), .5, emit=22.), K.material('window_bright', (.93, .96, 1.), .3, emit=2.2)
-    parts = [slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), floor, 1.15, 0),
+    parts = [K.slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), floor, 1.15, 0),
              K.box('wall_left', (x0-.1, y0, ground), (x0, y1+.1, h), cream), K.box('wall_right', (x1, y0, ground), (x1+.1, y1+.1, h), cream),
              K.box('wall_front', (x0, y0-.1, ground), (x1, y0, h), cream), K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.08), cream),
              K.box('wall_back', (x0, y1, ground), (x1, y1+.1, h), cream),

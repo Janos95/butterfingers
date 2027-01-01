@@ -9,11 +9,9 @@ from math import cos, pi, radians, sin
 import numpy as np
 
 from models import kit as K
-from models.doors import hinged
-from models.kit import model
 
 
-@model
+@K.model
 def microwave_table_room(ground=-.76, x0=-2.2, x1=1.6, y0=-2.0, y1=1.8, h=1.80):
     """TRI small house kitchen room shell: beige walls, tiled floor, white cabinets, bright ceiling lights."""
     beige = K.material('oven_table_wall', (.64, .60, .49), .85)
@@ -48,7 +46,7 @@ def microwave_table_room(ground=-.76, x0=-2.2, x1=1.6, y0=-2.0, y1=1.8, h=1.80):
     return parts
 
 
-@model
+@K.model
 def microwave_white_table(front=.20, back=1.18, left=.65, right=-.55, ground=-.68):
     """White rectangular folding kitchen table; z = 0 is its top surface."""
     top = K.material('oven_table_wtable_top', (.84, .84, .83), .32)
@@ -63,7 +61,7 @@ def microwave_white_table(front=.20, back=1.18, left=.65, right=-.55, ground=-.6
     return parts
 
 
-@model
+@K.model
 def white_microwave(width=.513, depth=.348, height=.312, door_w=.420, open_deg=0., proud=.030):
     """White countertop microwave (51.3 x 34.8 x 31.2 cm).
 
@@ -88,7 +86,8 @@ def white_microwave(width=.513, depth=.348, height=.312, door_w=.420, open_deg=0
         K.box('panel_face', (x1 + .008, -proud - .001, .025), (width - .008, -proud + .001, height - .015), panel_m),
         K.box('display', (x1 + .018, -proud - .002, height - .070), (width - .018, -proud - .0005, height - .035), dark),
         # Turntable glass plate inside cavity (drawn pale solid)
-        K.move(K.extrude('turntable', K.circle(.122, 48), 0., .008, K.material('oven_table_mw_plate', (.72, .75, .74), .22)), ((cw0 + cw1) / 2., .155, cz0 + .001)),
+        K.move(K.extrude('turntable', K.circle(.122, 48), 0., .008, K.material('oven_table_mw_plate', (.72, .75, .74), .22)),
+               ((cw0 + cw1) / 2., .155, cz0 + .001)),
     ]
     for i, (fx, fy) in enumerate(((.045, .045), (width - .045, .045), (.045, depth - .045), (width - .045, depth - .045))):
         parts.append(K.move(K.extrude(f'foot_{i}', K.circle(.012, 16), 0., z0, foot_m), (fx, fy, 0.)))
@@ -102,7 +101,7 @@ def white_microwave(width=.513, depth=.348, height=.312, door_w=.420, open_deg=0
     return parts + [door_ob], {'door': joint}
 
 
-@model
+@K.model
 def microwave_scrub_brush(length=.102, width=.040, height=.046):
     """Small white-and-green handheld scrub brush with black grip spine on top, standing on stiff bristles.
 
@@ -128,7 +127,7 @@ def microwave_scrub_brush(length=.102, width=.040, height=.046):
     return [ob]
 
 
-@model
+@K.model
 def microwave_black_bowl(r=.074, height=.060, wall=.0048, foot=.044, popcorn=True):
     """Black plastic cereal/snack bowl (~14.8 cm dia x 6.0 cm tall) with dense rim rings (every ~4 mm)."""
     black = K.material('oven_table_bowl_black', (.06, .06, .065), .28)
@@ -155,7 +154,7 @@ def microwave_black_bowl(r=.074, height=.060, wall=.0048, foot=.044, popcorn=Tru
     return [bowl]
 
 
-@model
+@K.model
 def microwave_black_mug(r=.045, height=.106, wall=.0045):
     """Black ceramic mug (~9 cm dia x 10.6 cm tall) with olive-green interior."""
     black = K.material('oven_table_mug_black', (.05, .05, .055), .30)
@@ -173,7 +172,7 @@ def microwave_black_mug(r=.045, height=.106, wall=.0045):
     return [mug]
 
 
-@model
+@K.model
 def tall_soap_bottle(r=.028, height=.175):
     """Tall blue translucent-looking soap bottle on microwave top."""
     blue = K.material('oven_table_soap_blue', (.24, .58, .74), .24)
@@ -184,7 +183,7 @@ def tall_soap_bottle(r=.028, height=.175):
     return [ob]
 
 
-@model
+@K.model
 def white_tiled_bar(size=(.68, 1.35), ground=-.76):
     """Glossy white-tiled kitchen peninsula bar; z = 0 is the tile top surface."""
     tile = K.material('oven_table_bar_tile', (.88, .88, .86), .18)
@@ -196,7 +195,7 @@ def white_tiled_bar(size=(.68, 1.35), ground=-.76):
     ]
 
 
-@model
+@K.model
 def electric_kettle(r_bot=.078, r_top=.066, height=.215):
     """Cordless black-and-glass electric kettle (drawn solid, dense rings every 5 mm on pushed body)."""
     black = K.material('oven_table_kettle_black', (.06, .06, .065), .28)
@@ -224,7 +223,7 @@ def electric_kettle(r_bot=.078, r_top=.066, height=.215):
     return [kettle]
 
 
-@model
+@K.model
 def paper_towel_roll(r=.062, length=.275):
     """White paper towel roll lying on its side along y (z=0 at bottom)."""
     paper = K.material('oven_table_ptowel', (.90, .90, .88), .90)
@@ -234,7 +233,7 @@ def paper_towel_roll(r=.062, length=.275):
     return [K.move(ob, (0, length / 2., r), (90, 0, 0))]
 
 
-@model
+@K.model
 def microwave_spice_jar(r=.023, height=.090):
     """Small glass spice jar with dark lid."""
     body_m = K.material('oven_table_spice_body', (.36, .34, .30), .30)
@@ -244,7 +243,7 @@ def microwave_spice_jar(r=.023, height=.090):
     return [ob]
 
 
-@model
+@K.model
 def narrow_black_table(size=(.50, 1.05), ground=-.73):
     """Narrow matte-black kitchen table beside the gas stove; z = 0 is its top surface."""
     black = K.material('oven_table_btable', (.06, .06, .065), .55)
@@ -255,7 +254,7 @@ def narrow_black_table(size=(.50, 1.05), ground=-.73):
     return parts
 
 
-@model
+@K.model
 def wood_bowl(r_bot=.075, r_top=.150, height=.130, wall=.010, bottom=.013):
     """Large open flared wooden salad bowl (~28.4 cm rim dia x 11.8 cm tall)."""
     wood = K.material('oven_table_wbowl_wood', (.56, .40, .22), .48)
@@ -270,7 +269,7 @@ def wood_bowl(r_bot=.075, r_top=.150, height=.130, wall=.010, bottom=.013):
     return [bowl]
 
 
-@model
+@K.model
 def microwave_yellow_can(r=.0285, height=.158):
     """Slim yellow-and-black aluminum beverage can (57 mm dia x 158 mm tall) with dense rings every 4.5 mm."""
     yellow = K.material('oven_table_can_yellow', (.84, .76, .10), .28, .25)
@@ -288,7 +287,7 @@ def microwave_yellow_can(r=.0285, height=.158):
     return [can]
 
 
-@model
+@K.model
 def placemat(size=(.30, .42), thick=.0025):
     """Grey woven rectangular placemat lying flat on the black table."""
     grey = K.material('placemat', (.44, .44, .43), .88)
@@ -296,7 +295,7 @@ def placemat(size=(.30, .42), thick=.0025):
     return [K.box('mat', (-lx, -ly, 0.), (lx, ly, thick), grey)]
 
 
-@model
+@K.model
 def white_gas_stove(width=.76, depth=.66, ground=-.864):
     """White range with four gas burners, measured in stove_lid_on_pot. z = 0: top of the wires a pan stands on; x = 0: front edge, y = 0: middle.
 
@@ -308,11 +307,14 @@ def white_gas_stove(width=.76, depth=.66, ground=-.864):
     lcd = K.material('oven_table_stove_lcd', (.03, .16, .10), .2, emit=.15)
     ly, top, q = width/2., -.038, .0028
     parts = [K.box('body', (0., -ly, ground), (depth, ly, top), white, .010, 3),
-             K.extrude('back', [(.488, top-.004), (depth, top-.004), (depth, .235), (.570, .235), (.558, .230), (.5345, .158), (.505, .050), (.494, -.010)], -ly, ly, white, axes='xzy')]
+             K.extrude('back',
+                       [(.488, top-.004), (depth, top-.004), (depth, .235), (.570, .235), (.558, .230), (.5345, .158), (.505, .050), (.494, -.010)],
+                       -ly, ly, white, axes='xzy')]
     for side, y in enumerate((-.194, .194)):
         parts.append(K.box(f'tray_{side}', (.055, y-.1005, top-.003), (.475, y+.1005, top+.003), dark, .002, 1))
         for x0, x1 in ((.0565, .4735),):                          # the rim of the tray is a wire too
-            for k, (a, b) in enumerate((((x0, y-.099), (x1, y-.099)), ((x0, y+.099), (x1, y+.099)), ((x0, y-.099), (x0, y+.099)), ((x1, y-.099), (x1, y+.099)))):
+            for k, (a, b) in enumerate((((x0, y-.099), (x1, y-.099)), ((x0, y+.099), (x1, y+.099)),
+                                        ((x0, y-.099), (x0, y+.099)), ((x1, y-.099), (x1, y+.099)))):
                 parts.append(K.sweep(f'rim_{side}{k}', [(*a, top+.004), (*b, top+.004)], K.circle(.0025, 6), wire, (0, 0, 1)))
         for end, x in enumerate((.161, .369)):
             parts.append(K.revolve(f'burner_{side}{end}', [(0, 0), (.042, 0), (.042, .006), (.030, .010), (.030, .017), (0, .017)], dark, 24))
@@ -345,7 +347,7 @@ def white_gas_stove(width=.76, depth=.66, ground=-.864):
     return parts
 
 
-@model
+@K.model
 def potholder(size=(.17, .17), thick=.010):
     """Black quilted cloth potholder resting on the center strip of the stove."""
     black = K.material('potholder', (.06, .06, .065), .92)
@@ -353,28 +355,35 @@ def potholder(size=(.17, .17), thick=.010):
     return [K.box('potholder', (-lx, -ly, 0.), (lx, ly, thick), black, .003, 2)]
 
 
-@model
+@K.model
 def microwave_saucepan(r=.0815, height=.081, wall=.003, reach=.251, tip=.104):
     """Dark-grey saucepan, 16 cm wide, 8 cm high, with a forked steel handle at -x that rises to `tip`, `reach` from the middle."""
     grey = K.material('oven_table_pan_grey', (.22, .23, .25), .32, .50)
     steel = K.material('oven_table_pan_steel', (.72, .73, .74), .22, .90)
     q = r-wall
-    pan = K.revolve('pan', [(0, 0), (r-.012, 0), (r-.003, .004), (r-.0015, .012), (r-.0015, height-.004), (r, height-.001), (r, height), (q, height), (q, height-.004), (q-.001, .010), (r-.012, .004), (0, .004)], grey, 72)
+    pan = K.revolve('pan', [(0, 0), (r-.012, 0), (r-.003, .004), (r-.0015, .012), (r-.0015, height-.004), (r, height-.001),
+                            (r, height), (q, height), (q, height-.004), (q-.001, .010), (r-.012, .004),
+                            (0, .004)], grey, 72)
     section = [(-.0055, -.0022), (.0055, -.0022), (.0055, .0022), (-.0055, .0022)]
-    fork = [K.sweep(f'prong_{k}', K.smooth([(-r+.006, s*.019, .050), (-r-.012, s*.018, .057), (-.118, s*.011, .080), (-.140, s*.004, .089)], 4), section, steel, (0, 1, 0)) for k, s in enumerate((-1, 1))]
-    strap = K.sweep('strap', K.smooth([(-.134, 0., .087), (-.170, 0., .098), (-.215, 0., tip-.002), (-reach, 0., tip-.002)], 5), [(-.011, -.002), (.011, -.002), (.011, .002), (-.011, .002)], steel, (0, 1, 0))
+    fork = [K.sweep(f'prong_{k}',
+                    K.smooth([(-r+.006, s*.019, .050), (-r-.012, s*.018, .057), (-.118, s*.011, .080), (-.140, s*.004, .089)], 4),
+                    section, steel, (0, 1, 0)) for k, s in enumerate((-1, 1))]
+    strap = K.sweep('strap',
+                    K.smooth([(-.134, 0., .087), (-.170, 0., .098), (-.215, 0., tip-.002), (-reach, 0., tip-.002)], 5),
+                    [(-.011, -.002), (.011, -.002), (.011, .002), (-.011, .002)], steel, (0, 1, 0))
     for part in (*fork, strap):
         pan = K.join(pan, part)
     pan.name = 'pan'
     return [pan]
 
 
-@model
+@K.model
 def skillet(r=.1026, height=.043, wall=.003, foot=.070, reach=.268, tip=.076):
     """Small dark-grey frying pan with a steel handle at -x that rises to `tip`, `reach` from the middle."""
     grey = K.material('oven_table_skillet_grey', (.20, .21, .23), .35, .45)
     steel = K.material('oven_table_skillet_steel', (.72, .73, .74), .22, .90)
-    prof = [(0, 0), (foot, 0), (foot+.017, .012), (foot+.027, .028), (r, height), (r-wall, height), (foot+.0235, .029), (foot+.0145, .014), (foot-.001, .004), (0, .004)]
+    prof = [(0, 0), (foot, 0), (foot+.017, .012), (foot+.027, .028), (r, height), (r-wall, height), (foot+.0235, .029),
+            (foot+.0145, .014), (foot-.001, .004), (0, .004)]
     sk = K.revolve('skillet', prof, grey, 64)
     path = K.smooth([(-r+.006, 0., .031), (-r-.020, 0., .040), (-.190, 0., tip-.012), (-reach, 0., tip-.002)], 5)
     sk = K.join(sk, K.sweep('handle', path, [(-.011, -.002), (.011, -.002), (.011, .002), (-.011, .002)], steel, (0, 1, 0)))
@@ -382,7 +391,7 @@ def skillet(r=.1026, height=.043, wall=.003, foot=.070, reach=.268, tip=.076):
     return [sk]
 
 
-@model
+@K.model
 def microwave_glass_lid(r=.0845, lip_r=.0765, dome=.006, apex=.0425, wide=.009):
     """Glass pot lid (17 cm, drawn solid) with a steel rim and a steel strap bent like a staple along y: feet riveted down 52 mm from the middle, steep legs, flat arch 42 mm high.
 
@@ -392,7 +401,8 @@ def microwave_glass_lid(r=.0845, lip_r=.0765, dome=.006, apex=.0425, wide=.009):
     steel = K.material('oven_table_lid_steel', (.74, .75, .76), .18, .92)
     lip, drop, t = lip_r-.0025, .0035, .003
     h = lambda q: .004+dome*max(0., 1.-(q/(r-.006))**2)                          # noqa: E731
-    prof = [(0, h(0)-t), *((q, h(q)-t) for q in np.linspace(.012, lip-.003, 8)), (lip, -drop), (lip_r, -drop), (lip_r, 0.), (r-.002, 0.), (r, .002), (r, .005), (r-.004, .006),
+    prof = [(0, h(0)-t), *((q, h(q)-t) for q in np.linspace(.012, lip-.003, 8)), (lip, -drop), (lip_r, -drop), (lip_r, 0.),
+            (r-.002, 0.), (r, .002), (r, .005), (r-.004, .006),
             *((q, h(q)) for q in np.linspace(r-.008, .010, 9)), (0, h(0))]
     lid = K.revolve('lid', prof, glass, 72)
     K.paint(lid, steel, lambda c, n: np.hypot(c.x, c.y) > r-.007)

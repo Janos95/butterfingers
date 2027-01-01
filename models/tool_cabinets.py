@@ -1,10 +1,7 @@
 """(DROID AUTOLab cabinets/drawers/bricks and GuptaLab office filing cabinets)."""
-from math import cos, pi, radians, sin
 
 from models import kit as K
-from models.kitchen_robot_stand import _strips, slab
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
+from models.kitchen_robot_stand import _strips
 from models.room import ceiling, lamps
 
 
@@ -16,7 +13,7 @@ def _u_handle(name, x, y, z, w, d, r, mat):
     return K.sweep(name, pts, K.circle(r, 12), mat, (0, 0, 1))
 
 
-@model
+@K.model
 def beige_cabinet(width=.382, depth=.560, height=.815, drawer='bottom', kick=.038, top=.020, pull=(.068, .065), label=(.175, .210)):
     """Two-drawer beige steel filing cabinet (GuptaLab). Origin at bottom-center of front face;
     body extends to +x (depth), -width/2..+width/2 in y, 0..height in z.
@@ -89,11 +86,11 @@ def beige_cabinet(width=.382, depth=.560, height=.815, drawer='bottom', kick=.03
         (moving if drawer in (tag, 'both') else parts).append(make_drawer(tag, z0, z1, drawer in (tag, 'both')))
 
     if not moving:
-        return cut_up(parts)
-    return cut_up(parts) + moving, {d.name: dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .38], q0=0.) for d in moving}
+        return K.cut_up(parts)
+    return K.cut_up(parts) + moving, {d.name: dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .38], q0=0.) for d in moving}
 
 
-@model
+@K.model
 def white_cabinet(width=.396, depth=.500, height=.700, drawer='top'):
     """Two-drawer white/light-grey metal filing cabinet (GuptaLab left cabinet).
     Origin at bottom-center of front face; body extends to +x, -width/2..+width/2 in y, 0..height in z.
@@ -153,8 +150,8 @@ def white_cabinet(width=.396, depth=.500, height=.700, drawer='top'):
         (moving if drawer in (tag, 'both') else parts).append(make_drawer(tag, z0, z1, drawer in (tag, 'both')))
 
     if not moving:
-        return cut_up(parts)
-    return cut_up(parts) + moving, {d.name: dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .38], q0=0.) for d in moving}
+        return K.cut_up(parts)
+    return K.cut_up(parts) + moving, {d.name: dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .38], q0=0.) for d in moving}
 
 
 def _fine_box(name, lo, hi, mat, step=.004):
@@ -180,7 +177,7 @@ def _fine_box(name, lo, hi, mat, step=.004):
     return K._object(name, bm, mat)
 
 
-@model
+@K.model
 def stubby_driver(diam=.0340):
     """Stubby black-and-yellow screwdriver lying flat on z = 0, centered at handle middle.
     Handle runs along -x..+x (-0.032..+0.026), steel shaft along +x (+0.026..+0.058).
@@ -205,12 +202,12 @@ def stubby_driver(diam=.0340):
     return [ob]
 
 
-@model
+@K.model
 def tool_cabinet(width=.660, depth=.500, height=.900):
     """AUTOLab Seville UltraHD rolling steel tool cabinet with wooden butcher-block top.
     Origin at front-center of wooden top surface (z = 0 is wood top; cabinet extends +x, -w/2..+w/2 in y, -height..0 in z).
     Top drawer slides along -x (q > 0 is open)."""
-    wood = K.material('tool_cabinet_butcher_wood', rough=.38, image=_strips(TEX / 'sink_unit_wood.jpg', [.86, .74, .48], [.78, .65, .39], 6, 1, 23, 1.0))
+    wood = K.material('tool_cabinet_butcher_wood', rough=.38, image=_strips(K.TEX / 'sink_unit_wood.jpg', [.86, .74, .48], [.78, .65, .39], 6, 1, 23, 1.0))
     silver = K.material('tool_cabinet_cab_silver', (.62, .63, .64), .32, .75)
     steel = K.material('tool_cabinet_drawer_dark_steel', (.16, .17, .18), .30, .72)
     chrome = K.material('tool_cabinet_pull_chrome', (.78, .79, .80), .18, .92)
@@ -227,7 +224,7 @@ def tool_cabinet(width=.660, depth=.500, height=.900):
     dz0, dz1 = -.178, -.044
     t = .028  # silver outer frame side pillar width
     parts = [
-        slab('wood_top', (-.010, -hw, -wt), (depth, hw, 0.), wood, .6, .003, 1),
+        K.slab('wood_top', (-.010, -hw, -wt), (depth, hw, 0.), wood, .6, .003, 1),
         # Silver steel carcass around top drawer and lower body
         K.box('frame_l', (0, hw - t, -height), (depth, hw, -wt - .001), silver, .002, 1),
         K.box('frame_r', (0, -hw, -height), (depth, -hw + t, -wt - .001), silver, .002, 1),
@@ -265,10 +262,10 @@ def tool_cabinet(width=.660, depth=.500, height=.900):
     for p in dp[1:]:
         d = K.join(d, p)
     d.name = 'drawer'
-    return cut_up(parts) + [d], {'drawer': dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .38], q0=0.)}
+    return K.cut_up(parts) + [d], {'drawer': dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .38], q0=0.)}
 
 
-@model
+@K.model
 def tool_room(floor=-.90):
     """Dark AUTOLab room around the tool cabinet."""
     wall = K.material('tool_cabinet_tr_wall', (.28, .29, .30), .88)
@@ -285,10 +282,10 @@ def tool_room(floor=-.90):
         K.box('curtain', (1.20, -.40, floor + .01), (1.28, 1.40, H - .05), dark),
         ceiling(X0, X1, Y0, Y1, H),
     ] + lamps(((.2, .0), (.6, .6), (.6, -.6)), H)
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def duplo_brick(rgb=(.14, .65, .88), length=.0630, width=.0318, body_h=.0192, stud_h=.0045, upside_down=False, on_side=False):
     """Standard 2x4 Duplo brick resting on z = 0, centered in XY, long axis along X.
     All faces subdivided to ~4 mm mesh spacing so gripper pads never sink into flat faces."""
@@ -316,13 +313,13 @@ def duplo_brick(rgb=(.14, .65, .88), length=.0630, width=.0318, body_h=.0192, st
     return [body]
 
 
-@model
+@K.model
 def workbench_cab(width=1.45, depth=.58, height=.90, dw=.445):
     """AUTOLab long wooden workbench over dark steel drawer cabinet (Rank 1423).
     Origin at front-center of the middle drawer bay on the wooden top surface (z = 0).
     Body extends +x (depth), -width/2..+width/2 in y, -height..0 in z.
     Middle top drawer slides along -x (q > 0 is open)."""
-    wood = K.material('tool_cabinet_wb_wood', rough=.40, image=_strips(TEX / 'sink_unit_wood.jpg', [.82, .60, .28], [.74, .52, .22], 6, 1, 17, 1.0))
+    wood = K.material('tool_cabinet_wb_wood', rough=.40, image=_strips(K.TEX / 'sink_unit_wood.jpg', [.82, .60, .28], [.74, .52, .22], 6, 1, 17, 1.0))
     steel = K.material('tool_cabinet_wb_steel', (.13, .14, .15), .32, .70)
     trim = K.material('tool_cabinet_wb_trim', (.62, .63, .64), .30, .75)
     chrome = K.material('tool_cabinet_wb_chrome', (.78, .79, .80), .18, .92)
@@ -339,7 +336,7 @@ def workbench_cab(width=1.45, depth=.58, height=.90, dw=.445):
     # Top drawer bay directly below silver front trim bar: z from -0.175 to -0.055
     dz0, dz1 = -.175, -.055
     parts = [
-        slab('wb_top', (cx, -hw, -wt), (depth, hw, 0.), wood, .7, .003, 1),
+        K.slab('wb_top', (cx, -hw, -wt), (depth, hw, 0.), wood, .7, .003, 1),
         # Silver trim strip below wooden top
         K.box('wb_trim', (cx, -hw, -wt - .014), (cx + .018, hw, -wt - .001), trim),
         # Left bank of drawers (y > hdw + 0.012)
@@ -374,10 +371,10 @@ def workbench_cab(width=1.45, depth=.58, height=.90, dw=.445):
     for p in dp[1:]:
         d = K.join(d, p)
     d.name = 'drawer'
-    return cut_up(parts) + [d], {'drawer': dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .32], q0=0.)}
+    return K.cut_up(parts) + [d], {'drawer': dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .32], q0=0.)}
 
 
-@model
+@K.model
 def workbench_room(floor=-.90):
     """AUTOLab room behind the wooden workbench (blue wall panels, carpet, ceiling)."""
     blue = K.material('tool_cabinet_wbr_blue', (.22, .45, .72), .75)
@@ -393,10 +390,10 @@ def workbench_room(floor=-.90):
         K.box('wall_r', (X0, Y0 - .1, floor), (X1, Y0, H), wall),
         ceiling(X0, X1, Y0, Y1, H),
     ] + lamps(((.0, .0), (.4, .6), (.4, -.6)), H)
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def tool_black_bowl(r=.100, height=.050, foot=.052, wall=.0045):
     """Matte black shallow plastic bowl standing on z = 0."""
     black = K.material('tool_cabinet_bowl_black', (.05, .052, .055), .35)
@@ -408,7 +405,7 @@ def tool_black_bowl(r=.100, height=.050, foot=.052, wall=.0045):
     return [bowl]
 
 
-@model
+@K.model
 def rubiks_cube(size=.057):
     """Standard 3x3 Rubik's cube standing on z = 0, centered in XY."""
     blk = K.material('tool_cabinet_rc_blk', (.06, .06, .06), .40)
@@ -431,7 +428,7 @@ def rubiks_cube(size=.057):
     return [cube]
 
 
-@model
+@K.model
 def peach(r=.038, h=.068):
     """Artificial peach (pink/yellow body with small green leaf) resting on z = 0."""
     skin = K.material('tool_cabinet_peach_skin', (.88, .54, .34), .55)
@@ -443,7 +440,7 @@ def peach(r=.038, h=.068):
     return [K.join(ob, lf)]
 
 
-@model
+@K.model
 def cubby_desk(width=1.06, depth=.38, height=.72):
     """White cubby-shelf desk (AUTOLab 5d05c5aa). Origin at center of top surface (z = 0);
     x in [-depth/2, +depth/2], y in [-width/2, +width/2], z in [-height, 0]."""
@@ -459,10 +456,10 @@ def cubby_desk(width=1.06, depth=.38, height=.72):
         K.box('desk_div2', (-hd + .005, hw / 3 - t / 2, -height + t), (hd - .005, hw / 3 + t / 2, -t), white),
         K.box('desk_mid', (-hd + .005, -hw + t, -height / 2 - t / 2), (hd - .005, hw - t, -height / 2 + t / 2), white),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def cubby_room(floor=-.72):
     """AUTOLab bright office room around the white cubby desk (whiteboard wall, door, background desk)."""
     wall = K.material('tool_cabinet_cr_wall', (.76, .77, .76), .80)
@@ -481,4 +478,4 @@ def cubby_room(floor=-.72):
         K.box('bg_case', (.95, .65, floor + .01), (1.35, 1.15, .12), black, .008, 1),
         ceiling(X0, X1, Y0, Y1, H),
     ] + lamps(((.2, .0), (.8, .5), (.8, -.5)), H)
-    return cut_up(parts)
+    return K.cut_up(parts)

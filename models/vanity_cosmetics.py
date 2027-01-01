@@ -1,17 +1,15 @@
 """HiFi-UMI-2K dressing table 0025/504. Closed solids for both render and contact."""
 import numpy as np
 from models import kit as K
-from models.kit import model
-from models.furniture import _dense
 
 
 def grip(name,lo,hi,mat,r):
     obj=K.box(name,lo,hi,mat,r,2)
-    _dense(obj,lo,hi,.0045)
+    K.bisect(obj,lo,hi,.0045)
     return obj
 
 
-@model
+@K.model
 def vanity_compact():
     black=K.material('lacquer',(.014,.013,.016),.26)
     gold=K.material('gold',(.84,.63,.31),.28,.5)
@@ -20,7 +18,7 @@ def vanity_compact():
     return [case]
 
 
-@model
+@K.model
 def eyeshadow_case():
     case=K.revolve('shadow',[(0,0),(.026,0),(.0279,.0015),(.0279,.005),(.0279,.01),
                               (.0279,.014),(.026,.015),(.024,.015),(.024,.014),(0,.014)],
@@ -32,14 +30,14 @@ def eyeshadow_case():
     return [case]
 
 
-@model
+@K.model
 def vanity_lipstick():
     body=grip('lipstick',(-.01235,-.040,0),(.01235,.040,.0247),K.material('black',(.013,.011,.016),.27),.003)
     K.paint(body,K.material('band',(.85,.64,.33),.32,.48),lambda p,n: .003< p.y <.007)
     return [body]
 
 
-@model
+@K.model
 def eyeliner():
     wood=K.material('liner',(.041,.020,.017),.36)
     shaft=K.revolve('pencil',[(0,-.065),(.0042,-.065)]+[(.0048,z) for z in np.linspace(-.064,.064,29)]+[(.0042,.065),(0,.065)],wood,24)
@@ -47,11 +45,11 @@ def eyeliner():
     return [K.move(shaft,(0,0,.0048),(-90,0,0))]
 
 
-@model
+@K.model
 def vanity_cosmetics():
     ivory=K.material('ivory',(.87,.83,.77))
     table=K.box('top',(.22,-.48,-.035),(.755,.48,0),ivory,.004)
-    _dense(table,(.22,-.48,-.035),(.755,.48,0),.12)
+    K.bisect(table,(.22,-.48,-.035),(.755,.48,0),.12)
     shelf=[(.575,-.35),(.74,-.35),(.74,.35),(.575,.35)]
     shelf += [(.575+.022*(1-(y/.35)**2),y) for y in np.linspace(.32,-.32,17)]
     return [table,K.extrude('shelf',shelf,.081,.093,ivory,.001),

@@ -12,9 +12,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 
-def mm(x):
-    return np.asarray(x) * .001
-
 
 def print_stock(name, image, rough=.42, metal=.15):
     path = K.TEX / f'earbud_mill_{name}.png'
@@ -173,13 +170,13 @@ class Mill:
         return part
 
     def block(self, name, lo, hi, mat, radius=0, steps=2):
-        return self.add(K.box(name, mm(lo), mm(hi), mat, .001*radius, steps))
+        return self.add(K.box(name, K.mm(lo), K.mm(hi), mat, .001*radius, steps))
 
     def spin(self, name, origin, section, mat, count=24, axis=(0, 0, 1)):
-        part = K.revolve(name, mm(section), mat, count)
+        part = K.revolve(name, K.mm(section), mat, count)
         rot = Vector((0, 0, 1)).rotation_difference(Vector(axis))
         part.data.transform(rot.to_matrix().to_4x4())
-        return self.add(K.move(part, mm(origin)))
+        return self.add(K.move(part, K.mm(origin)))
 
     def rod(self, name, a, b, r, mat, count=16):
         v = Vector(b)-Vector(a)
@@ -193,22 +190,22 @@ class Mill:
         self.ball('handle', b, grip)
 
     def wire(self, name, points, r, up=(1, 0, 0)):
-        path = K.smooth(mm(points), 5)
+        path = K.smooth(K.mm(points), 5)
         return self.add(K.sweep(name, path, K.circle(.001*r, 8), self.cord, up))
 
     def plate(self, name, x, y, z, w, h, depth, material):
         p = self.block(name, (x-w/2, y, z-h/2), (x+w/2, y+depth, z+h/2), material)
-        return K.fit_uv(p, mm((x-w/2, z-h/2)), mm((x+w/2, z+h/2)), (0, 2))
+        return K.fit_uv(p, K.mm((x-w/2, z-h/2)), K.mm((x+w/2, z+h/2)), (0, 2))
 
     def screw(self, x, y, z, r=4):
         # Turn a chamfered head and broach the hex socket.
         if r < 4:
             return self.rod('fastener', (x, y, z), (x, y-.66*r, z), r, self.ground, 8)
-        head = K.revolve('fastener', mm([(0, 0), (r, 0), (r, r*.61),
+        head = K.revolve('fastener', K.mm([(0, 0), (r, 0), (r, r*.61),
                                          (.8*r, r*.8), (0, r*.8)]), self.ground, 10)
         key = K.extrude('socket', K.circle(.00047*r, 6), .00031*r, .001*r, self.dark)
         K.cut(head, key)
-        self.add(K.move(head, mm((x, y, z)), (90, 0, 0)))
+        self.add(K.move(head, K.mm((x, y, z)), (90, 0, 0)))
 
     def dial(self, name, at, r, h, axis=(0, 0, 1)):
         p = self.spin(name, at, [(r-2, 0), (r, 0), (r, h), (r-2, h)], self.index, 32 if r < 45 else 48, axis)
@@ -221,9 +218,9 @@ class Mill:
         for z, front, rear, span, tail in sections:
             ring = [(front*sin(t), -front*cos(t), z) for t in np.linspace(-pi/2, pi/2, 21)]
             ring += [(rear*cos(t), span+rear*tail*sin(t), z) for t in np.linspace(0, pi, 17)]
-            rings.append(mm(ring))
+            rings.append(K.mm(ring))
         shell = K.loft(name, rings, mat)
-        hole = K.revolve('clearance', mm([(0, 30), (43.35, 30), (43.35, 480), (0, 480)]), mat, 40)
+        hole = K.revolve('clearance', K.mm([(0, 30), (43.35, 30), (43.35, 480), (0, 480)]), mat, 40)
         return self.add(K.cut(shell, hole))
 
     def head(self):
@@ -278,7 +275,7 @@ class Mill:
                                             (78, 117), (89, 122), (89, 143),
                                             (85, 150), (70, 153), (0, 153)], p, 40)
         for t in np.arange(18)*pi/9:
-            f = K.box('cooling fin', mm((76, -2.5, 473)), mm((85, 2.5, 566)), p)
+            f = K.box('cooling fin', K.mm((76, -2.5, 473)), K.mm((85, 2.5, 566)), p)
             self.add(K.move(f, (0, .245, 0), (0, 0, np.degrees(t))))
         self.block('motor terminals', (-112, 211, 472), (-68, 282, 543), self.iron, 5)
         self.block('disconnect', (-157, 41, 353), (-101, 138, 433), self.lacquer, 6)
@@ -359,7 +356,7 @@ class Mill:
         for z, w, depth, r in [(-301, 153, 159, 36), (-180, 151, 158, 37),
                                (-14, 145, 152, 49), (40, 141, 149, 56), (62, 126, 135, 65)]:
             points = K.rounded_rect((-w, 379-depth), (w, 379+depth), r, 5)
-            loops.append(mm([(x, y, z) for x, y in points]))
+            loops.append(K.mm([(x, y, z) for x, y in points]))
         self.add(K.loft('column', loops, p))
         self.spin('turret', (0, 379, 62), [(0, 0), (135, 0), (142, 4), (142, 31),
                   (137, 35), (137, 39), (147, 41), (147, 59), (142, 63), (0, 63)], p, 44)
@@ -369,7 +366,7 @@ class Mill:
             self.block('slide', (sign*68-20, 220, 154), (sign*68+20, 512, 173), iron, 3)
         shape = [(143, 120), (195, 141), (248, 168), (533, 168), (550, 184),
                  (550, 240), (513, 257), (196, 257), (145, 239)]
-        self.add(K.extrude('ram', mm(shape), -.094, .094, p, .009, 3, axes='yzx'))
+        self.add(K.extrude('ram', K.mm(shape), -.094, .094, p, .009, 3, axes='yzx'))
         self.rod('knuckle', (0, 123, 175), (0, 175, 175), 90, p, 36)
         for sign in (-1, 1):
             self.spin('swivel', (sign*92, 214, 202), [(0, 0), (46, 0), (46, 8),
@@ -386,7 +383,7 @@ class Mill:
         shelf = self.block('tool shelf', (-272, 291, -31), (-134, 379, -23), p, 2)
         for x in (-246, -201):
             hole = K.extrude('bore', K.circle(.012, 20), -.033, -.019, p)
-            K.cut(shelf, K.move(hole, mm((x, 324, 0))))
+            K.cut(shelf, K.move(hole, K.mm((x, 324, 0))))
             self.spin('spare arbor', (x, 324, -23),
                       [(0, -81), (11, -81), (11, 0), (17, 0), (17, 7), (12, 13), (10, 36), (0, 36)],
                       self.ground, 14)
@@ -423,7 +420,7 @@ class Mill:
             outline += [(end, -268), (end-1, -267), (start+1, -267), (start, -268)]
             if start != a:
                 outline.extend([(start, -279), (a, -279)])
-            self.add(K.extrude('way', mm(outline), -.391, .391, ground, axes='yzx'))
+            self.add(K.extrude('way', K.mm(outline), -.391, .391, ground, axes='yzx'))
         self.block('way cover', (-391, -151, -307), (391, -140, -275), p, 2)
         self.block('stop rail', (-378, -155, -294), (378, -151, -285), self.bright)
         for x in (-260, 167):
@@ -451,7 +448,7 @@ class Mill:
             if y < 0:
                 for x in (-59, 59):
                     counterbore = K.extrude('recess', K.circle(.01, 20), -.002, .013, self.dark)
-                    K.cut(jaw, K.move(counterbore, mm((x, y, -183)), (-90, 0, 0)))
+                    K.cut(jaw, K.move(counterbore, K.mm((x, y, -183)), (-90, 0, 0)))
                     self.screw(x, y+13, -183, 8)
         stock = K.material('oiled stock', (.415, .376, .319), .31, .64)
         self.block('blank', (-60, -22, -208), (60, 73, -171), stock, 1)
@@ -465,8 +462,8 @@ class Mill:
             y = rng.choice([-115, -40, 40, 115])+rng.uniform(-11, 11)
             r = rng.uniform(.8, 2.1)
             path = [(1.4*t, r*sin(t), r*(1-cos(t))) for t in np.linspace(-2, rng.uniform(1, 4), 7)]
-            chip = K.sweep('swarf', mm(path), mm([(-.5, 0), (.5, 0), (.5, .18), (-.5, .18)]), self.bright)
-            self.add(K.move(chip, mm((x, y, -266.95)), (0, 0, rng.uniform(-180, 180))))
+            chip = K.sweep('swarf', K.mm(path), K.mm([(-.5, 0), (.5, 0), (.5, .18), (-.5, .18)]), self.bright)
+            self.add(K.move(chip, K.mm((x, y, -266.95)), (0, 0, rng.uniform(-180, 180))))
 
     def shop(self):
         linen = surface('partition cloth', (162, 166, 164), .83, 0., np.random.default_rng(73))

@@ -1,9 +1,8 @@
 """Double glazed partition. Origin at the spindle."""
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def blinds_partition():
     white=K.material('powder',(.71,.74,.76),.53)
     glazing=K.material('pane',(.87,.97,.99),.12,clear=.97)
@@ -24,7 +23,7 @@ def blinds_partition():
     return parts
 
 
-@model
+@K.model
 def blinds_blind_drive():
     """Output enters the cavity on the left, between the glass panes."""
     from models.gearwork import blind_drive

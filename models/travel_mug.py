@@ -1,5 +1,4 @@
 """(TRI meeting room, DROID 938130c4)."""
-from math import radians
 
 import bmesh
 

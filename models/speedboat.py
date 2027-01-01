@@ -1,11 +1,7 @@
 """Toy speedboat. Coordinates in mm."""
 import numpy as np
 from models import kit as K
-from models.kit import model
 
-
-def box(n,a,b,m,r=0):
-    return K.box(n,np.array(a)*.001,np.array(b)*.001,m,r*.001)
 
 
 def outline(inset):
@@ -33,7 +29,7 @@ def bosses(parts,m,lo,hi):
         parts.append(boss)
 
 
-@model
+@K.model
 def racer_hull():
     white=K.material('roadster_hull',(.82,.84,.89),.32)
     red=K.material('roadster_motor',(.52,.015,.027),.35)
@@ -41,13 +37,13 @@ def racer_hull():
     dark=K.material('roadster_ends',(.026,.032,.045),.36)
     hull=shell('hull',white,0,12,40)
     K.cut(hull,shell('inside',white,1.6,14,42))
-    parts=[hull,box('keel',(-72,-7,0),(57,7,13),white,2),
+    parts=[hull,K.box('keel', K.mm((-72,-7,0)), K.mm((57,7,13)), white, .002),
            cylinder('drive',21,0,13,57,0,white),
-           box('cradle',(-29,-17,14),(29,17,22),white),
+           K.box('cradle', K.mm((-29,-17,14)), K.mm((29,17,22)), white),
            cylinder('motor',10,14,28,44,0,silver),
            cylinder('motor_end',9,28,31,44,0,red)]
     for s in [-1,1]:
-        parts.append(box('terminal',(s*27-1,-17,20),(s*27+1,17,36),white))
+        parts.append(K.box('terminal', K.mm((s*27-1,-17,20)), K.mm((s*27+1,17,36)), white))
         cell=K.extrude('battery',K.circle(.0072,24),-.025,.025,silver)
         parts.append(K.move(cell,(0,s*.0076,.0292),(0,90,0)))
         parts.append(K.move(K.extrude('sleeve',K.circle(.0073,24),-.025,-.019,dark),(0,s*.0076,.0292),(0,s*90,0)))
@@ -55,7 +51,7 @@ def racer_hull():
     return parts
 
 
-@model
+@K.model
 def racer_deck():
     white=K.material('roadster_deck',(.88,.89,.94),.28)
     lime=K.material('roadster_lime',(.37,.76,.011),.24)
@@ -65,11 +61,11 @@ def racer_deck():
         K.cut(deck,cylinder('through',1.9,-2,6,x,y,white))
     lip=shell('lip',white,2.25,-3.4,0)
     K.cut(lip,shell('recess',white,3.4,-5,1))
-    parts=[deck,lip,box('cockpit',(-38,-19,3),(79,19,22),black,4),
-           box('windshield',(-38,-18,17),(-6,18,30),black,5),
-           box('switch',(73,-5,-6),(84,5,0),black,1)]
+    parts=[deck,lip,K.box('cockpit', K.mm((-38,-19,3)), K.mm((79,19,22)), black, .004),
+           K.box('windshield', K.mm((-38,-18,17)), K.mm((-6,18,30)), black, .005),
+           K.box('switch', K.mm((73,-5,-6)), K.mm((84,5,0)), black, .001)]
     parts.append(K.extrude('nose',np.array([[-82,0],[-55,-20],[-39,-23],[-39,23],[-55,20]])*.001,.003,.0035,lime))
     for s in [-1,1]:
-        parts.append(box('guide',(-25,16.5*s-.65,-7),(25,16.5*s+.65,0),white))
-        parts.append(box('stripe',(-23,26*s-2,3),(47,26*s+2,3.5),lime))
+        parts.append(K.box('guide', K.mm((-25,16.5*s-.65,-7)), K.mm((25,16.5*s+.65,0)), white))
+        parts.append(K.box('stripe', K.mm((-23,26*s-2,3)), K.mm((47,26*s+2,3.5)), lime))
     return parts

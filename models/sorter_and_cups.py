@@ -1,11 +1,10 @@
 """(workshop tables: DROID TRI & WEIRD)."""
-from math import cos, pi, radians, sin
+from math import cos, pi, sin
 
 import numpy as np
 
 from models import kit as K, textures as T
-from models.kitchen_robot_stand import _strips, slab
-from models.kit import TEX
+from models.kitchen_robot_stand import _strips
 from models.motions import _ply
 
 
@@ -52,7 +51,7 @@ def sorter_table(x0=.36, x1=.94, y0=-1.30, y1=1.30, ground=-.74, h=2.0):
     leg = K.material('sorter_tri_leg', (.12, .12, .13), .45)
     carpet = K.material('sorter_tri_carpet', (.06, .065, .07), .95)
     wall = K.material('sorter_tri_wall', (.78, .78, .76), .90)
-    wood_wall = K.material('sorter_tri_woodwall', rough=.55, image=_strips(TEX/'sorter_tri_woodwall.jpg', [.58, .41, .22], [.44, .30, .15], 12, 3, 71))
+    wood_wall = K.material('sorter_tri_woodwall', rough=.55, image=_strips(K.TEX/'sorter_tri_woodwall.jpg', [.58, .41, .22], [.44, .30, .15], 12, 3, 71))
     glass = K.material('sorter_tri_glass', (.35, .42, .45), .15)
     window = K.material('sorter_tri_win', (.75, .86, .98), .4, emit=2.2)
     chair = K.material('sorter_tri_chair', (.58, .57, .53), .85)
@@ -176,7 +175,7 @@ def sorter_blue_bowl(r=.079, height=.062, foot=.044, wall=.0035, rgb=(.16, .46, 
     inn = K.smooth([(r-wall, height-.002), (r*.95-wall, .048), (r*.82-wall, .028), (foot-.002, .008), (0, .005)], 5)
     bowl = K.revolve('blue_bowl', [(0, 0), (foot, 0)]+[tuple(p) for p in out]+[(r-wall/2, height)]+[tuple(p) for p in inn], bowl_mat, 72)
     # Colorful bead mound inside
-    f = TEX/'sorter_beads.jpg'
+    f = K.TEX/'sorter_beads.jpg'
     if not f.exists():
         from PIL import Image
         g = np.random.default_rng(15)
@@ -194,7 +193,9 @@ def sorter_blue_bowl(r=.079, height=.062, foot=.044, wall=.0035, rgb=(.16, .46, 
 def dark_mug(r=.044, height=.106, wall=.0040, rgb=(.05, .14, .16)):
     """Dark teal ceramic camp mug with curved handle toward +x. Stands on z = 0."""
     mat = K.material('dark_mug', rgb, .20)
-    mug = K.revolve('dark_mug', [(0, .001), (r-.005, .001), (r-.003, 0), (r, .004), (r, height-.002), (r+.002, height), (r-wall, height), (r-wall, .008), (0, .006)], mat, 64)
+    mug = K.revolve('dark_mug',
+                    [(0, .001), (r-.005, .001), (r-.003, 0), (r, .004), (r, height-.002), (r+.002, height), (r-wall, height), (r-wall, .008), (0, .006)],
+                    mat, 64)
     line = K.smooth([(r-.002, 0, height-.022), (r+.024, 0, height-.020), (r+.032, 0, height*.52), (r+.022, 0, .022), (r-.002, 0, .020)], 4)
     return [K.join(mug, K.sweep('handle', line, K.circle(.006, 14), mat, up=(0, 1, 0)))]
 
@@ -219,7 +220,7 @@ def sorter_cups_table(x0=.35, x1=1.02, y0=-.85, y1=.85, ground=-.78, h=2.0):
     with black steel legs, dark shelving rack and yellow parts bins behind, grey cabinet on the left, dark carpet floor.
     Origin on the table's top surface (z = 0) at robot x, y = 0.
     """
-    wood = K.material('sorter_butcher_top', rough=.34, image=_strips(TEX/'sorter_butcher_top.jpg', [.82, .68, .44], [.72, .56, .34], 16, 4, 53))
+    wood = K.material('sorter_butcher_top', rough=.34, image=_strips(K.TEX/'sorter_butcher_top.jpg', [.82, .68, .44], [.72, .56, .34], 16, 4, 53))
     steel = K.material('sorter_weird_steel', (.05, .052, .058), .45)
     carpet = K.material('sorter_weird_carpet', (.10, .105, .11), .92)
     wall = K.material('sorter_weird_wall', (.72, .72, .70), .90)
@@ -287,7 +288,9 @@ def sorter_red_bowl(r=.076, height=.074, foot=.046, wall=.0035, rgb=(.80, .10, .
 def dark_red_mug(r=.042, height=.095, wall=.0038, rgb=(.45, .04, .04)):
     """Dark red ceramic mug with curved handle toward +x. Stands on z = 0."""
     mat = K.material('dark_red_mug', rgb, .22)
-    mug = K.revolve('red_mug', [(0, .001), (r-.005, .001), (r-.003, 0), (r, .004), (r, height-.002), (r+.0015, height), (r-wall, height), (r-wall, .007), (0, .005)], mat, 64)
+    mug = K.revolve('red_mug',
+                    [(0, .001), (r-.005, .001), (r-.003, 0), (r, .004), (r, height-.002), (r+.0015, height), (r-wall, height), (r-wall, .007), (0, .005)],
+                    mat, 64)
     line = K.smooth([(r-.002, 0, height-.018), (r+.022, 0, height-.016), (r+.028, 0, height*.50), (r+.020, 0, .020), (r-.002, 0, .018)], 4)
     return [K.join(mug, K.sweep('handle', line, K.circle(.0055, 14), mat, up=(0, 1, 0)))]
 
@@ -337,7 +340,7 @@ def sorter_red_lid(size=(.218, .108, .0114)):
     """Brick-red rectangular lunchbox lid with painted ArUco marker on top and 5 mm mesh spacing on held rim faces. Lies flat on z = 0."""
     L, W, T = size
     a, b = L/2, W/2
-    f = TEX/'sorter_red_lid_top.jpg'
+    f = K.TEX/'sorter_red_lid_top.jpg'
     if not f.exists():
         from PIL import Image
         im = np.full((256, 512, 3), [174, 42, 22], np.uint8)

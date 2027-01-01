@@ -3,7 +3,7 @@
 All artwork is generated in millimetres, including the schematic on the handout.
 Small lettering is inferred from its placement in C10118.
 """
-from math import cos, pi, radians, sin
+from math import cos, pi, sin
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont

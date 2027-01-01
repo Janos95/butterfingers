@@ -2,9 +2,6 @@
 from math import cos, radians, sin
 
 from models import kit as K
-from models.doors import hinged
-from models.lab_tableware import cut_up
-from models.kitchen_island import gather
 
 
 @K.model
@@ -69,10 +66,10 @@ def window_sink():
     K.cut(shaft,K.extrude('opening', K.rounded_rect((-.119,-.015),(-.036,.015),.014),
                           -.010,.010,chrome))
     K.move(shaft,(0,0,.005),(0,22,0))
-    lever=gather([hub,shaft],'lever')
+    lever=K.gather('lever', [hub,shaft])
     K.move(lever,rot=(0,0,-34))
     a=radians(34)
-    return cut_up(parts)+[lever], dict(lever=hinged(lever,(0,0,.095),
+    return K.cut_up(parts)+[lever], dict(lever=K.hinged(lever,(0,0,.095),
         (0.,radians(18)),radians(18),(sin(a),cos(a),0.)))
 
 
@@ -83,6 +80,6 @@ def window_spout():
     coffee = next(p for p in parts if p.name == 'coffee')
     K.move(coffee, (0,.069,0))
     fixed = [p for p in parts if p.name not in ('neck','filter')]
-    spout = gather([p for p in parts if p.name in ('neck','filter')], 'spout')
+    spout = K.gather('spout', [p for p in parts if p.name in ('neck','filter')])
     return fixed+[spout], dict(
-        spout=hinged(spout,(0,0,0),(-radians(90),radians(90)),0.,(0,0,-1)))
+        spout=K.hinged(spout,(0,0,0),(-radians(90),radians(90)),0.,(0,0,-1)))

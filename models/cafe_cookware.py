@@ -8,11 +8,9 @@ from math import cos, pi, radians, sin
 import numpy as np
 
 from models import kit as K
-from models.doors import hinged
-from models.kit import model
 
 
-@model
+@K.model
 def cafe_stand(top=-.012, ground=-.87, x_front=.220):
     """Black optical breadboard table and aluminum mounting rail under the Franka base."""
     black = K.material('cafe_pot_breadboard', (.04, .04, .045), .45)
@@ -30,7 +28,7 @@ def cafe_stand(top=-.012, ground=-.87, x_front=.220):
     return parts
 
 
-@model
+@K.model
 def cafe_table(r=.465, ground=-.70):
     """Round white cafe table (~93 cm diameter) on a central white pedestal."""
     white = K.material('cafe_pot_table_white', (.86, .86, .85), .28)
@@ -44,7 +42,7 @@ def cafe_table(r=.465, ground=-.70):
     return [top, col]
 
 
-@model
+@K.model
 def cafe_room(ground=-.92, x0=-1.6, x1=2.4, y0=-2.0, y1=1.8, h=2.4):
     """Mila / REAL lab room: concrete floor, off-white walls, whiteboards, glass door, back shelf."""
     floor_m = K.material('cafe_pot_floor', (.42, .41, .38), .72)
@@ -82,7 +80,7 @@ def cafe_room(ground=-.92, x0=-1.6, x1=2.4, y0=-2.0, y1=1.8, h=2.4):
     return parts
 
 
-@model
+@K.model
 def silver_pot(r=.0489, height=.066, wall=.0022, lip=.0512):
     """Small stainless steel toy stockpot (~9.8 cm dia x 6.6 cm tall) with two wire loop handles at +/-x."""
     steel = K.material('cafe_pot_steel', (.60, .60, .59), .22, .92)
@@ -113,7 +111,7 @@ def silver_pot(r=.0489, height=.066, wall=.0022, lip=.0512):
     return [pot]
 
 
-@model
+@K.model
 def steel_silver_lid(r=.0520, dome=.010, handle_h=.023, handle_span=.015, thick=.0032, lip_r=.0440, lip_drop=.0035):
     """Domed stainless steel pot lid (~10.4 cm dia) with arched loop handle along y.
 
@@ -155,7 +153,7 @@ def steel_silver_lid(r=.0520, dome=.010, handle_h=.023, handle_span=.015, thick=
     return [lid]
 
 
-@model
+@K.model
 def cafe_red_bowl(r=.085, height=.050, wall=.0042, foot=.046, beans=True):
     """Red plastic bowl (~17 cm dia x 5 cm tall), optionally filled with a fixed dark coffee-bean layer."""
     red = K.material('cafe_pot_bowl_red', (.68, .08, .05), .30)
@@ -174,7 +172,7 @@ def cafe_red_bowl(r=.085, height=.050, wall=.0042, foot=.046, beans=True):
     return parts
 
 
-@model
+@K.model
 def ceramic_red_mug(r=.041, height=.090, wall=.0045, rgb=(.68, .08, .06)):
     """Ceramic mug (~8.2 cm dia x 9.0 cm tall) with a D-shaped side handle at +x."""
     mat = K.material('cafe_pot_mug', rgb, .22)
@@ -203,7 +201,7 @@ def ceramic_red_mug(r=.041, height=.090, wall=.0045, rgb=(.68, .08, .06)):
     return [mug]
 
 
-@model
+@K.model
 def meas_cup(r=.041, height=.082, wall=.0030, beans=True):
     """Frosted translucent measuring cup (~8.2 cm dia x 8.2 cm tall) with handle and dark coffee beans."""
     frost = K.material('cafe_pot_frost', (.76, .77, .76), .35)
@@ -229,7 +227,7 @@ def meas_cup(r=.041, height=.082, wall=.0030, beans=True):
     return parts
 
 
-@model
+@K.model
 def cafe_cloth(size=(.28, .20), thick=.008):
     """Folded white dishcloth with two red woven stripes near one end."""
     white = K.material('cafe_pot_cloth_white', (.88, .88, .86), .92)
@@ -241,7 +239,7 @@ def cafe_cloth(size=(.28, .20), thick=.008):
     return [cloth, s1, s2]
 
 
-@model
+@K.model
 def small_shaker(r=.021, height=.066, rgb=(.60, .61, .62)):
     """Small matte-grey cylindrical seasoning shaker (~4.2 cm dia x 6.6 cm tall)."""
     mat = K.material('small_shaker', rgb, .55)
@@ -249,7 +247,7 @@ def small_shaker(r=.021, height=.066, rgb=(.60, .61, .62)):
     return [K.revolve('shaker', prof, mat, 48)]
 
 
-@model
+@K.model
 def cafe_tomato(r=.030):
     """Glossy red-orange plastic toy tomato (~6.0 cm dia)."""
     red = K.material('cafe_pot_tomato_red', (.84, .18, .05), .25)
@@ -261,7 +259,7 @@ def cafe_tomato(r=.030):
     return [K.join(body, stem)]
 
 
-@model
+@K.model
 def brown_box(size=(.24, .18, .17)):
     """Open brown corrugated cardboard box on the far side of the table."""
     card = K.material('cafe_pot_cardboard', (.46, .34, .21), .88)
@@ -276,7 +274,7 @@ def brown_box(size=(.24, .18, .17)):
     ]
 
 
-@model
+@K.model
 def cafe_black_pot(r=.1185, height=.098, wall=.0035, beans=True):
     """Black non-stick stockpot (~23.7 cm dia x 9.8 cm tall) with two bakelite side loop handles at +/-x."""
     black = K.material('cafe_pot_pot_black', (.045, .045, .048), .32, .35)
@@ -313,7 +311,7 @@ def cafe_black_pot(r=.1185, height=.098, wall=.0035, beans=True):
     return [pot]
 
 
-@model
+@K.model
 def cafe_glass_lid(r=.128, dome=.018):
     """Domed glass pot lid (~25.6 cm dia) with steel rim band and round black knob (drawn pale solid)."""
     glass = K.material('cafe_pot_lid_glass', (.74, .77, .76), .12)
@@ -341,7 +339,7 @@ def cafe_glass_lid(r=.128, dome=.018):
     return [lid]
 
 
-@model
+@K.model
 def cafe_black_spoon(length=.30, thin=False):
     """Black kitchen serving spoon lying flat on the table along +x, `length` over all. thin: its bowl is a thin shell really, so it has a material of its own for the scene's `dense`."""
     black = K.material('cafe_pot_spoon_black', (.05, .05, .055), .38)
@@ -349,11 +347,13 @@ def cafe_black_spoon(length=.30, thin=False):
     a = length/2                                         # the bowl is the last 10 cm
     handle = K.box('handle', (-a, -.009, .002), (a-.10, .009, .013), black, .004, 2)
     collar = K.box('collar', (.3*length-a-.02, -.010, .0015), (.3*length-a+.02, .010, .0135), steel, .003, 2)
-    bowl = K.extrude('bowl', [(a-.10 + .05 * (1 + cos(w)), .032 * sin(w)) for w in np.linspace(0, 2 * pi, 32, endpoint=False)], .001, .016, K.material('cafe_pot_spoon_bowl', (.05, .05, .055), .38) if thin else black, .004, 2)
+    bowl = K.extrude('bowl',
+                     [(a-.10 + .05 * (1 + cos(w)), .032 * sin(w)) for w in np.linspace(0, 2 * pi, 32, endpoint=False)],
+                     .001, .016, K.material('cafe_pot_spoon_bowl', (.05, .05, .055), .38) if thin else black, .004, 2)
     return [K.join(K.join(handle, collar), bowl)]
 
 
-@model
+@K.model
 def blue_box(length=.205, width=.150, height=.170, open_deg=0., stop_deg=170.):
     """Teal corrugated cardboard box (~20.5 x 15.0 x 17.0 cm) with hinged top lid along -y edge.
 
@@ -383,11 +383,11 @@ def blue_box(length=.205, width=.150, height=.170, open_deg=0., stop_deg=170.):
     lip = K.extrude('lid_lip', lip_poly, -.010, .001, teal)
     lid = K.join(lid, lip)
     lid.name = 'lid'
-    joint = hinged(lid, (0., -ly, height + .0025), (0., radians(stop_deg)), radians(open_deg), axis=(1., 0., 0.))
+    joint = K.hinged(lid, (0., -ly, height + .0025), (0., radians(stop_deg)), radians(open_deg), axis=(1., 0., 0.))
     return [bot, checkerboard_front, checkerboard_back, checkerboard_right, checkerboard_left, lid], {'lid': joint}
 
 
-@model
+@K.model
 def cafe_white_tray(size=(.60, .44), rim=.022, thick=.006):
     """Rectangular white plastic cafeteria serving tray with raised perimeter rim."""
     white = K.material('cafe_pot_tray_white', (.87, .87, .86), .30)
@@ -400,7 +400,7 @@ def cafe_white_tray(size=(.60, .44), rim=.022, thick=.006):
     return [floor, r1, r2, r3, r4]
 
 
-@model
+@K.model
 def cafe_white_mug(r=.0388, height=.096, wall=.0045):
     """White ceramic Mila coffee mug (~7.8 cm dia x 9.6 cm tall) with side D-handle at +x."""
     mat = K.material('cafe_pot_mug_white', (.86, .86, .85), .18)
@@ -429,7 +429,7 @@ def cafe_white_mug(r=.0388, height=.096, wall=.0045):
     return [mug]
 
 
-@model
+@K.model
 def cafe_red_plate(r=.112, height=.018):
     """Glossy red plastic round dinner plate (~22.4 cm dia)."""
     red = K.material('cafe_pot_plate_red', (.70, .08, .05), .22)
@@ -440,7 +440,7 @@ def cafe_red_plate(r=.112, height=.018):
     return [K.revolve('plate', prof, red, 64)]
 
 
-@model
+@K.model
 def button_board(size=(.195, .155, .024)):
     """Wooden Montessori switchboard with colorful buttons (fixed prop on Room B table)."""
     wood = K.material('cafe_pot_board_wood', (.76, .66, .48), .60)

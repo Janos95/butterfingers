@@ -2,8 +2,6 @@
 from math import cos, pi, sin
 
 from models import kit as K
-from models.lab_tableware import cut_up
-from models.kit import model
 
 
 def _dense_box(name, lo, hi, mat, step=.005):
@@ -40,7 +38,7 @@ def _hollow_round(name, r_bot, r_top, h, wall, n, mat, inner_mat=None):
     return parts
 
 
-@model
+@K.model
 def dark_kitchen_counter(drawer_q0=None, dw_y=0., dr_y=-.38, dr_w=.44, dr_h=.145, depth=.64, counter_h=.90, up_x=.24, up_z=.52, sink_y=.60):
     """WEIRD office kitchen counter (dark grey stone top, grey tile backsplash, honey-wood cabinets & microwave tower, stainless dishwasher & sink).
 
@@ -95,14 +93,16 @@ def dark_kitchen_counter(drawer_q0=None, dw_y=0., dr_y=-.38, dr_w=.44, dr_h=.145
         parts.append(K.box('cab_low_r', (.02, y0, -counter_h), (depth, dw_y - .145, -t - .002), wood, .002, 1))
         parts.append(K.box('cab_low_l', (.02, dw_y + .465, -counter_h), (depth, y1, -t - .002), wood, .002, 1))
         parts.append(K.box('cab_dw_back', (.055, dw_y - .145, -counter_h), (depth, dw_y + .465, -t - .002), black))
-        return cut_up(parts)
+        return K.cut_up(parts)
 
     ya, yb = dr_y - dr_w / 2, dr_y + dr_w / 2
     z_top = -t - .006
     z_bot = z_top - dr_h
     parts += [
         K.box('cab_low_r', (.02, y0, -counter_h), (depth, ya - .008, -t - .002), wood, .002, 1),
-        K.box('cab_low_mid', (.02, yb + .008, -counter_h), (depth, dw_y - .145, -t - .002), wood, .002, 1) if yb + .008 < dw_y - .145 else K.box('cab_sep', (.02, yb + .002, -counter_h), (depth, yb + .012, -t - .002), wood_d),
+        K.box('cab_low_mid', (.02, yb + .008, -counter_h), (depth, dw_y - .145, -t - .002), wood, .002,
+              1) if yb + .008 < dw_y - .145 else K.box('cab_sep', (.02, yb + .002, -counter_h),
+              (depth, yb + .012, -t - .002), wood_d),
         K.box('cab_low_l', (.02, dw_y + .465, -counter_h), (depth, y1, -t - .002), wood, .002, 1),
         K.box('cab_dw_back', (.055, dw_y - .145, -counter_h), (depth, dw_y + .465, -t - .002), black),
         # Lower door below drawer bay + back wall of drawer bay
@@ -135,10 +135,10 @@ def dark_kitchen_counter(drawer_q0=None, dw_y=0., dr_y=-.38, dr_w=.44, dr_h=.145
     drawer.name = 'drawer'
     drawer.location = (.02, dr_y, cz)
     joints = dict(drawer=dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .28], q0=float(drawer_q0)))
-    return cut_up(parts) + [drawer], joints
+    return K.cut_up(parts) + [drawer], joints
 
 
-@model
+@K.model
 def island_counter(drawer_q0=None, dr_y=0., dr_w=.48, dr_h=.150, depth=.92, counter_h=.90, length=3.4):
     """WEIRD long glossy dark-grey office island counter with honey-wood lower drawers before tall glass hall windows.
 
@@ -171,7 +171,7 @@ def island_counter(drawer_q0=None, dr_y=0., dr_w=.48, dr_h=.150, depth=.92, coun
     ]
     if drawer_q0 is None:
         parts.append(K.box('cab', (.03, -hl + .02, -counter_h), (depth - .02, hl - .02, -t - .002), wood, .002, 1))
-        return cut_up(parts)
+        return K.cut_up(parts)
 
     ya, yb = dr_y - dr_w / 2, dr_y + dr_w / 2
     z_top = -t - .006
@@ -211,10 +211,10 @@ def island_counter(drawer_q0=None, dr_y=0., dr_w=.48, dr_h=.150, depth=.92, coun
     drawer.name = 'drawer'
     drawer.location = (.03, dr_y, cz)
     joints = dict(drawer=dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .28], q0=float(drawer_q0)))
-    return cut_up(parts) + [drawer], joints
+    return K.cut_up(parts) + [drawer], joints
 
 
-@model
+@K.model
 def dishwasher_kitchen(q0=.88, dw_w=.59, dw_h=.68, depth=.64, counter_h=.86):
     """WEIRD dark office kitchen with bottom-hinged brushed stainless-steel dishwasher door.
 
@@ -263,10 +263,10 @@ def dishwasher_kitchen(q0=.88, dw_w=.59, dw_h=.68, depth=.64, counter_h=.86):
     K.paint(door, dark_st, lambda c, n: c.z > dw_h - .065 and c.x < 0.)
     door.location = (.022, 0., z_hinge)
     joints = dict(door=dict(joint='hinge', axis=[0., -1., 0.], limits=[0., 1.48], q0=float(q0)))
-    return cut_up(parts) + [door], joints
+    return K.cut_up(parts) + [door], joints
 
 
-@model
+@K.model
 def purple_spoon(length=.185, handle_l=.115, handle_r=.0030):
     """Silver metal spoon with cylindrical purple plastic handle (origin at handle-neck junction, +x along handle, -x toward bowl, z=0 bottom of handle)."""
     purple = K.material('island_spoon_purple', (.42, .16, .58), .34)
@@ -289,14 +289,14 @@ def purple_spoon(length=.185, handle_l=.115, handle_r=.0030):
     return [ob]
 
 
-@model
+@K.model
 def woven_basket(r_bot=.080, r_top=.108, h=.056, wall=.006, n=16):
     """Shallow round golden-straw woven basket (origin at bottom center z=0)."""
     straw = K.material('island_straw', (.76, .62, .34), .68)
     return _hollow_round('basket', r_bot, r_top, h, wall, n, straw)
 
 
-@model
+@K.model
 def toy_carrot(length=.145, d_max=.038, d_tip=.010):
     """Rigid bright-orange plastic toy carrot with stiff green leafy crown (origin at bottom resting plane z=0, length along +x from crown to tip)."""
     orange = K.material('island_carrot_orange', (.94, .42, .05), .36)
@@ -321,7 +321,7 @@ def toy_carrot(length=.145, d_max=.038, d_tip=.010):
     return [K.join(body, crown)]
 
 
-@model
+@K.model
 def toy_strawberry(d=.044, h=.054):
     """Chunky bright red-orange plastic toy strawberry with green calyx (origin at bottom resting plane z=0, axis along +x)."""
     red = K.material('island_berry_red', (.86, .16, .10), .35)
@@ -342,7 +342,7 @@ def toy_strawberry(d=.044, h=.054):
     return [K.join(berry, cap)]
 
 
-@model
+@K.model
 def toy_pepper(d=.052, h=.058):
     """Green plastic toy bell pepper prop inside basket (origin at z=0)."""
     green = K.material('island_pepper_green', (.14, .48, .12), .34)
@@ -351,7 +351,7 @@ def toy_pepper(d=.052, h=.058):
     return [K.revolve('pepper', prof, green, 16)]
 
 
-@model
+@K.model
 def island_toaster(lx=.20, ly=.28, h=.18):
     """Brushed stainless 4-slice toaster prop on WEIRD kitchen counter (origin at bottom center z=0)."""
     steel = K.material('island_toast_steel', (.68, .70, .72), .22, .92)

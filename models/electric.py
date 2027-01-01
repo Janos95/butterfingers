@@ -2,12 +2,11 @@
 from math import cos, pi, sin
 
 from models import kit as K
-from models.kit import model
 
 PITCH = .00635                     # half the distance between two flat blades
 
 
-@model
+@K.model
 def power_strip(outlets=3, step=.053, height=.036):
     """Outlets along +y, the first at the origin, resting on z = 0. A thick black plug fills the last one."""
     white = K.material('strip_white', (.93, .93, .91), .32)
@@ -37,14 +36,15 @@ def power_strip(outlets=3, step=.053, height=.036):
     return parts+[plug]
 
 
-@model
+@K.model
 def charger(size=(.0178, .026, .032)):
     """Phone charger, blades down, the cable leaves at the top. The origin is the middle of its lower face."""
     white = K.material('charger_white', (.95, .95, .93), .22)
     metal = K.material('blade', (.80, .72, .50), .25, .9)
     x, y, z = size
     body = K.extrude('charger', K.rounded_rect((-x/2, -y/2), (x/2, y/2), .004, 6), 0, z, white, .0022, 3)
-    boot = K.revolve('boot', [(0, 0), (.0046, 0), (.0046, .003), (.0034, .0045), (.0036, .0065), (.0029, .008), (.0031, .0100), (.0025, .0115), (.0025, .013), (0, .013)], white, 24)
+    boot = K.revolve('boot', [(0, 0), (.0046, 0), (.0046, .003), (.0034, .0045), (.0036, .0065), (.0029, .008),
+                              (.0031, .0100), (.0025, .0115), (.0025, .013), (0, .013)], white, 24)
     K.join(body, K.move(boot, (0, 0, z-.0005)))
     parts = [body]
     for s in (-1, 1):
@@ -52,17 +52,19 @@ def charger(size=(.0178, .026, .032)):
     return parts
 
 
-@model
+@K.model
 def mains_plug():
     """Rubber plug at the end of a cord, blades down, the cord leaves at the top. The origin is the middle of its lower face."""
     black, metal = K.material('plug_black', (.05, .05, .055), .45), K.material('blade', (.80, .72, .50), .25, .9)
-    keys = [(0, .0125, .0085), (.0015, .0135, .0095), (.014, .0135, .0095), (.024, .0105, .0085), (.030, .0072, .0068), (.034, .0066, .0066), (.050, .0048, .0048)]
-    body = K.loft('plug', [[(b*x, a*y, z) for x, y in (lambda q: [(cos(t)*(abs(cos(t))**-.45 if abs(cos(t)) > 1e-6 else 0), sin(t)*(abs(sin(t))**-.45 if abs(sin(t)) > 1e-6 else 0)) for t in q])
+    keys = [(0, .0125, .0085), (.0015, .0135, .0095), (.014, .0135, .0095), (.024, .0105, .0085), (.030, .0072, .0068),
+            (.034, .0066, .0066), (.050, .0048, .0048)]
+    body = K.loft('plug', [[(b*x, a*y, z) for x, y in (lambda q: [(cos(t)*(abs(cos(t))**-.45 if abs(cos(t)) > 1e-6 else 0),
+            sin(t)*(abs(sin(t))**-.45 if abs(sin(t)) > 1e-6 else 0)) for t in q])
                             ([2*pi*(k+.5)/32 for k in range(32)])] for z, a, b in K.smooth(keys, 3)], black)
     return [body]+[K.box(f'blade_{s}', (-.0032, s*PITCH-.00075, -.016), (.0032, s*PITCH+.00075, .0005), metal, .0004, 2) for s in (-1, 1)]
 
 
-@model
+@K.model
 def tv_stand(hook=(-.048, -.090, 1.20), top=1.235):
     """Television on a wheeled stand, seen from behind (-y). Its floor is z = 0, its posts stand at x = -.085 and .085, y = 0.
     hook: a cable hook, a rod that points at the viewer from the plate between the posts and turns up at its tip."""
@@ -112,5 +114,6 @@ def tv_stand(hook=(-.048, -.090, 1.20), top=1.235):
         parts.append(K.box(f'rail_{s}', (s*.17-.018, y0-.022, 1.06), (s*.17+.018, y0-.0002, 1.52), black, .002, 2))
     for z in (1.10, 1.44):
         parts.append(K.box(f'cross_{z}', (-.235, .0242, z), (.235, .0528, z+.045), black, .002, 2))
-    parts.append(K.move(K.revolve('inlet', [(0, 0), (.0075, 0), (.0075, .012), (.010, .014), (.010, .030), (0, .030)], rubber, 24), (-.347, y0+.016, z0-.0295)))
+    parts.append(K.move(K.revolve('inlet', [(0, 0), (.0075, 0), (.0075, .012), (.010, .014), (.010, .030), (0, .030)], rubber, 24),
+                        (-.347, y0+.016, z0-.0295)))
     return parts

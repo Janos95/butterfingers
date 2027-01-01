@@ -4,7 +4,6 @@ Sizes from the wrist films of episode 0 (Unitree G1_Dex1_Replace_Mosquito_Liquid
 from math import cos, pi, sin, sqrt
 
 from models import kit as K, refill_labels as art
-from models.kit import model
 from models.threads import ridge
 
 SHOULDER, PITCH, TURNS, FIRST = .0485, .003, 1.0, .0040     # height of the bottle's shoulder, on which cap and heater come to lie; the thread; its first ridge over the shoulder
@@ -13,9 +12,6 @@ SIGMA = 152*pi/180                                           # where the heater'
 BLADE, FRONT = .0127/2, .040                                 # half their distance; the face from which they stand out
 ROWS, COLUMN, DEPTH = (.050, .088, .126, .164), .0115, .030  # outlets of the strip
 
-
-def _mm(q):
-    return [(r/1000, z/1000) for r, z in q]
 
 
 def _plastic():
@@ -29,11 +25,18 @@ def _bottle(level):
     ring = K.material('plotter_stopper', (.93, .95, .94), .41)
     wick = K.material('plotter_wick', rough=.87, image=art.felt())
     label = K.material('plotter_label', rough=.32, image=art.refill())
-    glass = K.revolve('glass', _mm([(0, .6), (17, .6), (18.5, 0), (20.3, 1.2), (21.4, 4), (21.5, 6), (21.5, 35), (21, 38.5), (19, 43), (16, 46.8), (14.4, s), (11, s), (11, s+11.6), (10.6, s+12), (9.8, s+12), (9.8, s-1.2), (14.6, 45), (17.8, 41.6), (19.6, 37.6), (20.1, 34.6), (20.1, 5.4), (18.6, 2.4), (0, 2.4)]), green, 72)
-    paper = K.revolve('label', _mm([(21.45, 9), (21.65, 9), (21.65, 25), (21.45, 25)]), label, 72)
-    fill = K.revolve('juice', _mm([(3.6, 2.6), (18.4, 2.6), (19.9, 5.6), (19.9, min(34, level)), (19.9 if level < 36 else 14.6, level), (3.6, level)]), juice, 48)
-    stop = K.revolve('stopper', _mm([(3.52, s+8), (9.75, s+8), (9.75, s+12.1), (11, s+12.1), (11, s+14), (10.4, s+14.6), (6.4, s+14.6), (5.4, s+13), (3.52, s+13)]), ring, 48)
-    rod = K.revolve('wick', _mm([(0, 6), (3.5, 6), (3.5, s+38), (3.2, s+38.4), (0, s+38.4)]), wick, 32)
+    glass = K.revolve('glass', K.mm([(0, .6), (17, .6), (18.5, 0), (20.3, 1.2), (21.4, 4), (21.5, 6), (21.5, 35), (21, 38.5),
+                                    (19, 43), (16, 46.8), (14.4, s), (11, s), (11, s+11.6), (10.6, s+12), (9.8, s+12),
+                                    (9.8, s-1.2), (14.6, 45), (17.8, 41.6), (19.6, 37.6), (20.1, 34.6), (20.1, 5.4),
+                                    (18.6, 2.4), (0, 2.4)]), green, 72)
+    paper = K.revolve('label', K.mm([(21.45, 9), (21.65, 9), (21.65, 25), (21.45, 25)]), label, 72)
+    fill = K.revolve('juice',
+                     K.mm([(3.6, 2.6), (18.4, 2.6), (19.9, 5.6), (19.9, min(34, level)), (19.9 if level < 36 else 14.6, level), (3.6, level)]),
+                     juice, 48)
+    stop = K.revolve('stopper',
+                     K.mm([(3.52, s+8), (9.75, s+8), (9.75, s+12.1), (11, s+12.1), (11, s+14), (10.4, s+14.6), (6.4, s+14.6), (5.4, s+13), (3.52, s+13)]),
+                     ring, 48)
+    rod = K.revolve('wick', K.mm([(0, 6), (3.5, 6), (3.5, s+38), (3.2, s+38.4), (0, s+38.4)]), wick, 32)
     # Place the title over the front of each bottle. Use height on the film,
     # not the arc length down the back and up the front of the label stock.
     for loop, tex in zip(paper.data.loops, paper.data.uv_layers.active.data):
@@ -43,32 +46,37 @@ def _bottle(level):
     return [glass, paper, fill, stop, rod, ridge('thread', MALE, DEEP, WIDE, PITCH, TURNS, 0., SHOULDER+FIRST, green, face=SHOULDER)]
 
 
-@model
+@K.model
 def mosquito_refill():
     """The full bottle. Stands on z = 0, its shoulder at z = 48.5 mm; the wick reaches 38.4 mm above it."""
     return _bottle(44)
 
 
-@model
+@K.model
 def spent_refill():
     return _bottle(9)
 
 
-@model
+@K.model
 def mosquito_refill_cap():
     """Cap with a ribbed skirt. z = 0 its lower edge, which lies on the shoulder of the bottle; inside the thread and a deep hole for the wick."""
     white = K.material('plotter_cap_white', (.953, .949, .946), .33)
     wall = FEMALE*1000
     n = 96
-    ring = lambda r, z, d: [((r-d*max(0, cos(4*2*pi*k/n)-.35)/.65)/1000*cos(2*pi*k/n), (r-d*max(0, cos(4*2*pi*k/n)-.35)/.65)/1000*sin(2*pi*k/n), z/1000) for k in range(n)]
-    cone = K.loft('cap', [ring(14.6, 0., 0), ring(14.8, 12.8, 0), ring(14.3, 14, 0), ring(12.6, 14.6, .9), ring(12.2, 17, 1.1), ring(10.9, 26, 1.1), ring(9.6, 38, 1.0), ring(9.2, 44, .8), ring(8.6, 46.4, .5), ring(6.6, 48, 0)], white)
-    K.cut(cone, K.revolve('hole', _mm([(0, -1), (wall, -1), (wall, 15.2), (9.4, 16.2), (6.6, 30), (5.4, 43), (0, 43)]), white, 96))
-    ribs = K.loft('ribs', [[((14.9+.25*(k % 2))/1000*cos(2*pi*k/144), (14.9+.25*(k % 2))/1000*sin(2*pi*k/144), z/1000) for k in range(144)] for z in (.0, 12)], white)
-    K.cut(ribs, K.revolve('hole2', _mm([(0, -1), (14.2, -1), (14.2, 14), (0, 14)]), white, 96))
+    ring = lambda r, z, d: [((r-d*max(0, cos(4*2*pi*k/n)-.35)/.65)/1000*cos(2*pi*k/n),
+                             (r-d*max(0, cos(4*2*pi*k/n)-.35)/.65)/1000*sin(2*pi*k/n), z/1000) for k in range(n)]
+    cone = K.loft('cap', [ring(14.6, 0., 0), ring(14.8, 12.8, 0), ring(14.3, 14, 0), ring(12.6, 14.6, .9),
+                          ring(12.2, 17, 1.1), ring(10.9, 26, 1.1), ring(9.6, 38, 1.0), ring(9.2, 44, .8),
+                          ring(8.6, 46.4, .5), ring(6.6, 48, 0)], white)
+    K.cut(cone, K.revolve('hole', K.mm([(0, -1), (wall, -1), (wall, 15.2), (9.4, 16.2), (6.6, 30), (5.4, 43), (0, 43)]), white, 96))
+    ribs = K.loft('ribs',
+                  [[((14.9+.25*(k % 2))/1000*cos(2*pi*k/144), (14.9+.25*(k % 2))/1000*sin(2*pi*k/144), z/1000) for k in range(144)] for z in (.0, 12)],
+                  white)
+    K.cut(ribs, K.revolve('hole2', K.mm([(0, -1), (14.2, -1), (14.2, 14), (0, 14)]), white, 96))
     return [cone, ribs, ridge('thread', FEMALE, -DEEP, WIDE, PITCH, TURNS, 0., FIRST, white)]
 
 
-@model
+@K.model
 def mosquito_heater():
     """The plug-in heater. z = 0 is its open underside, the bottle's hole along z; the plug's blades point to +y, their tips at y = 56 mm, z = 20 +- 6.35 mm.
     Inside: the thread, over it an open room and the heating ring (8.2 wide for a wick of 7), then the hole in the top, through which one sees the wick."""
@@ -77,14 +85,19 @@ def mosquito_heater():
     body = K.extrude('body', K.rounded_rect((-.027, -.027), (.027, .0245), .013, 7), 0, .040, white, .0040, 3)
     K.join(body, K.box('block1', (-.0165, .020, .0030), (.0165, .0330, .0365), white, .003, 2))
     K.join(body, K.box('block2', (-.0130, .028, .0045), (.0130, FRONT, .0355), white, .0015, 2))
-    K.cut(body, K.revolve('hole', _mm([(0, -2), (wall+.7, -2), (wall+.7, 0), (wall, .7), (wall, 15.6), (wall, 21), (9, 21), (9, 35), (4.2, 35), (4.2, 42), (0, 42)]), white, 96))
+    K.cut(body, K.revolve('hole',
+                          K.mm([(0, -2), (wall+.7, -2), (wall+.7, 0), (wall, .7), (wall, 15.6), (wall, 21), (9, 21), (9, 35), (4.2, 35), (4.2, 42), (0, 42)]),
+                          white, 96))
     for k in range(4):
         a = pi/4+k*pi/2
-        K.cut(body, K.move(K.revolve('foot', _mm([(0, -1), (2.2, -1), (2.2, 1.2), (0, 1.2)]), white, 16), (.0225*cos(a), .0215*sin(a)-.001, 0)))
+        K.cut(body, K.move(K.revolve('foot', K.mm([(0, -1), (2.2, -1), (2.2, 1.2), (0, 1.2)]), white, 16), (.0225*cos(a), .0215*sin(a)-.001, 0)))
     K.cut(body, K.group('rays', [K.move(K.box('ray', (.0085, -.00035, .0394), (.0130, .00035, .0410), white), rot=(0, 0, 10*k)) for k in range(36)]))
-    ring = K.revolve('heat', _mm([(4.1, 22), (8.95, 22), (8.95, 34.9), (4.1, 34.9)]), dark, 48)
+    ring = K.revolve('heat', K.mm([(4.1, 22), (8.95, 22), (8.95, 34.9), (4.1, 34.9)]), dark, 48)
     end = lambda y, w, t, z: [(-w, y, z-t), (w, y, z-t), (w, y, z+t), (-w, y, z+t)]
-    blades = [K.loft(f'blade{s}', [end(FRONT-.004, .00315, .00075, .020+s*BLADE), end(FRONT+.0140, .00315, .00075, .020+s*BLADE), end(FRONT+.0155, .0026, .00045, .020+s*BLADE), end(FRONT+.016, .0021, .00030, .020+s*BLADE)], steel) for s in (-1, 1)]
+    blades = [K.loft(f'blade{s}', [end(FRONT-.004, .00315, .00075, .020+s*BLADE),
+                                   end(FRONT+.0140, .00315, .00075, .020+s*BLADE),
+                                   end(FRONT+.0155, .0026, .00045, .020+s*BLADE),
+                                   end(FRONT+.016, .0021, .00030, .020+s*BLADE)], steel) for s in (-1, 1)]
     # Slotted air outlets on top. The side faces are gripped, so there
     # only the finish changes. The extra raised flutes stop on the corners.
     K.paint(body, K.material('plotter_vent', (.69, .68, .65), .58),
@@ -176,8 +189,8 @@ def _flutes():
         x, y, a = surface(t)
         arch.append(((x+.19*sin(a))/1000, (y-.19*cos(a))/1000, (18+sqrt(max(0, 7**2-t*t)))/1000))
     trim = K.sweep('trim', arch, K.circle(.0004, 8), white, (0, 1, 0))
-    rim = K.revolve('rim', _mm([(5.63, 0), (6.8, 0), (6.8, .67), (6.62, .94), (6.25, 1.1), (5.63, 1.1)]), white, 48)
-    knob = K.revolve('knob', _mm([(0, 0), (5.38, 0), (5.38, 1.6), (5.25, 1.93), (4.95, 2.07), (0, 2.16)]),
+    rim = K.revolve('rim', K.mm([(5.63, 0), (6.8, 0), (6.8, .67), (6.62, .94), (6.25, 1.1), (5.63, 1.1)]), white, 48)
+    knob = K.revolve('knob', K.mm([(0, 0), (5.38, 0), (5.38, 1.6), (5.25, 1.93), (4.95, 2.07), (0, 2.16)]),
                      K.material('plotter_button', (.917, .916, .919), .39), 48)
     for ob in (knob, rim):
         K.move(ob, (0, -.0269, .018), (90, 0, 0))
@@ -186,7 +199,7 @@ def _flutes():
 
 def _screws():
     steel = K.material('plotter_zinc', (.56, .55, .51), .36, .78)
-    screw = K.revolve('head', _mm([(0, 0), (1.8, 0), (1.8, .56), (1.55, .78), (0, .86)]), steel, 16)
+    screw = K.revolve('head', K.mm([(0, 0), (1.8, 0), (1.8, .56), (1.55, .78), (0, .86)]), steel, 16)
     for a in (0, 90):
         K.cut(screw, K.move(K.box('drive', (-.0011, -.00023, .00039), (.0011, .00023, .001), steel), rot=(0, 0, a)))
     heads = []
@@ -198,7 +211,7 @@ def _screws():
     return [K.group('screws', heads)]
 
 
-@model
+@K.model
 def mosquito_strip():
     """Power strip that hangs. x to the right, z up, y = 0 its back, the front at y = -30 mm; a tab with a hole over its upper end. Eight outlets in two columns, each with two flat slots 12.7 mm apart (earth between them) and two slanted ones.
     Behind the front plate, 3 mm thick, lies an open room for the contacts (springs in the scene, in the two lowest outlets)."""
@@ -213,7 +226,8 @@ def mosquito_strip():
                 holes.append(K.box('slot', (c-.00345, -DEPTH-.002, z+k*BLADE-.00105), (c+.00345, -DEPTH+.0035, z+k*BLADE+.00105), white))
             holes.append(K.box('room', (c-.0042, -DEPTH+.003, z-.0112), (c+.0042, -DEPTH+.0250, z+.0112), white))
             for k in (-1, 1):
-                holes.append(K.move(K.box('slant', (-.0034, -DEPTH-.002, -.00105), (.0034, -DEPTH+.012, .00105), white), (s*.0235, 0, z+k*.0055), (0, -s*k*32, 0)))
+                holes.append(K.move(K.box('slant', (-.0034, -DEPTH-.002, -.00105), (.0034, -DEPTH+.012, .00105), white),
+                                    (s*.0235, 0, z+k*.0055), (0, -s*k*32, 0)))
                 if zi == 0:
                     feet.append(K.box('foot', (c-.0036, -.0075, z+k*BLADE-.0030), (c+.0036, -.0049, z+k*BLADE+.0030), bronze))
     for h in holes:
@@ -230,18 +244,18 @@ def mosquito_strip():
     K.cut(rim, K.extrude('window', K.rounded_rect((-.00865, .01425), (.00865, .02675), .004, 5),
                          -.033, -.029, gap, axes='xzy'))
     spot = K.material('plotter_ruby', (.47, .023, .052), .16)
-    lens = K.revolve('pilot', _mm([(0, 0), (1.62, 0), (1.62, .35), (1.39, .59), (1, .69), (0, .74)]), spot, 28)
+    lens = K.revolve('pilot', K.mm([(0, 0), (1.62, 0), (1.62, .35), (1.39, .59), (1, .69), (0, .74)]), spot, 28)
     K.move(lens, (-.0185, -.02991, .0205), (90, 0, 0))
     led = K.box('led', (-.002, -DEPTH-.0005, .184), (.002, -DEPTH+.001, .186), red, .00039, 3)
     tab = K.extrude('tab', K.rounded_rect((-.012, .194), (.012, .222), .009, 6), -.0050, -.0012, grey, axes='xzy')
-    K.cut(tab, K.move(K.revolve('eye', _mm([(0, -9), (4.5, -9), (4.5, 9), (0, 9)]), grey, 24), (0, 0, .211), (90, 0, 0)))
+    K.cut(tab, K.move(K.revolve('eye', K.mm([(0, -9), (4.5, -9), (4.5, 9), (0, 9)]), grey, 24), (0, 0, .211), (90, 0, 0)))
     sleeve = [(0, -8), (3.6, -8)]
     for k in range(4):
         r = 3.88+.39*k
         z = -8+2*k
         sleeve.extend([(r, z+.23), (r, z+1.43), (r-.36, z+1.53), (r-.36, z+1.99)])
     sleeve += [(5.6, .1), (0, .1)]
-    boot = K.move(K.revolve('strain_relief', _mm(sleeve), grey, 24), (0, -.012, 0))
+    boot = K.move(K.revolve('strain_relief', K.mm(sleeve), grey, 24), (0, -.012, 0))
     # Light pipe through the top of the faceplate, and the silver switch bezel.
     border = K.material('plotter_trim', (.77, .75, .72), .24, .55)
     K.paint(rim, border, lambda p, n: n.y < -.6)
@@ -250,12 +264,14 @@ def mosquito_strip():
     return [shell, button, led, tab, K.group('feet', feet), rim, lens, boot, pilot]
 
 
-@model
+@K.model
 def hook_wall(z=.27, size=(1.3, 1.25), low=-.05):
     """White wall with a peg for the strip. y = 0 its face, the peg at x = 0 and the height z, its end bent up."""
     paint, steel = K.material('plotter_wall', rough=.89, image=art.plaster()), K.material('plotter_peg', (.70, .70, .72), .3, .8)
-    peg = K.sweep('peg', [(0, .004, z), (0, -.010, z), (0, -.0135, z+.0012), (0, -.0150, z+.0045), (0, -.0150, z+.0090)], K.circle(.0022, 12), steel, up=(1, 0, 0))
-    plate = K.move(K.revolve('plate', _mm([(0, -1), (13, -1), (13, .9), (0, .9)]), K.material('plotter_plate', (.10, .50, .66), .4), 32), (0, 0, z), (90, 0, 0))
+    peg = K.sweep('peg', [(0, .004, z), (0, -.010, z), (0, -.0135, z+.0012), (0, -.0150, z+.0045), (0, -.0150, z+.0090)],
+                  K.circle(.0022, 12), steel, up=(1, 0, 0))
+    plate = K.move(K.revolve('plate', K.mm([(0, -1), (13, -1), (13, .9), (0, .9)]), K.material('plotter_plate', (.10, .50, .66), .4), 32),
+                   (0, 0, z), (90, 0, 0))
     wall = K.box('wall', (-size[0]/2, .0, low), (size[0]/2, .06, low+size[1]), paint)
     K.fit_uv(wall, (-size[0]/2, low), (size[0]/2, low+size[1]), axes=(0, 2))
     pad = K.extrude('adhesive', K.rounded_rect((-.034, z-.01), (.034, z+.0665), .012),
@@ -264,15 +280,14 @@ def hook_wall(z=.27, size=(1.3, 1.25), low=-.05):
     return [wall, plate, peg, pad]
 
 
-@model
+@K.model
 def heater_desk(size=(1.25, .52), top=.025, height=.74):
     """Pale laminated bench on square tubing. z = 0 its top, y = 0 its far edge."""
-    from models.kitchen_robot_stand import slab
     wood = K.material('heater_desk', rough=.43, image=art.wood())
     steel = K.material('plotter_square_tube', (.20, .225, .24), .51, .16)
     feet = K.material('plotter_caps', (.09, .1, .11), .55)
     x, y = size[0]/2, size[1]
-    board = slab('top', (-x, -y, -top), (x, 0, 0), wood, 1.)
+    board = K.slab('top', (-x, -y, -top), (x, 0, 0), wood, 1.)
     for d in board.data.uv_layers.active.data:
         d.uv = d.uv[0]/size[0]+.5, d.uv[1]/y+1
     parts = [board]
@@ -284,7 +299,7 @@ def heater_desk(size=(1.25, .52), top=.025, height=.74):
     return parts
 
 
-@model
+@K.model
 def plug_room():
     """Unitree bench room. Floor at local z=0, work surface 74 cm above."""
     paint = K.material('plotter_lab', (.83, .853, .879), .82)

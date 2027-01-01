@@ -7,7 +7,6 @@ All threaded parts have their thread axis along local +Z, pointing from pump bod
 """
 from math import cos, pi, sin
 from models import kit as K
-from models.kit import model
 from models.threads import ridge
 
 # Shared 1.5-inch fire hose thread parameters (SI, metres)
@@ -32,7 +31,7 @@ HP_TURNS = 3.0       # 8.46 mm threaded length (-0.0160 to -0.00754), seat at +0
 HP_FACE = .0040
 
 
-@model
+@K.model
 def pump_outlet():
     """Male 1.5-inch NH discharge nipple on the Mark III fire pump volute.
     Local +Z points OUT of the pump toward the hose.
@@ -59,7 +58,7 @@ def pump_outlet():
     return [nipple, th]
 
 
-@model
+@K.model
 def hand_pump_body():
     """Fixed Mark III centrifugal fire pump volute, support cradle, and left-side engine block.
     Placed in world frame (z = 0 is table top).
@@ -95,7 +94,7 @@ def hand_pump_body():
     return parts
 
 
-@model
+@K.model
 def hand_pump():
     """Red hand-primer pump with integral female 1.5-inch NH thread, yellow label band,
     black front flange, pulled-out brass plunger rod, and black handle.
@@ -142,7 +141,7 @@ def hand_pump():
     return [barrel, th, flange, rod, handle]
 
 
-@model
+@K.model
 def hose_coupling():
     """Female 1.5-inch NH swivel fire-hose coupling:
     - Main body (`shank`): 48 mm OD brushed aluminum ferrule (z in [0.001, 0.084]) to which
@@ -200,7 +199,7 @@ def hose_coupling():
     return [shank, ring], joints
 
 
-@model
+@K.model
 def hose_anchor():
     """Small dark hose clamp block on the table edge to anchor the far end of the fire hose."""
     dark = K.material('pump_anchor_dark', (.12, .12, .13), .55, .40)

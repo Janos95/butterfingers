@@ -5,11 +5,8 @@ from math import cos, pi, sin
 import numpy as np
 
 from models import kit as K
-from models.kit import TEX, model
 
 U = .0370                                                # the blocks' measure: thickness, and the width of a bar
-FOAM = dict(red=(.80, .20, .10), blue=(.08, .22, .62), green=(.10, .66, .44), purple=(.36, .24, .62), yellow=(.86, .84, .20), peach=(.93, .66, .32))
-
 
 def _hash(rgb):
     return '%02x%02x%02x' % tuple(int(255*c) for c in rgb)
@@ -19,13 +16,12 @@ def _foam(rgb):
     return K.material('produce_foam_'+_hash(rgb), rgb, .85)
 
 
-@model
+@K.model
 def produce_block(kind='bar', rgb=(.36, .24, .62), hole=.0425, step=.005):
     """Foam building block, its foot at z = 0, its middle over the origin, points every 5 mm where jaws take it.
     square 74 x 74 x 36 lying · ring: the same with a round hole through it · bar 74 along x, 37 wide and high · arch: a bar with a half round gate through its foot along y ·
     bridge: 150 x 37 x 73 standing on its two feet · roll 37 x 73, long_roll 37.5 x 149, both standing · triangle: a right angle with legs of 72, lying · wedge: the same standing on its longest side, ridge along y ·
     ring_up: the ring standing on its edge, 74 wide along x, its hole along y · arch_flat, bridge_flat: lying on the side, the gate open towards +y."""
-    from models.lab_tableware import _dense
     if kind in ('ring_up', 'arch_flat', 'bridge_flat'):
         ob, = produce_block(kind.split('_')[0], rgb, hole, step)
         return [K.move(ob, *dict(ring_up=((0, .018, .037), (90, 0, 0)), arch_flat=((0, .01825, U/2), (90, 0, 0)), bridge_flat=((0, .0365, U/2), (90, 0, 0)))[kind])]
@@ -69,11 +65,11 @@ def produce_block(kind='bar', rgb=(.36, .24, .62), hole=.0425, step=.005):
         ob = K.extrude('block', [(-.0509, 0), (.0509, 0), (0, .0509)], -h, h, m, axes='xzy')
     else:
         raise ValueError(kind)
-    _dense(ob, lo, hi, step)
+    K.bisect(ob, lo, hi, step)
     return [ob]
 
 
-@model
+@K.model
 def flat_bowl(rgb=(.05, .45, .75), r=.0590, foot=.0425, height=.0505, wall=.0020, beans=False):
     """Plastic children's bowl with a flat floor and a steep, slightly round side, drawn pale and solid (the real ones let some light through). beans: coffee beans in it and a red toy strawberry on them, all of one piece."""
     m = K.material('produce_bowl_'+_hash(rgb), rgb, .35)
@@ -96,7 +92,7 @@ def flat_bowl(rgb=(.05, .45, .75), r=.0590, foot=.0425, height=.0505, wall=.0020
     return parts
 
 
-@model
+@K.model
 def produce_tape_dispenser():
     """Black desk dispenser with a roll of clear tape, along x, its blade at +x, foot at z = 0."""
     black, white, steel = K.material('produce_disp', (.030, .030, .032), .45), K.material('produce_tape', (.80, .81, .80), .4), K.material('produce_blade', (.6, .6, .6), .3, .9)
@@ -106,25 +102,27 @@ def produce_tape_dispenser():
     return [ob, K.move(ring, (.004, 0, .0475), (90, 0, 0)), K.box('blade', (.0745, -.012, .0362), (.0775, .012, .0385), steel)]
 
 
-@model
+@K.model
 def carrot(length=.133, r=.0190, stalk=.0085):
     """Smooth orange toy carrot with its bunch of leaves, along x: tip at +length, its shoulder at 0, leaves to -.080; the axis is z = 0. The soft leaves are drawn stiff: a flat stalk `stalk` thick (along y) where
     the jaws take it, with points every 4 mm, then a tuft."""
-    from models.lab_tableware import _dense
     orange, green = K.material('carrot', (.93, .30, .02), .3), K.material('produce_leaves', (.10, .20, .055), .8)
-    side = [(0, 0), (.0080, 0), (.0140, .0025), (.0178, .009), (r, .018), (.0186, .036), (.0165, .060), (.0135, .084), (.0098, .107), (.0060, .125), (.0028, length-.0008), (0, length)]
+    side = [(0, 0), (.0080, 0), (.0140, .0025), (.0178, .009), (r, .018), (.0186, .036), (.0165, .060), (.0135, .084),
+            (.0098, .107), (.0060, .125), (.0028, length-.0008), (0, length)]
     body = K.move(K.revolve('carrot', side, orange, 32), (0, 0, 0), (0, 90, 0))
     lo, hi = (-.0400, -stalk/2, -.0065), (.0030, stalk/2, .0065)
     st = K.box('stalk', lo, hi, green, .0015, 1)
-    _dense(st, lo, hi, .004)
+    K.bisect(st, lo, hi, .004)
     parts = [body, st]
     for i, (a, b, l) in enumerate(((0, 0, .046), (24, 14, .040), (-22, 10, .042), (8, -24, .040), (-10, -20, .038), (14, 28, .036))):
-        leaf = K.extrude(f'leaf_{i}', [(0, -.003), (-.012, -.009), (-.018, -.005), (-.026, -.010), (-.033, -.005), (-l, 0), (-.033, .005), (-.026, .010), (-.018, .005), (-.012, .009), (0, .003)], -.0014, .0014, green)
+        leaf = K.extrude(f'leaf_{i}', [(0, -.003), (-.012, -.009), (-.018, -.005), (-.026, -.010), (-.033, -.005), (-l, 0),
+                                       (-.033, .005), (-.026, .010), (-.018, .005), (-.012, .009),
+                                       (0, .003)], -.0014, .0014, green)
         parts.append(K.move(leaf, (-.0360, 0, .002*(i-2)), (30*(i % 3-1), b, a)))
     return parts
 
 
-@model
+@K.model
 def big_pepper(length=.080, r=.036):
     """Green toy pepper lying on its side, stem towards +x; its underside is flat at z = 0."""
     skin, stem = K.material('produce_pepper', (.060, .215, .020), .22), K.material('produce_stem', (.10, .20, .05), .6)
@@ -137,7 +135,7 @@ def big_pepper(length=.080, r=.036):
     return [body, st]
 
 
-@model
+@K.model
 def produce_lunch_box(length=.2276, width=.1130, height=.0620, foot=.90, wall=.0026):
     """Open plastic lunch box, long along x: yellow sides, a pale clouded band at the rim. Drawn solid. Stands on z = 0."""
     yellow, pale = K.material('produce_box_yellow', (.86, .82, .05), .35), K.material('produce_box_pale', (.80, .82, .76), .35)
@@ -152,16 +150,18 @@ def produce_lunch_box(length=.2276, width=.1130, height=.0620, foot=.90, wall=.0
     return [ob]
 
 
-@model
+@K.model
 def wicker(a=.1168, b=.0851, height=.0455, foot=.68, wall=.0070, tone='pale'):
     """Low oval basket of split cane, long along x, its walls leaning far out. Stands on z = 0; rings of points every 4 mm at the rim, where jaws take it."""
     from models.pencil_pear_and_fries import _wicker
     light, dark = dict(pale=((250, 240, 196), (196, 176, 116)), brown=((214, 160, 96), (120, 74, 34)), dull=((206, 178, 124), (120, 92, 52)))[tone]
-    cane, n = K.material(f'produce_cane_{tone}', rough=.75, image=_wicker(TEX/f'produce_cane_{tone}.png', light, dark)), 72
+    cane, n = K.material(f'produce_cane_{tone}', rough=.75, image=_wicker(K.TEX/f'produce_cane_{tone}.png', light, dark)), 72
     f = lambda z: foot+(1-foot)*(z/height)**.85
     ring = lambda z, w=0.: [((a*f(z)-w)*cos(2*pi*k/n), (b*f(z)-w)*sin(2*pi*k/n), z) for k in range(n)]
     up = np.arange(.0035, height-.002, .004)
-    ob = K.loft('basket', [ring(0), *(ring(z) for z in up), ring(height-.0012), ring(height, .0012), ring(height, wall-.0012), *(ring(z, wall) for z in up[::-1] if z > .0075), ring(.0060, wall+.001)], cane)
+    ob = K.loft('basket', [ring(0), *(ring(z) for z in up), ring(height-.0012), ring(height, .0012),
+                           ring(height, wall-.0012), *(ring(z, wall) for z in up[::-1] if z > .0075),
+                           ring(.0060, wall+.001)], cane)
     uv = ob.data.uv_layers['UVMap'].data if ob.data.uv_layers else ob.data.uv_layers.new(name='UVMap').data
     for p in ob.data.polygons:
         flat, mid = abs(p.normal.z) > .95, np.arctan2(p.center.y/b, p.center.x/a)
@@ -173,7 +173,7 @@ def wicker(a=.1168, b=.0851, height=.0455, foot=.68, wall=.0070, tone='pale'):
     return [ob]
 
 
-@model
+@K.model
 def check_board(length=.400, width=.300):
     """White printed board with black squares, long along x, lying on z = 0."""
     white, black = K.material('produce_board', (.88, .88, .86), .5), K.material('produce_board_black', (.03, .03, .03), .5)
@@ -184,7 +184,7 @@ def check_board(length=.400, width=.300):
     return parts
 
 
-@model
+@K.model
 def dark_lounge(ground=-.915, far=.895, y0=-1.75, y1=2.05):
     """The long dark stone counter in a lounge with a high window front at dusk. Origin: the counter's near edge, its top at z = 0; x across it, y along it. White wall far on the left, a whiteboard wall on the right,
     blue sofas and armchairs, small round tables with maple chairs. The people and the view outside are left out, but for a dark house front."""
@@ -227,7 +227,7 @@ def dark_lounge(ground=-.915, far=.895, y0=-1.75, y1=2.05):
     return parts
 
 
-@model
+@K.model
 def dome_button(size=.092, height=.071, r=.041):
     """Black buzzer box with a white cross on its front (-y) and a big orange dome on top; nothing on it moves here."""
     black, orange, tape = K.material('produce_box', (.012, .012, .035), .25), K.material('produce_dome', (.90, .10, .01), .2), K.material('produce_tape_white', (.75, .77, .82), .6)

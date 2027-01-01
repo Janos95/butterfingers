@@ -2,13 +2,11 @@
 
 The kitchen's own frame, used by dark_room, black_range and models/scenes/dark_kitchen.py: x along the wall to the right, y into the wall, z = 0 the counter's top.
 The origin lies in the middle of the stove, below the upper front edge of its back panel. Measured in the recording of 2023-10-30-18h-37m-20s in both room cameras (rays within 1 to 3 mm)."""
-from math import cos, pi, radians, sin
+from math import cos, radians, sin
 
 import numpy as np
 
 from models import kit as K, textures as T
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 
 GROUND = -.91
 
@@ -42,8 +40,11 @@ def _boards(path):
 
 
 def _mats():
-    return dict(stone=K.material('dark_kitchen_stone', rough=.30, image=_speckled(TEX/'dark_kitchen_stone.jpg')), maple=K.material('dark_kitchen_maple', rough=.45, image=_maple(TEX/'dark_kitchen_maple.jpg')),
-                steel=K.material('dark_kitchen_steel', (.66, .66, .65), .28, .9), white=K.material('dark_kitchen_white', (.86, .86, .84), .8), wall=K.material('dark_kitchen_wall', (.84, .84, .82), .85),
+    return dict(stone=K.material('dark_kitchen_stone', rough=.30, image=_speckled(K.TEX/'dark_kitchen_stone.jpg')),
+                maple=K.material('dark_kitchen_maple', rough=.45, image=_maple(K.TEX/'dark_kitchen_maple.jpg')),
+                steel=K.material('dark_kitchen_steel', (.66, .66, .65), .28, .9),
+                white=K.material('dark_kitchen_white', (.86, .86, .84), .8),
+                wall=K.material('dark_kitchen_wall', (.84, .84, .82), .85),
                 black=K.material('dark_kitchen_black', (.022, .022, .024), .16), dull=K.material('dark_kitchen_dull', (.035, .035, .038), .45))
 
 
@@ -58,7 +59,7 @@ def _pull(name, x, y, z0, z1, mat, out=.032):
     return [bar]+[K.box(f'{name}_{i}', (x-.004, y-out+.0052, z-.004), (x+.004, y-.0002, z+.004), mat) for i, z in enumerate((z0+.04, z1-.04))]
 
 
-@model
+@K.model
 def dark_room(led=9., lamp=5., left=-1.233, right=1.868, sink=True):
     """Counters left and right of the stove, one more along the right wall, cupboards above and below, the hood, walls and floor. led: the light strips under the cupboards."""
     m = _mats()
@@ -117,25 +118,29 @@ def dark_room(led=9., lamp=5., left=-1.233, right=1.868, sink=True):
         parts.append(_uv(K.box(f'hood_door_{i}', (a, d, .806), (b, d+.0192, high-.002), maple, .002, 1), .6))
     # shell of the room: open towards the arm's side only behind the far wall
     y0, h = -2.9, 1.55
-    parts += [_uv(K.box('floor', (left-.1, y0-.1, GROUND-.05), (right+.1, back+.12, GROUND), K.material('dark_kitchen_floor', rough=.4, image=_boards(TEX/'dark_kitchen_floor.jpg'))), 1.1),
+    parts += [_uv(K.box('floor', (left-.1, y0-.1, GROUND-.05), (right+.1, back+.12, GROUND), K.material('dark_kitchen_floor', rough=.4, image=_boards(K.TEX/'dark_kitchen_floor.jpg'))), 1.1),
               K.box('wall_back', (left-.1, back+.0124, GROUND+.0002), (right+.1, back+.10, h), wall), K.box('wall_left', (left-.1, y0, GROUND+.0002), (left, back+.0122, h), wall),
               K.box('wall_right', (right, y0, GROUND+.0002), (right+.1, back+.0122, h), wall), K.box('wall_far', (left, y0-.1, GROUND+.0002), (right, y0-.0002, h), wall),
               K.box('ceiling', (left-.1, y0-.1, h+.0002), (right+.1, back+.1, h+.06), white),
               K.box('ceiling_lamp', (-.35, -1.85, h-.045), (.35, -1.35, h), K.material('dark_kitchen_lamp', (1., .96, .90), .5, emit=lamp), .01, 2)]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
 def _coil(name, r, x, y, m):
     """Electric coil: flat-topped rings 17 mm above the hob in a shiny black dish, with the steel cap in the middle. Top at .048."""
     pan = K.material('dark_kitchen_dish', (.05, .05, .052), .10, .6)
     coil = K.material('dark_kitchen_coil', (.13, .13, .135), .45, .5)
-    parts = [K.revolve(name+'_dish', [(.012, .0303), (r+.012, .0303), (r+.021, .0303), (r+.020, .0345), (r+.014, .0355), (r+.008, .0335), (.012, .0318)], pan, 72)]
+    parts = [K.revolve(name+'_dish',
+                       [(.012, .0303), (r+.012, .0303), (r+.021, .0303), (r+.020, .0345), (r+.014, .0355), (r+.008, .0335), (.012, .0318)],
+                       pan, 72)]
     q = r
     i = 0
     while q > .030:
-        parts.append(K.revolve(f'{name}_ring_{i}', [(q-.0095, .0400), (q-.0078, .0382), (q-.0020, .0382), (q, .0400), (q, .0466), (q-.0014, .0480), (q-.0081, .0480), (q-.0095, .0466)], coil, 72))
+        parts.append(K.revolve(f'{name}_ring_{i}', [(q-.0095, .0400), (q-.0078, .0382), (q-.0020, .0382), (q, .0400),
+                (q, .0466), (q-.0014, .0480), (q-.0081, .0480), (q-.0095, .0466)], coil, 72))
         q, i = q-.0145, i+1
-    parts.append(K.revolve(name+'_cap', [(0, .0325), (.019, .0325), (.021, .0440), (.019, .0452), (0, .0456)], K.material('dark_kitchen_cap', (.70, .69, .66), .25, .9), 32))
+    parts.append(K.revolve(name+'_cap', [(0, .0325), (.019, .0325), (.021, .0440), (.019, .0452), (0, .0456)],
+                           K.material('dark_kitchen_cap', (.70, .69, .66), .25, .9), 32))
     for k in range(3):                                   # the three-armed rest under the rings
         a = radians(90+120*k)
         w = .0016
@@ -145,7 +150,7 @@ def _coil(name, r, x, y, m):
     return [K.move(p, (x, y, 0)) for p in parts]
 
 
-@model
+@K.model
 def black_range():
     """Black electric stove, 76 cm: hob with a raised rim, four coils (two of 20 cm, two of 15 cm), back panel with four knobs and a display, oven door below."""
     m = _mats()
@@ -174,15 +179,20 @@ def black_range():
               K.box('oven_top', (-w+.004, f+.010, -.110), (w-.004, f+.0348, -.0204), dull, .003, 1), K.box('oven_drawer', (-w+.004, f+.006, -.85), (w-.004, f+.0348, -.667), black, .005, 2)]
     path = K.smooth([(-.33, f+.0036, -.150), (-.32, f-.030, -.146), (-.20, f-.050, -.143), (0, f-.055, -.142), (.20, f-.050, -.143), (.32, f-.030, -.146), (.33, f+.0036, -.150)], 5)
     parts.append(K.sweep('oven_handle', path, K.circle(.0115, 14), dull, (0, 0, 1)))
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def dark_saucepan(r=.0946, body=.0905, height=.086, handle=.163):
     """Dark grey coated saucepan, 18 cm, with a step under the rim for its lid and one long soft handle along +x that rises a little."""
-    grey, inside, bright, grip = K.material('dark_kitchen_pan_grey', (.105, .108, .118), .40, .35), K.material('dark_kitchen_pan_inside', (.03, .03, .032), .35), K.material('dark_kitchen_pan_rim', (.66, .66, .66), .2, .9), K.material('dark_kitchen_pan_handle', (.20, .22, .25), .55)
+    grey = K.material('dark_kitchen_pan_grey', (.105, .108, .118), .40, .35)
+    inside = K.material('dark_kitchen_pan_inside', (.03, .03, .032), .35)
+    bright = K.material('dark_kitchen_pan_rim', (.66, .66, .66), .2, .9)
+    grip = K.material('dark_kitchen_pan_handle', (.20, .22, .25), .55)
     h, b, t = height, body, .0022
-    out = [(0, 0), (.045, 0), (b-.010, 0), (b-.003, .002), (b, .009)]+[(b, z) for z in np.linspace(.020, h-.016, 6)]+[(b+.0006, h-.010), (r-.0012, h-.0055), (r, h-.0035), (r, h-.0008), (r-.0007, h)]
+    out = [(0, 0), (.045, 0), (b-.010, 0), (b-.003, .002),
+           (b, .009)]+[(b, z) for z in np.linspace(.020, h-.016, 6)]+[(b+.0006, h-.010), (r-.0012, h-.0055), (r, h-.0035),
+           (r, h-.0008), (r-.0007, h)]
     rim = [(r-.0014, h), (r-.0020, h-.0004), (r-.0024, h-.0018), (b-t+.0010, h-.0020), (b-t, h-.0030)]
     inn = [(b-t, z) for z in np.linspace(h-.012, .014, 6)]+[(b-t-.003, .0062), (b-t-.010, .0042), (.045, .0040), (0, .0040)]
     pan = K.revolve('pan', out+rim+inn, grey, 64)
@@ -199,77 +209,84 @@ def dark_saucepan(r=.0946, body=.0905, height=.086, handle=.163):
     return [K.join(pan, K.loft('handle', loops, grip))]
 
 
-@model
+@K.model
 def dark_glass_lid(r=.0910, dome=.017, knob=.0216, tall=.0515, skirt=.0275, neck=.0175, drop=.004):
     """Domed glass lid with a steel band and a black knob: a wide foot, a neck and a thick round head of 2*knob. z = 0 is the lower face of the band.
     Our pictures know no glass: a pale, shiny, solid dome."""
-    glass, band, black = K.material('dark_kitchen_glass', (.27, .285, .285), .06), K.material('dark_kitchen_band', (.72, .72, .71), .18, .95), K.material('dark_kitchen_knob_black', (.045, .045, .052), .45)
+    glass, band = K.material('dark_kitchen_glass', (.27, .285, .285), .06), K.material('dark_kitchen_band', (.72, .72, .71), .18, .95)
+    black = K.material('dark_kitchen_knob_black', (.045, .045, .052), .45)
     a, t = r-.0045, .0038
 
     def h(q):
         return .0052+dome*(1-(q/a)**2)
     line = [(0, h(0)-t), *((q, h(q)-t) for q in np.linspace(.010, a-.010, 9)), (a-.0050, -drop), (a-.0018, -drop), (a-.0014, 0)]
-    line += [(r-.0008, 0), (r, .0008), (r, .0046), (r-.0010, .0056), (a+.0004, .0060), (a-.0002, h(a-.0002)), *((q, h(q)) for q in np.linspace(a-.006, .010, 9)), (0, h(0))]
+    line += [(r-.0008, 0), (r, .0008), (r, .0046), (r-.0010, .0056), (a+.0004, .0060), (a-.0002, h(a-.0002)),
+             *((q, h(q)) for q in np.linspace(a-.006, .010, 9)), (0, h(0))]
     lid = K.revolve('lid', line, glass, 48)                 # not finer: 96 made over 128 contacts on the pan's rim while the jaws push
     K.paint(lid, band, lambda c, n: (c.x**2+c.y**2)**.5 > a-.0004 or c.z < -.0004)
     z, k = h(0), knob
-    head = K.revolve('knob', [(0, z-.0030), (skirt-.003, z-.0030), (skirt, z-.0010), (skirt-.0010, z+.0020), (neck+.003, z+.0055), (neck, z+.0085), (neck+.0005, z+.0110), (k-.0012, z+.0140), (k, z+.0160), (k, tall-.0110),
+    head = K.revolve('knob', [(0, z-.0030), (skirt-.003, z-.0030), (skirt, z-.0010), (skirt-.0010, z+.0020),
+                              (neck+.003, z+.0055), (neck, z+.0085), (neck+.0005, z+.0110), (k-.0012, z+.0140),
+                              (k, z+.0160), (k, tall-.0110),
                               (k-.0010, tall-.0050), (k-.0045, tall-.0014), (k-.0100, tall-.0002), (0, tall)], black, 72)
     lid = K.join(lid, head)
     lid.name = 'lid'
     return [lid]
 
 
-@model
+@K.model
 def black_microwave(size=(.476, .33, .249)):
     """Black microwave with a steel frame, a steel bar for a handle and a keypad on the right. Stands on z = 0, its front at y = 0, x from the left edge."""
     w, d, h = size
-    black, steel, glass = K.material('dark_kitchen_mw_black', (.025, .025, .027), .30), K.material('dark_kitchen_mw_steel', (.55, .54, .52), .30, .85), K.material('dark_kitchen_mw_glass', (.012, .012, .013), .07)
+    black = K.material('dark_kitchen_mw_black', (.025, .025, .027), .30)
+    steel = K.material('dark_kitchen_mw_steel', (.55, .54, .52), .30, .85)
+    glass = K.material('dark_kitchen_mw_glass', (.012, .012, .013), .07)
     key, green = K.material('dark_kitchen_mw_key', (.62, .62, .60), .5), K.material('dark_kitchen_mw_green', (.10, .95, .30), .5, emit=1.2)
     k, f = .125, .012                                     # width of the keypad, height of the feet
     body = K.box('mw_body', (.002, .0205, f), (w-.002, d, h-.001), black, .004, 2)
-    feet = [K.box(f'mw_foot_{i}', (x, y, 0), (x+.03, y+.03, f-.0002), black) for i, (x, y) in enumerate(((.03, .04), (w-.06, .04), (.03, d-.07), (w-.06, d-.07)))]
+    feet = [K.box(f'mw_foot_{i}', (x, y, 0), (x+.03, y+.03, f-.0002),
+                  black) for i, (x, y) in enumerate(((.03, .04), (w-.06, .04), (.03, d-.07), (w-.06, d-.07)))]
     front = [K.box('mw_frame', (0, 0, f-.002), (w-k, .020, h), steel, .003, 2), K.box('mw_glass', (.026, -.0012, .040), (w-k-.004, -.0002, h-.026), glass)]
     front.append(K.box('mw_handle', (w-k-.036, -.040, .030), (w-k-.006, -.030, h-.024), steel, .003, 2))
     front += [K.box(f'mw_post_{i}', (w-k-.030, -.0298, z), (w-k-.012, -.0014, z+.014), steel) for i, z in enumerate((.040, h-.048))]
-    pad = [K.box('mw_pad', (w-k+.0005, 0, f-.002), (w, .020, h), steel, .003, 2), K.box('mw_pad_glass', (w-k+.004, -.0012, .034), (w-.014, -.0002, h-.026), glass), K.box('mw_clock', (w-k+.030, -.0019, h-.052), (w-.034, -.0014, h-.036), green)]
+    pad = [K.box('mw_pad', (w-k+.0005, 0, f-.002), (w, .020, h), steel, .003, 2),
+           K.box('mw_pad_glass', (w-k+.004, -.0012, .034), (w-.014, -.0002, h-.026), glass),
+           K.box('mw_clock', (w-k+.030, -.0019, h-.052), (w-.034, -.0014, h-.036), green)]
     q = (k-.041)/3
-    pad += [K.box(f'mw_key_{i}_{j}', (w-k+.020+q*i, -.0022, .056+.0185*j), (w-k+.020+q*(i+.786), -.0014, .066+.0185*j), key, .0004, 1) for i in range(3) for j in range(7)]
+    pad += [K.box(f'mw_key_{i}_{j}', (w-k+.020+q*i, -.0022, .056+.0185*j), (w-k+.020+q*(i+.786), -.0014, .066+.0185*j), key,
+                  .0004, 1) for i in range(3) for j in range(7)]
     return [body, *feet, *front, *pad]
 
 
-@model
+@K.model
 def fryer(half=.118, deep=.150, height=.31):
     """Tall dark air fryer with rounded corners; its basket handle points to -y."""
-    body, lid, grip = K.material('fryer', (.060, .062, .066), .50), K.material('dark_kitchen_fryer_top', (.045, .045, .048), .35), K.material('dark_kitchen_fryer_grip', (.03, .03, .032), .4)
+    body, lid = K.material('fryer', (.060, .062, .066), .50), K.material('dark_kitchen_fryer_top', (.045, .045, .048), .35)
+    grip = K.material('dark_kitchen_fryer_grip', (.03, .03, .032), .4)
 
     def ring(z, s):
         return [(x*s, y*s, z) for x, y in K.oval(0, 0, half, deep, deep, 3.4, 64)]
-    parts = [K.loft('fryer', [ring(0, .90), ring(.012, .95), ring(.05, .97), ring(.16, .99), ring(height-.012, 1.)], body), K.loft('fryer_top', [ring(height-.0118, 1.), ring(height-.003, .99), ring(height, .96)], lid)]
-    parts += [K.box('fryer_handle', (-.017, -deep-.045, .045), (.017, -deep-.0, .165), grip, .008, 3), K.box('fryer_logo', (-.018, -deep-.0004, height-.060), (.018, -deep+.004, height-.055), K.material('dark_kitchen_mark', (.75, .76, .75), .5))]
+    parts = [K.loft('fryer', [ring(0, .90), ring(.012, .95), ring(.05, .97), ring(.16, .99), ring(height-.012, 1.)], body),
+             K.loft('fryer_top', [ring(height-.0118, 1.), ring(height-.003, .99), ring(height, .96)], lid)]
+    parts += [K.box('fryer_handle', (-.017, -deep-.045, .045), (.017, -deep-.0, .165), grip, .008, 3),
+              K.box('fryer_logo', (-.018, -deep-.0004, height-.060), (.018, -deep+.004, height-.055), K.material('dark_kitchen_mark', (.75, .76, .75), .5))]
     return parts
 
 
-def _wrap(ob, height):
-    """UV of a revolved thing: u the angle, v its height."""
-    layer = ob.data.uv_layers['UVMap'].data
-    for f in ob.data.polygons:
-        for li in f.loop_indices:
-            layer[li].uv[1] = ob.data.vertices[ob.data.loops[li].vertex_index].co.z/height
-    return ob
 
-
-@model
+@K.model
 def salt_tub(r=.0425, height=.137):
     """Round cardboard tub of sea salt: dark blue, a light blue foot, white lid."""
-    dark, light, white = K.material('dark_kitchen_salt_dark', (.075, .075, .13), .5), K.material('dark_kitchen_salt_light', (.42, .62, .80), .5), K.material('dark_kitchen_salt_lid', (.92, .92, .91), .45)
-    tub = K.revolve('salt', [(0, 0), (r-.001, 0), (r, .001), (r, .036), (r, .0362), (r, height-.009), (r+.0008, height-.0085), (r+.0008, height-.001), (r, height), (0, height)], dark, 64)
+    dark, light = K.material('dark_kitchen_salt_dark', (.075, .075, .13), .5), K.material('dark_kitchen_salt_light', (.42, .62, .80), .5)
+    white = K.material('dark_kitchen_salt_lid', (.92, .92, .91), .45)
+    tub = K.revolve('salt', [(0, 0), (r-.001, 0), (r, .001), (r, .036), (r, .0362), (r, height-.009),
+                             (r+.0008, height-.0085), (r+.0008, height-.001), (r, height), (0, height)], dark, 64)
     K.paint(tub, light, lambda c, n: c.z < .0361)
     K.paint(tub, white, lambda c, n: c.z > height-.0088)
     return [tub]
 
 
-@model
+@K.model
 def clear_spray_bottle(half=.052, thick=.030, height=.262):
     """Clear flat plastic bottle with a white trigger head and a white label; the trigger points to +x."""
     clear, white, print_ = K.material('dark_kitchen_clear', (.66, .70, .70), .10), K.material('dark_kitchen_spray_white', (.92, .92, .91), .4), K.material('dark_kitchen_spray_label', (.86, .88, .88), .5)
@@ -285,7 +302,9 @@ def clear_spray_bottle(half=.052, thick=.030, height=.262):
 
 
 def _flask(name, r, h, neck, shoulder, glass, cap, label=None, cap_h=.022, at=(0, 0)):
-    q = [(0, .002), (r*.7, .002), (r-.002, 0), (r, .003), (r, shoulder*.5), (r, shoulder), (r*.92, shoulder+(h-shoulder)*.18), (neck+.002, shoulder+(h-shoulder)*.55), (neck, shoulder+(h-shoulder)*.62), (neck, h-cap_h), (0, h-cap_h)]
+    q = [(0, .002), (r*.7, .002), (r-.002, 0), (r, .003), (r, shoulder*.5), (r, shoulder),
+         (r*.92, shoulder+(h-shoulder)*.18), (neck+.002, shoulder+(h-shoulder)*.55), (neck, shoulder+(h-shoulder)*.62),
+         (neck, h-cap_h), (0, h-cap_h)]
     b = K.revolve(name, q, glass, 32)
     out = [b, K.revolve(name+'_cap', [(0, h-cap_h+.0002), (neck+.003, h-cap_h+.0002), (neck+.003, h-.001), (neck+.002, h), (0, h)], cap, 24)]
     if label:
@@ -293,25 +312,36 @@ def _flask(name, r, h, neck, shoulder, glass, cap, label=None, cap_h=.022, at=(0
     return [K.move(p, (*at, 0)) for p in out]
 
 
-@model
+@K.model
 def dark_bottles(places=((.435, .030), (.520, .060), (.590, -.030), (.655, -.050), (.735, -.010), (.660, .070), (.590, .070), (.790, .050))):
     """The crowd of oil, sauce and vinegar bottles by the stove: fixed, only to be seen. places: x and y of each in the kitchen's frame."""
-    c = {n: K.material('dark_kitchen_bt_'+n, rgb, r) for n, rgb, r in (('oil', (.72, .60, .22), .1), ('clear', (.70, .73, .71), .08), ('brown', (.16, .07, .03), .1), ('green', (.05, .16, .07), .1), ('yellow', (.90, .76, .10), .4),
-                                                               ('red', (.78, .16, .06), .4), ('white', (.90, .90, .88), .4), ('gold', (.62, .47, .25), .35), ('dark', (.03, .03, .03), .35), ('print', (.85, .30, .10), .5))}
-    kinds = ((.024, .185, .011, .110, 'oil', 'yellow', 'print'), (.036, .175, .017, .120, 'clear', 'white', None), (.034, .270, .0125, .130, 'clear', 'gold', None), (.029, .240, .012, .130, 'brown', 'red', 'print'),
-             (.034, .245, .013, .140, 'brown', 'yellow', 'yellow'), (.030, .255, .012, .140, 'green', 'yellow', 'white'), (.036, .290, .013, .165, 'green', 'green', 'yellow'), (.029, .265, .012, .150, 'oil', 'dark', 'yellow'))
+    c = {n: K.material('dark_kitchen_bt_'+n, rgb, r) for n, rgb, r in (('oil', (.72, .60, .22), .1),
+                       ('clear', (.70, .73, .71), .08), ('brown', (.16, .07, .03), .1), ('green', (.05, .16, .07), .1),
+                       ('yellow', (.90, .76, .10), .4),
+                                                               ('red', (.78, .16, .06), .4), ('white', (.90, .90, .88), .4),
+                                                               ('gold', (.62, .47, .25), .35),
+                                                               ('dark', (.03, .03, .03), .35),
+                                                               ('print', (.85, .30, .10), .5))}
+    kinds = ((.024, .185, .011, .110, 'oil', 'yellow', 'print'), (.036, .175, .017, .120, 'clear', 'white', None),
+             (.034, .270, .0125, .130, 'clear', 'gold', None), (.029, .240, .012, .130, 'brown', 'red', 'print'),
+             (.034, .245, .013, .140, 'brown', 'yellow', 'yellow'), (.030, .255, .012, .140, 'green', 'yellow', 'white'),
+             (.036, .290, .013, .165, 'green', 'green', 'yellow'), (.029, .265, .012, .150, 'oil', 'dark', 'yellow'))
     parts = []
     for i, ((x, y), (r, h, n, s, g, k, l)) in enumerate(zip(places, kinds)):
         parts += _flask(f'flask_{i}', r, h, n, s, c[g], c[k], c[l] if l else None, at=(x, y))
     return parts
 
 
-@model
+@K.model
 def dishes(turn=0.):
     """What stands in the corner on the right: kettle, pink knife block with three knives, stacked blue bowls, a black pan on a white plate. Fixed. In the kitchen's frame."""
-    steel, black, pink, blue, white = K.material('dark_kitchen_kettle', (.35, .34, .35), .22, .9), K.material('dark_kitchen_dull', (.035, .035, .038), .45), K.material('dark_kitchen_pink', (.86, .62, .64), .5), K.material('dark_kitchen_bowl_blue', (.38, .56, .60), .35), K.material('dark_kitchen_plate', (.90, .90, .88), .3)
+    steel, black = K.material('dark_kitchen_kettle', (.35, .34, .35), .22, .9), K.material('dark_kitchen_dull', (.035, .035, .038), .45)
+    pink, blue = K.material('dark_kitchen_pink', (.86, .62, .64), .5), K.material('dark_kitchen_bowl_blue', (.38, .56, .60), .35)
+    white = K.material('dark_kitchen_plate', (.90, .90, .88), .3)
     parts = [K.move(K.revolve('kettle', [(0, 0), (.078, 0), (.080, .012), (.074, .11), (.062, .205), (.058, .215), (0, .222)], steel, 40), (1.27, .020, 0)),
-             K.sweep('kettle_grip', K.smooth([(1.335, .020, .195), (1.375, .020, .185), (1.390, .020, .120), (1.365, .020, .045), (1.351, .020, .035)], 5), [(.010*x, .007*y) for x, y in K.circle(1., 12)], black, (0, 1, 0)),
+             K.sweep('kettle_grip',
+                     K.smooth([(1.335, .020, .195), (1.375, .020, .185), (1.390, .020, .120), (1.365, .020, .045), (1.351, .020, .035)], 5),
+                     [(.010*x, .007*y) for x, y in K.circle(1., 12)], black, (0, 1, 0)),
              K.box('block', (1.52, -.06, 0), (1.66, .07, .175), pink, .010, 3)]
     for i, (x, y) in enumerate(((1.555, .035), (1.60, .0), (1.64, .035))):
         parts.append(K.move(K.box(f'knife_{i}', (-.008, -.011, 0), (.008, .011, .115), black, .004, 2), (x, y, .1755), (0, 6*(i-1), 0)))
@@ -319,35 +349,45 @@ def dishes(turn=0.):
     def bowl(name, r, h, mat, at, tilt=0.):
         q = [(0, 0), (.45*r, 0), (.80*r, .38*h), (r, h), (r-.003, h), (.79*r, .40*h), (.43*r, .004), (0, .004)]
         return K.move(K.revolve(name, q, mat, 48), at, (tilt, 0, 0))
-    parts += [bowl('stack_a', .100, .085, blue, (1.06, -.15, 0)), bowl('stack_b', .092, .078, blue, (1.06, -.15, .034)), bowl('stack_c', .088, .030, blue, (1.06, -.15, .078)),
-              K.move(K.revolve('plate', [(0, 0), (.07, 0), (.105, .014), (.104, .017), (.068, .004), (0, .004)], white, 48), (1.36, -.17, 0)), bowl('black_bowl', .085, .055, black, (1.36, -.17, .0052)), bowl('stack_d', .072, .055, blue, (1.36, -.17, .034))]
+    parts += [bowl('stack_a', .100, .085, blue, (1.06, -.15, 0)), bowl('stack_b', .092, .078, blue, (1.06, -.15, .034)),
+              bowl('stack_c', .088, .030, blue, (1.06, -.15, .078)),
+              K.move(K.revolve('plate', [(0, 0), (.07, 0), (.105, .014), (.104, .017), (.068, .004), (0, .004)], white, 48), (1.36, -.17, 0)),
+              bowl('black_bowl', .085, .055, black, (1.36, -.17, .0052)),
+              bowl('stack_d', .072, .055, blue, (1.36, -.17, .034))]
     return parts
 
 
-@model
+@K.model
 def cast_skillet(r=.1295, height=.068, handle=.189, n=64):
     """Black cast frying pan, 26 cm, its rim 7 mm wide; the handle along +x rises to its end."""
     black = K.material('dark_kitchen_skillet', (.030, .030, .032), .35)
-    out = [(0, 0), (.060, 0), (r-.036, 0), (r-.029, .003), (r-.012, height*.55), (r-.0015, height-.008), (r, height-.004), (r, height-.0015), (r-.0015, height)]
-    inn = [(r-.0055, height), (r-.0070, height-.0015), (r-.0085, height-.008), (r-.019, height*.55), (r-.036, .0085), (r-.043, .0062), (.060, .006), (0, .006)]
+    out = [(0, 0), (.060, 0), (r-.036, 0), (r-.029, .003), (r-.012, height*.55), (r-.0015, height-.008), (r, height-.004),
+           (r, height-.0015), (r-.0015, height)]
+    inn = [(r-.0055, height), (r-.0070, height-.0015), (r-.0085, height-.008), (r-.019, height*.55), (r-.036, .0085),
+           (r-.043, .0062), (.060, .006), (0, .006)]
     pan = K.revolve('skillet', out+inn, black, n)
     path = K.smooth([(r-.006, 0, height-.018), (r+.035, 0, height-.013), (r+.09, 0, height+.003), (r+.14, 0, height+.014), (r+handle, 0, height+.017)], 5)
     return [K.join(pan, K.sweep('skillet_grip', path, [(.0065*x, .0135*y) for x, y in K.circle(1., 16)], black, (0, 0, 1)))]
 
 
-@model
+@K.model
 def steel_knob_lid(r=.1240, tall=.0490, cap=.0225, glass_top=.0180, n=48):
     """Domed glass lid, 25 cm, with a flat steel band, a steel cone and a black cap of 2*cap on it. z = 0 is the lower face of the band. A shiny solid dome, as our pictures know no glass."""
-    glass, band, black, steel = K.material('dark_kitchen_glass', (.27, .285, .285), .06), K.material('dark_kitchen_band', (.72, .72, .71), .18, .95), K.material('dark_kitchen_knob_black', (.045, .045, .052), .45), K.material('dark_kitchen_steel', (.66, .66, .65), .28, .9)
+    glass, band = K.material('dark_kitchen_glass', (.27, .285, .285), .06), K.material('dark_kitchen_band', (.72, .72, .71), .18, .95)
+    black = K.material('dark_kitchen_knob_black', (.045, .045, .052), .45)
+    steel = K.material('dark_kitchen_steel', (.66, .66, .65), .28, .9)
     a, t, z = r-.0040, .0040, glass_top
 
     def h(q):
         return .0048+(z-.0048)*(1-(q/a)**2)
-    line = [(0, h(0)-t), *((q, h(q)-t) for q in np.linspace(.012, a-.012, 9)), (a-.0040, 0), (r-.0008, 0), (r, .0008), (r, .0040), (r-.0010, .0048), *((q, h(q)) for q in np.linspace(a, .012, 11)), (0, h(0))]
+    line = [(0, h(0)-t), *((q, h(q)-t) for q in np.linspace(.012, a-.012, 9)), (a-.0040, 0), (r-.0008, 0), (r, .0008),
+            (r, .0040), (r-.0010, .0048), *((q, h(q)) for q in np.linspace(a, .012, 11)), (0, h(0))]
     lid = K.revolve('lid', line, glass, n)
     K.paint(lid, band, lambda c, _: (c.x**2+c.y**2)**.5 > a-.0045)
     k = [(0, z-.0025), (.0325, z-.0025), (.0345, z-.0005), (.0335, z+.0015), (.0250, z+.0060), (.0215, z+.0095)]
-    k += [(cap-.0010, z+.0100), (cap, z+.0110)]+[(cap, q) for q in np.linspace(z+.0145, tall-.0035, 4)]+[(cap-.0010, tall-.0010), (cap-.0035, tall), (.0100, tall), (0, tall)]
+    k += [(cap-.0010, z+.0100),
+          (cap, z+.0110)]+[(cap, q) for q in np.linspace(z+.0145, tall-.0035, 4)]+[(cap-.0010, tall-.0010),
+          (cap-.0035, tall), (.0100, tall), (0, tall)]
     head = K.revolve('knob', k, black, 48)
     K.paint(head, steel, lambda c, n: c.z < z+.0095)
     lid = K.join(lid, head)
@@ -355,7 +395,7 @@ def steel_knob_lid(r=.1240, tall=.0490, cap=.0225, glass_top=.0180, n=48):
     return [lid]
 
 
-@model
+@K.model
 def tea_bottle(half=.0315, height=.212, cap=.0200):
     """Square plastic bottle of iced tea, full, with a round neck, a black cap of 2*cap and a black label with a yellow stripe and a green leaf."""
     tea, clear, black, label, yellow, green = K.material('dark_kitchen_tea', (.15, .050, .018), .10), K.material('dark_kitchen_tea_foam', (.62, .50, .40), .2), K.material('dark_kitchen_knob_black', (.045, .045, .052), .45), K.material('dark_kitchen_tea_label', (.030, .032, .030), .5), K.material('dark_kitchen_tea_yellow', (.80, .70, .25), .5), K.material('dark_kitchen_tea_green', (.10, .42, .22), .5)
@@ -377,11 +417,14 @@ def tea_bottle(half=.0315, height=.212, cap=.0200):
     return parts
 
 
-@model
+@K.model
 def big_bowl(r=.1425, wall=.0044, deep=(.085, .130, .165), pale=(.36, .56, .62)):
     """Big deep bowl of hard plastic, 28.5 cm wide and 12.8 cm high: dark slate blue outside, paler inside. Profile read off both room cameras; the wall by the closed jaws (4.9 mm with the bend of the wall)."""
-    out, inn, rim = K.material('dark_kitchen_bowl_out', deep, .28), K.material('dark_kitchen_bowl_in', tuple(.45*a+.55*b for a, b in zip(deep, pale)), .32), K.material('dark_kitchen_bowl_rim', pale, .35)
-    q = np.array(K.smooth([(.0650, .0035, 0), (.0775, .0140, 0), (.0940, .0290, 0), (.1090, .0460, 0), (.1230, .0650, 0), (.1330, .0840, 0), (.1385, .1000, 0), (.1410, .1140, 0), (r, .1270, 0)], 3))[:, :2]
+    out = K.material('dark_kitchen_bowl_out', deep, .28)
+    inn = K.material('dark_kitchen_bowl_in', tuple(.45*a+.55*b for a, b in zip(deep, pale)), .32)
+    rim = K.material('dark_kitchen_bowl_rim', pale, .35)
+    q = np.array(K.smooth([(.0650, .0035, 0), (.0775, .0140, 0), (.0940, .0290, 0), (.1090, .0460, 0), (.1230, .0650, 0),
+                           (.1330, .0840, 0), (.1385, .1000, 0), (.1410, .1140, 0), (r, .1270, 0)], 3))[:, :2]
     k = [0]                                              # rings every 5 mm where jaws grip, every 2 cm below: 20000 triangles took minutes to check
     for i in range(1, len(q)):
         if i == len(q)-1 or np.hypot(*(q[i]-q[k[-1]])) > (.0045 if q[i, 1] > .100 else .0190):
@@ -398,10 +441,11 @@ def big_bowl(r=.1425, wall=.0044, deep=(.085, .130, .165), pale=(.36, .56, .62))
     return [bowl]
 
 
-@model
+@K.model
 def small_snack_bag(size=(.112, .082, .026), main=(.05, .30, .14), spot=(.80, .62, .30)):
     """Small shiny bag of sweets, a stiff pillow with crimped ends; lies on z = 0, its long side along x."""
-    foil, print_, white = K.material('dark_kitchen_foil', main, .22, .25), K.material('dark_kitchen_foil_spot', spot, .3), K.material('dark_kitchen_foil_white', (.88, .88, .86), .3)
+    foil, print_ = K.material('dark_kitchen_foil', main, .22, .25), K.material('dark_kitchen_foil_spot', spot, .3)
+    white = K.material('dark_kitchen_foil_white', (.88, .88, .86), .3)
     a, b, h = size[0]/2, size[1]/2, size[2]/2
     loops = []
     for u in np.linspace(-1, 1, 17):
@@ -414,21 +458,27 @@ def small_snack_bag(size=(.112, .082, .026), main=(.05, .30, .14), spot=(.80, .6
     return [bag]
 
 
-@model
+@K.model
 def dark_spray_can(r=.0265, height=.205, body=(.70, .70, .68), band=(.16, .16, .15), lying=False):
     """Aerosol can of cooking oil with a cap, standing on z = 0, or lying there with its foot at y = 0 and its cap towards +y."""
-    tin, print_, cap, foot = K.material('dark_kitchen_can', body, .3, .3), K.material('dark_kitchen_can_band', band, .4), K.material('dark_kitchen_can_cap', (.80, .80, .78), .4), K.material('dark_kitchen_can_foot', (.60, .60, .60), .25, .9)
-    can = K.revolve('can', [(0, .004), (r*.80, .004), (r*.92, 0), (r, .003), (r, .003+.001), (r, height*.35), (r, height*.36), (r, height*.52), (r, height*.53), (r, height*.72), (r*.78, height*.80), (r*.70, height*.81), (r*.70, height-.002), (r*.66, height), (0, height)], tin, 40)
+    tin, print_ = K.material('dark_kitchen_can', body, .3, .3), K.material('dark_kitchen_can_band', band, .4)
+    cap, foot = K.material('dark_kitchen_can_cap', (.80, .80, .78), .4), K.material('dark_kitchen_can_foot', (.60, .60, .60), .25, .9)
+    can = K.revolve('can', [(0, .004), (r*.80, .004), (r*.92, 0), (r, .003), (r, .003+.001), (r, height*.35),
+                            (r, height*.36), (r, height*.52), (r, height*.53), (r, height*.72), (r*.78, height*.80),
+                            (r*.70, height*.81), (r*.70, height-.002), (r*.66, height), (0, height)], tin, 40)
     K.paint(can, print_, lambda c, m: height*.355 < c.z < height*.525)
     K.paint(can, cap, lambda c, m: c.z > height*.803)
     K.paint(can, foot, lambda c, m: c.z < .0045)
     return [K.move(can, (0, 0, r), rot=(-90, 0, 0)) if lying else can]
 
 
-@model
+@K.model
 def round_flat_lid(r=.112, height=.012, wall=.0022, edge=.0055, n=40):
     """Round lid of milky plastic with a pale blue rim, lying on its rim."""
     milk, blue = K.material('dark_kitchen_lid_milk', (.80, .84, .83), .3), K.material('dark_kitchen_lid_blue', (.42, .64, .69), .4)
-    lid = K.revolve('flat_lid', [(0, height-.0055), (r-.020, height-.0055), (r-.018, height-.001), (r-.010, height-.0008), (r-.009, height), (r-.0015, height), (r, height-.0015), (r, .0008), (r-.0008, 0), (r-edge+.0006, 0), (r-edge, .0008), (r-edge, height-.0032), (r-.0185, height-.0034), (r-.0205, height-.0055-wall), (0, height-.0055-wall)], milk, n)
+    lid = K.revolve('flat_lid', [(0, height-.0055), (r-.020, height-.0055), (r-.018, height-.001), (r-.010, height-.0008),
+                                 (r-.009, height), (r-.0015, height), (r, height-.0015), (r, .0008), (r-.0008, 0),
+                                 (r-edge+.0006, 0), (r-edge, .0008), (r-edge, height-.0032), (r-.0185, height-.0034),
+                                 (r-.0205, height-.0055-wall), (0, height-.0055-wall)], milk, n)
     K.paint(lid, blue, lambda c, _: (c.x**2+c.y**2)**.5 > r-.0165)
     return [lid]

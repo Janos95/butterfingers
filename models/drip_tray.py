@@ -2,11 +2,9 @@
 import numpy as np
 
 from models import kit as K
-from models.kit import TEX, model
-from models import textures as T
 
 
-@model
+@K.model
 def white_counter(size=(1.5, .95), top=(.86, .85, .82), ground=-.90):
     """Plain light worktop on a white cupboard, its top at z = 0, middle at the origin."""
     w, d = size
@@ -14,14 +12,18 @@ def white_counter(size=(1.5, .95), top=(.86, .85, .82), ground=-.90):
             K.box('cupboard', (-w/2+.02, -d/2+.03, ground), (w/2-.02, d/2-.03, -.0302), K.material('tray_table_front', (.80, .80, .78), .5))]
 
 
-@model
+@K.model
 def grey_room(ground=-.90):
     """Plain room: grey floor, pale walls, lamps."""
     from models.room import ceiling, lamps
     wall, floor = K.material('tray_table_wall', (.70, .72, .74), .85), K.material('tray_table_floor', (.42, .41, .40), .6)
     x0, x1, y0, y1, h = -2.4, 2.4, -2.4, 2.4, 2.3
-    parts = [K.box('floor', (x0-.2, y0-.2, ground-.1), (x1+.2, y1+.2, ground), floor), K.box('wall_0', (x0-.2, y0, ground), (x0, y1, h), wall), K.box('wall_1', (x1, y0, ground), (x1+.2, y1, h), wall),
-             K.box('wall_2', (x0-.2, y0-.2, ground), (x1+.2, y0, h), wall), K.box('wall_3', (x0-.2, y1, ground), (x1+.2, y1+.2, h), wall), K.box('ceiling', (x0-.2, y0-.2, h), (x1+.2, y1+.2, h+.1), wall)]
+    parts = [K.box('floor', (x0-.2, y0-.2, ground-.1), (x1+.2, y1+.2, ground), floor),
+             K.box('wall_0', (x0-.2, y0, ground), (x0, y1, h), wall),
+             K.box('wall_1', (x1, y0, ground), (x1+.2, y1, h), wall),
+             K.box('wall_2', (x0-.2, y0-.2, ground), (x1+.2, y0, h), wall),
+             K.box('wall_3', (x0-.2, y1, ground), (x1+.2, y1+.2, h), wall),
+             K.box('ceiling', (x0-.2, y0-.2, h), (x1+.2, y1+.2, h+.1), wall)]
     return parts+lamps([(-.9, -.9), (.9, -.9), (-.9, .9), (.9, .9)], h)
 
 
@@ -31,7 +33,7 @@ PLAY = .0015                                             # room on each side in 
 CUP = (.122, .061, .039)                                 # the round stand for a cup: middle, radius
 
 
-@model
+@K.model
 def drip_grid(size=GRID, rim=SHEET):
     """Steel grid: a sheet with slots and a round cup stand full of holes. Origin: the front left corner, on its underside; its length along x, up +z."""
     (w, d), steel = size, K.material('tray_table_steel', (.80, .80, .79), .30, .85)
@@ -64,7 +66,7 @@ AT = (.028, .018)                                        # the recess' front lef
 LEDGE = .0050                                            # the grid rests on a ledge this wide, all round
 
 
-@model
+@K.model
 def drip_tray(size=HOUSE, play=PLAY, rim=SUNK, deep=.030):
     """Grey housing of the drip tray with the recess for the grid: a ledge all round, the pan below it. Origin on its foot, at the front left corner."""
     w, d, h = size

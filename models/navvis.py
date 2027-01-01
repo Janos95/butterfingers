@@ -7,7 +7,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K
-from models.kit import material as M
 
 
 def print_map(name, im, rough=.46, grain=0):
@@ -16,7 +15,7 @@ def print_map(name, im, rough=.46, grain=0):
         im = Image.fromarray(np.clip(np.asarray(im) + noise, 0, 255).astype('uint8'))
     path = K.TEX / f'nav_{name}.jpg'
     im.save(path, quality=94, subsampling=0)
-    return M('nav_'+name, rough=rough, image=path)
+    return K.material('nav_'+name, rough=rough, image=path)
 
 
 def text(draw, pos, line, size, color, bold=False):
@@ -109,20 +108,17 @@ def battery_print(body, label):
     K.fit_uv(label, (-.016, .104), (.016, .114), (0, 2), flip=True)
 
 
-def mm(p):
-    return tuple(a*.001 for a in p)
-
 
 def box(name, lo, hi, material, radius=0, segments=2):
-    return K.box(name, mm(lo), mm(hi), material, radius*.001, segments)
+    return K.box(name, K.mm(lo), K.mm(hi), material, radius*.001, segments)
 
 
 def turn(name, at, profile, mat, n=36, rot=(0, 0, 0)):
-    return K.move(K.revolve(name, [mm(p) for p in profile], mat, n), mm(at), rot)
+    return K.move(K.revolve(name, [K.mm(p) for p in profile], mat, n), K.mm(at), rot)
 
 
 def cord(name, route, radius, mat, up):
-    return K.sweep(name, K.smooth([mm(p) for p in route], 4), K.circle(radius*.001, 8), mat, up)
+    return K.sweep(name, K.smooth([K.mm(p) for p in route], 4), K.circle(radius*.001, 8), mat, up)
 
 
 def wheel(parts, at, radius, white, black, metal):
@@ -152,7 +148,7 @@ def lidar(parts, center, black, graphite, blue, lens):
     base = box('laser', (-3, -36, -39), (23, 36, 39), black, 3)
     K.paint(base, print_map('caution', warning), lambda p, n: n.z > .99)
     K.fit_uv(base, (-.003, -.036), (.023, .036))
-    parts.append(K.move(base, mm(center)))
+    parts.append(K.move(base, K.mm(center)))
     parts.append(box('electronics', (x+20, y-32, z-36), (x+29, y+32, z+36), graphite, 2))
     parts.append(turn('laser_window', center, [(0, 26), (32, 26), (31, 73), (0, 73)], lens, 40, (0, 90, 0)))
     parts.append(turn('blue_seal', center, [(0, 68), (45, 68), (46, 69), (46, 72), (0, 72)], blue, 48, (0, 90, 0)))
@@ -167,7 +163,7 @@ def lidar(parts, center, black, graphite, blue, lens):
     for i in range(30):
         d.rectangle((12+5*i, 149, 12+5*i+i%4, 210), 'black')
     parts.append(K.fit_uv(box('laser_tag', (x+3, y-36.4, z-29), (x+21, y-35, z-6),
-                              print_map('serial', tag)), mm((x+3, z-29)), mm((x+21, z-6)), (0, 2)))
+                              print_map('serial', tag)), K.mm((x+3, z-29)), K.mm((x+21, z-6)), (0, 2)))
 
 
 def refine_cover(cover):
@@ -222,11 +218,11 @@ def refine_cover(cover):
 
 
 def cart(parts, white, black):
-    rubber = M('nav_rubber', (.084, .081, .078), .64)
-    graphite = M('nav_graphite', (.175, .181, .19), .39, .38)
-    metal = M('nav_chrome', (.74, .74, .72), .25, .84)
-    blue = M('nav_blue', (.13, .43, .70), .32, .2)
-    lens = M('nav_lens', (.049, .066, .09), .135, .35)
+    rubber = K.material('nav_rubber', (.084, .081, .078), .64)
+    graphite = K.material('nav_graphite', (.175, .181, .19), .39, .38)
+    metal = K.material('nav_chrome', (.74, .74, .72), .25, .84)
+    blue = K.material('nav_blue', (.13, .43, .70), .32, .2)
+    lens = K.material('nav_lens', (.049, .066, .09), .135, .35)
     # Extruded centre column. The battery side of the column ends at x=-56.5.
     outline = K.rounded_rect((-.144, -.112), (-.0565, .325), .042, 8)
     parts.append(K.extrude('mast', outline, -.184, .822, white))
@@ -247,14 +243,14 @@ def cart(parts, white, black):
 
     # Fork and wheel covers. The right one has an open, rubber-lined lifting slot.
     parts.append(box('pan', (-93, -112, -185), (62, 138, -168), white, 6))
-    parts.append(K.extrude('port_fork', [mm(p) for p in ((-111, 127), (-63, 119), (-69, 204),
+    parts.append(K.extrude('port_fork', [K.mm(p) for p in ((-111, 127), (-63, 119), (-69, 204),
                             (-239, 369), (-270, 369), (-111, 184))], -.185, -.012, white, .005, 3))
     for y in (-400, 369):
         wheel(parts, (-304, y, -182), 203, white, rubber, metal)
         side = 1 if y < 0 else -1
         # The two support brackets attach to the inboard faces of the wheels.
         a, b = sorted((y+24*side, y+61*side))
-        parts.append(K.extrude('cheek', [mm(p) for p in ((-325, -203), (-156, -178),
+        parts.append(K.extrude('cheek', [K.mm(p) for p in ((-325, -203), (-156, -178),
                                 (-156, -27), (-326, -155))], a*.001, b*.001, white, .009, 3, 'xzy'))
         parts.append(turn('axle', (-304, y, -182), [(0, 0), (17, 0), (17, 65), (0, 65)],
                           metal, 20, (-90*side, 0, 0)))
@@ -263,7 +259,7 @@ def cart(parts, white, black):
     parts.append(box('caster_fork', (247, 70, -235), (320, 95, -27), white, 9))
     parts.append(turn('pivot', (277, 82, -44), [(0, 0), (42, 0), (44, 3), (44, 15), (0, 15)], graphite))
     parts.append(turn('caster_axle', (287, 126, -214), [(0, 0), (16, 0), (16, 87), (0, 87)], metal, 18, (90, 0, 0)))
-    parts.append(K.extrude('neck_casting', [mm(p) for p in ((64, -55), (115, -30), (133, -27),
+    parts.append(K.extrude('neck_casting', [K.mm(p) for p in ((64, -55), (115, -30), (133, -27),
                             (89, 9), (79, 8), (66, 1))], .006, .154, white, .0025, 3, 'xzy'))
     K.cut(parts[-1], box('opening', (82, 25, -71), (107, 135, 35), white))
     parts.append(box('cover_return', (119, 8, -34), (320, 157, -29), white, 2))
@@ -284,7 +280,7 @@ def cart(parts, white, black):
     parts.append(box('indicator', (-56.8, -65, -3.9), (-55.1, -36, 1), black, .6))
     for y in (-52, -45):
         parts.append(box('run_led', (-56.7, y, .9), (-55.2, y+4, 1.4),
-                         M('nav_green', (.24, .87, .28), .28, emit=2)))
+                         K.material('nav_green', (.24, .87, .28), .28, emit=2)))
 
     # Rear steering bar, display, exposed leads and the camera bridge above the work.
     parts.append(cord('steering_bar', [(-132, -35, 623), (-243, -85, 571), (-295, -64, 555),
@@ -296,21 +292,21 @@ def cart(parts, white, black):
     for name, lo, hi, mat in [('console', (-15, -160, -95), (15, 160, 95), white),
                                ('bezel', (-18, -158, -91), (-13, 158, 91), black),
                                ('screen', (-19, -142, -76), (-17, 142, 76), lens)]:
-        parts.append(K.move(box(name, lo, hi, mat, 4), mm((-202, 114, 823)), (0, 39, 0)))
+        parts.append(K.move(box(name, lo, hi, mat, 4), K.mm((-202, 114, 823)), (0, 39, 0)))
     parts.append(cord('lead', [(-195, 66, 748), (-208, 64, 699), (-192, 48, 659),
                                (-168, 36, 670), (-144, 36, 712)], 4, black, (0, 1, 0)))
     for y in (-57, 285):
         parts.append(turn('riser', (-100, y, 830), [(0, 0), (31, 0), (31, 598), (0, 598)], graphite, 24))
         for z in (829, 1397):
             parts.append(turn('collar', (-100, y, z), [(0, 0), (35, 0), (35, 27), (0, 27)], black, 24))
-    parts.append(K.extrude('bridge', [mm(p) for p in [(-237, -174), (-69, -174), (37, -68),
+    parts.append(K.extrude('bridge', [K.mm(p) for p in [(-237, -174), (-69, -174), (37, -68),
                      (37, 296), (-69, 402), (-237, 402)]], 1.422, 1.572, white, .012, 3))
     for x, y, yaw in [(35, -17, 0), (35, 114, 0), (35, 245, 0), (-18, -120, -45),
                       (-18, 348, 45), (-236, 114, 180)]:
         parts.append(K.move(turn('camera', (0, 0, 0), [(0, -4), (47, -4), (47, 18),
-                            (35, 18), (35, 28), (0, 28)], black, 12, (0, 90, 0)), mm((x, y, 1498)), (0, 0, yaw)))
+                            (35, 18), (35, 28), (0, 28)], black, 12, (0, 90, 0)), K.mm((x, y, 1498)), (0, 0, yaw)))
         parts.append(K.move(turn('glass', (0, 0, 0), [(0, 28), (27, 28), (24, 33), (0, 36)],
-                                 lens, 24, (0, 90, 0)), mm((x, y, 1498)), (0, 0, yaw)))
+                                 lens, 24, (0, 90, 0)), K.mm((x, y, 1498)), (0, 0, yaw)))
     parts.append(turn('top_scanner', (-100, 114, 1570), [(0, 0), (69, 0), (69, 69), (0, 69)], lens))
     parts.append(turn('top_trim', (-100, 114, 1635), [(0, 0), (71, 0), (71, 7), (0, 7)], blue))
 
@@ -333,10 +329,10 @@ def carpet():
 
 
 def transit_case():
-    black = M('nav_resin', (.067, .07, .075), .39)
-    edge = M('nav_seal', (.135, .133, .128), .57)
-    foam = M('nav_foam', (.69, .66, .615), .85)
-    dark = M('nav_insert', (.14, .13, .12), .88)
+    black = K.material('nav_resin', (.067, .07, .075), .39)
+    edge = K.material('nav_seal', (.135, .133, .128), .57)
+    foam = K.material('nav_foam', (.69, .66, .615), .85)
+    dark = K.material('nav_insert', (.14, .13, .12), .88)
     # Clamshell with wheel-shaped recess in the foam and recessed tool tray.
     def tray(name, mat, w, h, z, top, wall):
         ob = box(name, (-w, -h, z), (w, h, top), mat, 13, 3)
@@ -351,14 +347,14 @@ def transit_case():
         K.cut(item, turn('wheel_cut', (92, 0, 95), [(0, 0), (197, 0), (197, 140), (0, 140)], foam, 44))
         K.cut(item, box('slot', (-290, -145, 160), (-249, 155, 230), foam, 12))
         K.cut(item, box('tool', (-235, -42, 157), (-139, 41, 230), foam, 9))
-    parts.extend([inset, skin, box('key', (-222, -11, 161), (-151, 9, 186), M('nav_key', (.74, .18, .12)), 6)])
-    metal = M('nav_steel', (.53, .54, .54), .34, .72)
+    parts.extend([inset, skin, box('key', (-222, -11, 161), (-151, 9, 186), K.material('nav_key', (.74, .18, .12)), 6)])
+    metal = K.material('nav_steel', (.53, .54, .54), .34, .72)
     parts.append(box('wrench', (-278, -113, 161), (-263, 138, 173), metal, 4))
     lid = tray('case_lid', black, 370, 247, 0, 86, 16)
     inner = box('padding', (-350, -228, 18), (350, 228, 82), foam, 7)
     K.cut(inner, turn('dish', (92, 0, 39), [(0, 0), (201, 0), (201, 80), (0, 80)], foam, 40))
     for p in (lid, inner):
-        parts.append(K.move(p, mm((0, 330, 450)), (90, 0, 0)))
+        parts.append(K.move(p, K.mm((0, 330, 450)), (90, 0, 0)))
     parts.append(cord('lanyard', [(-40, 252, 651), (-20, 227, 517), (-11, 222, 393),
                                   (17, 209, 333), (68, 216, 344), (53, 238, 413),
                                   (37, 242, 550), (25, 242, 655)], 3, black, (0, 1, 0)))
@@ -377,7 +373,7 @@ def transit_case():
 @K.model
 def navvis_lab():
     """Pack-out area. Room bounds and off-camera lights estimated."""
-    wall = M('nav_wall', (.84, .827, .803), .84)
+    wall = K.material('nav_wall', (.84, .827, .803), .84)
     parts = [K.box_uv(box('floor', (-2300, -2700, -100), (2500, 1900, 0), carpet()), .64),
              box('ceiling', (-2300, -2700, 2790), (2500, 1900, 2900), wall)]
     for dim, a in [(0, -2200), (0, 2400), (1, -2600), (1, 1800)]:
@@ -385,7 +381,7 @@ def navvis_lab():
         lo[dim], hi[dim] = sorted((a, a+int(np.sign(a))*100))
         parts.append(box('wall', lo, hi, wall))
     # Rotary floor diffuser beside the rear wheel. The curved vanes are open.
-    grille = M('nav_grille', (.10, .105, .11), .47, .16)
+    grille = K.material('nav_grille', (.10, .105, .11), .47, .16)
     center = (-507, 551, 0)
     parts.append(turn('grille', center, [(77, 0), (88, 0), (88, 3), (85, 5), (77, 5)], grille, 48))
     parts.append(turn('boss', center, [(0, 0), (21, 0), (21, 5), (0, 5)], grille, 24))
@@ -393,12 +389,12 @@ def navvis_lab():
     for yaw in range(0, 360, 15):
         path = [(r*cos(t), r*sin(t), .0025) for t, r in zip(np.linspace(0, .85, 8), np.linspace(.019, .079, 8))]
         vane = K.sweep('vane', path, [(-.002, -.002), (.002, -.002), (.002, .002), (-.002, .002)], grille, (0, 0, 1))
-        blades.append(K.move(vane, mm(center), (0, 0, yaw)))
+        blades.append(K.move(vane, K.mm(center), (0, 0, yaw)))
     parts.append(K.group('vanes', blades))
     for p in transit_case():
-        parts.append(K.move(p, mm((592, 850, 0)), (0, 0, 4)))
+        parts.append(K.move(p, K.mm((592, 850, 0)), (0, 0, 4)))
     # Two fluorescent diffusers, one directly over the pack-out area.
     for x, y, rgb, power in [(.44, -.43, (1, .968, .915), 19), (-.45, .85, (.95, .978, 1), 11)]:
         parts.append(K.box('diffuser', (x-.23, y-.6, 2.69), (x+.23, y+.6, 2.73),
-                           M(f'nav_light_{power}', rgb, emit=power)))
+                           K.material(f'nav_light_{power}', rgb, emit=power)))
     return parts

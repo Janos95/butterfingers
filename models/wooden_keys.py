@@ -1,5 +1,5 @@
 """EgoForce wooden shapes with side pins. Distances here in mm."""
-from math import radians, sin, cos
+from math import radians
 from models import kit as K
 
 COLOURS = [(0.045,.43,.24), (.98,.82,.045), (.085,.14,.72), (.84,.055,.1)]

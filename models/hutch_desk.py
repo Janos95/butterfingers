@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from models import kit as K, textures as T
+from models import kit as K
 
 TEX = Path(__file__).parent/'tex'
 model = K.model
@@ -127,8 +127,7 @@ def white_spray_bottle(rx=.0329, ry=.0260, length=.215):
 def hutch_loft(floor='marble', back='brick', left='brick', right='windows', x0=-2.2, x1=2.2, y0=-2.4, y1=.59):
     """Subdivided loft room (cut_up) so turned walls never overflow broadphase contact lists."""
     from models.doors import loft
-    from models.lab_tableware import cut_up
-    return cut_up(loft(floor=floor, back=back, left=left, right=right, x0=x0, x1=x1, y0=y0, y1=y1))
+    return K.cut_up(loft(floor=floor, back=back, left=left, right=right, x0=x0, x1=x1, y0=y0, y1=y1))
 
 
 @model

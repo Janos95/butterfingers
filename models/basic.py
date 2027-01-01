@@ -1,15 +1,14 @@
 """Plain solids for tests and simple parts."""
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def block(size=(.1, .1, .1), r=.002, rgb=(.7, .7, .7), rough=.5):
     x, y, z = size
     return [K.box('block', (-x/2, -y/2, 0), (x/2, y/2, z), K.material('block', rgb, rough), r, 3)]
 
 
-@model
+@K.model
 def bar(length=.3, r=.02, rgb=(.6, .62, .65), rough=.3, metal=.6, sides=64):
     """Round bar along y, axis at the origin."""
     b = K.revolve('bar', [(0, -length/2), (r-.001, -length/2), (r, -length/2+.001), (r, length/2-.001), (r-.001, length/2), (0, length/2)],
@@ -17,7 +16,7 @@ def bar(length=.3, r=.02, rgb=(.6, .62, .65), rough=.3, metal=.6, sides=64):
     return [K.move(b, rot=(90, 0, 0))]
 
 
-@model
+@K.model
 def flap(size=(.12, .16, .04), lid=(.12, .16, .01), joint='hinge', limits=(-3., 3.), q0=0., button=0.):
     """A box and a lid of its own beside it, level with its top, hinged where they meet (angle > 0: down), or sliding away from it. The origin is the hinge. button: travel of a button on the box's far side."""
     m, n = K.material('flap_box', (.3, .4, .6), .5), K.material('flap_lid', (.7, .5, .3), .5)
@@ -31,7 +30,7 @@ def flap(size=(.12, .16, .04), lid=(.12, .16, .01), joint='hinge', limits=(-3., 
     return parts, joints
 
 
-@model
+@K.model
 def links(first='hinge', second='hinge', size=(.12, .16, .04), lid=(.10, .12, .01), flap=(.08, .10, .008)):
     """A box, a lid beside it, and a flap at the lid's far edge that turns or slides on the lid: a joint on a joint, for tests. All axes along y, or away from the box."""
     (x, y, z), (a, b, c), (d, e, f) = size, lid, flap

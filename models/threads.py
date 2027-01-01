@@ -3,7 +3,6 @@ from math import acos, ceil, cos, pi, sin
 
 from engine import threads
 from models import kit as K
-from models.kit import model
 
 
 def auto_per_turn(r_max, tol=9e-6):
@@ -89,7 +88,7 @@ def arc_ridge(name, radius, out, arc, pitch, turns, start, z0, mat, *, fade=None
     return ob
 
 
-@model
+@K.model
 def thermos_flask(r=.0213, wall=.0016, out=.0010, width=.0022, pitch=.0040, turns=1.5, first=.0075, foot=.0165, rgb=(.36, .55, .47)):
     """The flask of hifi4_twist_the_thermos_cup_lid_tight__0021_758, measured in the left wrist film: z = 0 is its rim, it stands on z = -.168. The upper half of the neck is smooth, the thread begins `first` below the rim."""
     steel, paint = K.material('flask_steel', (.62, .60, .57), .28, .9), K.material('flask_paint', rgb, .42, .35)
@@ -99,8 +98,9 @@ def thermos_flask(r=.0213, wall=.0016, out=.0010, width=.0022, pitch=.0040, turn
     return parts
 
 
-@model
-def thermos_lid(r=.0213, wall=.0016, play=.0004, out=.0010, width=.0022, pitch=.0040, turns=1.25, skirt=.0165, high=.0260, above=.0047, deep=.0115, outer=.0281, tip=.0338, rgb=(.66, .64, .61)):
+@K.model
+def thermos_lid(r=.0213, wall=.0016, play=.0004, out=.0010, width=.0022, pitch=.0040, turns=1.25, skirt=.0165, high=.0260,
+                above=.0047, deep=.0115, outer=.0281, tip=.0338, rgb=(.66, .64, .61)):
     """Its lid: a steel cup around a black plug with the thread inside, and a wire ring to hang it by, hinged on top. r, wall, out, pitch: those of the flask. z = 0 is where it comes to lie on the rim of the neck;
     the plug reaches `deep` into it. The real plug has a soft seal, this one .6 mm of play instead."""
     steel, black = K.material('lid_steel', rgb, .32, .9), K.material('lid_black', (.03, .03, .032), .5)

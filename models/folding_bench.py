@@ -1,9 +1,9 @@
-from models.kit import model
+"""Folding bench."""
 from models import kit as K
-from models.file_cubby import block
 
-@model
+
+@K.model
 def folding_bench():
     m = K.material('laminate', (.79, .80, .80))
-    return [block('desk', (-600, -420, -32), (600, 500, 0), m),
-            block('wall', (-1600, 510, -750), (1600, 540, 1600), m)]
+    return [K.box('desk', (-.6, -.42, -.032), (.6, .5, 0), m),
+            K.box('wall', (-1.6, .51, -.75), (1.6, .54, 1.6), m)]

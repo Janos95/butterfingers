@@ -4,10 +4,9 @@ from math import pi
 import numpy as np
 
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def frying_pan(r=.1330, height=.0690, foot=.095):
     """Black frying pan, 26 cm, its soft grey handle along +x: bent up like an S, broad at the pan, narrow at 20 cm, 34 mm wide at its end with a long hole. Mesh points every 4 mm along the handle."""
     black, grip = K.material('dark_kitchen_skillet', (.030, .030, .032), .35), K.material('dark_kitchen_pan_handle', (.20, .22, .25), .55)

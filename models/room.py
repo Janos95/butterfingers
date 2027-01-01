@@ -2,7 +2,6 @@
 from math import cos, pi, sin
 
 from models import kit as K, textures as T
-from models.kit import TEX, model
 
 GROUND = -.74
 
@@ -28,9 +27,9 @@ def lamps(places, h):
     return parts
 
 
-@model
+@K.model
 def table(x0=-.44, x1=.46, y0=-.21, y1=.60, white=False):
-    wood = K.material('birch', rough=.38, image=T.wood(TEX/'wood.jpg'))
+    wood = K.material('birch', rough=.38, image=T.wood(K.TEX/'wood.jpg'))
     edge = K.material('abs_edge', (.80, .66, .48), .5)
     steel = K.material('leg_steel', (.33, .34, .35), .4, .6)
     if white:
@@ -52,21 +51,22 @@ def table(x0=-.44, x1=.46, y0=-.21, y1=.60, white=False):
     return parts
 
 
-@model
+@K.model
 def round_table(r=.42):
-    wood, edge = K.material('birch', rough=.38, image=T.wood(TEX/'wood.jpg')), K.material('abs_edge', (.80, .66, .48), .5)
+    wood, edge = K.material('birch', rough=.38, image=T.wood(K.TEX/'wood.jpg')), K.material('abs_edge', (.80, .66, .48), .5)
     steel = K.material('leg_steel', (.33, .34, .35), .4, .6)
     top = K.extrude('table_top', K.circle(r, 128), -.025, 0, edge, .0015, 2)
     K.paint(top, wood, lambda c, n: n.z > .9)
-    foot = [(0, GROUND), (.24, GROUND), (.24, GROUND+.006), (.20, GROUND+.012), (.034, GROUND+.022), (.030, GROUND+.030), (.030, -.040), (.034, -.032), (.13, -.0302), (.13, -.0251), (0, -.0251)]
+    foot = [(0, GROUND), (.24, GROUND), (.24, GROUND+.006), (.20, GROUND+.012), (.034, GROUND+.022), (.030, GROUND+.030),
+            (.030, -.040), (.034, -.032), (.13, -.0302), (.13, -.0251), (0, -.0251)]
     return [K.box_uv(top, .9), K.revolve('table_foot', foot, steel, 64)]
 
 
-@model
+@K.model
 def laid_table(x0=-.55, x1=.55, y0=-.37, y1=.37, drop=.17, runner=.08, flower=-.24):
     """A table under a checked cloth that hangs over its edge, with a printed runner along y at x = runner."""
     size = x1-x0+2*drop, y1-y0+2*drop
-    cloth = K.material('tablecloth', rough=.9, image=T.tablecloth(TEX/'tablecloth.jpg', size, runner-x0+drop, flower-y0+drop))
+    cloth = K.material('tablecloth', rough=.9, image=T.tablecloth(K.TEX/'tablecloth.jpg', size, runner-x0+drop, flower-y0+drop))
     base = K.subdivide(K.rounded_rect((x0, y0), (x1, y1), .035, 6), .02)
     n, run, flat, loops = len(base), 0., [], []
     normal, along = [], []
@@ -101,11 +101,12 @@ def laid_table(x0=-.55, x1=.55, y0=-.37, y1=.37, drop=.17, runner=.08, flower=-.
     return [ob]+[K.move(p, (0, 0, -.0019)) for p in under]
 
 
-@model
+@K.model
 def railing(length=3.4, height=1.02):
     """Black steel railing along x, standing on z = 0."""
     black = K.material('railing', (.06, .06, .065), .4, .3)
-    parts = [K.box(f'bar_{i}', (-length/2, -t, z-t), (length/2, t, z+t), black, .004, 2) for i, (z, t) in enumerate([(height, .028)]+[(.14+.19*k, .010) for k in range(5)])]
+    parts = [K.box(f'bar_{i}', (-length/2, -t, z-t), (length/2, t, z+t), black, .004,
+                   2) for i, (z, t) in enumerate([(height, .028)]+[(.14+.19*k, .010) for k in range(5)])]
     n = round(length/.85)
     for k in range(n+1):                                 # posts stand in front of the bars
         x = -length/2+.03+(length-.06)*k/n
@@ -113,11 +114,11 @@ def railing(length=3.4, height=1.02):
     return parts
 
 
-@model
+@K.model
 def chair():
     """Mesh-back office chair, origin on the floor, facing -y."""
     black = K.material('chair_plastic', (.055, .055, .06), .45)
-    fab = K.material('chair_mesh', rough=.9, image=T.mesh_fabric(TEX/'mesh.png'))
+    fab = K.material('chair_mesh', rough=.9, image=T.mesh_fabric(K.TEX/'mesh.png'))
     metal = K.material('chair_steel', (.45, .46, .47), .3, .8)
 
     def shell(name, w0, w1, z0, z1, t, mat, r, bend, lean, y):
@@ -158,13 +159,14 @@ def chair():
     return parts
 
 
-@model
+@K.model
 def room(floor='concrete', rack=True):
     """Office with a window wall at +y, bricks at -x, lockers and a rack. Its floor is at z = -0.74."""
     wall = K.material('wall_paint', (.86, .865, .86), .85)
     X0, X1, Y0, Y1, H = -2.6, 3.0, -2.4, 3.0, 2.35
-    ground_slab = K.box_uv(K.box('floor', (X0-.2, Y0-.2, GROUND-.1), (X1+.2, Y1+.2, GROUND), K.material(floor, rough=.45, image=getattr(T, floor)(TEX/f'{floor}.jpg'))), 2.4 if floor == 'concrete' else 1.45)
-    bricks = K.box_uv(K.box('wall_brick', (X0-.2, Y0, GROUND), (X0, Y1, H), K.material('brick', rough=.9, image=T.brick(TEX/'brick.jpg'))), .92)
+    ground_slab = K.box_uv(K.box('floor', (X0-.2, Y0-.2, GROUND-.1), (X1+.2, Y1+.2, GROUND),
+                                 K.material(floor, rough=.45, image=getattr(T, floor)(K.TEX/f'{floor}.jpg'))), 2.4 if floor == 'concrete' else 1.45)
+    bricks = K.box_uv(K.box('wall_brick', (X0-.2, Y0, GROUND), (X0, Y1, H), K.material('brick', rough=.9, image=T.brick(K.TEX/'brick.jpg'))), .92)
     parts = [ground_slab, bricks, K.box('wall_right', (X1, Y0, GROUND), (X1+.2, Y1, H), wall),
              K.box('wall_front', (X0, Y0-.2, GROUND), (X1, Y0, H), wall)]
     # Window wall: three bays with frosted blinds.
@@ -204,12 +206,14 @@ def room(floor='concrete', rack=True):
     return parts
 
 
-@model
+@K.model
 def bin(r=.125, height=.27):
     """Steel waste bin with a black bag folded over its rim."""
     steel, bag = K.material('bin_steel', (.70, .71, .72), .28, .9), K.material('bag', (.03, .03, .035), .35)
     can = K.revolve('can', [(0, 0), (r-.006, 0), (r-.004, .004), (r-.004, .012), (r, .014), (r, height-.03), (0, height-.03)], steel, 64)
     n, loops = 72, []
-    for i, (s, z) in enumerate([(.0012, height-.075), (.006, height-.07), (.008, height-.02), (.004, height+.008), (-.010, height+.006), (-.022, height-.012), (-.030, height-.0295)]):
-        loops.append([((r+s+w)*cos(a), (r+s+w)*sin(a), z+(2.2*w if i < 2 else 0)) for a in [2*pi*k/n for k in range(n)] for w in [(.0022+.0022*(i in (1, 2, 3)))*(1+sin(17*a+i*.6)*.6+.4*sin(29*a))]])
+    for i, (s, z) in enumerate([(.0012, height-.075), (.006, height-.07), (.008, height-.02), (.004, height+.008),
+                                (-.010, height+.006), (-.022, height-.012), (-.030, height-.0295)]):
+        loops.append([((r+s+w)*cos(a), (r+s+w)*sin(a), z+(2.2*w if i < 2 else 0)) for a in [2*pi*k/n for k in range(n)] for w in [(.0022+.0022*(i in (1,
+                2, 3)))*(1+sin(17*a+i*.6)*.6+.4*sin(29*a))]])
     return [can, K.loft('bag', [[(x*(r+.0012)/(x*x+y*y)**.5, y*(r+.0012)/(x*x+y*y)**.5, z) for x, y, z in loops[0]]]+loops[1:], bag)]

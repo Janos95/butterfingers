@@ -2,7 +2,6 @@
 from math import pi
 
 from models import kit as K
-from models.kit import model
 
 
 def corner_outline(play):
@@ -50,13 +49,13 @@ def puzzle_print(ob, x=0., y=0.):
     return K.fit_uv(ob, (-.096-x, -.096-y), (.096-x, .096-y))
 
 
-@model
+@K.model
 def last_piece():
     piece = K.extrude('piece', K.subdivide(corner_outline(0), .004), 0, .003, K.material('ply', (.81, .63, .39)))
     return [puzzle_print(piece, .060, -.064)]
 
 
-@model
+@K.model
 def corner_puzzle():
     ply = K.material('ply', (.81, .63, .39))
     top = K.box('puzzle', (-.096, -.096, .003), (.096, .096, .006), ply)
@@ -64,6 +63,6 @@ def corner_puzzle():
     return [K.box('back', (-.096, -.096, 0), (.096, .096, .003), ply), puzzle_print(top)]
 
 
-@model
+@K.model
 def puzzle_block():
     return [K.box('block', (-.040, -.040, 0), (.040, .040, .065), K.material('wood', (.79, .64, .48)), .001)]

@@ -2,11 +2,9 @@
 from math import cos, pi, radians, sin
 
 from models import kit as K
-from models.doors import hinged
-from models.kit import model
 
 
-@model
+@K.model
 def cream_lid_bin(width=.236, depth=.192, height=.320, lid_w=.214, skirt=.022, open_deg=101., stop_deg=105.,
                   rgb=(.86, .84, .77)):
     """Cream rectangular flip-top trash can with a left-hinged domed lid and grey right-side push latch.
@@ -53,11 +51,11 @@ def cream_lid_bin(width=.236, depth=.192, height=.320, lid_w=.214, skirt=.022, o
     # Hinge strap connecting lid body cleanly to hinge axis x=0
     strap = K.box('lid_strap', (.002, -.036, -.006), (.020, .036, .001), cream, .0015, 2)
     K.join(lid_outer, strap)
-    joint = hinged(lid_outer, (0., 0., height), (0., radians(stop_deg)), radians(open_deg), axis=(0., -1., 0.))
+    joint = K.hinged(lid_outer, (0., 0., height), (0., radians(stop_deg)), radians(open_deg), axis=(0., -1., 0.))
     return [body, latch, bag, lid_outer], {'lid': joint}
 
 
-@model
+@K.model
 def dining_chair_grey(height=.795, rim=.0112, rgb=(.64, .64, .61)):
     """Light grey tweed upholstered dining chair with curved wrap-around backrest and black metal splayed legs.
     Origin on the floor directly under the top-center of the backrest (x=0, y=0); chair faces -y."""
@@ -99,7 +97,7 @@ def dining_chair_grey(height=.795, rim=.0112, rgb=(.64, .64, .61)):
     return parts
 
 
-@model
+@K.model
 def tall_dustpan(width=.250, depth=.220, wall=.076, pole=.485, r_pole=.0100, rgb=(.40, .74, .69)):
     """Turquoise long-handled lobby dustpan with flat standing pan base, aluminum pole and curved T-handle.
     Origin on the floor at the outer back-bottom pivot edge (x=0, y=0, z=0); pan extends toward -x, pole rises along +z."""
@@ -143,7 +141,7 @@ def tall_dustpan(width=.250, depth=.220, wall=.076, pole=.485, r_pole=.0100, rgb
     return [pan, mount, shaft, collar, handle]
 
 
-@model
+@K.model
 def wood_steps(width=1.80, depth=.56, height=.24):
     """Two-tier raised wooden platform/steps along the wall (origin on floor at front-center, extending +y)."""
     wood = K.material('step_wood', (.48, .37, .26), .60)

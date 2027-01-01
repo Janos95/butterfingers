@@ -4,10 +4,9 @@ from math import cos, pi, sin
 import numpy as np
 
 from models import kit as K
-from models.kit import TEX, model
 
 
-@model
+@K.model
 def lever_toaster(up=.006, down=.052, cord=True):
     """Black toaster for two slices with a chrome face ("Oster"), on z = 0; its face looks to -x. Origin: under the lever's slit, in the plane of the face. Joint `lever` slides down, 0 is where it stands at rest,
     `up` above it lifts small slices. Measured in DROID TRI+52ca9b6a+2023-12-06-10h-43m-30s: face 122 x 140 mm, recess 32 x 94 mm, the lever 45 mm wide and 24 mm thick where the jaws hold it, slanting (they come down at
@@ -45,7 +44,7 @@ def lever_toaster(up=.006, down=.052, cord=True):
     return parts+[lever], {'lever': dict(joint='slide', axis=[0., 0., -1.], limits=[-up, down], q0=0.)}
 
 
-@model
+@K.model
 def brita(lid=True):
     """Filter jug with a red lid, half full, as one closed piece: footprint about 15 cm, 26 cm high; handle to +x."""
     red, clear, grey = K.material('slate_red', (.72, .03, .05), .22), K.material('slate_smoke', (.34, .34, .36), .10, clear=.75), K.material('slate_handle', (.42, .43, .45), .4)
@@ -57,18 +56,21 @@ def brita(lid=True):
     return [well, K.join(K.join(jug, top), loop)]
 
 
-@model
+@K.model
 def slate_kitchen(ground=-.86, h=1.55):
     """Corner of a dark kitchen: two runs of granite on red-brown cupboards, brown slate behind, a white sink at the left, window with a dark curtain over it, a bright one at the right. z = 0 is the counter's top.
     x goes along the back wall to the right corner, y to the back wall; the arm's base stands at 0, 0 in the open corner. From DROID TRI+52ca9b6a+2023-12-06-10h-43m-30s: fronts, walls, sockets, sink and the things that stand
     there lie on two square directions within 2 cm. Guessed: what is below the counter, behind the arm and above."""
-    from models.lab_tableware import cut_up
     from models.dark_sink import _dark_stone, _slate
     from models.room import lamps
-    stone, slate = K.material('slate_stone', rough=.14, image=_dark_stone(TEX/'dark_sink_stone.png')), K.material('slate_slate', rough=.6, image=_slate(TEX/'dark_sink_slate.png'))
-    wood, dark, floor = K.material('slate_cherry', (.33, .14, .075), .4), K.material('slate_shadow', (.05, .035, .03), .8), K.material('slate_floor', (.42, .27, .16), .5)
-    wall, white, plate = K.material('slate_wall', (.50, .36, .28), .85), K.material('slate_ceramic', (.86, .82, .74), .2), K.material('slate_socket', (.82, .80, .74), .4)
-    steel, black, cloth = K.material('slate_steel', (.62, .62, .62), .25, .9), K.material('slate_black', (.02, .02, .022), .3), K.material('slate_curtain', (.045, .045, .070), .9)
+    stone = K.material('slate_stone', rough=.14, image=_dark_stone(K.TEX/'dark_sink_stone.png'))
+    slate = K.material('slate_slate', rough=.6, image=_slate(K.TEX/'dark_sink_slate.png'))
+    wood, dark = K.material('slate_cherry', (.33, .14, .075), .4), K.material('slate_shadow', (.05, .035, .03), .8)
+    floor = K.material('slate_floor', (.42, .27, .16), .5)
+    wall, white = K.material('slate_wall', (.50, .36, .28), .85), K.material('slate_ceramic', (.86, .82, .74), .2)
+    plate = K.material('slate_socket', (.82, .80, .74), .4)
+    steel, black = K.material('slate_steel', (.62, .62, .62), .25, .9), K.material('slate_black', (.02, .02, .022), .3)
+    cloth = K.material('slate_curtain', (.045, .045, .070), .9)
     day = K.material('slate_day', (.93, .96, 1.), .9, emit=6.)
     W, E, F, G, L, S = .925, .960, .275, .270, -1.75, -1.75           # back wall, right wall, fronts of the two runs, ends
     x0, x1, y0, y1 = -1.150, -.440, .365, .745
@@ -76,16 +78,25 @@ def slate_kitchen(ground=-.86, h=1.55):
     K.cut(run, K.extrude('hole', K.rounded_rect((x0, y0), (x1, y1), .045, 8), -.1, .1, stone))
     parts = [K.box_uv(run, .6)]
     ring = lambda d, z, r: [(x, y, z) for x, y in K.rounded_rect((x0+d, y0+d), (x1-d, y1-d), max(.012, r), 8)]
-    parts.append(K.loft('sink', [ring(.034, -.2152, .030), ring(.002, -.19, .04), ring(-.012, -.055, .05), ring(-.012, -.0356, .05), ring(.0, -.0356, .045), ring(.004, -.06, .045), ring(.012, -.17, .040), ring(.022, -.194, .035), ring(.045, -.202, .030)], white))
+    parts.append(K.loft('sink', [ring(.034, -.2152, .030), ring(.002, -.19, .04), ring(-.012, -.055, .05),
+                                 ring(-.012, -.0356, .05), ring(.0, -.0356, .045), ring(.004, -.06, .045),
+                                 ring(.012, -.17, .040), ring(.022, -.194, .035), ring(.045, -.202, .030)], white))
     parts.append(K.move(K.revolve('drain', [(0, 0), (.042, 0), (.044, .002), (.040, .003), (.030, .001), (0, .001)], steel, 32), ((x0+x1)/2, .53, -.2018)))
     # cupboards below: body, doors with small round pulls
     low = ground+.10
-    parts += [K.box('body_a', (L, F+.045, low), (x0-.02, W-.0004, -.0354), wood), K.box('body_b', (x1+.02, F+.045, low), (E-.0004, W-.0004, -.0354), wood), K.box('body_s', (x0-.0198, F+.045, low), (x1+.0198, W-.0004, -.2202), wood),
-              K.box('body_f', (x0-.0198, F+.045, -.2200), (x1+.0198, F+.060, -.0354), wood), K.box('body_c', (G+.045, S, low), (E-.0004, F+.0448, -.0354), wood),
-              K.box('kick_a', (L, F+.10, ground), (E-.0004, W-.0004, low-.0004), dark), K.box('kick_c', (G+.10, S, ground), (E-.0004, F+.0998, low-.0004), dark)]
+    parts += [K.box('body_a', (L, F+.045, low), (x0-.02, W-.0004, -.0354), wood),
+              K.box('body_b', (x1+.02, F+.045, low), (E-.0004, W-.0004, -.0354), wood),
+              K.box('body_s', (x0-.0198, F+.045, low), (x1+.0198, W-.0004, -.2202), wood),
+              K.box('body_f', (x0-.0198, F+.045, -.2200), (x1+.0198, F+.060, -.0354), wood),
+              K.box('body_c', (G+.045, S, low), (E-.0004, F+.0448, -.0354), wood),
+              K.box('kick_a', (L, F+.10, ground), (E-.0004, W-.0004, low-.0004), dark),
+              K.box('kick_c', (G+.10, S, ground), (E-.0004, F+.0998, low-.0004), dark)]
     def front(n, a, b, z0, z1, side):
-        p = [K.box(n, (a+.004, F+.026, z0), (b-.004, F+.0446, z1), wood, .003, 2) if side == 'a' else K.box(n, (G+.026, a+.004, z0), (G+.0446, b-.004, z1), wood, .003, 2)]
-        i = [K.box(n+'_in', (a+.055, F+.0225, z0+.05), (b-.055, F+.0258, z1-.05), wood, .002, 1) if side == 'a' else K.box(n+'_in', (G+.0225, a+.055, z0+.05), (G+.0258, b-.055, z1-.05), wood, .002, 1)] if z1-z0 > .2 else []
+        p = [K.box(n, (a+.004, F+.026, z0), (b-.004, F+.0446, z1), wood, .003, 2) if side == 'a' else K.box(n,
+                   (G+.026, a+.004, z0), (G+.0446, b-.004, z1), wood, .003, 2)]
+        i = [K.box(n+'_in', (a+.055, F+.0225, z0+.05), (b-.055, F+.0258, z1-.05), wood, .002,
+                   1) if side == 'a' else K.box(n+'_in', (G+.0225, a+.055, z0+.05), (G+.0258, b-.055, z1-.05), wood, .002,
+                   1)] if z1-z0 > .2 else []
         return p+i
     for i in range(4):
         a = L+.02+.48*i
@@ -96,33 +107,56 @@ def slate_kitchen(ground=-.86, h=1.55):
     # slate on both walls, sockets, windows
     sheet = lambda n, lo, hi: K.box_uv(K.box(n, lo, hi, slate), 1.2)
     parts += [sheet('splash_a', (L, W, .0002), (E+.012, W+.012, .52)), sheet('splash_c', (E, S, .0002), (E+.012, W-.0002, .52)),
-              K.box('socket_a', (.182, W-.007, .143), (.288, W-.0002, .258), plate, .002, 1), K.box('socket_c', (E-.007, .615, .140), (E-.0002, .690, .256), plate, .002, 1), K.box('switch_c', (E-.006, .440, .140), (E-.0002, .510, .250), steel, .002, 1)]
-    parts += [K.box(f'hole_{i}', (x-.012, W-.0085, z), (x+.012, W-.0068, z+.022), plate, .001, 1) for i, (x, z) in enumerate(((.262, .163), (.262, .213)))]+[K.box('rocker', (.200, W-.0085, .172), (.220, W-.0068, .230), plate, .001, 1)]
-    parts += [K.box('wall_a', (L, W+.0002, .5202), (E+.1, W+.10, h), wall), K.box('wall_a_low', (L, W+.0122, ground), (E+.1, W+.10, .52), wall), K.box('wall_c', (E+.0002, S, .5202), (E+.10, W, h), wall), K.box('wall_c_low', (E+.0122, S, ground), (E+.10, W, .52), wall)]
-    parts += [K.box('window_a', (-.79, W-.006, .20), (-.56, W-.0002, 1.25), day), K.box('window_c', (E-.006, -1.30, .20), (E-.0002, -.50, 1.20), day), K.box('sill_c', (E-.05, -1.34, .175), (E-.0002, -.46, .1998), plate, .003, 1)]
-    n = 60; xs = np.linspace(-1.70, -.80, n)
-    parts.append(K.extrude('curtain', [(x, W-.0070) for x in xs]+[(x, W-.040-.010*sin(24*pi*k/n)) for k, x in reversed(list(enumerate(xs)))], .03, 1.35, cloth))
+              K.box('socket_a', (.182, W-.007, .143), (.288, W-.0002, .258), plate, .002, 1),
+              K.box('socket_c', (E-.007, .615, .140), (E-.0002, .690, .256), plate, .002, 1),
+              K.box('switch_c', (E-.006, .440, .140), (E-.0002, .510, .250), steel, .002, 1)]
+    parts += [K.box(f'hole_{i}', (x-.012, W-.0085, z), (x+.012, W-.0068, z+.022), plate, .001,
+                    1) for i, (x, z) in enumerate(((.262, .163), (.262, .213)))]+[K.box('rocker', (.200, W-.0085, .172),
+                    (.220, W-.0068, .230), plate, .001, 1)]
+    parts += [K.box('wall_a', (L, W+.0002, .5202), (E+.1, W+.10, h), wall),
+              K.box('wall_a_low', (L, W+.0122, ground), (E+.1, W+.10, .52), wall),
+              K.box('wall_c', (E+.0002, S, .5202), (E+.10, W, h), wall),
+              K.box('wall_c_low', (E+.0122, S, ground), (E+.10, W, .52), wall)]
+    parts += [K.box('window_a', (-.79, W-.006, .20), (-.56, W-.0002, 1.25), day),
+              K.box('window_c', (E-.006, -1.30, .20), (E-.0002, -.50, 1.20), day),
+              K.box('sill_c', (E-.05, -1.34, .175), (E-.0002, -.46, .1998), plate, .003, 1)]
+    n = 60
+    xs = np.linspace(-1.70, -.80, n)
+    parts.append(K.extrude('curtain',
+                           [(x, W-.0070) for x in xs]+[(x, W-.040-.010*sin(24*pi*k/n)) for k, x in reversed(list(enumerate(xs)))],
+                           .03, 1.35, cloth))
     parts += [K.box('curtain_r', (-.555, W-.030, .30), (-.42, W-.0002, 1.35), cloth, .004, 1)]
     # cupboards above: right of the window along the back wall, and in the corner
-    parts += [K.box('upper_a', (-.30, W-.330, .56), (E-.0004, W-.0004, 1.30), wood, .003, 1), K.box('upper_edge', (-.30, W-.345, .535), (E-.0004, W-.0004, .5598), K.material('slate_edge', (.40, .34, .20), .5), .002, 1)]
+    parts += [K.box('upper_a', (-.30, W-.330, .56), (E-.0004, W-.0004, 1.30), wood, .003, 1),
+              K.box('upper_edge', (-.30, W-.345, .535), (E-.0004, W-.0004, .5598), K.material('slate_edge', (.40, .34, .20), .5), .002, 1)]
     parts += [K.box(f'upper_door_{i}', (a+.004, W-.350, .575), (a+.406, W-.3302, 1.29), wood, .003, 2) for i, a in enumerate((-.29, .12, .53))]
     # things that stay: blender in the corner, paper roll, rack at the sink, knife block, jar of spices
     glass = K.material('slate_glass', (.55, .56, .57), .1, clear=.8)
     def turned(n, prof, m, xy, k=32):
         return K.move(K.revolve(n, prof, m, k), (*xy, .0003))
-    parts += [turned('blender', [(0, 0), (.070, 0), (.072, .006), (.054, .130), (0, .130)], steel, (.745, .770)), turned('blender_jug', [(0, .1302), (.048, .1302), (.066, .300), (0, .300)], glass, (.745, .770)), turned('blender_lid', [(0, .3002), (.067, .3002), (.064, .325), (0, .325)], black, (.745, .770)),
-              K.box('rack', (-.375, .600, .0003), (-.070, .880, .012), steel, .002, 1), K.box('rack_f', (-.375, .600, .0122), (-.070, .606, .095), steel, .001, 1), K.box('rack_b', (-.375, .874, .0122), (-.070, .880, .095), steel, .001, 1),
-              K.box('rack_l', (-.375, .6062, .0122), (-.369, .8738, .095), steel, .001, 1), K.box('rack_r', (-.076, .6062, .0122), (-.070, .8738, .095), steel, .001, 1),
-              K.move(K.revolve('purple_plate', [(0, 0), (.055, 0), (.085, .014), (.087, .017), (.054, .004), (0, .004)], K.material('slate_violet', (.55, .16, .80), .4), 40), (-.350, .640, .185), (72, 0, 25)),
-              K.box('knives', (.66, -1.30, .0003), (.76, -1.18, .200), K.material('slate_block', (.62, .42, .22), .5), .004, 2), turned('spices', [(0, 0), (.075, 0), (.075, .28), (.03, .30), (0, .30)], steel, (.74, -.98))]
+    parts += [turned('blender', [(0, 0), (.070, 0), (.072, .006), (.054, .130), (0, .130)], steel, (.745, .770)),
+              turned('blender_jug', [(0, .1302), (.048, .1302), (.066, .300), (0, .300)], glass, (.745, .770)),
+              turned('blender_lid', [(0, .3002), (.067, .3002), (.064, .325), (0, .325)], black, (.745, .770)),
+              K.box('rack', (-.375, .600, .0003), (-.070, .880, .012), steel, .002, 1),
+              K.box('rack_f', (-.375, .600, .0122), (-.070, .606, .095), steel, .001, 1),
+              K.box('rack_b', (-.375, .874, .0122), (-.070, .880, .095), steel, .001, 1),
+              K.box('rack_l', (-.375, .6062, .0122), (-.369, .8738, .095), steel, .001, 1),
+              K.box('rack_r', (-.076, .6062, .0122), (-.070, .8738, .095), steel, .001, 1),
+              K.move(K.revolve('purple_plate', [(0, 0), (.055, 0), (.085, .014), (.087, .017), (.054, .004), (0, .004)],
+                               K.material('slate_violet', (.55, .16, .80), .4), 40), (-.350, .640, .185), (72, 0, 25)),
+              K.box('knives', (.66, -1.30, .0003), (.76, -1.18, .200), K.material('slate_block', (.62, .42, .22), .5), .004, 2),
+              turned('spices', [(0, 0), (.075, 0), (.075, .28), (.03, .30), (0, .30)], steel, (.74, -.98))]
     # the room behind
     X, Y = -2.6, -2.6
-    parts += [K.box('floor', (X-.1, Y-.1, ground-.08), (E+.1, W+.1, ground-.0002), floor), K.box('ceiling', (X-.1, Y-.1, h), (E+.1, W+.1, h+.08), wall), K.box('side_l', (X-.1, Y-.1, ground), (X, W+.1, h), wall), K.box('side_f', (X, Y-.1, ground), (E+.1, Y, h), wall),
+    parts += [K.box('floor', (X-.1, Y-.1, ground-.08), (E+.1, W+.1, ground-.0002), floor),
+              K.box('ceiling', (X-.1, Y-.1, h), (E+.1, W+.1, h+.08), wall),
+              K.box('side_l', (X-.1, Y-.1, ground), (X, W+.1, h), wall),
+              K.box('side_f', (X, Y-.1, ground), (E+.1, Y, h), wall),
               K.box('back_l', (X, W+.0002, ground), (L-.0002, W+.1, h), wall), K.box('right_f', (E+.0002, Y, ground), (E+.1, S-.0002, h), wall)]
-    return cut_up(parts)+lamps([(-.9, -.8), (.1, -1.4)], h)
+    return K.cut_up(parts)+lamps([(-.9, -.8), (.1, -1.4)], h)
 
 
-@model
+@K.model
 def slate_party_cup(rgb=(.80, .92, .12), r=.0450, foot=.0320, height=.082, wall=.0014):
     """Plastic cup for children: thin, wider at the top."""
     out = [(0, .0030), (foot-.004, .0030), (foot-.003, 0), (foot-.0005, .0004), (foot, .0016), (r, height-.0010), (r-.0002, height-.0002), (r-wall/2, height)]
@@ -130,14 +164,14 @@ def slate_party_cup(rgb=(.80, .92, .12), r=.0450, foot=.0320, height=.082, wall=
     return [K.revolve('cup', out+inner, K.material('cup_%02x%02x%02x' % tuple(int(255*c) for c in rgb), rgb, .35), 48)]
 
 
-@model
+@K.model
 def slate_towel_roll(r=.046, height=.300):
     """Kitchen paper on its stand; one fixed piece."""
     paper, steel = K.material('slate_paper', (.90, .88, .82), .9), K.material('slate_wire', (.60, .60, .60), .25, .9)
     return [K.revolve('roll', [(.021, .010), (r, .010), (r, height), (.021, height)], paper, 40), K.revolve('stand', [(0, .0003), (.075, .0003), (.075, .006), (.006, .0065), (.006, height+.015), (0, height+.018)], steel, 32)]
 
 
-@model
+@K.model
 def slate_lever_tap(open_=21., aside=0., spout_at=-4., axis=(.686, .733, -.10), turn=27.):
     """The tap of steel_lever_tap (same kitchen, TRI, 640 Palo Alto Ave) as it stands in TRI+52ca9b6a+2023-10-17-13h-55m-37s: its lever leans over the spout and swings down sideways, the way a ball tap does, about one
     slanting axis. +x is where the open lever leans, `spout_at` the direction of the spout, z = 0 the foot. Joint `lever`: 0 = open, as at the start; `turn` degrees = shut, an end stop."""
@@ -156,7 +190,8 @@ def _sleeve(path, n=1024, h=768):
     """Printed sleeve of the washing-up liquid: dark violet with pale blossoms, a green name on it."""
     from PIL import Image, ImageDraw, ImageFilter
     r = np.random.default_rng(119)
-    im = Image.new('RGB', (n, h), (52, 22, 58)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (n, h), (52, 22, 58))
+    d = ImageDraw.Draw(im)
     for y0, y1, k in ((0, 400, 330), (650, h, 110)):
         for _ in range(k):
             x, y, s = r.uniform(0, n), r.uniform(y0, y1), r.uniform(16, 30)
@@ -166,16 +201,18 @@ def _sleeve(path, n=1024, h=768):
                     d.ellipse([x+w+.6*s*cos(a)-.45*s, y+.6*s*sin(a)-.45*s, x+w+.6*s*cos(a)+.45*s, y+.6*s*sin(a)+.45*s], fill=c)
                 d.ellipse([x+w-.25*s, y-.25*s, x+w+.25*s, y+.25*s], fill=(60, 26, 70))
     for x in (90, 602):
-        d.rounded_rectangle([x, 420, x+300, 500], 30, fill=(122, 168, 40)); d.text((x+40, 425), 'Palma', fill=(235, 240, 210), font_size=64)
-        d.rectangle([x+60, 540, x+240, 548], fill=(170, 150, 180)); d.rectangle([x+60, 565, x+200, 573], fill=(170, 150, 180))
+        d.rounded_rectangle([x, 420, x+300, 500], 30, fill=(122, 168, 40))
+        d.text((x+40, 425), 'Palma', fill=(235, 240, 210), font_size=64)
+        d.rectangle([x+60, 540, x+240, 548], fill=(170, 150, 180))
+        d.rectangle([x+60, 565, x+200, 573], fill=(170, 150, 180))
     im.filter(ImageFilter.GaussianBlur(1.2)).save(path)
     return path
 
 
-@model
+@K.model
 def violet_bottle(r=.0330, height=.236):
     """Bottle of washing-up liquid with a violet flowered sleeve and a clear cap, wider at its shoulder."""
-    sleeve, cap = K.material('slate_sleeve', rough=.3, image=_sleeve(TEX/'slate_sleeve.png')), K.material('slate_cap', (.80, .82, .84), .2)
+    sleeve, cap = K.material('slate_sleeve', rough=.3, image=_sleeve(K.TEX/'slate_sleeve.png')), K.material('slate_cap', (.80, .82, .84), .2)
     n = 48; rows = [(0, .0290), (.003, .0318), (.020, .0322), (.060, .0300), (.100, .0305), (.140, r), (.170, .0320), (.188, .0262), (.198, .0165)]
     b = K.loft('bottle', [[(q*cos(a), q*sin(a), z) for a in (2*pi*k/n for k in range(n))] for z, q in rows], sleeve)
     uv = b.data.uv_layers.new(name='UVMap') if not b.data.uv_layers else b.data.uv_layers[0]
@@ -186,7 +223,7 @@ def violet_bottle(r=.0330, height=.236):
     return [b, K.revolve('cap', [(0, .1982), (.0150, .1982), (.0165, .200), (.0160, .224), (.0100, .232), (0, height)], cap, 32)]
 
 
-@model
+@K.model
 def white_pump(w=.082, d=.052, shoulder=.150, height=.214):
     """White flat hand soap with a pump and a printed flower; its broad side looks along y, the nozzle along +x."""
     white, green, orange, grey = K.material('slate_soap_white', (.86, .87, .85), .3), K.material('slate_soap_green', (.30, .45, .18), .5), K.material('slate_soap_blue', (.08, .30, .62), .5), K.material('slate_soap_grey', (.45, .48, .50), .5)
@@ -199,15 +236,16 @@ def white_pump(w=.082, d=.052, shoulder=.150, height=.214):
     return [K.join(K.join(body, pump), head)]+marks
 
 
-@model
+@K.model
 def scrubber(r=.044, height=.036, rgb=(.0, .36, .28)):
     """Round scouring sponge, green, with ribs round its side."""
-    n = 64; m = K.material('slate_scrub_%02x' % int(rgb[1]*255), rgb, .95)
+    n = 64
+    m = K.material('slate_scrub_%02x' % int(rgb[1]*255), rgb, .95)
     ring = lambda z, q, k: [((q+k*cos(16*a))*cos(a), (q+k*cos(16*a))*sin(a), z) for a in (2*pi*i/n for i in range(n))]
     return [K.loft('scrubber', [ring(0, r-.003, .0005), ring(.003, r, .0010), ring(height-.003, r, .0010), ring(height, r-.003, .0005)], m)]
 
 
-@model
+@K.model
 def flat_sponge(size=(.115, .075, .010), rgb=(.26, .56, .16)):
     """Thin light green sponge cloth."""
     a, b, c = size
@@ -215,7 +253,7 @@ def flat_sponge(size=(.115, .075, .010), rgb=(.26, .56, .16)):
     return [K.loft('sponge', [ring(0, .002), ring(.002, 0), ring(c-.002, 0), ring(c, .002)], K.material('slate_sponge_green', rgb, .95))]
 
 
-@model
+@K.model
 def sink_stuff():
     """What stands round the sink on 17 October and stays there: air gap, blue tape and a cup behind the tap, dish rack in the corner, toaster oven, tubs, clock and boxes on the wing. Origin of white_sink_room."""
     white, chrome, black, blue = K.material('slate_plastic', (.86, .87, .86), .35), K.material('rolltop_chrome', (.72, .72, .73), .18, .9), K.material('slate_black', (.02, .02, .022), .3), K.material('slate_yellow', (.72, .50, .06), .5)
@@ -275,9 +313,11 @@ def _speckle(path, rgb, spots, amount=.05, seed=5, n=1024):
 def _slats(tag, x, y, turn, wood, g, high=.86):
     """Oak chair with upright slats, its back at +y before it is turned."""
     p = [K.box('seat', (-.21, -.21, .42), (.21, .20, .45), wood, .010, 2)]
-    p += [K.box(f'leg_{i}', (a-.018, b-.018, 0), (a+.018, b+.018, .4198), wood, .003, 1) for i, (a, b) in enumerate(((-.18, -.18), (.18, -.18), (-.18, .17), (.18, .17)))]
+    p += [K.box(f'leg_{i}', (a-.018, b-.018, 0), (a+.018, b+.018, .4198), wood, .003,
+                1) for i, (a, b) in enumerate(((-.18, -.18), (.18, -.18), (-.18, .17), (.18, .17)))]
     p += [K.box(f'post_{i}', (a-.018, .2015, .40), (a+.018, .232, high-.075), wood, .004, 1) for i, a in enumerate((-.205, .205))]
-    p += [K.box('crest', (-.235, .200, high-.0748), (.235, .236, high), wood, .010, 2), K.box('low_rail', (-.1868, .206, .52), (.1868, .228, .555), wood, .003, 1)]
+    p += [K.box('crest', (-.235, .200, high-.0748), (.235, .236, high), wood, .010, 2),
+          K.box('low_rail', (-.1868, .206, .52), (.1868, .228, .555), wood, .003, 1)]
     p += [K.box(f'slat_{i}', (a-.014, .209, .5552), (a+.014, .224, high-.0750), wood, .002, 1) for i, a in enumerate(np.linspace(-.145, .145, 6))]
     for o in p:
         o.name = f'{tag}_{o.name}'
@@ -285,12 +325,12 @@ def _slats(tag, x, y, turn, wood, g, high=.86):
     return p
 
 
-@model
+@K.model
 def slate_grey_table(ground=-.74, h=1.62):
     """Dining table with a grey mottled top and a light wooden edge, three oak chairs, a grey wall behind it, a kitchen door side and a dark training corner. z = 0 is the table's top, axes as the arm's; the table reaches from
     x = .33 to 1.15 and from y = -.595 to .62. Measured in ILIAD+50aee79f+2023-08-15-23h-30m-58s: the table's four edges (both cameras within 2 cm), chairs within 5 cm. Guessed: the walls' distance (one ray), all behind the arm."""
     from models.room import lamps
-    top, oak = K.material('slate_laminate', rough=.35, image=_speckle(TEX/'slate_laminate.png', (138, 138, 134), (40, 42, 44))), K.material('slate_oak', (.62, .45, .26), .45)
+    top, oak = K.material('slate_laminate', rough=.35, image=_speckle(K.TEX/'slate_laminate.png', (138, 138, 134), (40, 42, 44))), K.material('slate_oak', (.62, .45, .26), .45)
     wall, white, dark, black = K.material('slate_grey_wall', (.42, .42, .41), .9), K.material('slate_white_front', (.74, .74, .72), .5), K.material('slate_carpet', (.055, .055, .06), .95), K.material('slate_black', (.02, .02, .022), .3)
     plate, beige, steel = K.material('slate_socket', (.82, .80, .74), .4), K.material('slate_beige', (.72, .66, .46), .5), K.material('slate_steel', (.62, .62, .62), .25, .9)
     x0, x1, y0, y1 = .330, 1.150, -.595, .620
@@ -315,7 +355,7 @@ def slate_grey_table(ground=-.74, h=1.62):
     return parts+lamps([(.75, .35)], h)
 
 
-@model
+@K.model
 def snack_box(base=(.135, .087), rim=(.150, .102), height=.155, wall=.0022, fill=.065):
     """Tall clear box without its lid, half as wide as long, yellow curls in it (one piece with it). Length along x, on z = 0."""
     clear, curl = K.material('slate_clear_box', (.90, .92, .92), .06, clear=.94), K.material('slate_curl', (.95, .66, .05), .7)
@@ -337,7 +377,7 @@ def snack_box(base=(.135, .087), rim=(.150, .102), height=.155, wall=.0022, fill
     return parts
 
 
-@model
+@K.model
 def pop_lid(size=(.164, .108), plug=(.132, .084), deep=.022, knob=.0245, top=.0455):
     """White lid of the clear box: a plug with a dark seal, over it a plate with a raised border and in a flat well the round button by which it is held. Length along x; z = 0 is the plug's underside, on which it lies on a table."""
     white, seal = K.material('slate_lid_white', (.88, .88, .87), .32), K.material('slate_seal', (.33, .33, .34), .5)
@@ -352,7 +392,7 @@ def pop_lid(size=(.164, .108), plug=(.132, .084), deep=.022, knob=.0245, top=.04
     return [K.join(K.join(lid, foot), K.revolve('button', rows, white, 56)), ring]
 
 
-@model
+@K.model
 def blue_tea_box(size=(.136, .072, .083)):
     """Tea bags: a light blue carton with a white band."""
     a, b, c = size
@@ -363,14 +403,14 @@ def blue_tea_box(size=(.136, .072, .083)):
     return [box]+marks
 
 
-@model
+@K.model
 def silver_tin(r=.046, height=.072):
     """Round shiny tin with a domed lid and a waist."""
     m = K.material('slate_tin', (.74, .73, .70), .14, .95)
     return [K.revolve('tin', [(0, 0), (r-.004, 0), (r, .004), (r+.001, .030), (r-.003, .038), (r-.008, .042), (r-.007, .046), (r-.004, .050), (r-.004, .058), (r-.010, .066), (r-.024, height), (0, height+.002)], m, 48)]
 
 
-@model
+@K.model
 def slate_yellow_cloth():
     """A folded yellow-green towel: three layers, one fixed piece."""
     m = K.material('slate_cloth_yellow', (.62, .72, .10), .95)
@@ -378,7 +418,7 @@ def slate_yellow_cloth():
     return [K.loft('towel', [r(0, .185, .185, .012), r(.004, .195, .192, .014), r(.012, .193, .190, .014), r(.013, .186, .186, .013), r(.014, .190, .180, .013, .002), r(.022, .188, .180, .013, .002), r(.026, .172, .168, .012, .002)], m)]
 
 
-@model
+@K.model
 def spoon_jar():
     """Old glass jar with a few large spoons in it and a white tissue box behind it (+x); fixed."""
     glass, steel, white, grey = K.material('slate_jar_glass', (.62, .68, .64), .08, clear=.85), K.material('slate_steel', (.62, .62, .62), .25, .9), K.material('slate_plastic', (.86, .87, .86), .35), K.material('slate_tissue_box', (.52, .56, .54), .7)
@@ -394,7 +434,7 @@ def spoon_jar():
     return parts+[t, K.move(puff, (.050, 0, 0))]
 
 
-@model
+@K.model
 def tall_glass_lid(r=.1020, band=.030, knob=.0270, top=.0825):
     """Lid of a pot: a tall steel band with two fields of drain holes (painted), a flat glass dome in it, a round black knob. It stands on its band on z = 0."""
     glass, steel, black, hole = K.material('slate_glass_clear', (.93, .95, .94), .05, clear=.95), K.material('slate_band', (.46, .45, .43), .28, .9), K.material('slate_knob', (.025, .025, .028), .45), K.material('slate_hole', (.80, .70, .50), .7)
@@ -413,7 +453,7 @@ def tall_glass_lid(r=.1020, band=.030, knob=.0270, top=.0825):
     return [K.join(K.join(ring, cup), grip), vent]+dots
 
 
-@model
+@K.model
 def cheese_packet(size=(.098, .060, .013)):
     """Small soft pouch, white with small print and blue ends."""
     a, b, c = size
@@ -427,7 +467,7 @@ def cheese_packet(size=(.098, .060, .013)):
     return [p]+[K.box(f'print_{i}', (-.020+.0002*i, -.020+.0045*i, c-.0001), (.022-.004*(i % 3), -.0183+.0045*i, c+.0002), ink) for i in range(6)]
 
 
-@model
+@K.model
 def cutlery_sleeve(size=(.164, .044)):
     """White plastic cutlery in a thin clear sleeve, one stiff flat piece."""
     a, b = size
@@ -440,7 +480,7 @@ def cutlery_sleeve(size=(.164, .044)):
     return [K.loft('film', [r(0, .0006), r(.0004, 0), r(.0046, 0), r(.0050, .0006)], film), flat('spoon', spoon, -.0095, 1), flat('fork', spoon, .0100, -1)]
 
 
-@model
+@K.model
 def dessert_cup(r=.0365, foot=.0290, height=.078):
     """Blue paper tub of dessert, its foil lid peeled half back."""
     blue, dark, foil, red = K.material('slate_tub_blue', (.05, .22, .36), .5), K.material('slate_tub_dark', (.03, .10, .18), .5), K.material('slate_foil', (.74, .74, .76), .25, .7), K.material('slate_tub_red', (.45, .10, .12), .5)
@@ -453,7 +493,7 @@ def dessert_cup(r=.0365, foot=.0290, height=.078):
     return [K.join(tub, flap)]+marks
 
 
-@model
+@K.model
 def pink_case(size=(.120, .090, .013)):
     """Flat pink case with a dark window on top."""
     a, b, c = size
@@ -462,13 +502,12 @@ def pink_case(size=(.120, .090, .013)):
     return [K.loft('case', [r(0, .0015, .009), r(.0015, 0, .010), r(c-.0015, 0, .010), r(c, .0015, .009)], pink), K.extrude('window', K.rounded_rect((-.030, -.024), (.034, .026), .004, 4), c+.0002, c+.0008, dark)]
 
 
-@model
+@K.model
 def birch_dining_room(ground=-.735, h=1.62):
     """Light birch dining table, four chairs, and on its far half a water boiler, a mug, a snack bag and paper towels that stay there; white walls with a door, a brown couch, a stove with a yellow towel. z = 0 is the
     table's top; it reaches from x = .225 to 1.80 and from y = -.375 to .360. Measured in IPRL+2fe9715d+2023-08-21-17h-16m-44s from both room cameras (edges within 3 cm, chairs within 5). Guessed: the walls' distance, the table's far end."""
-    from models.lab_tableware import cut_up
     from models.room import lamps
-    birch, edge, oak = K.material('slate_birch', rough=.38, image=_speckle(TEX/'slate_birch.png', (203, 168, 112), (30, 20, 8), .020, 8)), K.material('slate_birch_edge', (.62, .42, .24), .45), K.material('slate_chair_wood', (.66, .45, .25), .45)
+    birch, edge, oak = K.material('slate_birch', rough=.38, image=_speckle(K.TEX/'slate_birch.png', (203, 168, 112), (30, 20, 8), .020, 8)), K.material('slate_birch_edge', (.62, .42, .24), .45), K.material('slate_chair_wood', (.66, .45, .25), .45)
     wall, white, floor, brown = K.material('slate_cream', (.72, .68, .60), .9), K.material('slate_door', (.80, .79, .74), .5), K.material('slate_boards', (.30, .19, .12), .5), K.material('slate_couch', (.27, .17, .10), .6)
     black, steel, plastic, foil, print_ = K.material('slate_black', (.02, .02, .022), .3), K.material('slate_steel', (.62, .62, .62), .25, .9), K.material('slate_plastic', (.86, .87, .86), .35), K.material('slate_snack', (.60, .46, .22), .25, .5), K.material('slate_snack_dark', (.16, .05, .03), .4)
     x0, x1, y0, y1 = .225, 1.800, -.375, .360
@@ -499,4 +538,4 @@ def birch_dining_room(ground=-.735, h=1.62):
     post = K.revolve('stand_post', [(0, ground+.0002), (.16, ground+.0002), (.16, ground+.03), (.020, ground+.05), (.018, 1.10), (0, 1.11)], K.material('slate_dark_wood', (.10, .045, .03), .4), 20)
     parts.append(K.move(post, (1.42, N-.30, 0)))
     parts += [K.box('floor', (-2.0, S-.1, ground-.08), (E+.1, N+.1, ground-.0002), floor), K.box('ceiling', (-2.0, S-.1, h+.0002), (E+.1, N+.1, h+.08), wall)]
-    return cut_up(parts)+lamps([(.70, .55), (.70, -1.0)], h)
+    return K.cut_up(parts)+lamps([(.70, .55), (.70, -1.0)], h)

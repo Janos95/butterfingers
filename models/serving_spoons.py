@@ -7,11 +7,8 @@ from math import cos, pi, sin
 
 import numpy as np
 
-from models import kit as K, textures as T
-from models.kitchen_robot_stand import slab
-from models.lab_tableware import _oak_ply, _weave, cut_up
-from models.kitchen_island import gather
-from models.kit import TEX, model
+from models import kit as K
+from models.lab_tableware import _oak_ply, _weave
 
 
 def _doily_ring(name, center, r, z0, t, mat):
@@ -22,7 +19,7 @@ def _doily_ring(name, center, r, z0, t, mat):
     return K.extrude(name, pts, z0, z0 + t, mat)
 
 
-@model
+@K.model
 def serving_black_spoon(length=.192, grip_w=.0125, grip_h=.0095):
     """Matte-black serving/soup spoon lying flat on z = 0 (+x toward bowl, -x toward handle tail, origin centered).
 
@@ -78,7 +75,7 @@ def serving_black_spoon(length=.192, grip_w=.0125, grip_h=.0095):
     return [spoon]
 
 
-@model
+@K.model
 def serving_spoon(length=.250, grip_w=.0125, thick=.0095):
     """The same black spoon measured with both cameras fitted together: 250 mm long, a bowl of 80 x 58 mm that stands on the table, its rim 15 mm up; the handle lies on its tail and climbs to the
     neck, whose middle is 9 to 12 mm up. +x toward the bowl, origin half way along, z = 0 the table. Flat upright sides where jaws hold it."""
@@ -105,7 +102,7 @@ def serving_spoon(length=.250, grip_w=.0125, thick=.0095):
     return [K.loft('serving_spoon', [[tuple(map(float, p)) for p in r] for r in [ends[0]] + rings + [ends[1]]], black)]
 
 
-@model
+@K.model
 def wide_white_marker(r=.0094, length=.127, green=False):
     """Thick whiteboard marker (18.8 mm wide, 127 mm long) lying along +x with cap at +x, resting on z = 0.
 
@@ -133,7 +130,7 @@ def wide_white_marker(r=.0094, length=.127, green=False):
     return [ob]
 
 
-@model
+@K.model
 def serving_grey_bowl(r=.082, height=.068, wall=.0055, foot=.052):
     """Matte light-grey round bowl (164 mm wide, 68 mm tall; z = 0 bottom; 10 mm thick base)."""
     grey = K.material('serving_bowl_grey', (.48, .50, .52), .32)
@@ -145,7 +142,7 @@ def serving_grey_bowl(r=.082, height=.068, wall=.0055, foot=.052):
     return [K.revolve('serving_grey_bowl', line, grey, 64)]
 
 
-@model
+@K.model
 def serving_white_mug(r=.043, height=.098, wall=.0075):
     """White ceramic mug (86 mm outer diameter, 98 mm tall, 7.5 mm rim wall with 4 mm vertical rings, D-handle on -y)."""
     white = K.material('serving_mug_white', (.82, .82, .80), .18)
@@ -167,11 +164,11 @@ def serving_white_mug(r=.043, height=.098, wall=.0075):
         K.box('h_bot', (-.0055, -r - .028, .022), (.0055, -r + .002, .033), white, .002, 1),
         K.box('h_out', (-.0055, -r - .030, .022), (.0055, -r - .019, height - .011), white, .002, 1),
     ]
-    mug = gather([cup] + h_parts, 'serving_white_mug')
+    mug = K.gather('serving_white_mug', [cup] + h_parts)
     return [mug]
 
 
-@model
+@K.model
 def white_meeting_room(table_z=-.218, ground=-.92, yaw=-10., again=False):
     """IRIS conference room with two white meeting tables, small whiteboard, cutlery holder, and green sponge.
     again: tables and things where both cameras, fitted together, see them, a third table and the cup with the black lid."""
@@ -217,7 +214,8 @@ def white_meeting_room(table_z=-.218, ground=-.92, yaw=-10., again=False):
         for i, k in enumerate((0, 1, -1)):               # 885 x 925 mm each, turned by -3.7 degrees, 1.5 cm apart
             at = (.7115 + .0645 * .94 * k, -.225 + .998 * .94 * k, table_z)
             tables += [K.move(K.box(f'table_{i}', (-.4425, -.4625, -.030), (.4425, .4625, 0), white, .005, 2), at, (0, 0, -3.7))]
-            tables += [K.move(K.box(f'leg_{i}_{x}_{y}', (.36 * x - .025, .38 * y - .025, g - table_z), (.36 * x + .025, .38 * y + .025, -.0304), dark), at, (0, 0, -3.7)) for x in (-1, 1) for y in (-1, 1)]
+            tables += [K.move(K.box(f'leg_{i}_{x}_{y}', (.36 * x - .025, .38 * y - .025, g - table_z), (.36 * x + .025, .38 * y + .025, -.0304), dark),
+                              at, (0, 0, -3.7)) for x in (-1, 1) for y in (-1, 1)]
         parts = keep + tables + [
             K.move(K.box('board_frame', (-.1745, -.1345, .0005), (.1745, .1345, .0065), frame, .001, 1), (.5235, -.3375, table_z), (0, 0, 82.)),
             K.move(K.box('board_white', (-.1665, -.1265, .0070), (.1665, .1265, .0085), white, .0005, 1), (.5235, -.3375, table_z), (0, 0, 82.)),
@@ -226,21 +224,21 @@ def white_meeting_room(table_z=-.218, ground=-.92, yaw=-10., again=False):
             K.move(K.revolve('paper_cup', [(0, 0), (.027, 0), (.038, .088), (0, .088)], cup, 32), (.550, .190, table_z + .0003)),
             K.move(K.revolve('cup_lid', [(0, 0), (.041, 0), (.041, .010), (.036, .017), (0, .017)], dark, 32), (.550, .190, table_z + .0885)),
         ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def blue_round_table(r=.37, ground=-.78):
     """Round table covered in a dark-blue woven tablecloth (z = 0 top, origin at table center)."""
-    blue = K.material('serving_cloth_blue', rough=.92, image=_weave(TEX / 'serving_blue_cloth.jpg', [.10, .16, .30], [.06, .10, .20], 8))
+    blue = K.material('serving_cloth_blue', rough=.92, image=_weave(K.TEX / 'serving_blue_cloth.jpg', [.10, .16, .30], [.06, .10, .20], 8))
     parts = [
         K.extrude('table_top', K.circle(r, 64), -.040, 0., blue, .006, 2),
         K.extrude('table_skirt', K.circle(r - .002, 48), ground + .06, -.0404, blue),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def yellow_room(ground=-.86):
     """Bright IRIS office corner with yellow back wall, whiteboard, wooden stool, and dark grey carpet."""
     yellow = K.material('serving_wall_yellow', (.76, .58, .08), .80)
@@ -268,21 +266,21 @@ def yellow_room(ground=-.86):
         K.box('lamp_0', (-.2, -.6, h - .03), (1.0, .6, h - .0005), lamp),
         K.box('lamp_1', (-1.2, -.4, h - .03), (-.4, .4, h - .0005), lamp),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def serving_wood_table(ground=-.66):
     """Light natural wood corner table with flat white paper doily and folded dark-blue cloth off to the side.
 
     z = 0 is the tabletop; origin (0, 0, 0) is near table center.
     """
-    oak = K.material('serving_wood_oak', rough=.35, image=_oak_ply(TEX / 'oak_ply.jpg'))
+    oak = K.material('serving_wood_oak', rough=.35, image=_oak_ply(K.TEX / 'oak_ply.jpg'))
     dark = K.material('serving_wood_leg', (.06, .06, .07), .45)
     doily = K.material('serving_doily_w', (.92, .92, .91), .70)
-    blue = K.material('serving_cloth_d', rough=.95, image=_weave(TEX / 'serving_blue_cloth.jpg', [.07, .11, .22], [.04, .07, .14], 8))
+    blue = K.material('serving_cloth_d', rough=.95, image=_weave(K.TEX / 'serving_blue_cloth.jpg', [.07, .11, .22], [.04, .07, .14], 8))
     parts = [
-        slab('wood_top', (-.34, -.62, -.028), (.42, .92, 0.), oak, .9, .003, 1),
+        K.slab('wood_top', (-.34, -.62, -.028), (.42, .92, 0.), oak, .9, .003, 1),
         K.box('leg_0', (-.30, -.56, ground), (-.25, -.51, -.0284), dark),
         K.box('leg_1', (.31, -.56, ground), (.36, -.51, -.0284), dark),
         K.box('leg_2', (-.30, .82, ground), (-.25, .87, -.0284), dark),
@@ -292,10 +290,10 @@ def serving_wood_table(ground=-.66):
         # Folded dark-blue cloth off to the back-right (+x, -y/+y edge, clear of hand path!)
         K.box('cloth_fold', (.18, -.28, .0020), (.40, .14, .024), blue, .008, 2),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def wood_corner_room(ground=-.92):
     """IRIS office corner around the wood table: brown cork pinboard on wall, grey walls, dark carpet with orange tiles."""
     wall = K.material('serving_cor_wall', (.68, .68, .66), .85)
@@ -322,13 +320,13 @@ def wood_corner_room(ground=-.92):
         K.box('lamp_0', (-.2, -.6, h - .03), (.9, .6, h - .0005), lamp),
         K.box('lamp_1', (-1.2, -.4, h - .03), (-.4, .4, h - .0005), lamp),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def doily_table(ground=-.76, left_xy=(-.14, -.06), right_xy=(.16, .00), far_xy=(.16, .32)):
     """Dark-blue cloth-covered table with three bright white scalloped paper mats (doilies) flush on top (z = 0 top)."""
-    blue = K.material('serving_d_cloth', rough=.92, image=_weave(TEX / 'serving_blue_cloth.jpg', [.09, .14, .28], [.05, .09, .18], 8))
+    blue = K.material('serving_d_cloth', rough=.92, image=_weave(K.TEX / 'serving_blue_cloth.jpg', [.09, .14, .28], [.05, .09, .18], 8))
     doily = K.material('serving_d_doily', (.92, .92, .91), .68)
     dark = K.material('serving_d_leg', (.06, .06, .07), .45)
     parts = [
@@ -341,4 +339,4 @@ def doily_table(ground=-.76, left_xy=(-.14, -.06), right_xy=(.16, .00), far_xy=(
         _doily_ring('doily_right', right_xy, .115, .0020, .0015, doily),
         _doily_ring('doily_far', far_xy, .105, .0020, .0015, doily),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)

@@ -1,7 +1,6 @@
 """Models for Dimensions in metres."""
 
 from models import kit as K
-from models.kit import model
 
 
 def pin(name, radius, low, high, mat, at=(0, 0, 0), rot=(0, 0, 0), n=32):
@@ -9,7 +8,7 @@ def pin(name, radius, low, high, mat, at=(0, 0, 0), rot=(0, 0, 0), n=32):
 
 
 
-@model
+@K.model
 def store_key():
     steel = K.material('nickel', (.70, .68, .62), .27, .6)
     head = K.extrude('bow', K.subdivide(K.rounded_rect((-.011, -.0665), (.011, -.028), .003, 5), .0035),
@@ -22,10 +21,9 @@ def store_key():
     return [head, K.extrude('blade', outline, -.00125, .00125, steel)]
 
 
-@model
+@K.model
 def store_lock():
     """Door and lever dimensions from store_room.py. A removable horizontal key."""
-    from models.doors import hinged
     white = K.material('door', (.76, .83, .785))
     steel = K.material('plate', (.55, .54, .49), .29, .58)
     brass = K.material('plug', (.57, .50, .39), .32, .56)
@@ -39,7 +37,7 @@ def store_lock():
                               K.box('bar', (-.010, -.069, -.008), (.123, -.054, .014), steel, .005)])
     parts = [leaf, plate, plug, lever, K.box('jamb', (-.235, -.026, -.99), (-.092, .060, 1.17), white, .005),
              K.box('wall', (-2, 0, -.99), (-.235, .060, 1.5), white)]
-    joints = dict(lever=hinged(lever, (0, 0, .0662), (-.733, 0.), axis=(0., -1., 0.)))
+    joints = dict(lever=K.hinged(lever, (0, 0, .0662), (-.733, 0.), axis=(0., -1., 0.)))
     for i, (y, depth) in enumerate(zip([-.008, -.003, .002, .007, .012], [.0006, .0012, .0007, .0011, .0006])):
         K.cut(plug, K.box(f'guide{i}', (.003, y-.0012, -.0012), (.011, y+.0012, .0012), brass))
         plunger = K.move(K.revolve(f'pin{i}', [(0, 0), (.00035, 0), (.001, .0008), (.001, .004), (0, .004)], brass, 16),

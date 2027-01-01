@@ -6,10 +6,8 @@ Standard large interlocking bricks (Duplo scale, 16 mm stud pitch):
   and square underside pockets (10.0 x 10.0 mm, 4.6 mm deep -> 0.40 mm radial play per side)
   so any brick drops cleanly onto any aligned stud(s) without binding or interference.
 """
-from math import cos, pi, sin
 
 from models import kit as K
-from models.kit import model
 
 PITCH = .0160
 GAP = .0002                                              # 0.1 mm clearance per outer edge between adjacent bricks
@@ -69,7 +67,7 @@ COLORS = dict(
 )
 
 
-@model
+@K.model
 def chair_plate(n=16, thick=.0040):
     """Green 16 x 16 stud baseplate (256 x 256 mm), top of flat deck at z = thick, bottom at z = 0."""
     m = K.material('parcel_plate_green', COLORS['plate'], .42)
@@ -83,33 +81,31 @@ def chair_plate(n=16, thick=.0040):
     return parts
 
 
-@model
+@K.model
 def chair_brick(nx=2, ny=4, h=.0192, color='orange'):
     """Interlocking brick (nx x ny studs, height h in m, color in COLORS). Origin at bottom center."""
     m = K.material(f'parcel_brick_{color}', COLORS[color], .35)
     return _brick_body(f'brick_{nx}x{ny}_{color}', nx, ny, h, m)
 
 
-@model
+@K.model
 def chair_table(size=(1.4, .9), ground=-.745):
     """White laboratory table from EgoForce. Top at z = 0."""
-    from models.lab_tableware import cut_up
     white = K.material('parcel_table_white', (.86, .87, .88), .40)
     leg = K.material('parcel_table_leg', (.18, .19, .21), .50)
     w, d = size[0] / 2, size[1] / 2
-    top = cut_up([K.box('top', (-w, -d, -.028), (w, d, 0.), white, .002, 1)])
+    top = K.cut_up([K.box('top', (-w, -d, -.028), (w, d, 0.), white, .002, 1)])
     legs = [K.box(f'leg_{i}', (x - .025, y - .025, ground), (x + .025, y + .025, -.0282), leg)
             for i, (x, y) in enumerate(((-w + .06, -d + .06), (w - .06, -d + .06), (-w + .06, d - .06), (w - .06, d - .06)))]
     return top + legs
 
 
-@model
+@K.model
 def parcel_desk(size=(1.12, .56), ground=-.745):
     """Brown wood logistics desk + raised clamped yellow backing stand for label_on_parcel.
     Desk top at z = 0; yellow backing top at z = 0.0454 m, sharp right edge at x = 0.200 m so the
     bottom address label's 28 mm pull-end overhangs cleanly into open air for a single Franka arm.
     """
-    from models.lab_tableware import cut_up
     wood = K.material('parcel_wood_desk', (.30, .14, .06), .45)
     leg = K.material('parcel_desk_leg', (.14, .15, .17), .50)
     clamp = K.material('parcel_clamp_block', (.20, .21, .23), .48)
@@ -117,7 +113,7 @@ def parcel_desk(size=(1.12, .56), ground=-.745):
     white = K.material('parcel_unused_label', (.93, .92, .89), .60)
     black = K.material('parcel_barcode_ink', (.08, .08, .09), .50)
     w, d = size[0] / 2, size[1] / 2
-    top = cut_up([K.box('desk', (-w, -d, -.032), (w, d, 0.), wood, .002, 1)])
+    top = K.cut_up([K.box('desk', (-w, -d, -.032), (w, d, 0.), wood, .002, 1)])
     legs = [K.box(f'leg_{i}', (x - .024, y - .024, ground), (x + .024, y + .024, -.0322), leg)
             for i, (x, y) in enumerate(((-w + .05, -d + .05), (w - .05, -d + .05), (-w + .05, d - .05), (w - .05, d - .05)))]
     # Raised clamping stand on right side of desk (top of backing at z = 0.1000 m so horizontal Franka wrist clears desk!)
@@ -135,12 +131,11 @@ def parcel_desk(size=(1.12, .56), ground=-.745):
     return top + legs + stand + unused
 
 
-@model
+@K.model
 def orange_shipping_parcel():
     """Loose orange bubble-mailer parcel (220 x 196 x 47 mm, flat top plateau at z = 0.047 m) from AgiBotWorld2026 task 6687."""
-    from models.lab_tableware import cut_up
     orange = K.material('parcel_parcel_orange', (.92, .26, .02), .36)
     # Beveled pillow mailer body (flat top z = 0.047 m spans ~196 x 172 mm) + thin heat-seal equator seam
     body = K.box('packet', (-.110, -.098, 0.), (.110, .098, .047), orange, .012, 3)
     seam = K.box('seal', (-.113, -.101, .019), (.113, .101, .021), orange, .0006, 1)
-    return cut_up([body]) + [seam]
+    return K.cut_up([body]) + [seam]

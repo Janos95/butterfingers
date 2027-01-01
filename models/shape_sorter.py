@@ -6,11 +6,25 @@ Desk local frame:
   y: runs right -> left along the desk (facing the wall).
 """
 from models import kit as K
-from models.lab_tableware import cut_up
-from models.kit import model
 
 
-@model
+def _dense_box(name, lo, hi, mat, step=.0045):
+    import bmesh
+    from mathutils import Vector
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1)
+    lo, hi = Vector(lo), Vector(hi)
+    for v in bm.verts:
+        v.co = [(lo[i]+hi[i])/2 + v.co[i]*(hi[i]-lo[i]) for i in range(3)]
+    for axis in range(3):
+        n = int((hi[axis] - lo[axis]) / step)
+        if n >= 2:
+            edges = [e for e in bm.edges if abs((e.verts[0].co - e.verts[1].co)[axis]) > .5 * (e.verts[0].co - e.verts[1].co).length]
+            bmesh.ops.subdivide_edges(bm, edges=edges, cuts=n - 1, use_grid_fill=True)
+    return K._object(name, bm, mat)
+
+
+@K.model
 def white_office_desk(length=5.5, depth=.76, desk_h=.80):
     """Long matte white office desk along a slate-blue wall with open bright office behind/around it."""
     top_m = K.material('sorter_desk_top', (.88, .88, .87), .32)
@@ -40,10 +54,10 @@ def white_office_desk(length=5.5, depth=.76, desk_h=.80):
         K.box('lamp_0', (-1.2, -1.2, 2.12), (-.1, 1.2, 2.149), lamp_m),
         K.box('lamp_1', (-2.4, -1.2, 2.12), (-1.5, 1.2, 2.149), lamp_m),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def shape_sorter(size=.140, wall=.0115, cap=0.):
     """Hollow birch-plywood shape-sorting cube (140 mm cube, 11.5 mm walls, open top at z = size, solid base at z = 0).
 
@@ -83,7 +97,7 @@ def shape_sorter(size=.140, wall=.0115, cap=0.):
     return parts
 
 
-@model
+@K.model
 def clear_tote(lx=.27, ly=.17, h=.100, wall=.005):
     """Pale frosted rectangular storage tote (drawn pale solid since engine has no glass; origin at bottom center z = 0)."""
     body_m = K.material('sorter_tote_pale', (.84, .86, .88), .28)
@@ -106,7 +120,7 @@ def clear_tote(lx=.27, ly=.17, h=.100, wall=.005):
     return parts
 
 
-@model
+@K.model
 def tote_lid(lx=.285, ly=.185, h=.018, wall=.004, recess=False):
     """White rectangular plastic storage tote lid (origin at bottom rim center z = 0, top at z = h).
 
@@ -116,7 +130,6 @@ def tote_lid(lx=.285, ly=.185, h=.018, wall=.004, recess=False):
     m = K.material('sorter_lid_white', (.93, .93, .92), .30)
     hx, hy, w = lx/2, ly/2, wall
     if recess:
-        from models.window_counter import _dense_box
         d = .005
         return [
             K.box('lid_top', (-hx, -hy, 0.), (hx, hy, d), m),
@@ -144,14 +157,13 @@ def tote_lid(lx=.285, ly=.185, h=.018, wall=.004, recess=False):
     ]
 
 
-@model
+@K.model
 def wood_crate(lx=.165, ly=.125, h=.062, wall=.007, dense=False):
     """Open birch-wood toy crate with red front badge (Melissa & Doug style; origin at bottom center z = 0)."""
     wood = K.material('sorter_crate_wood', (.82, .76, .58), .58)
     red = K.material('sorter_crate_red', (.74, .14, .12), .45)
     hx, hy, w = lx/2, ly/2, wall
     if dense:
-        from models.window_counter import _dense_box
         mk = lambda nm, lo, hi, m: _dense_box(nm, lo, hi, m, .0045)
     else:
         mk = K.box
@@ -165,15 +177,14 @@ def wood_crate(lx=.165, ly=.125, h=.062, wall=.007, dense=False):
     ]
 
 
-@model
+@K.model
 def red_block(lx=.031, ly=.036, h=.034):
     """Chunky bright-red painted wooden shape-sorter block (origin at bottom center z = 0, mesh points every ~4.5 mm)."""
-    from models.window_counter import _dense_box
     red = K.material('sorter_block_red', (.78, .12, .10), .45)
     return [_dense_box('block', (-lx/2, -ly/2, 0.), (lx/2, ly/2, h), red, .0045)]
 
 
-@model
+@K.model
 def shape_blue_bowl(r_bot=.050, r_top=.082, h=.068, wall=.004):
     """Sky-blue plastic bowl filled with dark colorful beads (for clear tote visual match; origin at bottom z = 0)."""
     blue = K.material('sorter_bowl_blue', (.18, .48, .66), .30)
@@ -184,7 +195,7 @@ def shape_blue_bowl(r_bot=.050, r_top=.082, h=.068, wall=.004):
     return [ob]
 
 
-@model
+@K.model
 def block_tower(side=.026, n=6, h=.026):
     """Wooden letter blocks standing on each other, the lowest and the middle one with a red mark (z = 0 is the desk)."""
     wood, red = K.material('sorter_tower_wood', (.84, .78, .60), .58), K.material('sorter_tower_red', (.70, .16, .12), .5)
@@ -192,7 +203,7 @@ def block_tower(side=.026, n=6, h=.026):
     return [K.box(f'block{i}', (-s, -s, i*h+.0002), (s, s, (i+1)*h), red if i == 1 else wood, .001, 1) for i in range(n)]
 
 
-@model
+@K.model
 def blue_cylinder(r=.016, length=.066):
     """Blue wooden cylinder lying on z = 0 along x."""
     return [K.move(K.revolve('blue_cyl', [(0, 0), (r, 0), (r, length), (0, length)], K.material('sorter_cyl_blue', (.03, .12, .52), .45), 28), (-length/2, 0, r), (0, 90, 0))]

@@ -1,11 +1,7 @@
 """Alligator test lead and taped lamp circuit, dimensions in mm."""
 import numpy as np
 from models import kit as K
-from models.kit import model
 
-
-def box(name, p,q,m,r=0):
-    return K.box(name,np.array(p)*.001,np.array(q)*.001,m,r*.001,2)
 
 
 def metal():
@@ -33,27 +29,27 @@ def clip(colour):
     return out
 
 
-@model
+@K.model
 def red_clip():
     out=clip(K.material('insulation',(.75,.015,.02)))
     return out,dict(lever=dict(joint='hinge',axis=[0,0,1],q0=0.,limits=[0.,.36]))
 
 
-@model
+@K.model
 def circuit():
     dark=K.material('mat',(.037,.043,.052))
     green=K.material('board',(.37,.72,.19))
     tape=K.material('tape',(.14,.49,.66))
     white=K.material('cell',(.94,.92,.86))
     steel=metal()
-    out=[box('mat',(-600,-520,-36),(600,500,0),dark),
-         box('panel',(-300,-300,850),(300,300,860),K.material('light',(1,1,1),emit=15)),
-         box('holder',(-67,64,0),(15,104,6),green,1),
-         box('terminal',(-5,83.2,6),(5,84.8,20),steel),
-         box('other',(-56,83,6),(-46,85,20),steel),
-         box('pack',(-48,3,0),(25,26,5),green),
-         box('tape',(-24,-12,.01),(-10,119,.2),tape),
-         box('stripe',(-24,64,6),(-10,104,6.2),tape)]
+    out=[K.box('mat', K.mm((-600,-520,-36)), K.mm((600,500,0)), dark),
+         K.box('panel', K.mm((-300,-300,850)), K.mm((300,300,860)), K.material('light',(1,1,1),emit=15)),
+         K.box('holder', K.mm((-67,64,0)), K.mm((15,104,6)), green, .001, 2),
+         K.box('terminal', K.mm((-5,83.2,6)), K.mm((5,84.8,20)), steel),
+         K.box('other', K.mm((-56,83,6)), K.mm((-46,85,20)), steel),
+         K.box('pack', K.mm((-48,3,0)), K.mm((25,26,5)), green),
+         K.box('tape', K.mm((-24,-12,.01)), K.mm((-10,119,.2)), tape),
+         K.box('stripe', K.mm((-24,64,6)), K.mm((-10,104,6.2)), tape)]
     def cylinder(name,p,r,h,m,rotation=(0,0,0)):
         out.append(K.move(K.revolve(name,[(0,0),(r*.001,0),(r*.001,h*.001),(0,h*.001)],m,24),np.array(p)*.001,rotation))
     cylinder('base',(-26,84,6),7,11,steel)

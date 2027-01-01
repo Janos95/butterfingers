@@ -12,8 +12,15 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from models import kit as K
-from models.computer_and_scales import box, palette
-from models.mixer_axles import spin
+from models.computer_and_scales import palette
+
+
+def _box(name, lo, hi, color, radius=0):
+    return K.box(name, K.mm(lo), K.mm(hi), color, radius*.001, 2)
+
+
+def _spin(name, profile, mat, n=32):
+    return K.revolve(name, K.mm(profile), mat, n)
 
 
 def place(parts, at, yaw=0):
@@ -141,7 +148,7 @@ def instructions():
     sheet = K.material('leaflet',(.936,.928,.885),.8)
     parts = []
     for z,rot in [(.12,-14),(.36,-16)]:
-        p = box('paper',(-108,-75,z-.12),(108,75,z+.12),sheet)
+        p = _box('paper',(-108,-75,z-.12),(108,75,z+.12),sheet)
         parts.extend(place([p],(-337,-3,0),rot))
     loops = []
     for x,z in [(-108,2.9),(-96,.94),(-80,.5),(-15,.52),(0,1.6),(8,.78),
@@ -159,12 +166,12 @@ def driver(yellow, graphite):
     parts = [handle]
     for s in (-1,1):
         for a in (-1,1):
-            p = box('grip_rib',(-3,-23,-2),(3,20,2),yellow,1.75)
+            p = _box('grip_rib',(-3,-23,-2),(3,20,2),yellow,1.75)
             parts.extend(place([p],(s*9,3,a*13.5),-s*29))
     for a,b,r,m in [(-34,-30,8,yellow),(-89,-33,4.25,graphite)]:
-        parts.append(K.move(spin('shank',[(0,a),(r,a),(r,b),(0,b)],m,16),rot=(-90,0,0)))
+        parts.append(K.move(_spin('shank',[(0,a),(r,a),(r,b),(0,b)],m,16),rot=(-90,0,0)))
     for a in [0,90]:
-        p = box('tip',(-3.9,-97,-1.2),(3.9,-88,1.2),graphite,.7)
+        p = _box('tip',(-3.9,-97,-1.2),(3.9,-88,1.2),graphite,.7)
         parts.append(K.move(p,rot=(0,a,0)))
     return place(parts,(-303,155,15.5),37)
 
@@ -177,7 +184,7 @@ def fixings(blue, grey):
     for z in (-13,-9,-5):
         profile.extend([(3,z),(4.35,z+.6),(3,z+1.9)])
     profile += [(3,-1),(6.6,-1),(7,0),(7,2.6),(6.4,3.2),(0,3.2)]
-    screw = spin('plastic_screw', profile, grey, 8)
+    screw = _spin('plastic_screw', profile, grey, 8)
     cross = [(-1,-4),(1,-4),(1,-1),(4,-1),(4,1),(1,1),(1,4),(-1,4),
              (-1,1),(-4,1),(-4,-1),(-1,-1)]
     K.cut(screw, K.extrude('socket',np.array(cross)*.001,.0003,.005,grey))
@@ -190,20 +197,20 @@ def fixings(blue, grey):
     bpy.data.objects.remove(screw, do_unlink=True)
     # Socket nuts resting on the side with the washer flange.
     for x,y in [(-211,50),(-202,-85),(208,-42),(207,40)]:
-        nut = spin('nut',[(3.95,0),(7.4,0),(7.4,1.3),(6.65,1.3),(6.65,5.8),(3.95,5.8)],grey,6)
+        nut = _spin('nut',[(3.95,0),(7.4,0),(7.4,1.3),(6.65,1.3),(6.65,5.8),(3.95,5.8)],grey,6)
         parts.extend(place([nut],(x,y,0),x))
     for x,y,yaw in [(259,-34,-17),(266,-96,28)]:
-        body = box('bumper',(-31,-10,0),(31,10,9),grey,3.8)
-        K.cut(body, spin('bore',[(0,-1),(4.3,-1),(4.3,11),(0,11)],grey,18))
-        boss = spin('bumper_boss',[(4.3,9),(10,9),(10,14),(9.3,14.6),(4.3,14.6)],grey,20)
+        body = _box('bumper',(-31,-10,0),(31,10,9),grey,3.8)
+        K.cut(body, _spin('bore',[(0,-1),(4.3,-1),(4.3,11),(0,11)],grey,18))
+        boss = _spin('bumper_boss',[(4.3,9),(10,9),(10,14),(9.3,14.6),(4.3,14.6)],grey,20)
         trim = [body,boss]
         for s in (-1,1):
-            trim.append(box('return',(26*s-4,-8,6),(26*s+4,9,15),grey))
+            trim.append(_box('return',(26*s-4,-8,6),(26*s+4,9,15),grey))
             for i in (13,17,21):
-                trim.append(box('flute',(s*i-1,-8,8),(s*i+1,8,10.5),grey))
+                trim.append(_box('flute',(s*i-1,-8,8),(s*i+1,8,10.5),grey))
         parts.extend(place(trim,(x,y,0),yaw))
-    base = box('hopper',(-13,-13,0),(13,13,6),blue,2)
-    cup = spin('lip',[(0,6),(8,6),(13,19),(12.6,20),(10.6,20),(6.5,8),(0,8)],blue,20)
+    base = _box('hopper',(-13,-13,0),(13,13,6),blue,2)
+    cup = _spin('lip',[(0,6),(8,6),(13,19),(12.6,20),(10.6,20),(6.5,8),(0,8)],blue,20)
     return parts+place([base,cup],(251,115,0),-14)
 
 
@@ -222,19 +229,19 @@ def surround():
     red = K.material('signal', (.72,.13,.087), .38)
     out = []
     for x0,x1 in [(-585,-93),(-92,238),(239,585)]:
-        out.append(box('foam',(x0,353,-30),(x1,384,3),foam,12))
+        out.append(_box('foam',(x0,353,-30),(x1,384,3),foam,12))
     for x in [-431,-269,-111,63,246,477]:
-        strip = box('tape',(-10,-18,-19),(10,18,16),tape,4)
+        strip = _box('tape',(-10,-18,-19),(10,18,16),tape,4)
         out.extend(place([strip],(x,368,-12),x%17-8))
     for s in (-1,1):
         x = s*630
-        out.append(K.move(spin('stand',[(0,-105),(19,-105),(19,580),(0,580)],yellow,10),(x*.001,0,0)))
+        out.append(K.move(_spin('stand',[(0,-105),(19,-105),(19,580),(0,580)],yellow,10),(x*.001,0,0)))
         for z in [-84, 106, 390]:
-            out.append(K.move(spin('band',[(0,z),(22,z),(22,z+19),(0,z+19)],rubber,10),(x*.001,0,0)))
-        out.append(box('clamp',(x-26,-29,62),(x+26,27,101),steel,4))
-        out.append(box('camera',(x-31,-42,124),(x+31,42,181),tape,4))
+            out.append(K.move(_spin('band',[(0,z),(22,z),(22,z+19),(0,z+19)],rubber,10),(x*.001,0,0)))
+        out.append(_box('clamp',(x-26,-29,62),(x+26,27,101),steel,4))
+        out.append(_box('camera',(x-31,-42,124),(x+31,42,181),tape,4))
         for r,h,mat in [(25,25,rubber),(18,29,lens)]:
-            out.append(K.move(spin('lens',[(0,0),(r,0),(r,h),(0,h)],mat,12),
+            out.append(K.move(_spin('lens',[(0,0),(r,0),(r,h),(0,h)],mat,12),
                               ((x-30*s)*.001,0,.152),rot=(0,-90*s,0)))
         out.append(cable('crossbar',[(x,-1,316),(s*441,495,610)],15,yellow))
         out.append(cable('rail',[(x,-10,-92),(x,790,-92)],17,yellow))
@@ -256,16 +263,16 @@ def room():
     seat = K.material('chair',(.208,.20,.202),.48)
     tile = K.material('linoleum',(.37,.35,.32),.65)
     # Back of the recording bay, behind the arm base.
-    out = [box('floor',(-1700,250,-772),(1500,1800,-742),tile),
-           box('wall',(-1700,1740,-742),(1500,1770,1230),wall),
-           box('wall',(-1670,-905,-742),(-1640,1740,1230),wall),
-           box('seat',(-212,483,-334),(212,896,-302),seat,14)]
+    out = [_box('floor',(-1700,250,-772),(1500,1800,-742),tile),
+           _box('wall',(-1700,1740,-742),(1500,1770,1230),wall),
+           _box('wall',(-1670,-905,-742),(-1640,1740,1230),wall),
+           _box('seat',(-212,483,-334),(212,896,-302),seat,14)]
     for s in [-1,1]:
-        out.append(box('table_leg',(s*520-26,274,-742),(s*520+26,326,-26),wall))
-        out.append(box('stile',(s*174-12,846,-742),(s*174+12,874,202),seat))
-        out.append(box('foot',(s*174-12,517,-742),(s*174+12,545,-334),seat))
+        out.append(_box('table_leg',(s*520-26,274,-742),(s*520+26,326,-26),wall))
+        out.append(_box('stile',(s*174-12,846,-742),(s*174+12,874,202),seat))
+        out.append(_box('foot',(s*174-12,517,-742),(s*174+12,545,-334),seat))
     for z in (-88,8,104):
-        out.append(box('slat',(-223,821,z),(223,851,z+64),seat,7))
+        out.append(_box('slat',(-223,821,z),(223,851,z+64),seat,7))
     return out
 
 
@@ -276,11 +283,11 @@ def mixer_workbench():
     graphite = K.material('tool_bit',(.31,.326,.357),.34,.4)
     grey = K.material('pewter_plastic',(.445,.524,.595),.35)
     blue = K.material('petrol',(.118,.553,.639),.34)
-    top = box('bench',(-585,-363,-27),(586,353,0),laminate(),3)
+    top = _box('bench',(-585,-363,-27),(586,353,0),laminate(),3)
     K.fit_uv(top,(-.585,-.363),(.586,.353))
-    out = [top, box('support',(-18,-58,0),(18,58,14),steel,1)]
+    out = [top, _box('support',(-18,-58,0),(18,58,14),steel,1)]
     out += instructions()+driver(yellow,graphite)+fixings(blue,grey)
     out += surround()+room()
     light = K.material('diffuser', (1.,.995,.971), .5, emit=7.5)
-    out.append(box('diffuser',(-850,-665,1190),(655,545,1205),light))
+    out.append(_box('diffuser',(-850,-665,1190),(655,545,1205),light))
     return out

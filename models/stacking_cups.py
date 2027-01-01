@@ -5,7 +5,6 @@ stay about 1 mm apart: a few contacts at the foot instead of hundreds on the wal
 something comes fast: a cup that drops into the next one touches it all round for a moment, so few sides and no
 rings between foot and rim; the pads that hold it have points of their own). The foot is one ring of points."""
 from models import kit as K
-from models.kit import model
 
 
 def _half(ob, n, fine):
@@ -32,7 +31,7 @@ def _name(rgb):
     return '_'.join(f'{100*c:.0f}' for c in rgb)
 
 
-@model
+@K.model
 def stacking_cup(r=.0378, foot=.0262, height=.086, wall=.0016, step=.0205, rgb=(.80, .20, .05), rough=.38, n=16):
     """Coloured plastic children's cup, a little wider at the top. The next one inside stands `step` higher."""
     m = K.material('stacking_cup_'+_name(rgb), rgb, rough)
@@ -51,7 +50,7 @@ def _paper(r=.0449, foot=.0286, height=.107, wall=.0008, step=.0091, bead=.0008,
     return out+[(side(height)-wall, height)]+[(side(step)-wall, step), (0, step)]
 
 
-@model
+@K.model
 def stacking_paper_cup(count=1, step=.0091, n=20, rings=0):
     """White paper cup, upside down: z = 0 is its rim, z = .107 its foot. The next one over it stands `step` higher. count=2: two of them, one over the other, as one thing. rings: see _paper."""
     m = K.material('stacking_paper', (.80, .79, .77), .6)
@@ -62,7 +61,7 @@ def stacking_paper_cup(count=1, step=.0091, n=20, rings=0):
     return parts
 
 
-@model
+@K.model
 def stacking_bowl(r=.0846, height=.0605, foot=.045, wall=.0028, step=.0035, rgb=(.028, .029, .031), rough=.5, n=40):
     """Matt plastic bowl: a wide flat foot, a round side that is steep at the rim. The next one inside stands on the floor, `step` high: for the lower of two
     bowls thicker than the real one's, whose walls wedge; the one the jaws hold needs the true floor (3.5 mm), or they press on it."""
@@ -88,29 +87,31 @@ def stacking_bowl(r=.0846, height=.0605, foot=.045, wall=.0028, step=.0035, rgb=
     return [K.revolve('bowl', out+inn, m, n)]
 
 
-@model
+@K.model
 def stacking_block(size=(.029, .029, .029), rgb=(.09, .22, .50), r=.0022):
     """Painted wooden toy block."""
     a, b, c = size
     return [K.box('block', (-a/2, -b/2, 0), (a/2, b/2, c), K.material('stacking_block_'+_name(rgb), rgb, .55), r, 2)]
 
 
-@model
+@K.model
 def octagon(r=.0190, height=.034, rgb=(.015, .16, .10)):
     """Painted wooden block with eight sides, standing."""
     from math import cos, pi, sin
-    return [K.extrude('octagon', [(r*cos(pi/8+k*pi/4), r*sin(pi/8+k*pi/4)) for k in range(8)], 0, height, K.material('stacking_oct_'+_name(rgb), rgb, .55), .0012, 1)]
+    return [K.extrude('octagon', [(r*cos(pi/8+k*pi/4), r*sin(pi/8+k*pi/4)) for k in range(8)], 0, height,
+                      K.material('stacking_oct_'+_name(rgb), rgb, .55), .0012, 1)]
 
 
-@model
+@K.model
 def dowel(r=.0045, height=.095, lean=(-.24, -.09)):
     """Wooden stick that sticks in a hole of the bench, held by crossed strips of paper tape."""
     wood, tape = K.material('dowel', (.80, .70, .48), .6), K.material('stacking_tape', (.80, .80, .74), .8)
     x, y = lean[0]*height, lean[1]*height
-    return [K.sweep('dowel', [(0, 0, .0014), (x, y, height)], K.circle(r, 14), wood, (0, 1, 0)), K.revolve('tape', [(0, .0002), (.016, .0002), (.010, .006), (0, .0062)], tape, 12)]
+    return [K.sweep('dowel', [(0, 0, .0014), (x, y, height)], K.circle(r, 14), wood, (0, 1, 0)),
+            K.revolve('tape', [(0, .0002), (.016, .0002), (.010, .006), (0, .0062)], tape, 12)]
 
 
-@model
+@K.model
 def tall_tumbler(r=.0445, foot=.0300, height=.153, wall=.0016, step=.0257, collar=.034, rgb=(.80, .20, .05), rough=.35, n=18):
     """Tall coloured plastic tumbler with a wide collar at the top. The next one inside stands `step` higher, on a floor that is thicker than the real one's."""
     m = K.material('stacking_tumbler_'+_name(rgb), rgb, rough)
@@ -123,7 +124,7 @@ def tall_tumbler(r=.0445, foot=.0300, height=.153, wall=.0016, step=.0257, colla
     return [K.revolve('tumbler', out+inn, m, n)]
 
 
-@model
+@K.model
 def tumbler_pile(blue=(.06, .42, .62), yellow=(.86, .58, .02), count=7, step=.0215):
     """The tall pile that stands at the edge of the recorded table: blue tumblers in each other, a yellow one on top."""
     kit = [dict(rgb=blue, step=step)]*(count-1)+[dict(rgb=blue, step=.0300), dict(rgb=yellow)]
@@ -136,14 +137,14 @@ def tumbler_pile(blue=(.06, .42, .62), yellow=(.86, .58, .02), count=7, step=.02
     return parts
 
 
-@model
+@K.model
 def pole(height=1.2):
     """Black steel post on a square foot, screwed to the bench."""
     m = K.material('pole', (.03, .03, .033), .5)
     return [K.box('foot', (-.055, -.055, .0002), (.055, .055, .008), m, .002, 1), K.box('post', (-.0125, -.0125, .0084), (.0125, .0125, height), m, .002, 1)]
 
 
-@model
+@K.model
 def stacking_grey_bowl(floor=.0045, wall=.0030, n=48):
     """The grey bowl of nest_bowl_counter (169 mm wide, 72 mm high) with a flat floor inside at `floor`. The lower one of two gets a thick floor, on which the other stands as high as walls that wedge hold it in reality."""
     from models.whiteboard_office import GREY, HIGH, OUT
@@ -156,16 +157,17 @@ def stacking_grey_bowl(floor=.0045, wall=.0030, n=48):
     return [_half(ob, n, (lambda r, z: z > .045) if floor < .010 else (lambda r, z: z > .045 and r > .0843-wall+.0001))]
 
 
-@model
+@K.model
 def two_light_bowls(n=32):
     """Two wide pale bowls in each other, as one thing: nobody takes them apart."""
     m = K.material('stacking_pale', (.80, .78, .68), .55)
-    out = [(0, .0010), (.0560, .0010), (.0580, 0), (.0620, 0), (.0850, .0085), (.0990, .0230), (.1065, .0400), (.1090, .0500), (.1092, .0512), (.1080, .0520), (.1086, .0545), (.1110, .0690), (.1104, .0703)]
+    out = [(0, .0010), (.0560, .0010), (.0580, 0), (.0620, 0), (.0850, .0085), (.0990, .0230), (.1065, .0400),
+           (.1090, .0500), (.1092, .0512), (.1080, .0520), (.1086, .0545), (.1110, .0690), (.1104, .0703)]
     inn = [(.1082, .0700), (.1050, .0540), (.0990, .0400), (.0890, .0280), (.0760, .0215), (0, .0210)]
     return [K.revolve('bowls', out+inn, m, n)]
 
 
-@model
+@K.model
 def three_tumblers(low=(.06, .42, .62), middle=(.05, .048, .30), top=(.22, .62, .06), step=.0257, last=.0310):
     """Three tumblers in each other, as one thing: the top one takes the next."""
     parts = []
@@ -176,13 +178,13 @@ def three_tumblers(low=(.06, .42, .62), middle=(.05, .048, .30), top=(.22, .62, 
     return parts
 
 
-@model
+@K.model
 def cup_pair(low=(.13, .50, .74), top=(.80, .66, .025), step=.0205):
     """Two cups in each other, as one thing; z = 0 is the foot of the outer one. The inner one has its true thin floor, the jaws reach into it."""
     return [K.move(p, (0, 0, z)) for rgb, s, z in ((low, step, 0), (top, .0035, step+.0001)) for p in stacking_cup(rgb=rgb, step=s)]
 
 
-@model
+@K.model
 def grey_pair(step=.0185):
     """Two grey bowls in each other, as one thing; z = 0 is the foot of the outer one."""
     return stacking_grey_bowl(floor=step, wall=.0018)+[K.move(p, (0, 0, step+.0001)) for p in stacking_grey_bowl()]

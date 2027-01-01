@@ -19,15 +19,12 @@ engine's coaxial thread orientation.
 """
 from math import pi
 
-import numpy as np
 from PIL import Image, ImageDraw
 
 from models import kit as K
-from models.kit import model
 from models.threads import ridge
 
 # Shared geometry constants (metres)
-CUTTER_LEN = 0.0380
 CUTTER_R = 0.0015875        # 3.175 mm diameter shank
 RING_LEN = 0.0070
 RING_RO = 0.00350           # 7.0 mm OD
@@ -56,9 +53,6 @@ THREAD_FOOT = 0.00020       # stays inside wall: 4.45-0.20=4.25 > 3.95, 5.05+0.2
 THREAD_Z0 = 0.00075
 PER_TURN = 24
 
-
-def _mm(pts):
-    return [(r / 1000.0, z / 1000.0) for r, z in pts]
 
 
 def _subdiv_z(r, z0, z1, step):
@@ -105,7 +99,7 @@ def _mat_texture():
     return p
 
 
-@model
+@K.model
 def ring_cutter():
     """38.0 mm x 3.175 mm PCB endmill bit. Local +Z from cutting tip (z=0) to shank end (z=38 mm)."""
     M = _mats()
@@ -116,17 +110,17 @@ def ring_cutter():
         z = 1.0 + k * 2.2
         tip_pts += [(1.25, z), (0.98, z + 0.8), (1.28, z + 1.6)]
     tip_pts += [(1.35, 10.2), (r, 11.2), (0.0, 11.2)]
-    tip = K.revolve('tip', _mm(tip_pts), M['carbide'], 24)
+    tip = K.revolve('tip', K.mm(tip_pts), M['carbide'], 24)
 
     # Smooth cylindrical 3.175 mm shank: z = 11.0..38.0 mm with dense axial rings every 2.4 mm for solid jaw grip
     shank_pts = [(0.0, 11.0), (r - 0.15, 11.0), (r, 11.2)]
     shank_pts += _subdiv_z(r, 11.2, 37.6, 2.4)[1:]
     shank_pts += [(r - 0.30, 38.0), (0.0, 38.0)]
-    shank = K.revolve('shank', _mm(shank_pts), M['steel'], 24)
+    shank = K.revolve('shank', K.mm(shank_pts), M['steel'], 24)
     return [tip, shank]
 
 
-@model
+@K.model
 def purple_ring():
     """Purple depth-stop collar ring: 7.0 mm OD x 3.48 mm ID x 7.0 mm long, z in [0, 7.0 mm]."""
     M = _mats()
@@ -138,10 +132,10 @@ def purple_ring():
         (ro - c_out, L), (ri + c_in, L), (ri, L - c_in),
         *_subdiv_z(ri, L - c_in, c_in, 3.2)[1:],
     ]
-    return [K.revolve('ring', _mm(pts), M['purple'], 24)]
+    return [K.revolve('ring', K.mm(pts), M['purple'], 24)]
 
 
-@model
+@K.model
 def steel_sleeve():
     """Steel inner spacer sleeve: 7.4 mm OD x 3.70 mm ID x 11.5 mm long, z in [0, 11.5 mm]."""
     M = _mats()
@@ -153,10 +147,10 @@ def steel_sleeve():
         (ro - c_out, L), (ri + c_in, L), (ri, L - c_in),
         *_subdiv_z(ri, L - c_in, c_in, 3.6)[1:],
     ]
-    return [K.revolve('sleeve', _mm(pts), M['steel'], 20)]
+    return [K.revolve('sleeve', K.mm(pts), M['steel'], 20)]
 
 
-@model
+@K.model
 def ring_cap(pitch=0.0015, turns=5.0):
     """Knurled male-threaded nose cap. Shoulder seam at z = 0, grip z in [-21.5, 0], thread in +Z."""
     M = _mats()
@@ -187,13 +181,13 @@ def ring_cap(pitch=0.0015, turns=5.0):
         *_subdiv_z(rt, z_ring - 0.45, z_tip, 5.5)[1:],
         (0.0, z_tip),
     ]
-    shell = K.revolve('cap', _mm(pts), M['knurl'], 24)
+    shell = K.revolve('cap', K.mm(pts), M['knurl'], 24)
     width = 0.5 * pitch
     th = ridge('thread', MALE_R, THREAD_DEPTH, width, pitch, turns, 0.0, THREAD_Z0, M['dark_steel'], PER_TURN, THREAD_FOOT, face=0.0)
     return [shell, th]
 
 
-@model
+@K.model
 def ring_body(pitch=0.0015, turns=5.0):
     """Knurled female-threaded main body + rear threaded rod + knob. Mouth face at z = 0, body in +Z."""
     M = _mats()
@@ -217,7 +211,7 @@ def ring_body(pitch=0.0015, turns=5.0):
         (rf, microwave_end),
         *_subdiv_z(rf, microwave_end, 0.40, 4.0)[1:],
     ]
-    barrel = K.revolve('barrel', _mm(pts), M['knurl'], 24)
+    barrel = K.revolve('barrel', K.mm(pts), M['knurl'], 24)
 
     width = 0.5 * pitch
     th = ridge('thread', FEMALE_R, -THREAD_DEPTH, width, pitch, turns, pi, THREAD_Z0, M['dark_steel'], PER_TURN, THREAD_FOOT, face=0.0)
@@ -229,18 +223,18 @@ def ring_body(pitch=0.0015, turns=5.0):
         zr = Lb + 1.5 + k * 4.5
         rod_pts += [(r_rod, zr), (r_rod - 0.35, zr + 1.8), (r_rod, zr + 3.6)]
     rod_pts += [(r_rod, Lb + Lr + 0.5), (0.0, Lb + Lr + 0.5)]
-    rod = K.revolve('rear_rod', _mm(rod_pts), M['dark_steel'], 16)
+    rod = K.revolve('rear_rod', K.mm(rod_pts), M['dark_steel'], 16)
 
     z_k0, z_k1 = Lb + Lr, Lb + Lr + Lk
     knob_pts = [
         (0.0, z_k0), (R - 0.5, z_k0), (R, z_k0 + 0.5),
         (R, z_k0 + Lk * 0.5), (R, z_k1 - 0.8), (R - 0.8, z_k1), (0.0, z_k1),
     ]
-    knob = K.revolve('rear_knob', _mm(knob_pts), M['steel'], 24)
+    knob = K.revolve('rear_knob', K.mm(knob_pts), M['steel'], 24)
     return [barrel, th, rod, knob]
 
 
-@model
+@K.model
 def tan_table():
     """Bench with tan A3-style cutting mat on top (z = 0). Leaves room beside table for two Franka pedestals."""
     M = _mats()

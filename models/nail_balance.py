@@ -1,9 +1,8 @@
 """Three-inch steel nails for the balance puzzle. Local +z points to the head."""
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def nail():
     steel = K.material('galvanized', (.54, .56, .59), .37, .67)
     profile = [(0, 0), (.00015, .00005), (.00165, .0046)]
@@ -13,7 +12,7 @@ def nail():
     return [K.revolve('nail', profile, steel, 16)]
 
 
-@model
+@K.model
 def balance_table():
     wood = K.material('walnut', (.21, .106, .065), .45)
     block = K.material('pine', (.67, .45, .25))

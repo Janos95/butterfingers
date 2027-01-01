@@ -13,20 +13,20 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from models import kit as K
-from models.kit import TEX
 
 PARTS = Path(__file__).with_name('furniture_bench')
 WHITE = (.86, .86, .835)                                 # printed plastic
 RECESS = .02625                                          # side of a tag's recess
 # The makers' own list (furniture_bench/config.py and furniture/parts): tag -> its middle and how it is turned in the part's frame. x right, y down, z into the part
-TURN = dict(back=np.eye(3), right=np.array([[0, 0, -1.], [0, 1, 0], [1, 0, 0]]), left=np.array([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]]), front=np.diag([-1., 1, -1]),
+TURN = dict(back=np.eye(3), right=np.array([[0, 0, -1.], [0, 1, 0], [1, 0, 0]]),
+            left=np.array([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]]), front=np.diag([-1., 1, -1]),
             top=np.array([[1., 0, 0], [0, 0, 1], [0, -1, 0]]))
 UPSIDE = np.array([[1., 0, 0], [0, 0, 1], [0, -1, 0]])   # the part's -y is up, its front (+z) looks to +y
 
 
 def _tag(k):
     """The picture of tag k (family 36h11) as printed: black border, white paper round it with the cut line."""
-    path = TEX/f'furniture_tag_{k:03d}.png'
+    path = K.TEX/f'furniture_tag_{k:03d}.png'
     if not path.exists():
         n, one = 210, 19.5/26.25*210/8                    # 8 black cells across
         im = Image.new('RGB', (n, n), (226, 227, 228))
@@ -113,7 +113,7 @@ def black_bench():
     sheet = K.box('sheet', (.213, -.1125, .0001), (.348, .0825, .0009), K.material('furniture_sheet_edge', (.88, .89, .91), .6))
     for f in sheet.data.polygons:
         if f.normal.z > .9:
-            sheet.data.materials.append(K.material('furniture_sheet', rough=.6, image=_sheet(TEX/'furniture_sheet.png')))
+            sheet.data.materials.append(K.material('furniture_sheet', rough=.6, image=_sheet(K.TEX/'furniture_sheet.png')))
             f.material_index = 1
     K.box_uv(sheet)
     uv = sheet.data.uv_layers['UVMap'].data
@@ -123,7 +123,8 @@ def black_bench():
                 p = sheet.data.vertices[sheet.data.loops[li].vertex_index].co
                 uv[li].uv = (p.y+.1125)/.195, 1-(p.x-.213)/.135      # the camera looks towards the arm: right in the picture is +y, down is +x
     foot = K.box('foot', (-.14, -.1, .0001), (.085, .1, .0143), K.material('furniture_steel', (.62, .63, .65), .35, .8), .003, 2)       # plate of 15 mm under the arm
-    legs = [K.box(f'leg{i}', (x-.03, y-.03, -.74), (x+.03, y+.03, -.0301), leg, .002, 1) for i, (x, y) in enumerate(((-.06, -.39), (-.06, .39), (.89, -.39), (.89, .39)))]
+    legs = [K.box(f'leg{i}', (x-.03, y-.03, -.74), (x+.03, y+.03, -.0301), leg, .002,
+                  1) for i, (x, y) in enumerate(((-.06, -.39), (-.06, .39), (.89, -.39), (.89, .39)))]
     return [top, sheet, foot, *legs]
 
 
@@ -138,15 +139,17 @@ def wide_rail(length=.35):
 @K.model
 def green_booth():
     """The green cloth behind the arm, and a plain room with three lamps in its ceiling (the room is a guess: the films do not show it). z = 0 is the bench's top."""
-    green, grey, wall = K.material('furniture_green', (.02, .30, .13), .95), K.material('furniture_floor', (.36, .36, .37), .7), K.material('furniture_wall', (.70, .70, .69), .9)
+    green, grey = K.material('furniture_green', (.02, .30, .13), .95), K.material('furniture_floor', (.36, .36, .37), .7)
+    wall = K.material('furniture_wall', (.70, .70, .69), .9)
     lamp = K.material('furniture_lamp', (1., .99, .97), .5, emit=14.)
-    return [K.box('cloth', (-.62, -1.6, -.7395), (-.60, 1.6, 1.75), green), K.box('floor', (-1.4, -1.9, -.76), (2.4, 1.9, -.74), grey), K.box('ceiling', (-1.4, -1.9, 1.9), (2.4, 1.9, 1.92), wall),
+    return [K.box('cloth', (-.62, -1.6, -.7395), (-.60, 1.6, 1.75), green),
+            K.box('floor', (-1.4, -1.9, -.76), (2.4, 1.9, -.74), grey),
+            K.box('ceiling', (-1.4, -1.9, 1.9), (2.4, 1.9, 1.92), wall),
             K.box('wall_a', (2.4005, -1.9, -.7395), (2.42, 1.9, 1.8995), wall), K.box('wall_b', (-1.42, -1.9, -.7395), (-1.4005, 1.9, 1.8995), wall),
             K.box('wall_c', (-1.4, -1.92, -.7395), (2.4, -1.9005, 1.8995), wall), K.box('wall_d', (-1.4, 1.9005, -.7395), (2.4, 1.92, 1.8995), wall),
             *[K.box(f'lamp{i}', (x-.15, y-.5, 1.87), (x+.15, y+.5, 1.8995), lamp) for i, (x, y) in enumerate(((.45, -1.), (.45, 1.), (1.5, 0)))]]
 
 
-BACK = np.array([[0, 1., 0], [0, 0, -1.], [-1, 0, 0]])   # the cabinet on its back (+x): the way of the doors (+y) becomes +x
 FACE = np.diag([1., -1, -1])                             # a door on its back: its handle (-z) up
 
 
@@ -172,7 +175,8 @@ def cabinet_top():
     from math import sqrt
     import models
     from models.threads import arc_ridge
-    tags = [(129, (.00012, 0, -.0265), 'back'), (130, (.05888, 0, .001), 'right'), (131, (.00012, 0, .0285), 'front'), (132, (-.05862, 0, .001), 'left'), (133, (.00012, -.01375, .001), 'top')]
+    tags = [(129, (.00012, 0, -.0265), 'back'), (130, (.05888, 0, .001), 'right'), (131, (.00012, 0, .0285), 'front'),
+            (132, (-.05862, 0, .001), 'left'), (133, (.00012, -.01375, .001), 'top')]
     if (PARTS / 'cabinet_top.npz').exists():
         board = part('board', 'cabinet_top', tags, UPSIDE, .015, [])
     else:

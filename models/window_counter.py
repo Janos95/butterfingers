@@ -2,11 +2,9 @@
 from math import cos, pi, sin
 
 from models import kit as K
-from models.lab_tableware import cut_up
-from models.kit import model
 
 
-@model
+@K.model
 def window_paper_cup(r_bot=.028, r_top=.039, h=.108, wall=.005, n=12, rim=.004, dense=False):
     """Hollow white paper coffee cup built from solid closed convex wall slabs + bottom disk (origin at bottom center z = 0)."""
     white = K.material('sorter_cup_white', (.92, .91, .88), .62)
@@ -36,14 +34,14 @@ def window_paper_cup(r_bot=.028, r_top=.039, h=.108, wall=.005, n=12, rim=.004, 
     return parts
 
 
-@model
+@K.model
 def stirrer(length=.232, w=.006, t=.0026):
     """Flat wooden coffee stirrer with warm wood tone and ~4.5 mm mesh points along shaft (origin at bottom end z = 0)."""
     wood = K.material('sorter_stir_wood', (.62, .42, .20), .58)
     return [_dense_box('stirrer', (-t/2, -w/2, 0.), (t/2, w/2, length), wood, .0045)]
 
 
-@model
+@K.model
 def window_counter(length=2.4, depth=.85, counter_h=.91, drawer=False, drawer_y=-.06, drawer_pull=.28):
     """TRI+52ca9b6a white quartz window kitchen counter: origin at front-center top surface (x = 0 front edge, +x goes across counter to window, z = 0 top)."""
     quartz = K.material('sorter_w_quartz', (.90, .90, .88), .22)
@@ -90,10 +88,10 @@ def window_counter(length=2.4, depth=.85, counter_h=.91, drawer=False, drawer_y=
             K.box('dw_ny', (x0, ya, z_bot), (x1, ya + dw_t, z_top), dw_m),
             K.box('dw_py', (x0, yb - dw_t, z_bot), (x1, yb, z_top), dw_m),
         ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def utensil_box(lx=.15, ly=.15, h=.34):
     """Tall natural-wood vertical cup/utensil dispenser standing on the TRI window counter."""
     wood = K.material('sorter_utensil_wood', (.72, .56, .34), .55)
@@ -104,7 +102,7 @@ def utensil_box(lx=.15, ly=.15, h=.34):
     ]
 
 
-@model
+@K.model
 def round_tray(r=.185, h=.022, wall=.010, n=24):
     """Round white-rimmed grey-center lazy-Susan tray on the TRI window counter (origin at bottom center z = 0)."""
     white = K.material('sorter_tray_white', (.92, .92, .90), .35)
@@ -137,7 +135,7 @@ def _dense_box(name, lo, hi, mat, step=.0045):
     return K._object(name, bm, mat)
 
 
-@model
+@K.model
 def orange_bar(lx=.185, ly=.0110, h=.014):
     """Bright-orange wrapped stick/packet resting in the round tray (origin at center of bottom z = 0, mesh points every ~4.5 mm)."""
     orange = K.material('sorter_orange_wrap', (.92, .34, .06), .42)

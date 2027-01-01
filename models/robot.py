@@ -194,7 +194,8 @@ def paint(ob, file, size, fine=4):
         for axis in (0, 1):
             for step in (1, -1):
                 h = np.roll(have, step, axis)
-                total += np.roll(image, step, axis)*h[..., None]; count += h
+                total += np.roll(image, step, axis)*h[..., None]
+                count += h
         new = ~have & (count > 0)
         image[new] = total[new]/count[new][:, None]
         have |= new

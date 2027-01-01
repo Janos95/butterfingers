@@ -2,10 +2,9 @@
 from math import cos, pi, radians, sin
 
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def office_sink_counter(y0=-1.40, y1=2.15, ground=-.90, sink=(-.455, -.075, -.128, .272), deep=.200):
     """Office kitchen counter with dark marbled stone top, recessed stainless sink, gooseneck faucet with hinged right wing lever,
     backsplash, white cabinets, upper cabinets, full enclosed kitchen walls/floor/ceiling, wall dispensers and lighting. sink: its opening (x0, x1, y0, y1).
@@ -143,7 +142,7 @@ def office_sink_counter(y0=-1.40, y1=2.15, ground=-.90, sink=(-.455, -.075, -.12
     return parts, joints
 
 
-@model
+@K.model
 def small_white_bowl(r=.062, height=.052):
     """Small white ceramic bowl (origin at center-bottom)."""
     white = K.material('bowl_white', (.92, .92, .90), .16)
@@ -151,7 +150,7 @@ def small_white_bowl(r=.062, height=.052):
     return [K.revolve('bowl', prof, white, 28)]
 
 
-@model
+@K.model
 def brown_kitchen_counter(ground=-.84):
     """L-shaped brown quartz office kitchen counter with white shaker cabinets, sink cutout (far left),
     backsplash, white walls, upper cabinets, toaster oven, kettle, paper towel roll, and whey bag.
@@ -179,7 +178,9 @@ def brown_kitchen_counter(ground=-.84):
     # Cabinet doors and bar pulls along x=0.015 (y > 0) and y=-0.015 (x < 0)
     for i, (ya, yb) in enumerate(((.04, .46), (.48, .90), (.92, 1.34))):
         parts.append(K.box(f'door_m{i}', (.002, ya, ground + .08), (.0145, yb, -.055), cab, .002, 1))
-        parts.append(K.sweep(f'pull_m{i}', [(.0015, ya + .06, -.18), (-.024, ya + .06, -.18), (-.024, ya + .06, -.08), (.0015, ya + .06, -.08)], K.circle(.005, 10), steel))
+        parts.append(K.sweep(f'pull_m{i}',
+                             [(.0015, ya + .06, -.18), (-.024, ya + .06, -.18), (-.024, ya + .06, -.08), (.0015, ya + .06, -.08)],
+                             K.circle(.005, 10), steel))
     parts.append(K.box('door_r0', (-.52, -.0145, ground + .08), (-.04, -.002, -.055), cab, .002, 1))
     # Walls, floor, upper white cabinets
     parts += [
@@ -214,7 +215,7 @@ def brown_kitchen_counter(ground=-.84):
     return parts
 
 
-@model
+@K.model
 def shaker_bottle(r_bot=.035, r_top=.043, height=.188, wall=.0035, powder=.045):
     """Translucent plastic shaker bottle with white protein powder at bottom (origin at center-bottom)."""
     clear = K.material('shaker_clear', (.78, .80, .82), .22)
@@ -229,7 +230,7 @@ def shaker_bottle(r_bot=.035, r_top=.043, height=.188, wall=.0035, powder=.045):
     return [cup, fill]
 
 
-@model
+@K.model
 def shaker_lid(r=.0500, height=.038, spout_w=.0360, spout_h=.0245, spout_x=-.017):
     """Black shaker bottle lid with recessed underside skirt (r_in=0.0465 around r_top=0.043 bottle)
     and raised white flip-cap spout block (origin at bottom rim). spout_w = 36.0 mm (~33 mm across beveled edges, matching 34.3 mm measured jaw width)."""
@@ -247,7 +248,7 @@ def shaker_lid(r=.0500, height=.038, spout_w=.0360, spout_h=.0245, spout_x=-.017
     return [dome, spout]
 
 
-@model
+@K.model
 def wood_office_table(x0=-.32, x1=.45, y0=-.55, y1=.80, ground=-.74):
     """Light natural wood office table in a bright room (origin on tabletop at [0.62, -0.24, -0.026])."""
     wood = K.material('office_wood', (.76, .67, .50), .48)
@@ -276,7 +277,7 @@ def wood_office_table(x0=-.32, x1=.45, y0=-.55, y1=.80, ground=-.74):
     return parts
 
 
-@model
+@K.model
 def cuisinart_toaster(w=.220, d=.225, h=.195, knob_r=.0099, knob_l=.027):
     """Brushed-steel 4-slice Cuisinart toaster with hinged right rotary browning knob.
     Origin on tabletop directly beneath the right browning knob front face (x=0 front face, -x toward robot, +y left along front)."""
@@ -297,7 +298,8 @@ def cuisinart_toaster(w=.220, d=.225, h=.195, knob_r=.0099, knob_l=.027):
         K.box('base', (.008, y0 + .008, 0.), (d - .008, y1 - .008, .006), black),
         # Left fixed browning knob & chrome bezel at y = +0.140, z = 0.044 (positive z maps to -x outward after rot (0,-90,0))
         K.move(K.revolve('l_bezel', [(0, -.002), (.020, -.002), (.020, .002), (0, .002)], steel, 24), (0., .140, .044), (0, -90, 0)),
-        K.move(K.revolve('l_knob', [(0, .002), (knob_r, .002), (knob_r, knob_l + .0005), (knob_r - .001, knob_l + .002), (0, knob_l + .002)], black, 20), (0., .140, .044), (0, -90, 0)),
+        K.move(K.revolve('l_knob', [(0, .002), (knob_r, .002), (knob_r, knob_l + .0005), (knob_r - .001, knob_l + .002), (0, knob_l + .002)], black, 20),
+               (0., .140, .044), (0, -90, 0)),
         # Right dial chrome bezel around hinged knob (hole clear of knob)
         K.move(K.revolve('r_bezel', [(.013, -.002), (.021, -.002), (.021, .002), (.013, .002)], steel, 24), (0., 0., .044), (0, -90, 0)),
         # Front lift levers (black tabs above dials)
@@ -317,7 +319,7 @@ def cuisinart_toaster(w=.220, d=.225, h=.195, knob_r=.0099, knob_l=.027):
     return parts, joints
 
 
-@model
+@K.model
 def wooden_spatula(handle_l=.173, blade_l=.150, handle_w=.0266, blade_w=.084, thick=.0045, handle_t=.0095):
     """Flat bamboo/wood slotted kitchen spatula (origin at center-bottom of handle tail end, extending along +x)."""
     wood = K.material('spatula_wood', (.76, .63, .42), .50)
@@ -340,7 +342,7 @@ def wooden_spatula(handle_l=.173, blade_l=.150, handle_w=.0266, blade_w=.084, th
     return [sp]
 
 
-@model
+@K.model
 def toast_slice(lx=.122, ly=.112, h=.026):
     """Thick slice of white sandwich bread with golden-brown crust rim (origin at center-bottom)."""
     crumb = K.material('toast_crumb', (.94, .92, .84), .85)
@@ -351,7 +353,7 @@ def toast_slice(lx=.122, ly=.112, h=.026):
     return [body, top]
 
 
-@model
+@K.model
 def office_sink_red_plate(r=.126, height=.022):
     """Red ceramic dinner plate with flat center and raised rim (origin at center-bottom, inner floor at z=0.0055)."""
     red = K.material('plate_red', (.68, .12, .08), .18)
@@ -360,7 +362,7 @@ def office_sink_red_plate(r=.126, height=.022):
     return [K.revolve('plate', prof, red, 36)]
 
 
-@model
+@K.model
 def grey_toaster_oven(open_door=False, riser=True):
     """Grey countertop toaster oven (with optional wooden riser crate; origin at front-center bottom on table, facing -x)."""
     grey = K.material('oven_grey', (.48, .50, .52), .28, .65)
@@ -392,7 +394,7 @@ def grey_toaster_oven(open_door=False, riser=True):
     return parts
 
 
-@model
+@K.model
 def black_bookend(w=.125, h=.145, foot=.065, t=.004):
     """Black bent-steel L-shaped bookend used as a scoop backstop on the table (origin at center-bottom of vertical wall facing -y)."""
     black = K.material('bookend_black', (.08, .08, .09), .38, .40)

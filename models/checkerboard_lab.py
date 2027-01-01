@@ -4,9 +4,6 @@ from math import cos, pi, sin
 import numpy as np
 
 from models import kit as K, textures as T
-from models.kitchen_robot_stand import slab
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 
 
 def _staves(path, seed=11, rows=19, long=2.0, wide=.63, n=2048):
@@ -34,7 +31,7 @@ def _carpet(path, n=1024):
 
 
 def _wood():
-    return K.material('checkerboard_maple', rough=.36, image=_staves(TEX/'checkerboard_maple.jpg'))
+    return K.material('checkerboard_maple', rough=.36, image=_staves(K.TEX/'checkerboard_maple.jpg'))
 
 
 def bench(name, y0, y1, depth, ground, wood):
@@ -44,7 +41,8 @@ def bench(name, y0, y1, depth, ground, wood):
     uv = K.box_uv(top, 1.).data.uv_layers['UVMap'].data
     for d in uv:
         d.uv = d.uv[1]/2.0, d.uv[0]/.63
-    parts = [top, K.box(f'{name}_beam_0', (.030, y0+.03, -.115), (.075, y1-.03, -.0452), black, .002, 1), K.box(f'{name}_beam_1', (depth-.075, y0+.03, -.115), (depth-.030, y1-.03, -.0452), black, .002, 1)]
+    parts = [top, K.box(f'{name}_beam_0', (.030, y0+.03, -.115), (.075, y1-.03, -.0452), black, .002, 1),
+             K.box(f'{name}_beam_1', (depth-.075, y0+.03, -.115), (depth-.030, y1-.03, -.0452), black, .002, 1)]
     for i, y in enumerate((y0+.10, y1-.16)):
         parts.append(K.box(f'{name}_low_{i}', (.0752, y, ground+.16), (depth-.0752, y+.06, ground+.22), black, .002, 1))
         for j, x in enumerate((.030, depth-.075)):
@@ -52,18 +50,24 @@ def bench(name, y0, y1, depth, ground, wood):
     return parts
 
 
-@model
+@K.model
 def maple_dark_lab(gap=.007, depth=.62, right=1.62, left=1.25, ground=-.7415):
     """Two maple workbenches end to end in a dark lab. The origin is on the front corner of the right one at the gap, z = 0 its top; x into the depth, y to the left.
     Behind them two black screens on a stand, a whiteboard on wheels, black curtains, a white wall with yellow bins, a glass door to the right."""
-    wood, carpet = _wood(), K.material('checkerboard_carpet', rough=.95, image=_carpet(TEX/'checkerboard_carpet.jpg'))
-    black, screen, dark = K.material('checkerboard_black', (.020, .020, .023), .6), K.material('checkerboard_screen', (.008, .008, .010), .12), K.material('checkerboard_curtain', (.075, .078, .088), .9)
-    white, board, alu = K.material('checkerboard_white_wall', (.62, .63, .64), .85), K.material('checkerboard_board', (.60, .62, .62), .22), K.material('checkerboard_alu', (.62, .63, .64), .35, .7)
+    wood, carpet = _wood(), K.material('checkerboard_carpet', rough=.95, image=_carpet(K.TEX/'checkerboard_carpet.jpg'))
+    black, screen = K.material('checkerboard_black', (.020, .020, .023), .6), K.material('checkerboard_screen', (.008, .008, .010), .12)
+    dark = K.material('checkerboard_curtain', (.075, .078, .088), .9)
+    white, board = K.material('checkerboard_white_wall', (.62, .63, .64), .85), K.material('checkerboard_board', (.60, .62, .62), .22)
+    alu = K.material('checkerboard_alu', (.62, .63, .64), .35, .7)
     bins, red = K.material('checkerboard_bins', (.80, .74, .03), .5), K.material('checkerboard_stool_red', (.66, .085, .035), .45)
     x0, x1, y0, y1, h = -1.75, 2.95, -2.75, 2.45, 1.95
     parts = bench('right', -right, 0., depth, ground, wood)+bench('left', gap, gap+left, depth, ground, wood)
-    parts += [slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), carpet, .9, 0), K.box('wall_far', (x1, y0, ground), (x1+.1, y1+.1, h), white), K.box('wall_near', (x0-.1, y0, ground), (x0, y1+.1, h), dark),
-              K.box('wall_left', (x0, y1, ground), (x1, y1+.1, h), white), K.box('wall_right', (x0-.1, y0-.1, ground), (x1+.1, y0, h), dark), K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.08), white)]
+    parts += [K.slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), carpet, .9, 0),
+              K.box('wall_far', (x1, y0, ground), (x1+.1, y1+.1, h), white),
+              K.box('wall_near', (x0-.1, y0, ground), (x0, y1+.1, h), dark),
+              K.box('wall_left', (x0, y1, ground), (x1, y1+.1, h), white),
+              K.box('wall_right', (x0-.1, y0-.1, ground), (x1+.1, y0, h), dark),
+              K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.08), white)]
     # black curtains in folds before the far wall, with a white piece between them
     for k, (a, b) in enumerate(((-2.70, -.45), (.10, .75))):
         n = round((b-a)/.05)
@@ -71,18 +75,26 @@ def maple_dark_lab(gap=.007, depth=.62, right=1.62, left=1.25, ground=-.7415):
         parts.append(K.extrude(f'curtain_{k}', [(x1-.004, a), *[(x, y) for x, y in wave], (x1-.004, b)][::-1], ground+.03, h-.05, dark))
     # two large screens on one black stand
     for k, (a, b, z) in enumerate(((-.62, .70, -.12), (.78, 1.85, .02))):
-        parts += [K.box(f'screen_{k}', (1.18+.05*k, a, z), (1.225+.05*k, b, z+.74), black, .004, 2), K.box(f'glass_{k}', (1.1790+.05*k, a+.02, z+.02), (1.1798+.05*k, b-.02, z+.72), screen)]
+        parts += [K.box(f'screen_{k}', (1.18+.05*k, a, z), (1.225+.05*k, b, z+.74), black, .004, 2),
+                  K.box(f'glass_{k}', (1.1790+.05*k, a+.02, z+.02), (1.1798+.05*k, b-.02, z+.72), screen)]
     for k, y in enumerate((-.05, .22, 1.30)):
-        parts += [K.box(f'post_{k}', (1.30, y, ground+.05), (1.36, y+.07, .70), black, .003, 1), K.box(f'base_{k}', (.98, y, ground+.0002), (1.62, y+.07, ground+.0498), black, .003, 1)]
+        parts += [K.box(f'post_{k}', (1.30, y, ground+.05), (1.36, y+.07, .70), black, .003, 1),
+                  K.box(f'base_{k}', (.98, y, ground+.0002), (1.62, y+.07, ground+.0498), black, .003, 1)]
     parts.append(K.box('shelf', (.80, -.12, -.36), (1.17, .42, -.335), black, .003, 1))
     parts.append(K.box('shelf_arm', (1.1702, .10, -.40), (1.2998, .16, -.34), black))
     # whiteboard on wheels behind the right bench
-    parts += [K.box('board', (.800, -1.95, -.10), (.818, -.66, .40), board), K.box('board_top', (.794, -1.97, .4002), (.824, -.64, .422), alu, .003, 1), K.box('board_low', (.794, -1.97, -.122), (.824, -.64, -.1002), alu, .003, 1),
-              K.box('board_a', (.794, -.6598, -.10), (.824, -.64, .40), alu, .003, 1), K.box('board_b', (.794, -1.97, -.10), (.824, -1.9502, .40), alu, .003, 1), K.box('board_tray', (.750, -1.65, .235), (.7998, -1.10, .247), alu, .002, 1)]
+    parts += [K.box('board', (.800, -1.95, -.10), (.818, -.66, .40), board),
+              K.box('board_top', (.794, -1.97, .4002), (.824, -.64, .422), alu, .003, 1),
+              K.box('board_low', (.794, -1.97, -.122), (.824, -.64, -.1002), alu, .003, 1),
+              K.box('board_a', (.794, -.6598, -.10), (.824, -.64, .40), alu, .003, 1),
+              K.box('board_b', (.794, -1.97, -.10), (.824, -1.9502, .40), alu, .003, 1),
+              K.box('board_tray', (.750, -1.65, .235), (.7998, -1.10, .247), alu, .002, 1)]
     for k, y in enumerate((-.70, -1.93)):
-        parts += [K.box(f'board_leg_{k}', (.796, y, ground+.0902), (.822, y+.03, -.1222), alu), K.box(f'board_foot_{k}', (.62, y, ground+.055), (1.00, y+.03, ground+.090), alu, .003, 1)]
+        parts += [K.box(f'board_leg_{k}', (.796, y, ground+.0902), (.822, y+.03, -.1222), alu),
+                  K.box(f'board_foot_{k}', (.62, y, ground+.055), (1.00, y+.03, ground+.090), alu, .003, 1)]
         for j, x in enumerate((.66, .96)):
-            parts.append(K.move(K.revolve(f'wheel_{k}{j}', [(0, -.011), (.024, -.011), (.026, -.006), (.026, .006), (.024, .011), (0, .011)], black, 20), (x, y+.015, ground+.0265), (90, 0, 0)))
+            parts.append(K.move(K.revolve(f'wheel_{k}{j}', [(0, -.011), (.024, -.011), (.026, -.006), (.026, .006), (.024, .011), (0, .011)], black, 20),
+                                (x, y+.015, ground+.0265), (90, 0, 0)))
     # yellow bins against the left wall, red stools under the benches, shelves with small things
     for i in range(3):
         for j in range(7):
@@ -93,30 +105,38 @@ def maple_dark_lab(gap=.007, depth=.62, right=1.62, left=1.25, ground=-.7415):
     for k, (x, y) in enumerate(((.72, .62), (.86, 1.45))):
         parts.append(K.extrude(f'stool_{k}', K.rounded_rect((x-.155, y-.155), (x+.155, y+.155), .02, 5), -.290, -.262, red, .006, 2))
         for i, (a, b) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
-            parts.append(K.sweep(f'stool_{k}_leg_{i}', [(x+a*.135, y+b*.135, -.2902), (x+a*.175, y+b*.175, ground+.001)], K.rounded_rect((-.016, -.016), (.016, .016), .005, 3), red, (0, 1, .1)))
+            parts.append(K.sweep(f'stool_{k}_leg_{i}', [(x+a*.135, y+b*.135, -.2902), (x+a*.175, y+b*.175, ground+.001)],
+                                 K.rounded_rect((-.016, -.016), (.016, .016), .005, 3), red, (0, 1, .1)))
     glass, sign = K.material('checkerboard_door_glass', (.05, .062, .07), .08), K.material('checkerboard_sign', (.75, .73, .72), .7)
-    parts += [K.box('door_pane', (1.2, y0+.001, ground+.12), (2.6, y0+.012, 1.45), glass), K.box('door_bar', (1.88, y0+.0125, ground+.02), (1.95, y0+.05, 1.5), black), K.box('door_push', (1.30, y0+.0125, .20), (1.86, y0+.07, .24), alu, .006, 2),
+    parts += [K.box('door_pane', (1.2, y0+.001, ground+.12), (2.6, y0+.012, 1.45), glass),
+              K.box('door_bar', (1.88, y0+.0125, ground+.02), (1.95, y0+.05, 1.5), black),
+              K.box('door_push', (1.30, y0+.0125, .20), (1.86, y0+.07, .24), alu, .006, 2),
               K.box('sign_0', (1.50, y0+.0122, .62), (1.78, y0+.0145, .80), sign), K.box('sign_1', (2.10, y0+.0122, .58), (2.38, y0+.0145, .76), sign)]
     lamp = K.material('checkerboard_tube', (1., .985, .955), .5, emit=16.)
-    parts += [K.box(f'tube_{i}', (x-.65, y-.07, h-.045), (x+.65, y+.07, h-.0002), lamp) for i, (x, y) in enumerate(((.25, .55), (.25, -.75), (2.0, -.2), (-1.0, -.1), (1.9, 1.5)))]
-    return cut_up(parts)
+    parts += [K.box(f'tube_{i}', (x-.65, y-.07, h-.045), (x+.65, y+.07, h-.0002),
+                    lamp) for i, (x, y) in enumerate(((.25, .55), (.25, -.75), (2.0, -.2), (-1.0, -.1), (1.9, 1.5)))]
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def grey_laptop(width=.312, depth=.221, open=112):
     """Grey laptop, open; the origin under the middle of its base, the screen's hinge towards +x."""
-    alu, key, glass = K.material('grey_laptop', (.33, .335, .35), .38, .6), K.material('checkerboard_keys', (.02, .02, .022), .55), K.material('checkerboard_laptop_glass', (.012, .012, .014), .08)
+    alu, key = K.material('grey_laptop', (.33, .335, .35), .38, .6), K.material('checkerboard_keys', (.02, .02, .022), .55)
+    glass = K.material('checkerboard_laptop_glass', (.012, .012, .014), .08)
     a, b, t = depth/2, width/2, .0155
-    parts = [K.extrude('base', K.rounded_rect((-a, -b), (a, b), .010, 5), 0, t, alu, .002, 2), K.box('pad', (-a+.008, -.065, t+.0001), (-a+.084, .065, t+.0005), K.material('checkerboard_pad', (.27, .275, .29), .3, .5)), K.box('keys', (-a+.093, -b+.020, t+.0001), (a-.022, b-.020, t+.0009), key)]
+    parts = [K.extrude('base', K.rounded_rect((-a, -b), (a, b), .010, 5), 0, t, alu, .002, 2),
+             K.box('pad', (-a+.008, -.065, t+.0001), (-a+.084, .065, t+.0005), K.material('checkerboard_pad', (.27, .275, .29), .3, .5)),
+             K.box('keys', (-a+.093, -b+.020, t+.0001), (a-.022, b-.020, t+.0009), key)]
     for i in range(5):
         for j in range(13):
             x, y = -a+.0965+.0195*i, -b+.0255+.0203*j
             parts.append(K.box(f'key_{i}_{j}', (x, y, t+.0010), (x+.0165, y+.0172, t+.0016), K.material('checkerboard_key', (.045, .045, .05), .5)))
-    lid = [K.extrude('lid', K.rounded_rect((0, -b), (depth-.006, b), .010, 5), 0, .0045, alu, .001, 1), K.extrude('screen', K.rounded_rect((.004, -b+.004), (depth-.010, b-.004), .008, 4), .0046, .0053, glass)]
+    lid = [K.extrude('lid', K.rounded_rect((0, -b), (depth-.006, b), .010, 5), 0, .0045, alu, .001, 1),
+           K.extrude('screen', K.rounded_rect((.004, -b+.004), (depth-.010, b-.004), .008, 4), .0046, .0053, glass)]
     return parts+[K.move(p, (a-.004, 0, t+.004), (0, -(180-open), 0)) for p in lid]
 
 
-@model
+@K.model
 def black_folded_cloth(size=(.25, .22), t=.0100, layers=4, rgb=(.006, .006, .008)):
     """Thick black cloth folded to a flat pile, its corners round and each layer a little beside the next; a white label on top. Middle at 0."""
     m = K.material(f'checkerboard_cloth_{rgb[2]:.3f}', rgb, 1.)
@@ -124,7 +144,9 @@ def black_folded_cloth(size=(.25, .22), t=.0100, layers=4, rgb=(.006, .006, .008
     for k in range(layers):
         dx, dy = r.uniform(-.008, .008, 2)
         a, b = size[0]/2-.004*k, size[1]/2-.003*k
-        parts.append(K.extrude(f'fold_{k}', [(x+dx+.004*sin(17*y), y+dy+.004*sin(15*x+k)) for x, y in K.subdivide(K.rounded_rect((-a, -b), (a, b), .026, 5), .03)], k*t+(.0002 if k else 0), (k+1)*t, m, .0040, 3))
+        parts.append(K.extrude(f'fold_{k}',
+                               [(x+dx+.004*sin(17*y), y+dy+.004*sin(15*x+k)) for x, y in K.subdivide(K.rounded_rect((-a, -b), (a, b), .026, 5), .03)],
+                               k*t+(.0002 if k else 0), (k+1)*t, m, .0040, 3))
     h = layers*t
     return parts+[K.box('label', (.02, -.05, h+.0002), (.062, -.005, h+.0008), K.material('checkerboard_label', (.80, .80, .78), .8))]
 
@@ -149,26 +171,29 @@ def _charuco(path, nx=9, ny=6, cell=96):
     return path
 
 
-@model
+@K.model
 def checker_board(long=.2975, short=.206, t=.005):
     """Flat calibration board: black and white squares with small codes, printed on a white sheet on a black plate. Longer along x."""
     a, b = long/2, short/2
-    face = K.box('print', (-a, -b, t-.0012), (a, b, t), K.material('checkerboard_charuco', rough=.5, image=_charuco(TEX/'checkerboard_charuco.jpg')))
+    face = K.box('print', (-a, -b, t-.0012), (a, b, t), K.material('checkerboard_charuco', rough=.5, image=_charuco(K.TEX/'checkerboard_charuco.jpg')))
     K.fit_uv(face, (-a, -b), (a, b))
     return [K.box('plate', (-a, -b, 0), (a, b, t-.0014), K.material('checkerboard_plate', (.02, .02, .022), .5)), face]
 
 
-@model
+@K.model
 def measuring_cup(r=.0305, h=.0365, low=.0260, long=.066, wall=.0013, wide=(.0148, .0176), rise=.15, end=-.0025, rgb=(.80, .035, .012), bent=.0030, cores=6):
     """Red plastic measuring cup with a flat steel handle along +x, which rises a little from the rim and then bends down. The cup's axis is z, its bottom at 0.
     Empty it tips onto the end of its handle, as the real ones do: steel weighs eight times as much as plastic, and all parts of a body here weigh the same per volume,
     so inside the handle there are closed cores that you do not see, each counted again."""
-    red, steel, dark = K.material('checkerboard_cup_red', rgb, .28), K.material('checkerboard_cup_steel', (.62, .62, .61), .22, .9), K.material('checkerboard_cup_hole', (.05, .05, .05), .6)
+    red, steel = K.material('checkerboard_cup_red', rgb, .28), K.material('checkerboard_cup_steel', (.62, .62, .61), .22, .9)
+    dark = K.material('checkerboard_cup_hole', (.05, .05, .05), .6)
     n = max(3, round(h/.0045))
     side = lambda z: low+(r-low)*(z/h)**.8
     zs = [.0025+(h-.0025)*k/n for k in range(n+1)]
     out = [(0, 0), (low*.5, 0), (low-.0025, 0)]+[(side(z), z) for z in zs]
-    cup = K.revolve('cup', out+[(side(z)-wall, z) for z in zs[:0:-1]]+[(low-.0035, wall+.0008), (low*.5, wall+.0002), (0, wall+.0002)], red, round(2*pi*r/.0045))
+    cup = K.revolve('cup',
+                    out+[(side(z)-wall, z) for z in zs[:0:-1]]+[(low-.0035, wall+.0008), (low*.5, wall+.0002), (0, wall+.0002)],
+                    red, round(2*pi*r/.0045))
     z0, s = h-.0030, np.r_[np.linspace(0, .87, round(long/.0040)), .90, .925, .95, .97, .985, .995, 1]
     line = lambda u, d=0.: z0+rise*u+(end-rise*long)*(u/long)**2-d
     half = lambda u: (wide[0]+(wide[1]-wide[0])*max(0., u/long*1.25-.25))/2*min(1., max(.02, 1-max(0., (u-long+.0085)/.0085)**2.4)**.5)
@@ -179,17 +204,20 @@ def measuring_cup(r=.0305, h=.0365, low=.0260, long=.066, wall=.0013, wide=(.014
             u, w = t*long, max(.0010, half(t*long)-grow)
             y = [w*(2*k/across-1) for k in range(across+1)]
             lip = low+bent*max(0., t-.86)/.14*(low > .003)            # the far end is folded down
-            rows.append([(r-wall*.6+u, q, line(u, top)) for q in y]+[(r-wall*.6+u, w, line(u, (top+lip)/2))]+[(r-wall*.6+u, q, line(u, lip)) for q in y[::-1]]+[(r-wall*.6+u, -w, line(u, (top+lip)/2))])
+            rows.append([(r-wall*.6+u, q, line(u, top)) for q in y]+[(r-wall*.6+u, w, line(u, (top+lip)/2))]+[(r-wall*.6+u,
+                          q, line(u, lip)) for q in y[::-1]]+[(r-wall*.6+u, -w, line(u, (top+lip)/2))])
         return K.loft(name, rows, mat)
     handle = plate('handle', 0., 0., .0036, steel)
     hole = K.move(K.extrude('hole', K.subdivide(K.rounded_rect((-.0075, -.0033), (.0065, .0033), .0030, 5), .004), -.02, .02, dark), (r+long-.0150, 0, z0))
     K.cut(handle, hole)
-    lug = K.extrude('lug', [(r-.0010, -wide[0]/2-.0035), (r+.0045, -wide[0]/2-.0008), (r+.0045, wide[0]/2+.0008), (r-.0010, wide[0]/2+.0035)], h-.0120, h-.0072, red)
+    lug = K.extrude('lug',
+                    [(r-.0010, -wide[0]/2-.0035), (r+.0045, -wide[0]/2-.0008), (r+.0045, wide[0]/2+.0008), (r-.0010, wide[0]/2+.0035)],
+                    h-.0120, h-.0072, red)
     cores = [plate(f'core_{i}', .0012, .0009, .0027, steel, .04, .66) for i in range(cores)]
     return [cup, handle, lug]+cores
 
 
-@model
+@K.model
 def small_bowl(r=.0867, h=.0880, foot=.0275, wall=.0026, rgb=(.80, .77, .76), power=.62, n=96):
     """Smooth plastic bowl on a small foot; bottom at 0."""
     m = K.material(f'checkerboard_bowl_{rgb[0]:.2f}_{rgb[2]:.2f}', rgb, .30)
@@ -201,23 +229,25 @@ def small_bowl(r=.0867, h=.0880, foot=.0275, wall=.0026, rgb=(.80, .77, .76), po
 
 def _stool(name, x, y, top, ground, mat, seat):
     """Bar stool: a round seat on four splayed square legs with two rungs."""
-    parts = [K.move(K.revolve(f'{name}_seat', [(0, top-.030), (.150, top-.030), (.158, top-.022), (.158, top-.006), (.150, top), (0, top)], seat, 40), (x, y, 0))]
+    parts = [K.move(K.revolve(f'{name}_seat', [(0, top-.030), (.150, top-.030), (.158, top-.022), (.158, top-.006), (.150, top), (0, top)], seat, 40),
+                    (x, y, 0))]
     for i, (a, b) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
-        parts.append(K.sweep(f'{name}_leg_{i}', [(x+a*.085, y+b*.085, top-.0302), (x+a*.165, y+b*.165, ground+.001)], K.rounded_rect((-.015, -.015), (.015, .015), .004, 3), mat, (0, 1, .1)))
+        parts.append(K.sweep(f'{name}_leg_{i}', [(x+a*.085, y+b*.085, top-.0302), (x+a*.165, y+b*.165, ground+.001)],
+                             K.rounded_rect((-.015, -.015), (.015, .015), .004, 3), mat, (0, 1, .1)))
     return parts
 
 
-@model
+@K.model
 def open_lab(gap=.018, depth=.62, right=1.45, left=2.05, ground=-.92):
     """The same benches in the open part of the lab: carpet, black shelves and yellow bins to the left, white wall with black panels far behind, desks with screens before it.
     The origin is on the front corner of the left bench at the gap, z = 0 its top; x into the depth, y to the left."""
-    wood, carpet = _wood(), K.material('checkerboard_carpet', rough=.95, image=_carpet(TEX/'checkerboard_carpet.jpg'))
+    wood, carpet = _wood(), K.material('checkerboard_carpet', rough=.95, image=_carpet(K.TEX/'checkerboard_carpet.jpg'))
     black, dark = K.material('checkerboard_black', (.020, .020, .023), .6), K.material('checkerboard_panel', (.030, .032, .040), .85)
     white, alu, screen = K.material('checkerboard_white_wall', (.62, .63, .64), .85), K.material('checkerboard_alu', (.62, .63, .64), .35, .7), K.material('checkerboard_screen', (.008, .008, .010), .12)
     bins, red, seat, desk = K.material('checkerboard_bins', (.80, .74, .03), .5), K.material('checkerboard_stool_red', (.66, .085, .035), .45), K.material('checkerboard_stool_seat', (.60, .42, .24), .5), K.material('checkerboard_desk', (.62, .42, .20), .5)
     x0, x1, y0, y1, h = -1.75, 4.60, -3.3, 2.75, 1.75
     parts = bench('left', 0., left, depth, ground, wood)+bench('right', -right-gap, -gap, depth, ground, wood)
-    parts += [slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), carpet, .9, 0), K.box('wall_far', (x1, y0, ground), (x1+.1, y1+.1, h), white), K.box('wall_near', (x0-.1, y0, ground), (x0, y1+.1, h), dark),
+    parts += [K.slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), carpet, .9, 0), K.box('wall_far', (x1, y0, ground), (x1+.1, y1+.1, h), white), K.box('wall_near', (x0-.1, y0, ground), (x0, y1+.1, h), dark),
               K.box('wall_left', (x0, y1, ground), (x1, y1+.1, h), white), K.box('wall_right', (x0-.1, y0-.1, ground), (x1+.1, y0, h), dark), K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.08), white)]
     for k, (a, b) in enumerate(((-3.2, -1.7), (-.85, .15), (.85, 1.75))):
         parts.append(K.box(f'panel_{k}', (x1-.03, a, ground+.1), (x1-.0002, b, h-.10), dark, .004, 1))
@@ -247,10 +277,10 @@ def open_lab(gap=.018, depth=.62, right=1.45, left=2.05, ground=-.92):
                   K.box(f'chair_{k}_post', (x-.03, y-.03, ground+.08), (x+.03, y+.03, -.5002), black), K.box(f'chair_{k}_a', (x-.28, y-.025, ground+.02), (x+.28, y+.025, ground+.0798), black, .01, 2)]
     lamp = K.material('checkerboard_tube', (1., .985, .955), .5, emit=16.)
     parts += [K.box(f'tube_{i}', (x-.65, y-.07, h-.045), (x+.65, y+.07, h-.0002), lamp) for i, (x, y) in enumerate(((.25, .75), (.25, -.75), (2.4, -.9), (2.4, 1.0), (-1.0, 0.), (3.8, 0.)))]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def kalas_bowl(rgb=(.02, .34, .74), r=.0600, h=.0500, low=.0430, wall=.0014, floor=.0075, n=92):
     """Small child's bowl of thin coloured plastic, straight sides, three rings in its floor. Two of them stack: the upper one's foot stands on the lower one's floor, its rim 7.5 mm higher."""
     m = K.material(f'checkerboard_kalas_{rgb[0]:.2f}_{rgb[1]:.2f}', rgb, .25)
@@ -258,7 +288,8 @@ def kalas_bowl(rgb=(.02, .34, .74), r=.0600, h=.0500, low=.0430, wall=.0014, flo
     f = lambda t: low+(r-low)*t/h
     out = [(0, .0006), (low-.0060, .0006), (low-.0048, 0), (low-.0016, 0), (f(.0012)-.0002, .0012)]+[(f(t), t) for t in z]+[(r-.0004, h)]
     ins = [(r-wall+.0003, h)]+[(f(t)-wall, t) for t in z[:0:-1]]+[(f(floor+.0012)-wall-.0003, floor+.0012), (f(floor)-wall-.0016, floor)]
-    return [K.revolve('bowl', out+ins+[(.030, floor), (.0292, floor-.0008), (.0220, floor-.0008), (.0212, floor), (.0140, floor), (.0132, floor-.0008), (.0060, floor-.0008), (.0052, floor), (0, floor)], m, n)]
+    return [K.revolve('bowl', out+ins+[(.030, floor), (.0292, floor-.0008), (.0220, floor-.0008), (.0212, floor),
+            (.0140, floor), (.0132, floor-.0008), (.0060, floor-.0008), (.0052, floor), (0, floor)], m, n)]
 
 
 def _beans(path, n=640):
@@ -279,18 +310,18 @@ def _beans(path, n=640):
     return path
 
 
-@model
+@K.model
 def filled_kalas_bowl(rgb=(.045, .50, .075), level=.027, r=.0600, h=.0500, low=.0430, wall=.0014):
     """The same bowl with a mound of lentils and coffee beans in it, of one piece."""
     bowl, f = kalas_bowl(rgb)[0], lambda t: low+(r-low)*t/h-wall-.0003
-    food = K.material('checkerboard_beans', rough=.6, image=_beans(TEX/'checkerboard_beans.jpg'))
+    food = K.material('checkerboard_beans', rough=.6, image=_beans(K.TEX/'checkerboard_beans.jpg'))
     rows = [(0, .0078), (f(.0100)-.0012, .0078), (f(.0100), .0100), (f(level), level), (f(level)*.86, level+.0030), (f(level)*.6, level+.0052), (f(level)*.3, level+.0058), (0, level+.0062)]
     mound = K.revolve('beans', rows, food, 48)
     K.fit_uv(mound, (-.055, -.055), (.055, .055))
     return [bowl, mound]
 
 
-@model
+@K.model
 def small_towel(size=(.155, .20), height=.055, rgb=(.115, .245, .265), seed=2):
     """A small blue-green towel thrown down in folds: a closed lump with a flat bottom, longer along y. Middle at 0."""
     r, m = np.random.default_rng(seed), K.material('small_towel', rgb, .97)
@@ -309,7 +340,7 @@ def small_towel(size=(.155, .20), height=.055, rgb=(.115, .245, .265), seed=2):
     return [K.loft('towel', loops, m)]
 
 
-@model
+@K.model
 def black_level(long=.42, wide=.046, t=.021):
     """Black spirit level lying on its side, longer along x: pale green edges, three windows with yellow-green tubes."""
     black, pale, tube = K.material('checkerboard_level_black', (.03, .032, .035), .45), K.material('checkerboard_level_edge', (.62, .66, .46), .5), K.material('checkerboard_level_tube', (.55, .68, .06), .15)
@@ -321,18 +352,18 @@ def black_level(long=.42, wide=.046, t=.021):
     return parts+[K.box(f'edge_{s}', (-long/2, s*(wide/2-.0025)-.0025, 0), (long/2, s*(wide/2-.0025)+.0025, t+.0012), pale, .0008, 1) for s in (-1, 1)]
 
 
-@model
+@K.model
 def white_dish(r=.068, low=.060, h=.064, wall=.004):
     """White straight dish, half full of coffee beans."""
     white = K.material('white_dish', (.72, .71, .68), .25)
-    food = K.material('checkerboard_beans', rough=.6, image=_beans(TEX/'checkerboard_beans.jpg'))
+    food = K.material('checkerboard_beans', rough=.6, image=_beans(K.TEX/'checkerboard_beans.jpg'))
     f = lambda z: low+(r-low)*z/h
     beans = K.revolve('dish_beans', [(0, .0052), (f(.0052)-wall-.0004, .0052), (f(.040)-wall-.0004, .040), (.030, .046), (0, .047)], food, 40)
     K.fit_uv(beans, (-.064, -.064), (.064, .064))
     return [K.revolve('dish', [(0, 0), (low-.002, 0), (low, .002), (r, h-.002), (r-.002, h), (r-wall, h-.001), (f(.005)-wall, .005), (0, .005)], white, 56), beans]
 
 
-@model
+@K.model
 def spilled_beans(long=.19, wide=.034, n=62, seed=5):
     """Coffee beans spilled in a long low heap, longer along x."""
     r, m, parts = np.random.default_rng(seed), K.material('checkerboard_bean', (.085, .050, .032), .5), []
@@ -350,13 +381,13 @@ def spilled_beans(long=.19, wide=.034, n=62, seed=5):
     return parts
 
 
-@model
+@K.model
 def checkerboard_red_plate(r=.125, h=.017, rgb=(.62, .025, .020)):
     m = K.material('checkerboard_red_plate', rgb, .22)
     return [K.revolve('plate', [(0, 0), (.070, 0), (.074, .002), (.092, .0060), (r-.002, h-.002), (r, h-.0005), (r-.002, h), (.092, .0092), (.074, .0052), (0, .0048)], m, 72)]
 
 
-@model
+@K.model
 def yellow_mug(r=.0405, h=.092, rgb=(.74, .47, .045)):
     m = K.material('yellow_mug', rgb, .3)
     body = K.revolve('mug', [(0, 0), (r-.003, 0), (r, .003), (r, h-.001), (r-.0015, h), (r-.0035, h-.001), (r-.0042, .008), (r-.008, .005), (0, .005)], m, 60)
@@ -364,7 +395,7 @@ def yellow_mug(r=.0405, h=.092, rgb=(.74, .47, .045)):
     return [K.join(body, K.sweep('mug_handle', arch, [(a*.0062, b*.0045) for a, b in K.circle(1., 14)], m, (0, 1, 0)))]
 
 
-@model
+@K.model
 def bread_bag(size=(.15, .30, .115)):
     """A loaf in a blue-green plastic bag, its neck tied; longer along y, the neck at -y."""
     blue, tie, clear = K.material('checkerboard_bag_blue', (.035, .165, .215), .18), K.material('checkerboard_bag_tie', (.02, .36, .62), .4), K.material('checkerboard_bag_clear', (.55, .60, .60), .15)
@@ -379,26 +410,29 @@ def bread_bag(size=(.15, .30, .115)):
     return [bag, neck, K.move(K.revolve('tie', [(.0115, -.004), (.0150, -.004), (.0150, .004), (.0115, .004)], tie, 20), (0, -size[1]/2-.020, .045), (90, 0, 0))]
 
 
-@model
+@K.model
 def pumpkin(r=.062, h=.082):
     m, stem = K.material('pumpkin', (.86, .30, .015), .5), K.material('checkerboard_stem', (.25, .20, .08), .8)
     loops = []
     for i in range(17):
         a = -pi/2+pi*(i+.35)/16.7
-        loops.append([(r*(cos(a)**.8 if cos(a) > 0 else .01)*(1-.09*abs(cos(4*b))**6)*cos(b), r*(cos(a)**.8 if cos(a) > 0 else .01)*(1-.09*abs(cos(4*b))**6)*sin(b), h/2+h/2*sin(a)) for b in np.linspace(0, 2*pi, 64, endpoint=False)])
+        loops.append([(r*(cos(a)**.8 if cos(a) > 0 else .01)*(1-.09*abs(cos(4*b))**6)*cos(b),
+                       r*(cos(a)**.8 if cos(a) > 0 else .01)*(1-.09*abs(cos(4*b))**6)*sin(b),
+                       h/2+h/2*sin(a)) for b in np.linspace(0, 2*pi, 64, endpoint=False)])
     return [K.loft('pumpkin', loops, m), K.move(K.revolve('stem', [(0, 0), (.007, 0), (.005, .016), (0, .017)], stem, 10), (0, 0, h+.0003))]
 
 
-@model
+@K.model
 def checkerboard_paper_roll(r=.056, h=.27):
     return [K.revolve('roll', [(.019, 0), (r, 0), (r, h), (.019, h)], K.material('checkerboard_paper', (.78, .78, .76), .95), 48)]
 
 
-@model
+@K.model
 def markers():
     """Four marker pens side by side along x, a red, a black and two blue ones with light barrels; the origin on the table under their middle."""
     light, parts = K.material('checkerboard_pen_white', (.78, .79, .82), .35), []
-    for k, (rgb, r, x) in enumerate((((.02, .05, .50), .0062, -.010), ((.03, .07, .42), .0062, .004), ((.012, .012, .014), .0056, .014), ((.62, .06, .02), .0050, -.004))):
+    for k, (rgb, r, x) in enumerate((((.02, .05, .50), .0062, -.010), ((.03, .07, .42), .0062, .004),
+            ((.012, .012, .014), .0056, .014), ((.62, .06, .02), .0050, -.004))):
         ink, y = K.material(f'checkerboard_pen_{k}', rgb, .4), -.0215+.0140*k
         barrel = K.revolve(f'pen_{k}', [(0, -.066), (r*.8, -.066), (r, -.064), (r, .0118), (0, .0118)], light if k < 2 else ink, 20)
         cap = K.revolve(f'cap_{k}', [(0, .012), (r+.0004, .012), (r+.0004, .062), (r*.7, .066), (0, .066)], ink, 20)
@@ -420,18 +454,18 @@ def _walnut(path, n=1024):
     return T._save(path, T._mix([.150, .082, .043], [.32, .185, .105], np.clip(.15+.75*a+.45*(b-.5), 0, 1)))
 
 
-@model
+@K.model
 def kitchen_lab(gap=.013, depth=.62, right=1.62, left=2.05, ground=-.92):
     """The same benches in a dark lab kitchen: walnut cupboards above and below a black counter, a steel stove, microwave and fridge, concrete and white walls, posters, stools.
     The origin is on the front corner of the right bench at the gap, z = 0 its top; x into the depth, y to the left."""
     wood, floor = _wood(), K.material('checkerboard_epoxy', (.075, .078, .080), .35)
     black, steel, dim = K.material('checkerboard_black', (.020, .020, .023), .6), K.material('checkerboard_stainless', (.50, .50, .50), .30, .85), K.material('checkerboard_black_steel', (.12, .12, .125), .32, .45)
-    walnut, stone, splash = K.material('checkerboard_walnut', rough=.42, image=_walnut(TEX/'checkerboard_walnut.jpg')), K.material('checkerboard_counter', (.028, .029, .032), .25), K.material('checkerboard_splash', (.035, .036, .040), .5)
+    walnut, stone, splash = K.material('checkerboard_walnut', rough=.42, image=_walnut(K.TEX/'checkerboard_walnut.jpg')), K.material('checkerboard_counter', (.028, .029, .032), .25), K.material('checkerboard_splash', (.035, .036, .040), .5)
     white, concrete, dark = K.material('checkerboard_white_wall', (.62, .63, .64), .85), K.material('checkerboard_concrete', (.34, .34, .33), .9), K.material('checkerboard_curtain', (.030, .031, .035), .9)
     glass, seat, red = K.material('checkerboard_oven_glass', (.010, .010, .012), .08), K.material('checkerboard_stool_seat', (.60, .42, .24), .5), K.material('checkerboard_stool_red', (.66, .085, .035), .45)
     x0, x1, y0, y1, h = -1.9, 3.20, -3.3, 3.6, 1.95
     parts = bench('right', -right, 0., depth, ground, wood)+bench('left', gap, gap+left, depth, ground, wood)
-    parts += [slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), floor, .9, 0), K.box('wall_far_l', (x1, 1.97, ground), (x1+.1, y1+.1, h), concrete), K.box('wall_far_m', (x1, -1.95, ground), (x1+.1, 1.9698, h), splash),
+    parts += [K.slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), floor, .9, 0), K.box('wall_far_l', (x1, 1.97, ground), (x1+.1, y1+.1, h), concrete), K.box('wall_far_m', (x1, -1.95, ground), (x1+.1, 1.9698, h), splash),
               K.box('wall_far_r', (x1, y0, ground), (x1+.1, -1.9502, h), white), K.box('wall_near', (x0-.1, y0, ground), (x0, y1+.1, h), dark), K.box('wall_left', (x0, y1, ground), (x1, y1+.1, h), dark),
               K.box('wall_right', (x0-.1, y0-.1, ground), (x1+.1, y0, h), white), K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.08), concrete)]
 
@@ -472,7 +506,7 @@ def kitchen_lab(gap=.013, depth=.62, right=1.62, left=2.05, ground=-.92):
     parts += [K.move(K.revolve(f'knob_{i}', [(0, 0), (.019, 0), (.017, .022), (0, .022)], dim, 20), (F-.0402, y, -.080), (0, -90, 0)) for i, y in enumerate((.52, .45, .07, 0, -.07, -.14))]
     for i, (x, y) in enumerate(((2.75, .42), (2.75, -.04), (3.0, .42), (3.0, -.04))):
         parts += [K.box(f'grate_{i}', (x-.10, y-.13, -.0398), (x+.10, y+.13, -.022), black, .004, 1)]
-    paper = K.material('checkerboard_paper_note', rough=.8, image=_picture(TEX/'checkerboard_oven_note.jpg', (300, 420), lambda d, f: [d.text((150, 60+70*i), s, (40, 40, 45), font=f(42), anchor='mm') for i, s in enumerate(('FOR', 'RESEARCH', 'PURPOSES', 'ONLY'))]))
+    paper = K.material('checkerboard_paper_note', rough=.8, image=_picture(K.TEX/'checkerboard_oven_note.jpg', (300, 420), lambda d, f: [d.text((150, 60+70*i), s, (40, 40, 45), font=f(42), anchor='mm') for i, s in enumerate(('FOR', 'RESEARCH', 'PURPOSES', 'ONLY'))]))
     note = K.box('oven_note', (F-.0465, .12, -.43), (F-.0452, .33, -.20), paper)
     K.fit_uv(note, (0, -.43), (0, -.20), (1, 2)) if False else K.fit_uv(note, (.33, -.43), (.12, -.20), (1, 2))
     sticky = K.box('sticky', (X-.0212, -.02, .62), (X-.0202, .06, .70), K.material('checkerboard_sticky', (.62, .74, .25), .8))
@@ -496,7 +530,7 @@ def kitchen_lab(gap=.013, depth=.62, right=1.62, left=2.05, ground=-.92):
     parts += [K.box('tub_0', (2.70, .18, -.0218), (2.88, .42, .065), clear, .02, 3), K.box('tub_0_lid', (2.69, .17, .0652), (2.89, .43, .085), yellow, .008, 2), K.box('tub_1', (2.66, -.09, -.0218), (2.84, .14, .03), clear, .02, 3),
               K.move(K.revolve('bottle', [(0, 0), (.028, 0), (.027, .14), (.018, .16), (.020, .19), (0, .19)], clear, 24), (3.0, -.06, -.0218))]
     # posters on the concrete, shelves and a screen on a stand to the right, stools
-    poster = K.material('checkerboard_poster', rough=.7, image=_picture(TEX/'checkerboard_poster.jpg', (420, 520), lambda d, f: [d.rectangle((0, 0, 420, 70), (58, 40, 96))]+[d.rectangle((25+130*(i % 3), 95+100*(i//3), 135+130*(i % 3), 100+100*(i//3)+(30 if i % 2 else 70)), (120+20*(i % 4), 120, 150)) for i in range(12)]))
+    poster = K.material('checkerboard_poster', rough=.7, image=_picture(K.TEX/'checkerboard_poster.jpg', (420, 520), lambda d, f: [d.rectangle((0, 0, 420, 70), (58, 40, 96))]+[d.rectangle((25+130*(i % 3), 95+100*(i//3), 135+130*(i % 3), 100+100*(i//3)+(30 if i % 2 else 70)), (120+20*(i % 4), 120, 150)) for i in range(12)]))
     for i, (a, b) in enumerate(((2.05, 2.50), (2.58, 3.02))):
         parts.append(K.box(f'poster_{i}', (x1-.003, a, .22), (x1-.0002, b, .80), poster))
         K.fit_uv(parts[-1], (b, .22), (a, .80), (1, 2))
@@ -506,14 +540,16 @@ def kitchen_lab(gap=.013, depth=.62, right=1.62, left=2.05, ground=-.92):
         parts += _stool(f'stool_{k}', x, y, -.24, ground, red, seat)
     lamp = K.material('checkerboard_tube', (1., .985, .955), .5, emit=16.)
     parts += [K.box(f'tube_{i}', (x-.65, y-.07, h-.045), (x+.65, y+.07, h-.0002), lamp) for i, (x, y) in enumerate(((.25, .75), (.25, -.75), (1.75, -.9), (1.75, .8), (-1.0, 0.), (1.7, 2.4)))]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def dustpan(high=.0725, t=.0022):
     """Grey plastic dustpan with a black rubber lip, a comb inside its rim and an open channel as its handle. The lip lies along y at x = 0, the pan goes back to x = .198, the handle to x = .302; the table at z = 0."""
     grey, rubber = K.material('dustpan', (.135, .165, .190), .24), K.material('checkerboard_dustpan_lip', (.010, .010, .012), .4)
-    half = [(.0010, .1140, .0065), (.012, .1130, .014), (.029, .1090, .031), (.060, .1045, .048), (.097, .0985, .065), (.120, .0960, .0708), (.143, .0915, high), (.158, .0845, high), (.172, .0720, high), (.184, .0555, high), (.1925, .0360, high), (.1970, .0170, high), (.1980, 0, high)]
+    half = [(.0010, .1140, .0065), (.012, .1130, .014), (.029, .1090, .031), (.060, .1045, .048), (.097, .0985, .065),
+            (.120, .0960, .0708), (.143, .0915, high), (.158, .0845, high), (.172, .0720, high), (.184, .0555, high),
+            (.1925, .0360, high), (.1970, .0170, high), (.1980, 0, high)]
     line = np.array(K.smooth([(x, y, z) for x, y, z in half]+[(x, -y, z) for x, y, z in half[-2::-1]], 8))
     at = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line[:, :2], axis=0), axis=1))]
     s = np.linspace(0, at[-1], round(at[-1]/.0048)+1)
@@ -527,7 +563,8 @@ def dustpan(high=.0725, t=.0022):
     for (x, y, z), n, w in zip(line, inward, wide):
         q = lambda d, u: (x+n[0]*d, y+n[1]*d, u)
         up = np.linspace(.0006, z-.0008, m)
-        rows.append([q(0, u) for u in up]+[q(.0008+(w-.0008)*k/p, z-.0010*k/p) for k in range(p+1)]+[q(w-(w-t)*k/p, z-t-.0010*(1-k/p)) for k in range(p+1)]+[q(t, u) for u in np.linspace(z-t-.0008, .0006, m) if True])
+        rows.append([q(0, u) for u in up]+[q(.0008+(w-.0008)*k/p, z-.0010*k/p) for k in range(p+1)]+[q(w-(w-t)*k/p,
+                       z-t-.0010*(1-k/p)) for k in range(p+1)]+[q(t, u) for u in np.linspace(z-t-.0008, .0006, m) if True])
     wall = K.loft('wall', rows, grey)
     inner = [(x+n[0]*.0012, y+n[1]*.0012) for (x, y, _), n in zip(line, inward)]
     floor = K.extrude('floor', [(x, -y) for x, y in inner] if line[0, 1] > 0 else inner, .0002, .0026, grey)
@@ -540,19 +577,23 @@ def dustpan(high=.0725, t=.0022):
     # the handle: two rails over the pan, behind it a channel with an oval hole at its end
     c, b = .0030, .0165
     for k, side in enumerate((-1, 1)):
-        rail = [[(x, c+side*b-(side > 0)*.0024, z0), (x, c+side*b+(side < 0)*.0024, z0), (x, c+side*b+(side < 0)*.0024, z1), (x, c+side*b-(side > 0)*.0024, z1)] for x, z0, z1 in ((.1575, .0700, .0745), (.165, .0700, .0800), (.175, .0705, .0880), (.186, .0700, .0930), (.1975, .0700, .0955))]
+        rail = [[(x, c+side*b-(side > 0)*.0024, z0), (x, c+side*b+(side < 0)*.0024, z0), (x, c+side*b+(side < 0)*.0024, z1),
+                 (x, c+side*b-(side > 0)*.0024, z1)] for x, z0, z1 in ((.1575, .0700, .0745), (.165, .0700, .0800),
+                 (.175, .0705, .0880), (.186, .0700, .0930), (.1975, .0700, .0955))]
         parts.append(K.loft(f'rail_{k}', rail, grey))
     rows = []
     for x in np.linspace(.1900, .3020, 24):
         z0, z1 = .0745+.02*(x-.19), .0955+.02*(x-.19)
         u = np.linspace(z0+.0024, z1, 5)
-        rows.append([(x, c-b, z) for z in np.linspace(z1, z0+.003, 5)]+[(x, c-b+.003, z0)]+[(x, c+b-.003, z0)]+[(x, c+b, z) for z in np.linspace(z0+.003, z1, 5)]+[(x, c+b-.0024, z) for z in u[::-1]]+[(x, c-b+.0024, z) for z in u])
+        rows.append([(x, c-b, z) for z in np.linspace(z1, z0+.003, 5)]+[(x, c-b+.003, z0)]+[(x, c+b-.003, z0)]+[(x, c+b,
+                      z) for z in np.linspace(z0+.003, z1, 5)]+[(x, c+b-.0024, z) for z in u[::-1]]+[(x, c-b+.0024,
+                      z) for z in u])
     channel = K.loft('channel', rows, grey)
     K.cut(channel, K.move(K.extrude('slot', K.subdivide(K.rounded_rect((-.009, -.0038), (.009, .0038), .0037, 6), .004), -.02, .02, grey), (.289, c, .078)))
     return parts+[channel]
 
 
-@model
+@K.model
 def checkerboard_kitchen_things():
     """What else stands on the bench of the dustpan recording, all fixed, in the frame of the arm's base with z = 0 on the table: tumbler, lunch bag, paper cups, tub, stacked bowls, ladle, pens, cardboard, clips, bucket, notes, laptop box, speakers, oats, book."""
     col = lambda n, rgb, rough=.5, metal=0.: K.material(f'checkerboard_{n}', rgb, rough, metal)
@@ -565,7 +606,7 @@ def checkerboard_kitchen_things():
         cup = [(0, .0005), (.0255, .0005), (.0385, .092), (.0400, .094), (.0385, .0955), (.0365, .094)]+([(.0245, .003), (0, .003)] if k == 3 else [(.0300, .05), (0, .05)])
         parts.append(put(K.revolve(f'cup_{k}', cup, white, 48), .826, .000, .0001+.0082*k)) if k in (0, 3) else parts.append(put(K.revolve(f'cup_{k}', [(.0392, .0900), (.0402, .092), (.0402, .0945), (.0392, .0955)], white, 48), .826, .000, .0001+.0082*k))
     parts.append(K.sweep('cup_stick', [(.826, .005, .06), (.838, -.030, .150)], [(-.007, -.0015), (.007, -.0015), (.007, .0015), (-.007, .0015)], col('orange_stick', (.80, .24, .03)), (1, 0, 0)))
-    label = K.material('checkerboard_tub_label', rough=.4, image=_picture(TEX/'checkerboard_tub_label.jpg', (600, 160), lambda d, f: [d.ellipse((60+300*i, 20, 160+300*i, 120), (196, 150, 40)) or d.ellipse((190+300*i, 60, 260+300*i, 150), (214, 60, 120)) or d.text((230+300*i, 30), 'oats', (90, 90, 95), font=f(30), anchor='mm') for i in range(2)]))
+    label = K.material('checkerboard_tub_label', rough=.4, image=_picture(K.TEX/'checkerboard_tub_label.jpg', (600, 160), lambda d, f: [d.ellipse((60+300*i, 20, 160+300*i, 120), (196, 150, 40)) or d.ellipse((190+300*i, 60, 260+300*i, 150), (214, 60, 120)) or d.text((230+300*i, 30), 'oats', (90, 90, 95), font=f(30), anchor='mm') for i in range(2)]))
     parts += [put(K.revolve('tub', [(0, 0), (.036, 0), (.038, .002), (.043, .080), (0, .080)], label, 56), .742, -.048), put(K.revolve('tub_lid', [(0, .0802), (.0455, .0802), (.0455, .089), (.043, .092), (0, .090)], col('lid', (.72, .73, .74), .2), 56), .742, -.048)]
     f = lambda z: .043+.017*z/.052
     for k, rgb in enumerate(((.012, .16, .165), (.20, .05, .12))):
@@ -583,27 +624,27 @@ def checkerboard_kitchen_things():
     parts.append(put(K.revolve('bucket', [(0, 0), (.062, 0), (.065, .003), (.073, .108), (.0735, .111), (.0715, .111), (.0630, .005), (0, .004)], col('bucket', (.60, .57, .52), .35), 64), .618, -.603))
     parts += [K.extrude('note_0', [(.663, -.690), (.600, -.6900), (.590, -.745), (.655, -.752)][::-1], .0001, .0010, col('pink', (.86, .10, .28), .8)), K.extrude('note_1', [(.585, -.870), (.520, -.870), (.520, -.950), (.585, -.950)][::-1], .0001, .0010, col('pink', (.86, .10, .28), .8))]
     # flat black laptop box with cables, speakers, oats, book
-    slate = K.material('checkerboard_box_print', rough=.35, image=_picture(TEX/'checkerboard_laptop_box.jpg', (640, 400), lambda d, f: [d.text((60, 300), 'your meeting', (190, 190, 195), font=f(34)), d.text((60, 250), 'Meeting OWL Pro', (60, 130, 190), font=f(38))], (24, 25, 28)))
+    slate = K.material('checkerboard_box_print', rough=.35, image=_picture(K.TEX/'checkerboard_laptop_box.jpg', (640, 400), lambda d, f: [d.text((60, 300), 'your meeting', (190, 190, 195), font=f(34)), d.text((60, 250), 'Meeting OWL Pro', (60, 130, 190), font=f(38))], (24, 25, 28)))
     box = K.extrude('laptop_box', [(.404, -.573), (.330, -.800), (.548, -.872), (.622, -.7000)], .0001, .026, slate)
     K.fit_uv(box, (.33, -.87), (.62, -.57))
     parts += [box]
     for k, (x, y, yaw) in enumerate(((.300, -.640, 12), (.178, -.640, -18))):
         body = K.loft(f'speaker_{k}', [[(px*a, py*b, z) for px, py in K.rounded_rect((-1, -1), (1, 1), .25, 4)] for z, a, b in ((.020, .040, .036), (.14, .040, .036), (.165, .034, .036), (.172, .024, .034))], black)
         parts += [put(body, x, y, yaw=yaw), put(K.box(f'speaker_foot_{k}', (-.045, -.045, 0), (.045, .045, .0198), black, .006, 2), x, y, yaw=yaw), put(K.box(f'speaker_face_{k}', (-.030, .0362, .03), (.030, .0375, .15), col('mesh', (.16, .16, .17), .8)), x, y, yaw=yaw)]
-    oats = K.material('checkerboard_oats', rough=.45, image=_picture(TEX/'checkerboard_oats.jpg', (400, 560), lambda d, f: [d.text((200, 60), 'STONE MILL', (90, 90, 95), font=f(24), anchor='mm'), d.text((200, 150), 'Rolled Oats', (40, 38, 40), font=f(66), anchor='mm'), d.ellipse((90, 280, 290, 400), (196, 150, 96)), d.ellipse((150, 300, 240, 370), (180, 80, 40))], (216, 214, 206)))
+    oats = K.material('checkerboard_oats', rough=.45, image=_picture(K.TEX/'checkerboard_oats.jpg', (400, 560), lambda d, f: [d.text((200, 60), 'STONE MILL', (90, 90, 95), font=f(24), anchor='mm'), d.text((200, 150), 'Rolled Oats', (40, 38, 40), font=f(66), anchor='mm'), d.ellipse((90, 280, 290, 400), (196, 150, 96)), d.ellipse((150, 300, 240, 370), (180, 80, 40))], (216, 214, 206)))
     pack = K.loft('oats', [[(.095*a*px, .045*b*py, z) for px, py in K.rounded_rect((-1, -1), (1, 1), .4, 5)] for z, a, b in ((0, .95, .9), (.01, 1, 1), (.12, 1.02, .95), (.20, 1.02, .55), (.25, 1.03, .14), (.262, 1.03, .10))], oats)
     K.fit_uv(pack, (.0975, 0), (-.0975, .262), (0, 2))
     parts += [put(pack, .215, -.905, yaw=6)]
     book = K.box('book', (-.095, -.130, .0002), (.095, .130, .014), white, .002, 1)
-    parts += [put(book, .885, .965, yaw=-14), put(K.box('book_cover', (-.0955, -.112, .0142), (.0955, .112, .0152), K.material('checkerboard_book', rough=.4, image=_picture(TEX/'checkerboard_book.jpg', (400, 460), lambda d, f: [d.text((200, 120), 'BREAKING', (225, 225, 230), font=f(44), anchor='mm'), d.text((200, 180), 'THE MARKET', (150, 175, 205), font=f(36), anchor='mm')], (18, 28, 62)))), .885, .965, yaw=-14)]
+    parts += [put(book, .885, .965, yaw=-14), put(K.box('book_cover', (-.0955, -.112, .0142), (.0955, .112, .0152), K.material('checkerboard_book', rough=.4, image=_picture(K.TEX/'checkerboard_book.jpg', (400, 460), lambda d, f: [d.text((200, 120), 'BREAKING', (225, 225, 230), font=f(44), anchor='mm'), d.text((200, 180), 'THE MARKET', (150, 175, 205), font=f(36), anchor='mm')], (18, 28, 62)))), .885, .965, yaw=-14)]
     return parts
 
 
-@model
+@K.model
 def plant_mug():
     """White straight mug with a printed plant, full of lentils; its handle at -y."""
     draw = lambda d, f: [d.text((150+400*i, 40+48*j), s, (40, 42, 40), font=f(44), anchor='mm') for i in range(2) for j, s in enumerate(('PLEASE', 'DO NOT', 'LEAF ME', 'ALONE'))]+[d.polygon([(290+400*i+int(60*cos(a)), 90+int(46*sin(a))), (285+400*i, 150), (296+400*i, 150)], (52, 92, 50)) for i in range(2) for a in np.linspace(pi, 2*pi, 9)]+[d.polygon([(262+400*i, 150), (320+400*i, 150), (310+400*i, 200), (272+400*i, 200)], (176, 122, 66)) for i in range(2)]
-    m, food = K.material('plant_mug', rough=.2, image=_picture(TEX/'plant_mug.jpg', (800, 230), draw)), K.material('checkerboard_beans', rough=.6, image=_beans(TEX/'checkerboard_beans.jpg'))
+    m, food = K.material('plant_mug', rough=.2, image=_picture(K.TEX/'plant_mug.jpg', (800, 230), draw)), K.material('checkerboard_beans', rough=.6, image=_beans(K.TEX/'checkerboard_beans.jpg'))
     glaze = K.material('checkerboard_mug_white', (.80, .80, .77), .2)
     body = K.revolve('mug', [(0, 0), (.036, 0), (.040, .004), (.041, .010), (.041, .057), (.0400, .060), (.0375, .060), (.0365, .057), (.0360, .008), (0, .006)], m, 64)
     K.paint(body, glaze, lambda c, n: n.z > .3 or n.z < -.3 or c.x*n.x+c.y*n.y < 0)
@@ -613,7 +654,7 @@ def plant_mug():
     return [body, mound, bow]
 
 
-@model
+@K.model
 def plush_pumpkin(r=.080, h=.130):
     """Orange plush pumpkin, dark red seams, and a small red ball beside it."""
     orange, seam, ball = K.material('checkerboard_plush_orange', (.58, .125, .001), .95), K.material('checkerboard_plush_seam', (.22, .012, .010), .9), K.material('checkerboard_ball', (.70, .035, .015), .4)
@@ -627,11 +668,11 @@ def plush_pumpkin(r=.080, h=.130):
     return [body, K.move(K.revolve('ball', [(.0225*cos(a) if abs(a) < 1.57 else 0, .0225*sin(a)) for a in np.linspace(-pi/2, pi/2, 17)], ball, 32), (.035, .098, .0290))]
 
 
-@model
+@K.model
 def long_benches(gap=.007, depth=.62, right=1.45, left=1.55, ground=-.92):
     """The two maple workbenches alone, end to end; the origin on the front corner of the left one at the gap, z = 0 its top, x into the depth, y to the left."""
     wood = _wood()
-    return cut_up(bench('left', 0., left, depth, ground, wood)+bench('right', -right-gap, -gap, depth, ground, wood))
+    return K.cut_up(bench('left', 0., left, depth, ground, wood)+bench('right', -right-gap, -gap, depth, ground, wood))
 
 
 def _caution(path):
@@ -647,24 +688,24 @@ def _caution(path):
     return _picture(path, (1200, 780), draw, (158, 104, 10))
 
 
-@model
+@K.model
 def caution_room(ground=-.92):
     """The lab around the two benches as seen from an arm at (0, 0), z = 0 at the benches' top: a whiteboard on wheels with a yellow CAUTION poster behind them, black screens to its right,
     yellow bins and black racks beyond, a pale wall to the left, round stools."""
-    carpet, black = K.material('checkerboard_carpet', rough=.95, image=_carpet(TEX/'checkerboard_carpet.jpg')), K.material('checkerboard_black', (.020, .020, .023), .6)
+    carpet, black = K.material('checkerboard_carpet', rough=.95, image=_carpet(K.TEX/'checkerboard_carpet.jpg')), K.material('checkerboard_black', (.020, .020, .023), .6)
     screen, dark = K.material('checkerboard_screen', (.008, .008, .010), .12), K.material('checkerboard_curtain', (.075, .078, .088), .9)
     white, board, alu = K.material('checkerboard_white_wall', (.62, .63, .64), .85), K.material('checkerboard_board_grey', (.42, .43, .43), .35), K.material('checkerboard_alu', (.62, .63, .64), .35, .7)
     bins, red, seat = K.material('checkerboard_bins', (.80, .74, .03), .5), K.material('checkerboard_stool_red', (.66, .085, .035), .45), K.material('checkerboard_stool_seat', (.60, .42, .24), .5)
     card, violet = K.material('checkerboard_card', (.50, .36, .22), .85), K.material('checkerboard_violet', (.10, .04, .16), .5)
     x0, x1, y0, y1, h = -1.9, 4.2, -3.1, 2.75, 1.75
-    parts = [slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), carpet, .9, 0), K.box('wall_far', (x1, y0, ground), (x1+.1, y1+.1, h), dark), K.box('wall_near', (x0-.1, y0, ground), (x0, y1+.1, h), dark),
+    parts = [K.slab('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), carpet, .9, 0), K.box('wall_far', (x1, y0, ground), (x1+.1, y1+.1, h), dark), K.box('wall_near', (x0-.1, y0, ground), (x0, y1+.1, h), dark),
              K.box('wall_left', (x0, y1, ground), (x1, y1+.1, h), white), K.box('wall_right', (x0-.1, y0-.1, ground), (x1+.1, y0, h), dark), K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.08), white)]
     # whiteboard with the poster, 1.56 m in front of the arm
     a, b, z0, z1 = -.375, .81, -.78, .415
     parts += [K.box('board', (1.5702, a+.0302, z0+.0302), (1.588, b-.0302, z1-.0302), board), K.box('board_top', (1.56, a, z1-.03), (1.595, b, z1), alu, .003, 1), K.box('board_low', (1.56, a, z0), (1.595, b, z0+.03), alu, .003, 1),
               K.box('board_a', (1.56, a, z0+.0302), (1.595, a+.03, z1-.0302), alu, .003, 1), K.box('board_b', (1.56, b-.03, z0+.0302), (1.595, b, z1-.0302), alu, .003, 1), K.box('board_tray', (1.50, -.16, .325), (1.5598, .30, .337), alu, .002, 1),
               K.box('board_tray_arm', (1.5601, -.05, .325), (1.5698, .19, .337), alu)]
-    poster = K.box('poster', (1.5676, -.25, -.255), (1.5698, .62, .325), K.material('checkerboard_caution', rough=.45, image=_caution(TEX/'checkerboard_caution.jpg')))
+    poster = K.box('poster', (1.5676, -.25, -.255), (1.5698, .62, .325), K.material('checkerboard_caution', rough=.45, image=_caution(K.TEX/'checkerboard_caution.jpg')))
     K.fit_uv(poster, (-.25, -.255), (.62, .325), (1, 2), flip=True)
     parts.append(poster)
     for k, (y, z) in enumerate(((-.225, .300), (-.225, -.232), (.597, .300), (.597, -.232))):
@@ -698,14 +739,14 @@ def caution_room(ground=-.92):
             parts.append(K.sweep(f'stool_{k}_leg_{i}', [(x+p*.06, y+q*.06, -.2702), (x+p*.11, y+q*.11, ground+.001)], K.rounded_rect((-.013, -.013), (.013, .013), .004, 3), red, (0, 1, .1)))
     lamp = K.material('checkerboard_tube', (1., .985, .955), .5, emit=16.)
     parts += [K.box(f'tube_{i}', (x-.65, y-.07, h-.045), (x+.65, y+.07, h-.0002), lamp) for i, (x, y) in enumerate(((.25, .75), (.25, -.75), (2.4, -.9), (2.4, 1.0), (-1.0, 0.)))]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def caution_things():
     """What stands around on the benches of the CAUTION room and is not touched, in the arm's coordinates, z = 0 at their top: a sheet of paper with a brown basket, a green bag and a tub with a yellow
     lid on it, a tape dispenser, a small black box, and two flat cardboard boxes on the right bench."""
-    paper, wicker = K.material('checkerboard_sheet', (.74, .73, .73), .8), K.material('checkerboard_wicker', rough=.8, image=_strands(TEX/'checkerboard_wicker.jpg', (.40, .25, .11), (.66, .46, .24)))
+    paper, wicker = K.material('checkerboard_sheet', (.74, .73, .73), .8), K.material('checkerboard_wicker', rough=.8, image=_strands(K.TEX/'checkerboard_wicker.jpg', (.40, .25, .11), (.66, .46, .24)))
     green, yellow, clear = K.material('checkerboard_bag_green', (.02, .26, .10), .35), K.material('checkerboard_tub_yellow', (.85, .62, .03), .4), K.material('checkerboard_tub_clear', (.60, .62, .58), .2)
     black, tape, card = K.material('checkerboard_dispenser', (.018, .018, .020), .45), K.material('checkerboard_tape', (.75, .74, .68), .3), K.material('checkerboard_card', (.50, .36, .22), .85)
     sheet = K.extrude('sheet', [(.396, .532), (.775, .548), (.782, .92), (.398, .90)], 0, .0008, paper)
@@ -739,10 +780,10 @@ def _strands(path, low, high, ribs=44, rows=30, w=2112, h=720):
     return T._save(path, T._mix(list(low), list(high), np.clip(.12+.72*bump+.35*(tone-.5), 0, 1)))
 
 
-@model
+@K.model
 def straw_basket(a=.1174, b=.0855, foot=(.092, .069), h=.0555, wall=.0030):
     """An oval basket of pale green-yellow straw, longer along x, with a white paper clip and a small clear pack with a red part and two pens lying in it, fast."""
-    straw, rim = K.material('checkerboard_straw', rough=.75, image=_strands(TEX/'checkerboard_straw.jpg', (.46, .43, .17), (.90, .87, .58))), K.material('checkerboard_straw_rim', (.70, .70, .42), .7)
+    straw, rim = K.material('checkerboard_straw', rough=.75, image=_strands(K.TEX/'checkerboard_straw.jpg', (.46, .43, .17), (.90, .87, .58))), K.material('checkerboard_straw_rim', (.70, .70, .42), .7)
     milky, grey, dot = K.material('checkerboard_clip', (.60, .61, .61), .3), K.material('checkerboard_clip_steel', (.55, .55, .56), .25, .9), K.material('checkerboard_clip_dot', (.02, .02, .022), .5)
     n, m, prof = 72, .10, [(0, 0), (.5, 0), (.92, 0), (1., .0025)]+[(1., .0025+(h-.0035)*k/9) for k in range(1, 10)]+[(.99, h), (.955, h-.0006)]+[(.955, .0055+(h-.0065)*k/9) for k in range(8, -1, -1)]+[(.86, .0036), (.5, .0034), (0, .0034)]
     ob = K.revolve('basket', [(r*m, z) for r, z in prof], straw, n)
@@ -764,18 +805,19 @@ def straw_basket(a=.1174, b=.0855, foot=(.092, .069), h=.0555, wall=.0030):
     return [ob]+parts+[K.move(p, (.048, .018, .0040), (0, 0, -13)) for p in (pack, bit)]
 
 
-@model
+@K.model
 def spoon_bowl():
     """White bowl on a small foot with a dark plastic spoon in it, whose handle leans on the rim at +x; of one body."""
     bowl = small_bowl(r=.0887, h=.0712, foot=.0322, rgb=(.80, .79, .78))
     dark = K.material('checkerboard_spoon', (.030, .030, .032), .4)
-    line = [(-.036, 0, .0220), (-.033, 0, .0212), (-.024, 0, .0200), (-.012, 0, .0200), (-.002, 0, .0215), (.004, 0, .0240), (.050, 0, .0520), (.085, 0, .0735), (.104, 0, .0850)]
+    line = [(-.036, 0, .0220), (-.033, 0, .0212), (-.024, 0, .0200), (-.012, 0, .0200), (-.002, 0, .0215), (.004, 0, .0240),
+            (.050, 0, .0520), (.085, 0, .0735), (.104, 0, .0850)]
     half = [.004, .0105, .0165, .0165, .0105, .0050, .0042, .0062, .0055]
     rows = [[(x, -w, z), (x, 0, z-.0008), (x, w, z), (x, w, z+.0026), (x, 0, z+.0018), (x, -w, z+.0026)] for (x, _, z), w in zip(line, half)]
     return bowl+[K.loft('spoon', rows, dark)]
 
 
-@model
+@K.model
 def tall_paper_cup(r=.0459, foot=.0318, h=.1318, wall=.0012, floor=.0200):
     """Tall white paper cup with a rolled rim and a coloured print towards -x. Its pens stand 15 to 25 mm too high for its real floor: something lies below them, so the floor here is higher."""
     def draw(d, font):
@@ -783,7 +825,7 @@ def tall_paper_cup(r=.0459, foot=.0318, h=.1318, wall=.0012, floor=.0200):
         for c, t in zip(((60, 62, 70), (175, 60, 45), (215, 150, 40), (60, 62, 70), (60, 100, 70), (150, 60, 50)), 'Goodly'):
             d.text((800+x, 1165), t, c, font(165))
             x += d.textlength(t, font(165))
-    white = K.material('checkerboard_cup_paper', rough=.5, image=_picture(TEX/'checkerboard_cup_print.jpg', (2048, 2048), draw, (231, 231, 230)))
+    white = K.material('checkerboard_cup_paper', rough=.5, image=_picture(K.TEX/'checkerboard_cup_print.jpg', (2048, 2048), draw, (231, 231, 230)))
     f = lambda z: foot+(r-.0022-foot)*z/h
     zs = np.linspace(.0010, h-.0040, 24)
     prof = [(0, floor-.012), (f(0)-.004, floor-.012), (f(0)-.0034, 0), (f(0), 0)]+[(f(z), z) for z in zs]+[(r-.0004, h-.0034), (r, h-.0018), (r-.0006, h-.0003), (r-.0020, h), (r-.0036, h-.0012)]
@@ -791,7 +833,7 @@ def tall_paper_cup(r=.0459, foot=.0318, h=.1318, wall=.0012, floor=.0200):
     return [K.revolve('cup', prof, white, 72)]
 
 
-@model
+@K.model
 def checkerboard_pen(cap=(.055, .035, .36), barrel=(.80, .81, .83), end=None, r=.0058, thin=.0053, length=.139, lid=.053, ring=None):
     """A capped pen standing along z, the cap up, the origin in its middle. ring: a lip round the cap."""
     tag = '_'.join(f'{c:.2f}' for c in cap)

@@ -1,7 +1,6 @@
 """Three-chamber pump. Millimetres, mating faces at local z=0."""
 import numpy as np
 from models import kit as K
-from models.kit import model
 from models.room import lamps
 
 
@@ -25,13 +24,13 @@ def white():
     return K.material('ivory',(.94,.87,.7),.39)
 
 
-@model
+@K.model
 def manifold():
     m=white()
     return [post(15,0,6,m,n=20),ring(1.4,2.4,-6,0,m)]+[post(1.86,6,7,m,p,8) for p in pos(10.1)]+[post(1.02,6,10,m,p) for p in pos(-11.85)]
 
 
-@model
+@K.model
 def valve_block():
     m=white()
     b=K.material('rubber',(.084,.073,.074),.66)
@@ -44,7 +43,7 @@ def valve_block():
     return parts
 
 
-@model
+@K.model
 def pump_star():
     m=white()
     pieces=[post(3.3,3.5,7.5,m),post(.51,7.5,12,K.material('pin',(.61,.62,.61),.3,.6))]
@@ -56,7 +55,7 @@ def pump_star():
     return pieces
 
 
-@model
+@K.model
 def vacuum_motor():
     m=white()
     b=K.material('housing',(.113,.1,.102),.59)
@@ -72,7 +71,7 @@ def vacuum_motor():
     return parts,dict(eccentric=dict(joint='hinge',axis=[0.,0.,1.],limits=[-100.,100.],q0=0.))
 
 
-@model
+@K.model
 def vacuum_jig():
     m=K.material('iron',(.37,.35,.33),.52,.5)
     desk=K.material('worktop',(.46,.36,.29),.61)

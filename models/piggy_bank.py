@@ -3,12 +3,9 @@ Nothing of the films is in here, only measures: wrist camera with its published 
 from math import cos, pi, sin
 
 import bmesh
-import bpy
 import numpy as np
 
 from models import kit as K, textures as T
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 
 A, B, TOP, LOW, BELLY, TAPER, FULL = .0655, .0622, .0640, .0500, .0560, -.053, .52       # half length, half width, height above and below the widest part, its height; narrower in front; how square
 
@@ -45,12 +42,13 @@ def _egg(name, at, half, mat, rot=(0, 0, 0), n=14, m=28):
 SLOT = (.0110, -.0007, .0343, .0064)                      # middle x, y, length across the pig, width
 
 
-@model
+@K.model
 def golden_piggy_bank(wall=.003):
     """Golden piggy bank, 155 long with snout and tail, 124 wide, 120 high, hollow; across its back a slot of 34.3 x 6.4. Slot, eyes, coins, snout and tail stand where three cameras saw them (+-2), the
     body's outline fits two views to 2 to 3 pixels. The wall is a guess; the slot's edge looks 2 to 4 thick. The relief on the flanks (two red characters) is only its outline and a few strokes."""
     gold, red = K.material('piggy_gold', (.83, .62, .20), .33, .55), K.material('piggy_red', (.72, .05, .07), .45)
-    blue, black, dark = K.material('piggy_blue', (.12, .45, .66), .3), K.material('piggy_black', (.03, .03, .035), .3), K.material('piggy_inside', (.30, .22, .10), .8)
+    blue, black = K.material('piggy_blue', (.12, .45, .66), .3), K.material('piggy_black', (.03, .03, .035), .3)
+    dark = K.material('piggy_inside', (.30, .22, .10), .8)
     b = _ball('pig', _skin(), gold)
     b = K.boolean(b, _egg('snout', (A+.0010, 0, .0630), (.0150, .0175, .0135), gold, (0, 12, 0)), 'UNION')
     b = K.boolean(b, _egg('tail', (-A+.0030, 0, .1010), (.0095, .0055, .0055), gold, (0, 25, 0)), 'UNION')
@@ -88,13 +86,15 @@ def _paintings(gold, red, blue, black):
             a = pi/2*k
             K.cut(coin, K.move(K.extrude('gap', K.oval(0, 0, .0045, .0016, .0016, 2., 16), .07, .15, red), (.0083*cos(a), .0083*sin(a), 0), (0, 0, 90+90*k)))
         out.append(_patch(f'coin_{s}', K.move(coin, (-.0240, .0133*s, 0)), red))
-        for i, (x0, z0, x1, z1) in enumerate(((-.018, .046, .026, .050), (-.022, .058, .022, .062), (-.014, .070, .014, .074), (-.012, .036, -.007, .082), (.004, .036, .009, .082), (-.026, .034, -.021, .066), (.018, .040, .023, .070))):
+        for i, (x0, z0, x1, z1) in enumerate(((-.018, .046, .026, .050), (-.022, .058, .022, .062),
+                (-.014, .070, .014, .074), (-.012, .036, -.007, .082), (.004, .036, .009, .082), (-.026, .034, -.021, .066),
+                (.018, .040, .023, .070))):
             bar = K.box('bar', (x0, .035 if s > 0 else -.090, z0), (x1, .090 if s > 0 else -.035, z1), red)
             out.append(_patch(f'sign_{s}_{i}', bar, red, .0008+.0001*(i % 4)))
     return out
 
 
-@model
+@K.model
 def piggy_ring(r=.0142, hole=.0055, t=.002):
     """Zinc-plated washer 28.4 x 11 (+-.8), 2 thick (+-.5): the film shows its edge only as thinner than 2.5."""
     m, n = K.material('piggy_zinc', (.46, .47, .50), .42, .8), 72
@@ -118,28 +118,30 @@ def _onyx(path):
 MAT = (.148, .733, -.62, .60)
 
 
-@model
+@K.model
 def wide_mat(thick=.002):
     """The marbled plastic mat, 58 cm wide, its under side at z = 0."""
     x0, x1, y0, y1 = MAT
-    b = K.box('mat', (x0, y0, 0), (x1, y1, thick), K.material('wide_mat', rough=.22, image=_onyx(TEX/'piggy_onyx.jpg')), .0006, 1)
-    return cut_up([K.box_uv(b, .62)])
+    b = K.box('mat', (x0, y0, 0), (x1, y1, thick), K.material('wide_mat', rough=.22, image=_onyx(K.TEX/'piggy_onyx.jpg')), .0006, 1)
+    return K.cut_up([K.box_uv(b, .62)])
 
 
-@model
+@K.model
 def aluminium_table(ground=-.80):
     """The table of aluminium rails, 40 wide with grooves of 8 along y... the slots show at the mat's edge. Top at z = 0."""
-    alu, dark, leg = K.material('piggy_alu', (.72, .73, .75), .32, .75), K.material('piggy_groove', (.10, .10, .11), .7), K.material('piggy_leg', (.60, .61, .62), .4, .6)
+    alu, dark = K.material('piggy_alu', (.72, .73, .75), .32, .75), K.material('piggy_groove', (.10, .10, .11), .7)
+    leg = K.material('piggy_leg', (.60, .61, .62), .4, .6)
     parts = [K.box('base', (-.60, -.80, -.045), (1.25, .80, -.007), dark)]
     n = 40
     for i in range(n):
         y = -.80+1.6*i/n
         parts.append(K.box(f'rail_{i}', (-.60, y+.004, -.0069), (1.25, y+1.6/n-.004, 0), alu, .0008, 1))
-    parts += [K.box(f'leg_{i}', (x-.04, y-.04, ground), (x+.04, y+.04, -.0451), leg) for i, (x, y) in enumerate(((-.5, -.7), (1.15, -.7), (-.5, .7), (1.15, .7)))]
-    return cut_up(parts)
+    parts += [K.box(f'leg_{i}', (x-.04, y-.04, ground), (x+.04, y+.04, -.0451),
+                    leg) for i, (x, y) in enumerate(((-.5, -.7), (1.15, -.7), (-.5, .7), (1.15, .7)))]
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def papers():
     """Printed sheets beside the mat, on the rails."""
     white, ink = K.material('piggy_paper', (.88, .89, .91), .8), K.material('piggy_ink', (.45, .46, .50), .8)
@@ -150,12 +152,16 @@ def papers():
     return parts
 
 
-@model
+@K.model
 def piggy_room(ground=-.80):
     """A plain laboratory; the real one is full of things that no rule needs."""
     from models.room import ceiling, lamps
-    wall, floor = K.material('piggy_wall', (.74, .75, .77), .85), K.material('piggy_floor', rough=.5, image=T.concrete(TEX/'concrete.jpg'))
+    wall, floor = K.material('piggy_wall', (.74, .75, .77), .85), K.material('piggy_floor', rough=.5, image=T.concrete(K.TEX/'concrete.jpg'))
     x0, x1, y0, y1, h = -2.2, 3., -2.6, 2.6, 2.2
-    parts = [K.box_uv(K.box('floor', (x0-.2, y0-.2, ground-.1), (x1+.2, y1+.2, ground), floor), 2.4), K.box('wall_0', (x0-.2, y0, ground), (x0, y1, h), wall), K.box('wall_1', (x1, y0, ground), (x1+.2, y1, h), wall),
-             K.box('wall_2', (x0-.2, y0-.2, ground), (x1+.2, y0, h), wall), K.box('wall_3', (x0-.2, y1, ground), (x1+.2, y1+.2, h), wall), K.box('ceiling', (x0-.2, y0-.2, h), (x1+.2, y1+.2, h+.1), wall)]
-    return cut_up(parts)+lamps([(.4, -1.1), (.4, 1.1), (1.9, 0.), (-1.2, 0.)], h)
+    parts = [K.box_uv(K.box('floor', (x0-.2, y0-.2, ground-.1), (x1+.2, y1+.2, ground), floor), 2.4),
+             K.box('wall_0', (x0-.2, y0, ground), (x0, y1, h), wall),
+             K.box('wall_1', (x1, y0, ground), (x1+.2, y1, h), wall),
+             K.box('wall_2', (x0-.2, y0-.2, ground), (x1+.2, y0, h), wall),
+             K.box('wall_3', (x0-.2, y1, ground), (x1+.2, y1+.2, h), wall),
+             K.box('ceiling', (x0-.2, y0-.2, h), (x1+.2, y1+.2, h+.1), wall)]
+    return K.cut_up(parts)+lamps([(.4, -1.1), (.4, 1.1), (1.9, 0.), (-1.2, 0.)], h)

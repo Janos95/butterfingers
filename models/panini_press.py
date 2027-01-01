@@ -4,11 +4,6 @@ from math import cos, pi, radians, sin
 import numpy as np
 
 from models import kit as K, textures as T
-from models.kitchen_robot_stand import slab
-from models.doors import hinged
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
-from models.tripod_and_dishes import _dense
 from models.microwave_and_mugs import shell
 
 PRESS = dict(axis=.096, arm=.2556, shut=24.6, wide=106.2)          # height of the hinge over the counter, hinge to bar (m), angle of the bar over the horizontal when shut, way to wide open (degrees)
@@ -21,22 +16,27 @@ def _ribs(path, across=17):
     return T._save(path, rgb)
 
 
-@model
+@K.model
 def panini_press():
     """Steel contact grill (Cuisinart Griddler): a grey base with a steel front, the lower ribbed plate, and an upper plate that hangs in a grey frame with a round steel bar.
     z = 0 is the counter, x lies along the hinge (the arm's grip is at 0), y points to the front. Joint `lid`: 0 = shut, plus = open. Upper plate and frame are one piece here; the real plate also
     rocks in the frame by some 29 degrees, so when wide open it leans back where the real one leans forward."""
     grey, steel = K.material('panini_grey', (.38, .39, .41), .45), K.material('panini_steel', (.66, .65, .63), .26, .85)
-    plate, dark = K.material('panini_ribs', rough=.45, image=_ribs(TEX/'panini_ribs.png')), K.material('panini_black', (.022, .022, .024), .5)
+    plate, dark = K.material('panini_ribs', rough=.45, image=_ribs(K.TEX/'panini_ribs.png')), K.material('panini_black', (.022, .022, .024), .5)
     a, b = -.083, .183                                    # sides of the housing
     zc, R, shut = PRESS['axis'], PRESS['arm'], radians(PRESS['shut'])
     ring = lambda q, r, y0=.004, y1=.226: K.rounded_rect((a+q, y0+q), (b-q, y1-q), r, 5)
-    parts = [K.loft('base', [[(x, y, z) for x, y in K.rounded_rect((a-e, -.030), (b+e, .234+f), .030, 5)] for z, e, f in ((.006, .006, .004), (.012, .010, .010), (.040, .008, .008), (.0560, .004, .002))], steel),
-             K.loft('housing', [[(x, y, z) for x, y in K.rounded_rect((a-e, -.026+.028*(z > .07)), (b+e, y1), .026, 5)] for z, e, y1 in ((.0562, .002, .232), (.0685, 0, .229))]+[[(x, y, z) for x, y in K.rounded_rect((a, .002), (b, .2285), .0195, 5)] for z in (.0705, .0820)], grey),
+    parts = [K.loft('base', [[(x, y, z) for x, y in K.rounded_rect((a-e, -.030), (b+e, .234+f), .030, 5)] for z, e, f in ((.006, .006, .004),
+            (.012, .010, .010), (.040, .008, .008), (.0560, .004, .002))], steel),
+             K.loft('housing', [[(x, y, z) for x, y in K.rounded_rect((a-e, -.026+.028*(z > .07)), (b+e, y1), .026, 5)] for z, e, y1 in ((.0562, .002, .232),
+                     (.0685, 0, .229))]+[[(x, y, z) for x, y in K.rounded_rect((a, .002), (b, .2285), .0195, 5)] for z in (.0705,
+                     .0820)], grey),
              K.extrude('lower', ring(.003, .022), .0822, .0935, dark, .002, 2)]
     low = K.extrude('ribs_low', ring(.012, .018), .0937, .0955, plate)
-    K.fit_uv(low, (a, 0), (b, .23), (0, 1)); parts.append(low)
-    parts += [K.box(f'foot_{i}', (x-.012, y-.012, 0), (x+.012, y+.012, .0058), dark) for i, (x, y) in enumerate(((a+.02, 0), (b-.02, 0), (a+.02, .205), (b-.02, .205)))]
+    K.fit_uv(low, (a, 0), (b, .23), (0, 1))
+    parts.append(low)
+    parts += [K.box(f'foot_{i}', (x-.012, y-.012, 0), (x+.012, y+.012, .0058),
+                    dark) for i, (x, y) in enumerate(((a+.02, 0), (b-.02, 0), (a+.02, .205), (b-.02, .205)))]
     parts += [K.box('front_plate', (-.045, .2425, .016), (.040, .2465, .046), dark, .0015, 1)]
     knob = K.revolve('knob', [(0, 0), (.0135, 0), (.0135, .012), (.012, .014), (0, .014)], steel, 24)
     parts.append(K.move(knob, (-.062, .2445, .032), (-90, 0, 0)))
@@ -44,17 +44,21 @@ def panini_press():
     side = [(0, 0), (.060, .010), (.110, .028), (.160, .056), (.205, .086), (R*cos(shut), R*sin(shut))]
     line = K.smooth(side, 4)
     lid = K.extrude('lid', [(x, y) for x, y in ring(0, .032)], .1020-zc, .1125-zc, dark, .002, 2)
-    top = K.loft('cover', [[(x, y, z-zc) for x, y in ring(q, r)] for z, q, r in ((.1110, -.0002, .032), (.1190, 0, .032), (.1240, .002, .031), (.1480, .030, .020), (.1510, .036, .016))], steel)
+    top = K.loft('cover', [[(x, y, z-zc) for x, y in ring(q, r)] for z, q, r in ((.1110, -.0002, .032), (.1190, 0, .032),
+            (.1240, .002, .031), (.1480, .030, .020), (.1510, .036, .016))], steel)
     K.join(lid, top)
     face = K.extrude('ribs', ring(.010, .022), .1006-zc, .1030-zc, plate)
-    K.fit_uv(face, (a, 0), (b, .23), (0, 1)); K.join(lid, face)
+    K.fit_uv(face, (a, 0), (b, .23), (0, 1))
+    K.join(lid, face)
     for i, (x0, x1) in enumerate(((a-.0150, a-.0035), (b+.0035, b+.0150))):
         up, down = [], []
         for k, (y, z) in enumerate(line):
             p, q = line[max(k-1, 0)], line[min(k+1, len(line)-1)]
-            t = np.array([q[0]-p[0], q[1]-p[1]]); t /= np.hypot(*t)
+            t = np.array([q[0]-p[0], q[1]-p[1]])
+            t /= np.hypot(*t)
             h = .0125-.0045*k/(len(line)-1)
-            up.append((y-t[1]*h, z+t[0]*h)); down.append((y+t[1]*h, z-t[0]*h))
+            up.append((y-t[1]*h, z+t[0]*h))
+            down.append((y+t[1]*h, z-t[0]*h))
         back = [(-.0125*sin(s)-.0, .0125*cos(s)) for s in np.linspace(.25, pi-.25, 6)]
         end = [(R*cos(shut)+.0118*cos(s), R*sin(shut)+.0118*sin(s)) for s in np.linspace(shut-1.25, shut+1.25, 6)]
         outline = down+end+up[::-1]+back
@@ -91,17 +95,18 @@ def _staves(path):
     return T._save(path, T._mix([.42, .22, .08], [.84, .60, .30], np.clip(.75*tone+.35*grain, 0, 1)))
 
 
-@model
+@K.model
 def granite_kitchen(ground=-.90, lamp=16., low=9.):
     """Kitchen at night (IPRL, 30 June 2023) around a counter of yellow granite. x runs into the wall behind the counter, y to the left along it, z = 0 is the stone, origin on its front edge.
     Sink to the right, window over it, wall cupboards with a lamp under them on the left, a big wooden board at the left end, a dark fridge behind it."""
     g, h, wall_x = ground, 1.55, .700
-    stone = K.material('panini_granite', rough=.24, image=_granite(TEX/'panini_granite.jpg'))
+    stone = K.material('panini_granite', rough=.24, image=_granite(K.TEX/'panini_granite.jpg'))
     maple, wall = K.material('panini_maple', (.49, .345, .20), .42), K.material('panini_wall', (.80, .74, .60), .85)
-    white, dark, steel = K.material('panini_white', (.80, .80, .78), .45), K.material('panini_dark', (.030, .028, .030), .3), K.material('panini_sink', (.56, .56, .55), .3, .8)
-    night, wood = K.material('panini_night', (.012, .014, .022), .08), K.material('panini_board', rough=.45, image=_staves(TEX/'panini_staves.jpg'))
+    white, dark = K.material('panini_white', (.80, .80, .78), .45), K.material('panini_dark', (.030, .028, .030), .3)
+    steel = K.material('panini_sink', (.56, .56, .55), .3, .8)
+    night, wood = K.material('panini_night', (.012, .014, .022), .08), K.material('panini_board', rough=.45, image=_staves(K.TEX/'panini_staves.jpg'))
     from models.kitchen_robot_stand import _oak_floor
-    floor = K.material('panini_oak', rough=.35, image=_oak_floor(TEX/'oak.jpg'))
+    floor = K.material('panini_oak', rough=.35, image=_oak_floor(K.TEX/'oak.jpg'))
     light, strip = K.material('panini_lamp', (1., .93, .80), .5, emit=lamp), K.material('panini_strip', (1., .90, .70), .5, emit=low)
     parts = shell('', -2.4, wall_x, -2.2, 1.9, h, g, wall, floor, 1.2, wall)
     top = K.box('stone', (0, -2.1, -.034), (wall_x-.0002, .760, 0), stone, .008, 3)
@@ -110,52 +115,92 @@ def granite_kitchen(ground=-.90, lamp=16., low=9.):
     parts.append(top)
     outer, inner = K.rounded_rect((.122, -1.238), (.478, -.612), .05, 6), K.rounded_rect((.134, -1.226), (.466, -.624), .048, 6)
     small = K.rounded_rect((.150, -1.210), (.450, -.640), .045, 6)
-    parts.append(K.loft('sink', [[(x, y, -.200) for x, y in outer], [(x, y, -.0342) for x, y in outer], [(x, y, -.0342) for x, y in inner], [(x, y, -.170) for x, y in inner], [(x, y, -.186) for x, y in small]], steel))
-    splash = K.box('splash', (wall_x-.022, -2.1, .0002), (wall_x-.0002, .760, .100), stone, .002, 1); K.box_uv(splash, .60); parts.append(splash)
+    parts.append(K.loft('sink', [[(x, y, -.200) for x, y in outer], [(x, y, -.0342) for x, y in outer],
+                                 [(x, y, -.0342) for x, y in inner], [(x, y, -.170) for x, y in inner],
+                                 [(x, y, -.186) for x, y in small]], steel))
+    splash = K.box('splash', (wall_x-.022, -2.1, .0002), (wall_x-.0002, .760, .100), stone, .002, 1)
+    K.box_uv(splash, .60)
+    parts.append(splash)
     f = .030
-    parts += [K.box('carcass', (f+.0202, -2.1, g+.10), (wall_x-.001, .755, -.215), maple), K.box('rail_a', (f, -2.1, -.0342-.050), (f+.020, .755, -.0344), maple),
-              K.box('plinth', (f+.07, -2.1, g+.0002), (f+.09, .755, g+.0998), dark), K.box('washer_front', (f-.012, -.400, g+.12), (f+.0200, .200, -.0860), dark, .004, 2)]
-    pull = K.smooth([(f-.0125, -.370, -.150), (f-.040, -.330, -.150), (f-.062, -.200, -.150), (f-.068, -.100, -.150), (f-.062, 0, -.150), (f-.040, .130, -.150), (f-.0125, .170, -.150)], 4)
+    parts += [K.box('carcass', (f+.0202, -2.1, g+.10), (wall_x-.001, .755, -.215), maple),
+              K.box('rail_a', (f, -2.1, -.0342-.050), (f+.020, .755, -.0344), maple),
+              K.box('plinth', (f+.07, -2.1, g+.0002), (f+.09, .755, g+.0998), dark),
+              K.box('washer_front', (f-.012, -.400, g+.12), (f+.0200, .200, -.0860), dark, .004, 2)]
+    pull = K.smooth([(f-.0125, -.370, -.150), (f-.040, -.330, -.150), (f-.062, -.200, -.150), (f-.068, -.100, -.150),
+                     (f-.062, 0, -.150), (f-.040, .130, -.150), (f-.0125, .170, -.150)], 4)
     parts.append(K.sweep('washer_pull', pull, K.circle(.011, 12), steel, (0, 0, 1)))
     for i, (y0, y1) in enumerate(((.206, .750), (-1.02, -.406), (-1.64, -1.026))):
-        parts += [K.box(f'drawer_{i}', (f-.002, y0+.003, -.245), (f+.0200, y1-.003, -.088), maple, .003, 2), K.box(f'door_{i}', (f-.002, y0+.003, g+.115), (f+.0200, y1-.003, -.251), maple, .003, 2)]
+        parts += [K.box(f'drawer_{i}', (f-.002, y0+.003, -.245), (f+.0200, y1-.003, -.088), maple, .003, 2),
+                  K.box(f'door_{i}', (f-.002, y0+.003, g+.115), (f+.0200, y1-.003, -.251), maple, .003, 2)]
         m = (y0+y1)/2
-        parts.append(K.sweep(f'pull_{i}', K.smooth([(f-.0025, m-.05, -.165), (f-.024, m-.035, -.165), (f-.028, m, -.165), (f-.024, m+.035, -.165), (f-.0025, m+.05, -.165)], 4), K.circle(.005, 10), steel, (0, 0, 1)))
+        parts.append(K.sweep(f'pull_{i}', K.smooth([(f-.0025, m-.05, -.165), (f-.024, m-.035, -.165), (f-.028, m, -.165),
+                (f-.024, m+.035, -.165), (f-.0025, m+.05, -.165)], 4), K.circle(.005, 10), steel, (0, 0, 1)))
     # over the counter
     u = .455
-    parts += [K.box('wall_cupboard', (wall_x-.330, -.230, u), (wall_x-.0002, 1.30, h-.0002), maple, .003, 1), K.box('wall_cupboard_b', (wall_x-.330, -2.1, u), (wall_x-.0002, -1.62, h-.0002), maple, .003, 1)]
-    parts += [K.box(f'wall_door_{i}', (wall_x-.3505, y+.004, u+.006), (wall_x-.3303, y+.374, h-.010), maple, .004, 2) for i, y in enumerate((-.230, .150, .530, .910))]
-    parts += [K.box('strip', (wall_x-.120, .000, u-.028), (wall_x-.060, .470, u-.0004), strip, .003, 1), K.box('outlet', (wall_x-.0062, .055, .165), (wall_x-.0002, .125, .280), white, .002, 1), K.box('plug', (wall_x-.036, .072, .180), (wall_x-.0064, .108, .214), dark, .004, 2)]
+    parts += [K.box('wall_cupboard', (wall_x-.330, -.230, u), (wall_x-.0002, 1.30, h-.0002), maple, .003, 1),
+              K.box('wall_cupboard_b', (wall_x-.330, -2.1, u), (wall_x-.0002, -1.62, h-.0002), maple, .003, 1)]
+    parts += [K.box(f'wall_door_{i}', (wall_x-.3505, y+.004, u+.006), (wall_x-.3303, y+.374, h-.010), maple, .004,
+                    2) for i, y in enumerate((-.230, .150, .530, .910))]
+    parts += [K.box('strip', (wall_x-.120, .000, u-.028), (wall_x-.060, .470, u-.0004), strip, .003, 1),
+              K.box('outlet', (wall_x-.0062, .055, .165), (wall_x-.0002, .125, .280), white, .002, 1),
+              K.box('plug', (wall_x-.036, .072, .180), (wall_x-.0064, .108, .214), dark, .004, 2)]
     w0, w1, z0, z1 = -1.56, -.300, .150, 1.10
-    parts += [K.box('pane', (wall_x-.010, w0+.04, z0+.04), (wall_x-.0002, w1-.04, z1-.04), night), K.box('sill', (wall_x-.050, w0-.02, z0-.022), (wall_x-.0002, w1+.02, z0), white, .003, 1)]
-    parts += [K.box(f'sash_{i}', lo, hi, white, .003, 1) for i, (lo, hi) in enumerate((((wall_x-.026, w0, z0+.0002), (wall_x-.0002, w0+.0398, z1)), ((wall_x-.026, w1-.0398, z0+.0002), (wall_x-.0002, w1, z1)), ((wall_x-.026, w0+.04, z0+.0002), (wall_x-.0002, w1-.04, z0+.0398)),
-                                                                             ((wall_x-.026, w0+.04, z1-.0398), (wall_x-.0002, w1-.04, z1)), ((wall_x-.030, (w0+w1)/2-.03, z0+.04), (wall_x-.0102, (w0+w1)/2+.03, z1-.04))))]
+    parts += [K.box('pane', (wall_x-.010, w0+.04, z0+.04), (wall_x-.0002, w1-.04, z1-.04), night),
+              K.box('sill', (wall_x-.050, w0-.02, z0-.022), (wall_x-.0002, w1+.02, z0), white, .003, 1)]
+    parts += [K.box(f'sash_{i}', lo, hi, white, .003, 1) for i, (lo, hi) in enumerate((((wall_x-.026, w0, z0+.0002), (wall_x-.0002, w0+.0398, z1)),
+            ((wall_x-.026, w1-.0398, z0+.0002), (wall_x-.0002, w1, z1)),
+            ((wall_x-.026, w0+.04, z0+.0002), (wall_x-.0002, w1-.04, z0+.0398)),
+                                                                             ((wall_x-.026, w0+.04, z1-.0398), (wall_x-.0002, w1-.04, z1)),
+                                                                             ((wall_x-.030, (w0+w1)/2-.03, z0+.04), (wall_x-.0102, (w0+w1)/2+.03, z1-.04))))]
     # what stands on the counter, all fixed
-    board = K.box('board', (0, -.012, 0), (.560, .012, .330), wood, .004, 2); K.fit_uv(board, (0, 0), (.56, .33), (0, 2))
+    board = K.box('board', (0, -.012, 0), (.560, .012, .330), wood, .004, 2)
+    K.fit_uv(board, (0, 0), (.56, .33), (0, 2))
     parts.append(K.move(board, (.110, .530, .004), (-9, 0, 0)))
-    wire = [K.sweep(f'wire_{i}', K.smooth([(x, .470, .004), (x, .500, .004), (x, .5120, .016), (x, .5080, .085)], 4), K.circle(.0022, 8), dark, (1, 0, 0)) for i, x in enumerate((.24, .52))]
-    parts += wire+[K.box('fridge', (-.12, .860, g+.0002), (.66, 1.70, h-.05), K.material('panini_fridge', (.075, .075, .080), .3, .5), .01, 2), K.box('fridge_gap', (-.1225, 1.27, g+.05), (-.1202, 1.282, h-.09), dark)]
-    parts.append(K.sweep('fridge_pull', [(-.1205, 1.225, -.30), (-.160, 1.225, -.29), (-.165, 1.225, -.27), (-.165, 1.225, .77), (-.160, 1.225, .79), (-.1205, 1.225, .80)], K.circle(.010, 12), steel, (0, 1, 0)))
-    parts.append(K.revolve('tap_foot', [(0, .0004), (.027, .0004), (.027, .010), (.018, .016), (.015, .060), (0, .060)], steel, 28)); K.move(parts[-1], (.560, -.930, 0))
-    parts.append(K.sweep('tap', K.smooth([(.560, -.930, .058), (.560, -.930, .250), (.545, -.930, .310), (.500, -.930, .345), (.450, -.930, .330), (.425, -.930, .270), (.420, -.930, .200)], 5), K.circle(.0125, 16), steel, (0, 1, 0)))
-    clear, black, lab = K.material('panini_bottle', (.70, .72, .74), .35), K.material('panini_bottle_black', (.018, .018, .020), .35), K.material('panini_label', (.72, .20, .06), .5)
+    wire = [K.sweep(f'wire_{i}', K.smooth([(x, .470, .004), (x, .500, .004), (x, .5120, .016), (x, .5080, .085)], 4),
+                    K.circle(.0022, 8), dark, (1, 0, 0)) for i, x in enumerate((.24, .52))]
+    parts += wire+[K.box('fridge', (-.12, .860, g+.0002), (.66, 1.70, h-.05), K.material('panini_fridge', (.075, .075, .080), .3, .5), .01, 2),
+                   K.box('fridge_gap', (-.1225, 1.27, g+.05), (-.1202, 1.282, h-.09), dark)]
+    parts.append(K.sweep('fridge_pull',
+                         [(-.1205, 1.225, -.30), (-.160, 1.225, -.29), (-.165, 1.225, -.27), (-.165, 1.225, .77), (-.160, 1.225, .79), (-.1205, 1.225, .80)],
+                         K.circle(.010, 12), steel, (0, 1, 0)))
+    parts.append(K.revolve('tap_foot', [(0, .0004), (.027, .0004), (.027, .010), (.018, .016), (.015, .060), (0, .060)], steel, 28))
+    K.move(parts[-1],
+            (.560, -.930, 0))
+    parts.append(K.sweep('tap', K.smooth([(.560, -.930, .058), (.560, -.930, .250), (.545, -.930, .310),
+            (.500, -.930, .345), (.450, -.930, .330), (.425, -.930, .270),
+            (.420, -.930, .200)], 5), K.circle(.0125, 16), steel, (0, 1, 0)))
+    clear, black = K.material('panini_bottle', (.70, .72, .74), .35), K.material('panini_bottle_black', (.018, .018, .020), .35)
+    lab = K.material('panini_label', (.72, .20, .06), .5)
 
     def sport(name, x, y, r, high, body, tag=None):
-        out = [K.move(K.revolve(name, [(0, .0004), (r-.003, .0004), (r, .004), (r, high*.42), (r*.90, high*.52), (r*.90, high*.60), (r, high*.68), (r, high*.80), (r*.7, high*.80), (0, high*.80)], body, 32), (x, y, 0)),
-               K.move(K.revolve(f'{name}_cap', [(0, high*.8002), (r*1.02, high*.8002), (r*1.02, high*.89), (r*.45, high*.93), (r*.32, high), (0, high)], black, 28), (x, y, 0))]
+        out = [K.move(K.revolve(name, [(0, .0004), (r-.003, .0004), (r, .004), (r, high*.42), (r*.90, high*.52),
+                                       (r*.90, high*.60), (r, high*.68), (r, high*.80), (r*.7, high*.80),
+                                       (0, high*.80)], body, 32), (x, y, 0)),
+               K.move(K.revolve(f'{name}_cap',
+                                [(0, high*.8002), (r*1.02, high*.8002), (r*1.02, high*.89), (r*.45, high*.93), (r*.32, high), (0, high)],
+                                black, 28), (x, y, 0))]
         if tag:
-            out.append(K.move(K.revolve(f'{name}_tag', [(r-.002, high*.14), (r+.0006, high*.14), (r+.0006, high*.36), (r-.002, high*.36)], tag, 32), (x, y, 0)))
+            out.append(K.move(K.revolve(f'{name}_tag', [(r-.002, high*.14), (r+.0006, high*.14), (r+.0006, high*.36), (r-.002, high*.36)], tag, 32),
+                              (x, y, 0)))
         return out
-    parts += sport('sport_a', .585, -.400, .036, .245, clear, lab)+sport('sport_b', .500, -.440, .036, .215, clear, lab)+sport('sport_c', .455, -.520, .034, .200, black)+sport('sport_d', .580, -.530, .036, .220, clear)
+    parts += sport('sport_a', .585, -.400, .036, .245, clear, lab)+sport('sport_b', .500, -.440, .036, .215, clear,
+                   lab)+sport('sport_c', .455, -.520, .034, .200, black)+sport('sport_d', .580, -.530, .036, .220, clear)
     parts += sport('soap', .560, -.720, .034, .190, clear, K.material('panini_soap', (.80, .80, .82), .5))
     # a frying strainer of wire, drawn as a thin steel bowl with its long handle
     bowl = K.revolve('strainer', [(0, .0010), (.018, .0014), (.038, .0060), (.046, .0140), (.0475, .0140), (.039, .0046), (.019, .0002), (0, 0)], steel, 36)
-    parts += [K.move(bowl, (.430, -.385, 0)), K.move(K.box('strainer_grip', (-.200, -.0065, .004), (-.040, .0065, .013), steel, .002, 2), (.260, -.345, 0), (0, 0, -13)), K.move(K.box('strainer_neck', (-.045, -.0030, .008), (.090, .0030, .012), steel, .001, 1), (.303, -.355, .002), (0, 0, -13))]
+    parts += [K.move(bowl, (.430, -.385, 0)),
+              K.move(K.box('strainer_grip', (-.200, -.0065, .004), (-.040, .0065, .013), steel, .002, 2), (.260, -.345, 0), (0, 0, -13)),
+              K.move(K.box('strainer_neck', (-.045, -.0030, .008), (.090, .0030, .012), steel, .001, 1), (.303, -.355, .002), (0, 0, -13))]
     glass = K.material('panini_glass', (.92, .94, .94), .05, clear=.95)
-    parts.append(K.move(K.revolve('wine_glass', [(0, .0004), (.022, .0004), (.034, .010), (.041, .040), (.038, .080), (.031, .108), (.0295, .108), (.0365, .080), (.0392, .040), (.0325, .012), (.021, .0040), (0, .0040)], glass, 40), (.268, -.500, 0)))
-    parts += [K.move(K.revolve('towel_roll', [(.020, .012), (.058, .012), (.058, .280), (.020, .280)], K.material('panini_towel', (.82, .80, .76), .9), 36), (.560, -1.33, 0)), K.box('machine', (.36, -1.95, .0004), (.66, -1.70, .34), black, .01, 2), K.box('rack', (.10, -1.62, .0004), (.46, -1.28, .010), black, .002, 1)]
-    parts += [K.box(f'lamp_{i}', (x-.15, y-.15, h-.02), (x+.15, y+.15, h-.0004), light, .01, 2) for i, (x, y) in enumerate(((-.55, .30), (-.55, -1.1), (-1.7, -.2)))]
-    return cut_up(parts)
+    parts.append(K.move(K.revolve('wine_glass', [(0, .0004), (.022, .0004), (.034, .010), (.041, .040), (.038, .080),
+            (.031, .108), (.0295, .108), (.0365, .080), (.0392, .040), (.0325, .012), (.021, .0040),
+            (0, .0040)], glass, 40), (.268, -.500, 0)))
+    parts += [K.move(K.revolve('towel_roll', [(.020, .012), (.058, .012), (.058, .280), (.020, .280)], K.material('panini_towel', (.82, .80, .76), .9), 36),
+                     (.560, -1.33, 0)), K.box('machine', (.36, -1.95, .0004), (.66, -1.70, .34), black, .01,
+                     2), K.box('rack', (.10, -1.62, .0004), (.46, -1.28, .010), black, .002, 1)]
+    parts += [K.box(f'lamp_{i}', (x-.15, y-.15, h-.02), (x+.15, y+.15, h-.0004), light, .01,
+                    2) for i, (x, y) in enumerate(((-.55, .30), (-.55, -1.1), (-1.7, -.2)))]
+    return K.cut_up(parts)
 
 
 # The laundry from dark_sink.py once more, at 17:18 of the same day: the timer of the left machine turns, a white bag lies before it.
@@ -170,13 +215,23 @@ def _dial_print(path, w=960, h=900):
     font = lambda s: ImageFont.load_default(s)
     cx, cy = w/2, h-6e3*.080
     blue, green, teal, grey = (44, 58, 104), (52, 88, 74), (30, 74, 92), (116, 118, 120)
-    for a, b, c in ((-14, -4, grey), (4, 20, blue), (22, 30, blue), (32, 42, blue), (50, 58, blue), (84, 104, green), (106, 113, green), (115, 122, green), (133, 145, green),
-                    (174, 208, teal), (210, 216, teal), (218, 222, teal), (228, 236, teal), (252, 276, grey), (278, 284, grey), (286, 290, grey), (300, 324, grey)):
+    for a, b, c in ((-14, -4, grey), (4, 20, blue), (22, 30, blue), (32, 42, blue), (50, 58, blue), (84, 104, green),
+                    (106, 113, green), (115, 122, green), (133, 145, green),
+                    (174, 208, teal), (210, 216, teal), (218, 222, teal), (228, 236, teal), (252, 276, grey),
+                    (278, 284, grey), (286, 290, grey), (300, 324, grey)):
         d.arc((cx-258, cy-258, cx+258, cy+258), a-90, b-90, fill=c, width=40)
-    for a, t, r, s in ((-10, 'OFF', 285, 17), (12, 'HEAVY 15', 300, 17), (27, 'NORMAL 9', 308, 17), (38, 'LIGHT 6', 300, 17), (54, 'EXTRA RINSE', 320, 15), (66, 'OFF', 280, 15), (94, '9 NORMAL', 315, 17), (110, '6 LIGHT', 308, 17), (119, 'RINSE', 300, 15), (139, 'EXTRA RINSE', 318, 15),
-                       (160, 'OFF', 280, 15), (190, 'NORMAL 9', 285, 17), (213, 'RINSE', 290, 15), (232, 'EXTRA RINSE', 318, 15), (243, 'OFF', 284, 15), (281, 'RINSE', 300, 15), (292, 'OFF', 284, 15), (330, 'OFF', 284, 15)):
-        b = radians(a); d.text((cx+r*sin(b), cy-r*cos(b)), t, fill=ink, font=font(s), anchor='mm')
-    for x, y, t in ((cx-20, cy-330, 'DOUBLE WASH'), (cx+300, cy-215, 'REGULAR'), (cx+385, cy+90, 'PERMANENT'), (cx+385, cy+122, 'PRESS/KNITS'), (cx-150, cy+330, 'DELICATE'), (cx-385, cy+15, 'QUICK WASH'), (cx-290, cy-190, 'SOAK')):
+    for a, t, r, s in ((-10, 'OFF', 285, 17), (12, 'HEAVY 15', 300, 17), (27, 'NORMAL 9', 308, 17),
+                       (38, 'LIGHT 6', 300, 17), (54, 'EXTRA RINSE', 320, 15), (66, 'OFF', 280, 15),
+                       (94, '9 NORMAL', 315, 17), (110, '6 LIGHT', 308, 17), (119, 'RINSE', 300, 15),
+                       (139, 'EXTRA RINSE', 318, 15),
+                       (160, 'OFF', 280, 15), (190, 'NORMAL 9', 285, 17), (213, 'RINSE', 290, 15),
+                       (232, 'EXTRA RINSE', 318, 15), (243, 'OFF', 284, 15), (281, 'RINSE', 300, 15), (292, 'OFF', 284, 15),
+                       (330, 'OFF', 284, 15)):
+        b = radians(a)
+        d.text((cx+r*sin(b), cy-r*cos(b)), t, fill=ink, font=font(s), anchor='mm')
+    for x, y, t in ((cx-20, cy-330, 'DOUBLE WASH'), (cx+300, cy-215, 'REGULAR'), (cx+385, cy+90, 'PERMANENT'),
+                    (cx+385, cy+122, 'PRESS/KNITS'), (cx-150, cy+330, 'DELICATE'), (cx-385, cy+15, 'QUICK WASH'),
+                    (cx-290, cy-190, 'SOAK')):
         d.text((x, y), t, fill=ink, font=font(28), anchor='mm')
     im.save(path)
     return path
@@ -184,16 +239,20 @@ def _dial_print(path, w=960, h=900):
 
 def _dial(name, pointer):
     """The timer's knob on z = 0: a dish in a bevelled ring and across it a tall blade, a white leaf on top, its flanks blue and running out to a diamond at the foot."""
-    white, blue, seam = K.material('panini_knob', (.80, .81, .80), .28), K.material('panini_flank', (.13, .19, .33), .45), K.material('panini_groove', (.30, .30, .29), .6)
+    white, blue = K.material('panini_knob', (.80, .81, .80), .28), K.material('panini_flank', (.13, .19, .33), .45)
+    seam = K.material('panini_groove', (.30, .30, .29), .6)
     r, disc, top = DIAL['r'], DIAL['disc'], DIAL['top']
-    d = K.revolve(name, [(0, .0004), (r+.0012, .0004), (r+.0012, .0030), (r, .0050), (r-.0022, .0136), (r-.0035, .0146), (r-.0056, .0146), (r-.0060, .0138), (r-.0066, .0138), (r-.0070, .0146), (.010, disc-.0008), (0, disc-.0008)], white, 64)
+    d = K.revolve(name, [(0, .0004), (r+.0012, .0004), (r+.0012, .0030), (r, .0050), (r-.0022, .0136), (r-.0035, .0146),
+                         (r-.0056, .0146), (r-.0060, .0138), (r-.0066, .0138), (r-.0070, .0146), (.010, disc-.0008),
+                         (0, disc-.0008)], white, 64)
     K.paint(d, seam, lambda c, n: r-.0067 < c.xy.length < r-.0059 and c.z > .0125)
     a, b, wide = -.0175, .0275, .0098
     ts = (a+b)/2-(b-a)/2*np.cos(np.linspace(0, np.pi, 22))
     leaf = lambda t: wide*np.sqrt(max(0., 1-((t-(a+b)/2)/((b-a)/2))**2))
     foot = lambda t: .0172*max(0., 1-abs(t-.001)/(.0265 if t > .001 else .0185))
     rows = []
-    for z, k, s in ((disc-.0014, 1., .985), (.018, .78, .99), (.024, .47, .995), (.030, .20, 1.), (.0350, .03, 1.), (.0385, 0., 1.), (.0396, 0., .975), (top, 0., .93)):
+    for z, k, s in ((disc-.0014, 1., .985), (.018, .78, .99), (.024, .47, .995), (.030, .20, 1.), (.0350, .03, 1.),
+                    (.0385, 0., 1.), (.0396, 0., .975), (top, 0., .93)):
         side = [(t*s, max(.0006, ((1-k)*leaf(t)+k*max(leaf(t)*.9, foot(t)))*(s if k == 0 else 1.))) for t in ts]
         rows.append([(t, w, z) for t, w in side]+[(t, -w, z) for t, w in side[::-1]])
     fin = K.loft('blade', rows, white)
@@ -203,7 +262,7 @@ def _dial(name, pointer):
     return K.move(d, rot=(0, 0, pointer))
 
 
-@model
+@K.model
 def panini_laundry(ground=-.93):
     """machines whose left machine's timer turns: joint `washer_dial` about the panel's normal, 0 where it stands in the recording, plus = to the left (counterclockwise for somebody before it)."""
     from models.dark_sink import LEFT, machines
@@ -211,7 +270,7 @@ def panini_laundry(ground=-.93):
     parts = [p for p in parts if p.name.split('.')[0] != 'timer']
     out, up, turn = np.array([-cos(radians(LEFT)), 0, sin(radians(LEFT))]), np.array([sin(radians(LEFT)), 0, cos(radians(LEFT))]), (0, -(90-LEFT), 0)
     y, w = DIAL['y'], DIAL['w']
-    label = K.box('dial_print', (w-.080, y-.080, 0), (w+.070-.0002, y+.080, .0004), K.material('panini_dial_print', rough=.4, image=_dial_print(TEX/'panini_dial.png')))
+    label = K.box('dial_print', (w-.080, y-.080, 0), (w+.070-.0002, y+.080, .0004), K.material('panini_dial_print', rough=.4, image=_dial_print(K.TEX/'panini_dial.png')))
     K.fit_uv(label, (w-.080, y-.080), (w+.070, y+.080), (0, 1))
     uv = label.data.uv_layers['UVMap'].data
     for f in label.data.polygons:
@@ -220,14 +279,16 @@ def panini_laundry(ground=-.93):
             uv[li].uv = 1-(p.y-y+.080)/.160, (p.x-w+.080)/.150
     parts.append(K.move(label, tuple(out*.0009+np.array([0, 0, .0014])), turn))
     k = K.move(_dial('washer_dial', DIAL['pointer']), rot=turn)
-    joints['washer_dial'] = hinged(k, tuple(float(q) for q in np.array([0, y, .0014])+up*w+out*.0014), (radians(-170), radians(170)), 0., tuple(float(q) for q in out))
+    joints['washer_dial'] = K.hinged(k, tuple(float(q) for q in np.array([0, y, .0014])+up*w+out*.0014), (radians(-170), radians(170)), 0., tuple(float(q) for q in out))
     return parts+[k], joints
 
 
-BAG = ((-.062, .401), (-.110, .383), (-.140, .362), (-.190, .310), (-.238, .243), (-.258, .167), (-.255, .098), (-.205, .078), (-.155, .066), (-.080, .050), (-.028, .040), (-.022, .070), (-.020, .140), (-.022, .230), (-.030, .330))
+BAG = ((-.062, .401), (-.110, .383), (-.140, .362), (-.190, .310), (-.238, .243), (-.258, .167), (-.255, .098),
+       (-.205, .078), (-.155, .066), (-.080, .050), (-.028, .040), (-.022, .070), (-.020, .140), (-.022, .230),
+       (-.030, .330))
 
 
-@model
+@K.model
 def white_bag(high=.092):
     """A thin white laundry bag as it lies crumpled between the lid and the foot of the panel, in the machines' axes with the lid at z = 0. Fixed."""
     white = K.material('panini_bag', (.90, .91, .94), .9)
@@ -253,10 +314,10 @@ def white_bag(high=.092):
                 z = min(z, .055)
             row.append((x, y, .0004 if j == 0 else z))
         rows.append(row)
-    return cut_up([K.loft('white_bag', rows, white)])
+    return K.cut_up([K.loft('white_bag', rows, white)])
 
 
-@model
+@K.model
 def toy_counter():
     """What lies on the toy kitchen of playroom_kitchen in the recording 09h-53m-05s, fixed, in the kitchen's axes (x into it, y to its left, z = 0 the table): a red and a yellow cup on their sides by the sink,
     a cream bowl with a teal band on the left burner with a green and an orange toy fruit in it, a white cloth on the fridge."""
@@ -300,18 +361,24 @@ def _can_label(path):
     return path
 
 
-@model
+@K.model
 def tall_spray_can(r=.0325):
     """Tall white tin can with a blue print, its silver dome with the valve; z = 0 is the table. The seam stands .165 high, the valve .190."""
-    tin, silver, white = K.material('panini_can_white', (.86, .87, .89), .3), K.material('panini_can_silver', (.70, .71, .72), .28, .85), K.material('panini_valve', (.88, .88, .87), .45)
-    line = [(0, .0030), (r-.006, .0020), (r-.0035, 0), (r-.0010, .0004), (r, .0024)]+[(r, z) for z in np.linspace(.006, .158, 20)]+[(r-.0008, .1605), (r-.0010, .1620), (r+.0002, .1630), (r+.0004, .1648), (r-.0010, .1660), (r-.0026, .1655)]
-    dome = [(.0275, .1690), (.0235, .1735), (.0190, .1775), (.0160, .1795), (.0156, .1810), (.0163, .1830), (.0158, .1846), (.0142, .1848), (.0134, .1825), (.0070, .1815), (0, .1815)]
+    tin, silver = K.material('panini_can_white', (.86, .87, .89), .3), K.material('panini_can_silver', (.70, .71, .72), .28, .85)
+    white = K.material('panini_valve', (.88, .88, .87), .45)
+    line = [(0, .0030), (r-.006, .0020), (r-.0035, 0), (r-.0010, .0004),
+            (r, .0024)]+[(r, z) for z in np.linspace(.006, .158, 20)]+[(r-.0008, .1605), (r-.0010, .1620), (r+.0002, .1630),
+            (r+.0004, .1648), (r-.0010, .1660), (r-.0026, .1655)]
+    dome = [(.0275, .1690), (.0235, .1735), (.0190, .1775), (.0160, .1795), (.0156, .1810), (.0163, .1830), (.0158, .1846),
+            (.0142, .1848), (.0134, .1825), (.0070, .1815), (0, .1815)]
     can = K.revolve('can', line+dome, tin, 64)
     K.paint(can, silver, lambda c, n: c.z > .1612 or c.z < .0035)
-    skin = K.revolve('print', [(r+.0001, .006), (r+.0003, .0061), (r+.0003, .1559), (r+.0001, .156)], K.material('panini_can_print', rough=.35, image=_can_label(TEX/'panini_can.png')), 64)
+    skin = K.revolve('print', [(r+.0001, .006), (r+.0003, .0061), (r+.0003, .1559), (r+.0001, .156)],
+                     K.material('panini_can_print', rough=.35, image=_can_label(K.TEX/'panini_can.png')), 64)
     uv = (skin.data.uv_layers.get('UVMap') or skin.data.uv_layers.new(name='UVMap')).data
     for f in skin.data.polygons:
-        a = [(np.arctan2(skin.data.vertices[skin.data.loops[li].vertex_index].co.y, skin.data.vertices[skin.data.loops[li].vertex_index].co.x)/(2*pi)) % 1 for li in f.loop_indices]
+        a = [(np.arctan2(skin.data.vertices[skin.data.loops[li].vertex_index].co.y,
+                         skin.data.vertices[skin.data.loops[li].vertex_index].co.x)/(2*pi)) % 1 for li in f.loop_indices]
         if max(a)-min(a) > .5:
             a = [q+1 if q < .5 else q for q in a]
         for li, q in zip(f.loop_indices, a):
@@ -322,20 +389,21 @@ def tall_spray_can(r=.0325):
     return [can]
 
 
-@model
+@K.model
 def frosted_cap(r=.0325, top=.0298, high=.0550, wall=.0012, tube=.0170):
     """Hollow cap of milky plastic, open below (z = 0 is its rim): a little narrower on top, a round tube inside that ends `tube` over the rim. Rings of points every 4 mm, for the jaws."""
     milk = K.material('panini_milk', (.93, .95, .96), .4, clear=.45)
     zs = np.linspace(.0020, high-.0045, 13)
     out = lambda z: r+(top-r)*z/high
     line = [(r-wall+.0002, 0), (r-.0002, 0), (r, .0008)]+[(out(z), z) for z in zs]+[(top-.0010, high-.0018), (top-.0035, high), (0, high)]
-    inner = [(0, high-wall)]+[(.0165, z) for z in np.linspace(high-wall, tube+.0006, 9)]+[(.0168, tube), (.0175, tube)]+[(.0178, z) for z in np.linspace(tube+.0006, high-wall, 9)]
+    inner = [(0, high-wall)]+[(.0165, z) for z in np.linspace(high-wall, tube+.0006, 9)]+[(.0168, tube),
+            (.0175, tube)]+[(.0178, z) for z in np.linspace(tube+.0006, high-wall, 9)]
     ins = [(top-.0040, high-wall), (top-wall-.0008, high-.0040)]+[(out(z)-wall, z) for z in zs[::-1]]
     cap = K.revolve('cap', line+inner+ins, milk, 72)
     return [cap]
 
 
-@model
+@K.model
 def panini_black_table(top=.025, ground=-.74):
     """Black office table with round corners, its top at z = 0, in the arm's frame; the edge towards the arm runs a little askew."""
     lack, leg = K.material('panini_table_black', (.060, .062, .068), .5), K.material('panini_leg_black', (.03, .03, .032), .4)
@@ -345,34 +413,49 @@ def panini_black_table(top=.025, ground=-.74):
         a, b = (a-p)/np.linalg.norm(a-p), (b-p)/np.linalg.norm(b-p)
         ring += [tuple(p+.05*(a*(1-t)**2+b*t**2)) for t in np.linspace(0, 1, 9)]
     parts = [K.extrude('table_top', ring, -top, 0, lack, .002, 2)]
-    parts += [K.box(f'leg_{i}', (x-.025, y-.025, ground+.0002), (x+.025, y+.025, -top-.0002), leg, .003, 1) for i, (x, y) in enumerate(((.33, -.47), (.88, -.49), (.88, .70), (.24, .70)))]
-    return cut_up(parts)
+    parts += [K.box(f'leg_{i}', (x-.025, y-.025, ground+.0002), (x+.025, y+.025, -top-.0002), leg, .003,
+                    1) for i, (x, y) in enumerate(((.33, -.47), (.88, -.49), (.88, .70), (.24, .70)))]
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def kaist_lab(ground=-.785, h=1.9, light=8.):
     """The room round the black table, only roughly: pale wooden floor, white walls with a grey sill and dark windows on the right, a green curtain far left, a long wooden desk with cartons, black chairs. Arm's frame."""
     from models.kitchen_robot_stand import _oak_floor
     g = ground
-    white, grey, green = K.material('panini_lab_white', (.80, .80, .79), .85), K.material('panini_lab_grey', (.44, .45, .46), .7), K.material('panini_curtain', (.02, .34, .12), .85)
-    wood, box, black = K.material('panini_desk', (.70, .55, .36), .5), K.material('panini_carton', (.58, .40, .24), .8), K.material('panini_chair', (.05, .05, .055), .6)
-    mesh_, pane, lamp = K.material('panini_mesh', (.58, .62, .62), .7), K.material('panini_pane', (.16, .19, .21), .15), K.material('panini_lab_lamp', (1., .99, .96), .5, emit=light)
+    white, grey = K.material('panini_lab_white', (.80, .80, .79), .85), K.material('panini_lab_grey', (.44, .45, .46), .7)
+    green = K.material('panini_curtain', (.02, .34, .12), .85)
+    wood, box = K.material('panini_desk', (.70, .55, .36), .5), K.material('panini_carton', (.58, .40, .24), .8)
+    black = K.material('panini_chair', (.05, .05, .055), .6)
+    mesh_, pane = K.material('panini_mesh', (.58, .62, .62), .7), K.material('panini_pane', (.16, .19, .21), .15)
+    lamp = K.material('panini_lab_lamp', (1., .99, .96), .5, emit=light)
     x0, x1, y0, y1 = -1.5, 3.1, -1.75, 2.3
-    parts = shell('', x0, x1, y0, y1, h, g, white, K.material('panini_lab_floor', rough=.45, image=_oak_floor(TEX/'oak.jpg')), 1.1, white)
+    parts = shell('', x0, x1, y0, y1, h, g, white, K.material('panini_lab_floor', rough=.45, image=_oak_floor(K.TEX/'oak.jpg')), 1.1, white)
     folds = [(1.55+.035*sin(9*t)+.10*t, 1.05+t) for t in np.linspace(0, 1.2, 40)]
     parts.append(K.extrude('curtain', folds+[(x+.012, y) for x, y in folds[::-1]], g+.02, 1.55, green))
-    parts += [K.box('desk', (1.95, -.55, -.055), (2.75, 1.05, -.015), wood, .003, 1)]+[K.box(f'desk_leg_{i}', (x, y, g+.0002), (x+.05, y+.05, -.0552), black) for i, (x, y) in enumerate(((1.98, -.52), (2.67, -.52), (1.98, .97), (2.67, .97)))]
-    parts += [K.box('carton_0', (1.55, .95, g+.0004), (2.05, 1.50, -.02), box, .004, 1), K.box('carton_1', (2.15, .55, -.0148), (2.50, .95, .22), K.material('panini_green_box', (.16, .50, .12), .6), .004, 1), K.box('carton_2', (2.2, -.35, -.0148), (2.5, .05, .12), box, .004, 1),
-              K.box('screen', (2.60, .05, .05), (2.64, .50, .36), black, .004, 1), K.box('sill', (1.1, y0+.0002, g+.0002), (x1-.0002, y0+.30, -.02), grey, .004, 1), K.box('window', (1.2, y0+.0004, .16), (2.9, y0+.03, 1.2), pane, .004, 1),
-              K.box('drawers', (2.05, -1.35, g+.0004), (2.55, -.85, -.13), white, .006, 1), K.box('drawers_low', (2.0498, -1.30, g+.32), (2.0499, -.90, g+.34), black)]
-    parts += [K.box('back', (1.20, -.14, -.30), (1.235, .52, .14), mesh_, .016, 3), K.box('seat', (1.24, -.16, -.36), (1.66, .54, -.31), mesh_, .02, 2), K.box('back_2', (1.35, -.98, -.20), (1.41, -.56, .20), black, .02, 3), K.box('seat_2', (1.42, -1.0, -.34), (1.80, -.54, -.27), black, .02, 2)]
+    parts += [K.box('desk', (1.95, -.55, -.055), (2.75, 1.05, -.015), wood, .003, 1)]+[K.box(f'desk_leg_{i}',
+                    (x, y, g+.0002), (x+.05, y+.05, -.0552),
+                    black) for i, (x, y) in enumerate(((1.98, -.52), (2.67, -.52), (1.98, .97), (2.67, .97)))]
+    parts += [K.box('carton_0', (1.55, .95, g+.0004), (2.05, 1.50, -.02), box, .004, 1),
+              K.box('carton_1', (2.15, .55, -.0148), (2.50, .95, .22), K.material('panini_green_box', (.16, .50, .12), .6), .004, 1),
+              K.box('carton_2', (2.2, -.35, -.0148), (2.5, .05, .12), box, .004, 1),
+              K.box('screen', (2.60, .05, .05), (2.64, .50, .36), black, .004, 1),
+              K.box('sill', (1.1, y0+.0002, g+.0002), (x1-.0002, y0+.30, -.02), grey, .004, 1),
+              K.box('window', (1.2, y0+.0004, .16), (2.9, y0+.03, 1.2), pane, .004, 1),
+              K.box('drawers', (2.05, -1.35, g+.0004), (2.55, -.85, -.13), white, .006, 1),
+              K.box('drawers_low', (2.0498, -1.30, g+.32), (2.0499, -.90, g+.34), black)]
+    parts += [K.box('back', (1.20, -.14, -.30), (1.235, .52, .14), mesh_, .016, 3),
+              K.box('seat', (1.24, -.16, -.36), (1.66, .54, -.31), mesh_, .02, 2),
+              K.box('back_2', (1.35, -.98, -.20), (1.41, -.56, .20), black, .02, 3),
+              K.box('seat_2', (1.42, -1.0, -.34), (1.80, -.54, -.27), black, .02, 2)]
     for i, (x, y) in enumerate(((1.45, .19), (1.62, -.77))):
         parts += [K.move(K.revolve(f'post_{i}', [(0, g+.05), (.22, g+.05), (.22, g+.08), (.025, g+.10), (.025, -.3602), (0, -.3602)], black, 20), (x, y, 0))]
-    parts += [K.box(f'lamp_{i}', (x-.35, y-.10, h-.03), (x+.35, y+.10, h-.0004), lamp, .008, 1) for i, (x, y) in enumerate(((-.3, -.9), (-.3, .9), (1.4, -.9), (1.4, .9)))]
-    return cut_up(parts)
+    parts += [K.box(f'lamp_{i}', (x-.35, y-.10, h-.03), (x+.35, y+.10, h-.0004), lamp, .008,
+                    1) for i, (x, y) in enumerate(((-.3, -.9), (-.3, .9), (1.4, -.9), (1.4, .9)))]
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def square_shaker(half=.0222, high=.1105, neck=.0184):
     """Square clear jar for spices, almost empty, with a grey sifter in its neck and a paper label on one side (-y); drawn as pale solid glass. Mesh points every 4 to 5 mm."""
     glass, grey = K.material('panini_shaker_glass', (.36, .33, .27), .12), K.material('panini_sifter', (.66, .66, .62), .5)
@@ -394,7 +477,7 @@ def square_shaker(half=.0222, high=.1105, neck=.0184):
     return [jar]
 
 
-@model
+@K.model
 def shaker_cap(r=.0220, high=.0125, inside=.0206, deep=.0105):
     """White painted metal cap, 44 mm, hollow: it goes over the neck of square_shaker with 2 mm of play, without a thread. Stands on z = 0 with its open side down, mesh points every 4 mm round its rim."""
     white = K.material('panini_cap_white', (.80, .80, .77), .33, .15)
@@ -402,7 +485,7 @@ def shaker_cap(r=.0220, high=.0125, inside=.0206, deep=.0105):
     return [K.revolve('shaker_cap', [(0, deep), (.010, deep), (inside-.0010, deep), (inside, deep-.0010), (inside, .0050)]+side+[(.012, high+.0002), (0, high+.0002)], white, 40)]
 
 
-@model
+@K.model
 def panini_dining():
     """dark_dining, the same table two days on: without the spoons and the jar that lay where this task's jar and cap stand, the straw hat farther back."""
     from models.play_kitchen import dark_dining
@@ -418,10 +501,10 @@ def _maple(path, n=768):
     return T._save(path, T._mix((.68, .58, .41), (.80, .72, .55), np.clip(.55*f+.45*g, 0, 1)))
 
 
-@model
+@K.model
 def wood_maple_table(ground=-.72):
     """Dining table of light wood with a rounded pale edge and grey legs, its top at z = 0, in the arm's frame: the near corner at (.435, .391), the short end stands at a wall."""
-    wood, edge, grey = K.material('panini_maple', rough=.35, image=_maple(TEX/'panini_maple.jpg')), K.material('panini_edge', (.74, .58, .38), .4), K.material('panini_leg_grey', (.25, .27, .30), .6)
+    wood, edge, grey = K.material('panini_maple', rough=.35, image=_maple(K.TEX/'panini_maple.jpg')), K.material('panini_edge', (.74, .58, .38), .4), K.material('panini_leg_grey', (.25, .27, .30), .6)
     u, v = np.array([cos(radians(-3.8)), sin(radians(-3.8))]), np.array([-sin(radians(-3.8)), cos(radians(-3.8))])
     A, X, Y = np.array([.435, .391]), .770, 1.232                                      # x along the near edge, y back towards the wall
     at = lambda a, b: tuple(A+a*u-b*v)
@@ -433,10 +516,10 @@ def wood_maple_table(ground=-.72):
         parts.append(K.move(K.box(f'table_leg_{i}', (0, -.06, ground+.0002), (.06, 0, -.0322), grey, .004, 1), (*at(a, b), 0), (0, 0, -3.8)))
     for i, (a, b, s, d) in enumerate(((.082, .03, X-.164, .02), (.082, Y-.05, X-.164, .02), (.03, .082, .02, Y-.164), (X-.05, .082, .02, Y-.164))):
         parts.append(K.move(K.box(f'table_rail_{i}', (0, -d, -.105), (s, 0, -.0324), grey, .002, 1), (*at(a, b), 0), (0, 0, -3.8)))
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def maple_room(ground=-.72, h=1.55, light=6.):
     """The flat round the maple table, z = 0 its top, the arm's frame: oak floor, white walls, a grey door with a notice, a kitchen with an oven, five chairs, a cloth bag, a desk; all fixed."""
     from models.kitchen_robot_stand import _oak_floor
@@ -446,7 +529,7 @@ def maple_room(ground=-.72, h=1.55, light=6.):
     unit, stone, lamp = K.material('panini_unit', (.60, .44, .26), .5), K.material('panini_stone', (.20, .21, .20), .4), K.material('panini_flat_lamp', (1., .97, .92), .5, emit=light)
     canvas, green, paper = K.material('panini_canvas', (.72, .69, .60), .9), K.material('panini_green', (.0, .22, .10), .8), K.material('panini_paper', (.86, .86, .84), .8)
     x0, x1, y0, y1 = -1.7, 3.25, -.955, 3.2
-    parts = shell('', x0, x1, y0, y1, h, g, white, K.material('panini_flat_floor', rough=.45, image=_oak_floor(TEX/'oak.jpg')), 1.1, white)
+    parts = shell('', x0, x1, y0, y1, h, g, white, K.material('panini_flat_floor', rough=.45, image=_oak_floor(K.TEX/'oak.jpg')), 1.1, white)
     parts += [K.box('door', (x1-.03, -.85, g+.01), (x1-.0004, .02, 1.25), door, .004, 1), K.box('door_lock', (x1-.055, -.12, .45), (x1-.0304, -.05, .72), black, .006, 1), K.box('door_grip', (x1-.08, -.22, .36), (x1-.0304, -.06, .38), steel, .004, 1),
               K.box('door_notice', (x1-.0312, -.62, .60), (x1-.0302, -.40, .95), paper)]
     # The kitchen on the left: a stack of drawers, the oven, more units.
@@ -482,7 +565,7 @@ def maple_room(ground=-.72, h=1.55, light=6.):
               K.box('desk_box', (-.02, .70, -.0148), (.14, .80, .045), K.material('panini_blue_grey', (.12, .17, .26), .5), .004, 1), K.box('desk_screen', (-.36, .92, -.0148), (.05, .95, .20), paper, .003, 1),
               K.box('bin', (2.15, 1.75, g+.0002), (2.45, 2.05, -.25), steel, .03, 2)]
     parts += [K.box(f'lamp_{i}', (x-.30, y-.30, h-.03), (x+.30, y+.30, h-.0004), lamp, .008, 1) for i, (x, y) in enumerate(((.2, 1.1), (1.9, .5), (1.6, 2.2)))]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
 def _heap_at(name, x, y, rx, ry, high, mat, seed, z=0.):
@@ -490,7 +573,7 @@ def _heap_at(name, x, y, rx, ry, high, mat, seed, z=0.):
     return K.move(_crumple(name, 0, 0, rx, ry, high, mat, seed), (x, y, z+.0002))
 
 
-@model
+@K.model
 def maple_things():
     """What lies on the maple table and is not touched, z = 0 the table, the arm's frame: a pale yellow towel, a white cap, a red panda of plush, a paper roll on a stand, a cereal box, a bag, a tub. Fixed."""
     from models.wall_tap import heap
@@ -517,7 +600,7 @@ def maple_things():
     return parts
 
 
-@model
+@K.model
 def pill_bottle(high=.0915):
     """Brown-black bottle for tablets with a label, its neck without the cap; drawn full, the mouth is a black disc. Mesh points every 4 to 5 mm."""
     dark, label, black = K.material('panini_bottle', (.030, .017, .012), .15), K.material('panini_bottle_label', (.42, .34, .20), .6), K.material('panini_mouth', (.004, .004, .004), .9)
@@ -527,7 +610,7 @@ def pill_bottle(high=.0915):
     return [K.paint(ob, black, lambda c, n: c.z > high-.0002)]
 
 
-@model
+@K.model
 def brown_cap(r=.0195, high=.018, inside=.0180, deep=.0103):
     """Dark brown cap of pill_bottle, hollow, without a thread: it rests on the bottle's mouth some 5 mm higher than a cap that is screwed down, as in the video. Stands on z = 0 with its open side down."""
     brown = K.material('panini_cap_brown', (.13, .030, .036), .6)
@@ -535,7 +618,7 @@ def brown_cap(r=.0195, high=.018, inside=.0180, deep=.0103):
     return [K.revolve('brown_cap', [(0, deep), (.009, deep), (inside-.0010, deep), (inside, deep-.0010), (inside, .0050)]+side+[(.010, high+.0001), (0, high+.0001)], brown, 40)]
 
 
-@model
+@K.model
 def flat_red_lid(r=.0215, high=.0070):
     """Flat red lid of a jar, printed white."""
     red, pale = K.material('panini_lid_red', (.62, .02, .03), .4), K.material('panini_lid_print', (.80, .60, .58), .5)
@@ -543,7 +626,7 @@ def flat_red_lid(r=.0215, high=.0070):
     return [K.paint(ob, pale, lambda c, n: n.z > .9 and abs(c.y) < .0035 and abs(c.x) < .0105)]
 
 
-@model
+@K.model
 def wipes(x=.066, y=.030, high=.020):
     """Small blue packet of wipes, a flat soft pillow with crimped ends, drawn stiff."""
     blue, pale = K.material('wipes', (.02, .12, .50), .35), K.material('panini_wipes_print', (.35, .62, .85), .4)

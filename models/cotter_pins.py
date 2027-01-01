@@ -1,10 +1,9 @@
 """Loose hardware from the TacVerse locating pin recording."""
 from math import cos, sin, pi
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def cotter_bolt(r, h, bore):
     steel = K.material('nickel', (.56,.55,.51), .32, .63)
     body = K.revolve('bolt', [(0,0),(r+.0028,0),(r+.0028,.003),(r,.003),
@@ -15,7 +14,7 @@ def cotter_bolt(r, h, bore):
     return [body]
 
 
-@model
+@K.model
 def split_pin(r, length):
     steel = K.material('zinc', (.44,.46,.49), .34, .58)
     # Paired half-round legs of the split pin. The longer one sticks out.
@@ -31,7 +30,7 @@ def split_pin(r, length):
     return parts
 
 
-@model
+@K.model
 def cotter_bench():
     return [K.box('top',(-.15,-.68,-.035),(1.03,.68,0),K.material('white',(.76,.75,.7))),
             K.box('light',(.02,-.58,1.25),(.94,.35,1.28),K.material('panel',(1.,.98,.95),emit=10)),

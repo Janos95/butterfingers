@@ -15,7 +15,6 @@ def white_lock_door(blade_t=.0106, blade_h=.036, blade_d=.026, floor_z=-1.03):
     """White panelled room door in a purple-walled hallway with a rotating brass deadbolt thumbturn (`lock`).
     Origin at the deadbolt thumbturn center (0, 0, 0), door face at y = +0.032, room toward -y, right wall toward +x.
     `lock` hinges about [0, -1, 0] (positive = anticlockwise looking at the door from the room)."""
-    from models.furniture import _dense
     white = K.material('burl_door_white', (.91, .91, .90), .42)
     purple = K.material('burl_wall_purple', (.17, .12, .34), .68)
     wood = K.material('burl_floor_oak', rough=.46, image=T.planks(TEX/'burl_oak.png', 16))
@@ -60,11 +59,10 @@ def white_lock_door(blade_t=.0106, blade_h=.036, blade_d=.026, floor_z=-1.03):
                  (0, y_back, 0), (90, 0, 0))
     zb0, zb1 = -blade_h/2, blade_h/2
     blade = K.box('blade', (-blade_t/2, y_front, zb0), (blade_t/2, y_back-.001, zb1), brass, .0016, 2)
-    _dense(blade, (-blade_t/2, y_front, zb0), (blade_t/2, y_back-.001, zb1), .005)
+    K.bisect(blade, (-blade_t/2, y_front, zb0), (blade_t/2, y_back-.001, zb1), .005)
     lock = K.join(hub, blade)
 
-    from models.lab_tableware import cut_up
-    big = cut_up([wall_r, wall_l, wall_t, floor, wall_s, wall_b])
+    big = K.cut_up([wall_r, wall_l, wall_t, floor, wall_s, wall_b])
     parts = [door, jamb_r, jamb_l, jamb_t, base_r,
              sw_plate, sw_r1, sw_r2, knob, escut, *big, lock]
     return parts, {'lock': dict(joint='hinge', axis=[0., -1., 0.], limits=[float(np.radians(-15.)), float(np.radians(105.))], q0=0.)}
@@ -132,7 +130,6 @@ def calc(width=.096, length=.146, thick=.0106, rise=0., overhang=.024):
     """Silver-grey desk calculator with UV-mapped keypad buttons and olive LCD display, key end toward -y, display toward +y.
     Origin at center of underside on z = 0."""
     from models.office import _keypad
-    from models.furniture import _dense
     silver = K.material('burl_calc_silver', (.64, .65, .67), .30, .55)
     dark = K.material('burl_calc_dark', (.08, .08, .09), .42)
     lcd = K.material('burl_calc_lcd', (.36, .40, .33), .16)
@@ -143,7 +140,7 @@ def calc(width=.096, length=.146, thick=.0106, rise=0., overhang=.024):
     if rise <= 0.:
         # Silver chassis (slightly recessed by 0.4 mm under keypad/LCD so total thickness stays exact `thick`)
         ob = K.box('calc', (-w, -l, 0), (w, l, thick-.0004), silver, .0016, 2)
-        _dense(ob, (-w, -l, 0), (w, l, thick-.0004), .005)
+        K.bisect(ob, (-w, -l, 0), (w, l, thick-.0004), .005)
         # UV-mapped keypad plate (0-9, +, -, x, /, AC, CE buttons crisp at 256x256!)
         pad = K.fit_uv(K.box('keypad', (-w+.006, -l+.007, thick-.0012), (w-.006, split-.004, thick), keys),
                        (-w+.006, -l+.007), (w-.006, split-.004))
@@ -164,7 +161,7 @@ def calc(width=.096, length=.146, thick=.0106, rise=0., overhang=.024):
     disp = K.move(K.box('disp', (-w+.010, .006, thick-.001), (w-.010, nose_l-.008, thick+.0008), lcd),
                   (0, split, 0), (rise, 0, 0))
     ob = K.join(K.join(ob, pad), disp)
-    _dense(ob, (-w, -l, 0), (w, l, thick+.015), .005)
+    K.bisect(ob, (-w, -l, 0), (w, l, thick+.015), .005)
     return [ob]
 
 
@@ -188,7 +185,6 @@ def door_blue_marker(r=.0081, length=.118, rgb=(.06, .34, .78)):
 @model
 def concrete_room(x0=-1.6, x1=1.2, y0=-1.5, y1=2.2, z0=-.74, h=2.4):
     """Purple-walled modern room with oak plank floor and bright side window for calc_in_bowl."""
-    from models.lab_tableware import cut_up
     purple = K.material('burl_room_purple', (.17, .12, .34), .68)
     white = K.material('burl_room_white', (.92, .92, .91), .55)
     wood = K.material('burl_room_oak', rough=.46, image=T.planks(TEX/'burl_oak.png', 16))
@@ -206,14 +202,13 @@ def concrete_room(x0=-1.6, x1=1.2, y0=-1.5, y1=2.2, z0=-.74, h=2.4):
         K.box('lamp_a', (-.75, -.35, z0+h-.03), (min(.75, x1-.06), .45, z0+h), lamp),
         K.box('lamp_b', (-.75, .65, z0+h-.03), (min(.75, x1-.06), 1.35, z0+h), lamp),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
 @model
 def niche_desk(width=.96, depth=.52, height=.74):
     """Built-in butcher-block oak desk inside a cream-walled alcove niche with doorway trim and purple outer wall.
     Origin at desk front-right corner on z = 0, desk extends toward +x (depth into niche) and +y (left along niche)."""
-    from models.lab_tableware import cut_up
     oak = K.material('burl_niche_oak', rough=.42, image=T.planks(TEX/'burl_oak.png', 14))
     cream = K.material('burl_niche_cream', (.84, .81, .74), .68)
     white = K.material('burl_niche_white', (.91, .91, .90), .45)
@@ -240,7 +235,7 @@ def niche_desk(width=.96, depth=.52, height=.74):
     ceil = K.box('ceiling', (-1.85, -1.65, 1.55), (depth+.1, width+1.65, 1.60), white)
     lamp_a = K.box('lamp_niche', (.05, .10, 1.51), (.45, width-.10, 1.545), lamp)
     lamp_b = K.box('lamp_room', (-1.15, -.85, 1.51), (-.25, width+.55, 1.545), lamp)
-    big = cut_up([checkerboard_back, checkerboard_right, checkerboard_left, wall_or, wall_ol, wall_hx, wall_hy0, wall_hy1, floor, ceil])
+    big = K.cut_up([checkerboard_back, checkerboard_right, checkerboard_left, wall_or, wall_ol, wall_hx, wall_hy0, wall_hy1, floor, ceil])
     return [top, apron, trim_r, trim_l, lamp_a, lamp_b, *big]
 
 
@@ -249,8 +244,6 @@ def white_door(width=.85, height=2.08, thick=.038, lever_r=.785, lever_t=.021, l
     """White flush interior room door in a grey-purple wall with a brushed-steel horizontal lever handle.
     Origin on the vertical hinge axis at lever height (z = 0), door extends along -y (0 to -width), swings open toward +x.
     `door` hinges about [0, 0, 1]."""
-    from models.furniture import _dense
-    from models.lab_tableware import cut_up
     white = K.material('burl_rdoor_white', (.92, .92, .91), .38)
     grey = K.material('burl_rdoor_wall', (.43, .42, .49), .68)
     steel = K.material('burl_rdoor_steel', (.68, .69, .70), .24, .90)
@@ -287,10 +280,10 @@ def white_door(width=.85, height=2.08, thick=.038, lever_r=.785, lever_t=.021, l
     x_bar = -thick/2 - .040
     bar = K.box('bar', (x_bar-lever_t/2, -lever_r-.008, -lever_h/2),
                 (x_bar+lever_t/2, -lever_r+lever_l, lever_h/2), steel, .0016, 2)
-    _dense(bar, (x_bar-lever_t/2, -lever_r-.008, -lever_h/2),
+    K.bisect(bar, (x_bar-lever_t/2, -lever_r-.008, -lever_h/2),
            (x_bar+lever_t/2, -lever_r+lever_l, lever_h/2), .005)
     door_ob = K.join(K.join(K.join(slab, ros), neck), bar)
 
-    big = cut_up([wall_l, wall_r, wall_t, hall_b, hall_l, hall_r, hall_t, floor, ceil])
+    big = K.cut_up([wall_l, wall_r, wall_t, hall_b, hall_l, hall_r, hall_t, floor, ceil])
     return [jamb_h, jamb_l, jamb_t, lamp_rm, lamp_hl, *big, door_ob], {'door': dict(joint='hinge', axis=[0., 0., 1.], limits=[-5., 95.], q0=0.)}
 

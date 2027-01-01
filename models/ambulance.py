@@ -5,7 +5,6 @@ nusar-2021_action_both_9035-c08c_9035_user_id_2021-02-04_172543 (CC BY-NC 4.0).
 Units in metres, +X front of van, +Y left, +Z up.
 """
 from models import kit as K, ambulance_decals as F
-from models.kit import model
 
 STUD_P = 6.5    # half-pitch of 2x2 stud group (13 mm pitch), mm
 STUD_H = 4.5    # stud height, mm
@@ -92,7 +91,7 @@ def _lightbar(prefix, cx, z0, M):
     return [_round_edges(p, r) for p, r in zip(bar, (2.2, 1.2, 2.2))]
 
 
-@model
+@K.model
 def ambulance_chassis():
     """Black lower chassis, z=0 on table, flat top at z=38 mm from x=-62 to +66, +x front."""
     M = _mats()
@@ -122,7 +121,7 @@ def ambulance_chassis():
     return parts
 
 
-@model
+@K.model
 def ambulance_interior():
     """Black interior seat/console block. Bottom rim at z=0, seats face +x.
     Outer base 42 x 46 mm (symmetric under 180 deg rotation), 4 underside pins into chassis studs."""
@@ -148,7 +147,7 @@ def ambulance_interior():
     return parts
 
 
-@model
+@K.model
 def ambulance_cab():
     """Green front cab shell. Bottom rests flat on chassis z=38 mm (local z=0), +x front.
     Inner cavity x in [-22.5, +22.5], y in [-24.5, +24.5] encloses ambulance_interior (42x46) with 1.5 mm per side."""
@@ -194,7 +193,7 @@ def ambulance_cab():
     return P
 
 
-@model
+@K.model
 def ambulance_cab_roof():
     """Grey beacon cab roof cap. Bottom rim at z=0 (rests on cab top z=38+47=85 mm); rests flat on its plug (z=-3.0) on table."""
     M = _mats()
@@ -211,7 +210,7 @@ def ambulance_cab_roof():
     return P
 
 
-@model
+@K.model
 def ambulance_bumper():
     """Grey front bumper. Bottom of bar and tongue flush at z=0 (stands dead-flat on table; sits at z=29.2 mm in chassis slot z=29.0..34.8)."""
     M = _mats()
@@ -224,7 +223,7 @@ def ambulance_bumper():
     return parts
 
 
-@model
+@K.model
 def ambulance_rear_deck():
     """Green rear deck with 4 tall corner posts. Bottom rim at z=0 (rests on chassis z=38 mm).
     Shorter rear skirt (-x) and raised rear lip distinguish rear (-x) from front (+x)."""
@@ -252,7 +251,7 @@ def ambulance_rear_deck():
     return P
 
 
-@model
+@K.model
 def ambulance_white_box():
     """White rear ambulance box shell. Bottom rim at z=0 (rests on rear deck z=48 mm)."""
     M = _mats()
@@ -276,7 +275,7 @@ def ambulance_white_box():
     return P
 
 
-@model
+@K.model
 def ambulance_roof_hatch():
     """Green rear roof hatch cover. Bottom rim at z=0 (rests on white box roof z=86 mm).
     Vertical 5.8 mm base skirt provides flat vertical faces for the jaws; tapered cap above."""
@@ -298,6 +297,6 @@ def ambulance_roof_hatch():
     return P
 
 
-@model
+@K.model
 def ambulance_table():
     return F.bench(_mats())

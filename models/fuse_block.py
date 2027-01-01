@@ -1,7 +1,6 @@
 """Models: six blade fuses and the block they plug into. Metres.
 Seen in Unitree G1_Dex1_Insert_Electronic_Components (Apache-2.0), wrist pictures at 8 and 170 s. The fuse is a usual ATO blade fuse (19.1 wide, 5.1 thick, tabs 5.2 x .65), the block is measured against it."""
 from models import kit as K
-from models.kit import model
 
 PITCH, TAB, FLOOR = .015, .00485, .022                      # rows along y; the tabs' middles at +-TAB; the floor of the pockets, on which a fuse stands when it is all the way in
 THROAT = .0180                                              # where the contacts are narrowest
@@ -14,17 +13,19 @@ def fuse(name, rgb, at=(0, 0, 0)):
     cap = K.extrude(f'cap{name}', K.subdivide(K.rounded_rect((-.00255, .0075), (.00255, .0119), .0005, 2), .0008), -.00955, .00955, body, axes='yzx')          # many corners round its ends: jaws that cover only a part of them still find several
     parts = [low, cap]
     for i, x in enumerate((-TAB, TAB)):
-        parts.append(K.extrude(f'tab{name}{i}', [(-.000325, .0003), (-.000325, -.0056), (0., -.0066), (.000325, -.0056), (.000325, .0003)], x-.0026, x+.0026, tin, axes='yzx'))
+        parts.append(K.extrude(f'tab{name}{i}',
+                               [(-.000325, .0003), (-.000325, -.0056), (0., -.0066), (.000325, -.0056), (.000325, .0003)],
+                               x-.0026, x+.0026, tin, axes='yzx'))
     return [K.move(p, at) for p in parts]
 
 
-@model
+@K.model
 def blade_fuse(rgb):
     """Origin at the middle of the body's lower face, tabs towards -z, the wide side along x."""
     return fuse('', rgb)
 
 
-@model
+@K.model
 def fuse_block(full=()):
     """Origin under its middle. STAND-IN for the bending contact arms: in every slot one side is a stiff strip, the other a stiff strip on a spring (slides springN) that gives way for both sides.
     full: colours of the fuses that sit in the first slots already, as parts of the block."""
@@ -67,7 +68,7 @@ def fuse_block(full=()):
     return parts, move
 
 
-@model
+@K.model
 def yellow_mat():
     return [K.box('mat', (-.366, -.215, -.003), (.366, .215, 0), K.material('yellow', (.84, .65, .052)), .001),
             K.box('table', (-.6, -.23, -.038), (.6, .54, -.0031), K.material('grey', (.62, .63, .60)), .005)]

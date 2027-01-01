@@ -2,10 +2,9 @@
 from math import cos, sin, pi
 
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def battery_spring_contact():
     tin = K.material('nickel', (.62, .60, .56), .3, .85)
     # 4.57 mm inner opening at the working end. Wire diameter

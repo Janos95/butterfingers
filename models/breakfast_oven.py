@@ -3,14 +3,11 @@
 Measured by triangulating calibrated DROID room cameras on PennPAL+acda9df3 (2023-07-10, 2023-06-20, 2023-07-07).
 All models stand on z = 0 with closed watertight solids and real wall thickness.
 """
-from math import cos, pi, sin
+from math import pi, sin
 
 import numpy as np
 
 from models import kit as K
-from models.doors import hinged
-from models.lab_tableware import cut_up
-from models.kit import model
 
 
 def _aqua():
@@ -52,7 +49,7 @@ def _wire_parts(prefix, x0, x1, y0, y1, z, mat, r_outer=.0025, r_inner=.0016):
     return whole
 
 
-@model
+@K.model
 def breakfast_oven(rack='fixed', rack_q0=.0, door_limit=1.60, door_fixed=False):
     """Light-blue 3-in-1 retro breakfast station (toaster oven + top griddle + right-side coffee maker).
 
@@ -143,18 +140,18 @@ def breakfast_oven(rack='fixed', rack_q0=.0, door_limit=1.60, door_fixed=False):
         parts.append(K.move(door, (hx, 0., hz)))
         return parts, joints
     parts.append(door)
-    joints['door'] = hinged(door, (hx, 0., hz), (0., door_limit), 0., (0., -1., 0.))
+    joints['door'] = K.hinged(door, (hx, 0., hz), (0., door_limit), 0., (0., -1., 0.))
     return parts, joints
 
 
-@model
+@K.model
 def chrome_oven_rack():
     """Loose removable chrome wire rack for the breakfast toaster oven (0.156 x 0.204 m, z=0 is bottom of wire)."""
     steel = _steel()
     return [_wire_parts('oven_rack', -.078, .078, -.102, .102, .0022, steel, r_outer=.0022, r_inner=.0014)]
 
 
-@model
+@K.model
 def breakfast_table(depth=.82, y0=-1.10, y1=1.10, ground=-.72, h=1.80):
     """White PennPAL lab table (top z = 0, near edge at x = 0, extending to +depth) with grey pleated curtain and lab room."""
     white = K.material('breakfast_table_white', (.89, .89, .86), .35)
@@ -180,14 +177,14 @@ def breakfast_table(depth=.82, y0=-1.10, y1=1.10, ground=-.72, h=1.80):
         K.box('wall_rear', (depth + .3803, Y0, ground), (depth + .48, Y1, h), wall_m),
         K.box('ceiling', (X - .1, Y0 - .1, h), (depth + .48, Y1 + .1, h + .08), ceil_m),
     ]
-    return cut_up(parts + [K.box(f'lamp_{i}', lo, hi, lamp_m) for i, (lo, hi) in enumerate((
+    return K.cut_up(parts + [K.box(f'lamp_{i}', lo, hi, lamp_m) for i, (lo, hi) in enumerate((
         ((-.25, -.75, h - .04), (.35, -.15, h - .0005)),
         ((-.25, .35, h - .04), (.35, .95, h - .0005)),
         ((-1.2, -.2, h - .04), (-.6, .4, h - .0005)),
     ))])
 
 
-@model
+@K.model
 def breakfast_black_tray(length=.220, width=.138, height=.034):
     """Black rectangular plastic roasting/oven tray (z = 0 is bottom, centered in x, y)."""
     black = K.material('breakfast_tray_black', (.04, .042, .048), .28)
@@ -199,21 +196,21 @@ def breakfast_black_tray(length=.220, width=.138, height=.034):
     ], black)]
 
 
-@model
+@K.model
 def grey_plate(r=.108, height=.020):
     """Dark slate-grey plastic toy plate (z = 0 is bottom)."""
     slate = K.material('breakfast_slate_plate', (.22, .25, .26), .42)
     return [K.revolve('grey_plate', [(0, 0), (.072, 0), (r, height - .002), (r - .002, height), (.071, .0045), (0, .0045)], slate, 64)]
 
 
-@model
+@K.model
 def small_toy_cup(r=.034, foot=.025, height=.082, rgb=(.06, .48, .18)):
     """Small coloured plastic kitchen cup (z = 0 is bottom)."""
     mat = K.material(f'breakfast_cup_{int(rgb[0]*99)}_{int(rgb[1]*99)}_{int(rgb[2]*99)}', rgb, .32)
     return [K.revolve('small_toy_cup', [(0, 0), (foot, 0), (r, height), (r - .0025, height), (foot - .002, .004), (0, .004)], mat, 40)]
 
 
-@model
+@K.model
 def toy_burger(r=.034, height=.050):
     """Plastic toy burger (bottom bun, red tomato, green lettuce, brown patty, domed top bun), one solid piece (z = 0 bottom)."""
     bun = K.material('breakfast_bun', (.78, .54, .22), .55)
@@ -234,7 +231,7 @@ def toy_burger(r=.034, height=.050):
     return [p]
 
 
-@model
+@K.model
 def blue_pot(r=.0595, height=.070, wall=.0045):
     """Small teal-blue plastic toy stockpot with two opposite grey ear handles (z = 0 bottom)."""
     teal = K.material('breakfast_pot_teal', (.03, .36, .45), .22)

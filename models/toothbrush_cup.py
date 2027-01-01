@@ -1,8 +1,7 @@
 """(iliad-workshop: bathroom 5e938e3b, tables 7ae1bcff & sbd7d2c6)."""
-from math import cos, pi, radians, sin
+from math import cos, pi, sin
 
 from models import kit as K
-from models.kit import model
 
 
 def _dense_box(name, lo, hi, mat, step=.0045, bevel=.001, seg=1, faces=('x', 'y')):
@@ -29,7 +28,7 @@ def _dense_box(name, lo, hi, mat, step=.0045, bevel=.001, seg=1, faces=('x', 'y'
     return o
 
 
-@model
+@K.model
 def blue_toothbrush(length=.186, grip_w=.0126, handle_r=.0056):
     """Blue-and-white adult toothbrush standing along +z (z=0 handle butt, z=length head tip).
     Dense ~4.5 mm rings on the upper neck and head where the Robotiq jaws pinch (width 12.6 mm)."""
@@ -71,7 +70,7 @@ def blue_toothbrush(length=.186, grip_w=.0126, handle_r=.0056):
     return [body]
 
 
-@model
+@K.model
 def small_floss_box(sx=.042, sy=.052, sz=.022):
     """Small bright-blue dental floss dispenser resting on z=0."""
     blue = K.material('dental_floss_blue', (.08, .28, .78), .28)
@@ -81,7 +80,7 @@ def small_floss_box(sx=.042, sy=.052, sz=.022):
     return [box]
 
 
-@model
+@K.model
 def toothbrush_tan_table(x0=.22, x1=.95, y0=-.55, y1=.65, ground=-.72, mat_y=-.08):
     """Warm tan/mustard wood table (sbd7d2c6) with white paper mat on the back-left, dark grey room & overhead lamps."""
     tan = K.material('dental_tan_wood', (.62, .50, .28), .48)
@@ -114,7 +113,7 @@ def toothbrush_tan_table(x0=.22, x1=.95, y0=-.55, y1=.65, ground=-.72, mat_y=-.0
     return parts
 
 
-@model
+@K.model
 def toothbrush_black_cup(r=.0425, height=.098, wall=.0055, reach=.032, strap=.013, thick=.007):
     """Matte-black ceramic mug standing on z=0 with dense ~4.5 mm rim rings for clean rim grasp."""
     black = K.material('dental_matte_black', (.055, .055, .058), .45)
@@ -146,7 +145,7 @@ def toothbrush_black_cup(r=.0425, height=.098, wall=.0055, reach=.032, strap=.01
     return [K.join(mug, handle)]
 
 
-@model
+@K.model
 def silver_sharpie(r=.0062, length=.136):
     """Silver-grey Sharpie marker with bright blue cap, along +z (z=0 bottom butt, z=length cap tip)."""
     silver = K.material('dental_sh_silver', (.70, .72, .74), .32, .25)
@@ -162,7 +161,7 @@ def silver_sharpie(r=.0062, length=.136):
     return [pen]
 
 
-@model
+@K.model
 def toothbrush_small_pot(r=.056, height=.062):
     """Small stainless steel pot with two side loop handles (prop on white mat)."""
     steel = K.material('dental_pot_steel', (.68, .70, .72), .22, .90)
@@ -171,7 +170,7 @@ def toothbrush_small_pot(r=.056, height=.062):
     return [pot]
 
 
-@model
+@K.model
 def toothbrush_wood_block(length=.118, width=.0391, height=.022, hole_r=.0085):
     """Natural wood 3-hole toy block centered at x=0, y=0, resting on z=0.
     Length along +x, gripped width (39.1 mm) along y, dense ~4.5 mm mesh on side faces."""
@@ -186,7 +185,7 @@ def toothbrush_wood_block(length=.118, width=.0391, height=.022, hole_r=.0085):
     return [blk]
 
 
-@model
+@K.model
 def black_case(sx=.180, sy=.225, h=.046, wall=.010, floor_z=.018, slot_x0=-.068, slot_x1=-.008, slot_y0=-.088, slot_y1=.052):
     """Open black tool organizer case with white molded interior tray and translucent-pale lid open flat behind it (-x).
     Origin at center of black case bottom on z=0; top-left rectangular slot is along y in [slot_y0, slot_y1], x in [slot_x0, slot_x1]."""
@@ -225,7 +224,8 @@ def black_case(sx=.180, sy=.225, h=.046, wall=.010, floor_z=.018, slot_x0=-.068,
         parts.append(K.box('tray_py', (slot_x0 + .0003, slot_y1, floor_z + .0002), (slot_x1 - .0003, y1 - wall - .0003, th), white, .002, 1))
     # Right side molded white tray deck (lowered pocket + cross divider for visual match)
     if div_x1 + .001 < x1 - wall - .002:
-        parts.append(K.box('tray_r_low', (div_x1 + .0003, y0 + wall + .0003, floor_z + .0002), (x1 - wall - .0003, y1 - wall - .0003, floor_z + .012), white, .002, 1))
+        parts.append(K.box('tray_r_low', (div_x1 + .0003, y0 + wall + .0003, floor_z + .0002),
+                           (x1 - wall - .0003, y1 - wall - .0003, floor_z + .012), white, .002, 1))
         parts.append(K.box('tray_r_mid', (div_x1 + .0003, -.010, floor_z + .0122), (x1 - wall - .0003, .008, th), white, .002, 1))
     # Two red front latches on +x face
     for ly in (-.058, .058):
@@ -242,7 +242,7 @@ def black_case(sx=.180, sy=.225, h=.046, wall=.010, floor_z=.018, slot_x0=-.068,
     return parts
 
 
-@model
+@K.model
 def red_teapot(r=.048, h=.082):
     """Small bright-red toy plastic teapot on the workshop table (prop)."""
     red = K.material('dental_tp_red', (.82, .10, .06), .28)
@@ -252,7 +252,7 @@ def red_teapot(r=.048, h=.082):
     return [K.join(body, spout)]
 
 
-@model
+@K.model
 def toothbrush_whiteboard(w=.34, h=.24, tilt=20.):
     """Mini tabletop whiteboard standing on black table legs (prop at back of 7ae1bcff table)."""
     white = K.material('dental_wb_white', (.92, .93, .94), .25)

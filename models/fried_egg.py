@@ -3,26 +3,26 @@ Scale: the raw egg beside the plate is 45 mm thick. Wok 330 mm across inside, bl
 from math import cos, pi, radians, sin, sqrt
 
 from models import kit as K
-from models.kit import model
 
 R, OPEN, UP = .1908, .165, .100                          # wok: radius of its bowl, half its opening, height of its lowest inner point above the counter
 BLADE, BEND, STRAP, HANDLE = .075, 42., .130, .120       # spatula: length of the blade, angle of the strap to the blade, lengths
 
 
-@model
+@K.model
 def wok():
     """Grey wok. Origin on the counter below its middle, where the stove below (flat_stove) carries it; its handle to -x."""
     return _wok()[:2]
 
 
-@model
+@K.model
 def flat_stove():
     """Flat gas stove with a trivet of four arms, for wok."""
     return _wok(False)
 
 
 def _wok(wok=True):
-    iron, steel, black, blue = K.material('egg_iron', (.36, .36, .35), .38, .55), K.material('flat_stove', (.70, .71, .72), .3, .7), K.material('egg_black', (.03, .03, .03), .5), K.material('egg_glass', (.05, .16, .24), .15)
+    iron, steel = K.material('egg_iron', (.36, .36, .35), .38, .55), K.material('flat_stove', (.70, .71, .72), .3, .7)
+    black, blue = K.material('egg_black', (.03, .03, .03), .5), K.material('egg_glass', (.05, .16, .24), .15)
     w, c, n = .0025, UP+R, 26
     inner = [(R*sin(a), c-R*cos(a)) for a in (k*(1.0464)/n for k in range(n, 0, -1))]          # asin(.165/.1908) = 1.046
     outer = [((R+w)*sin(a), c-(R+w)*cos(a)) for a in (k*(1.0464)/n for k in range(1, n+1))]
@@ -31,7 +31,9 @@ def _wok(wok=True):
     wok = K.revolve('wok', [(0, UP-w)]+outer+[(outer[-1][0]+.002, inner[0][1]+.001), (inner[0][0]+.001, inner[0][1]+.001)]+inner+[(0, UP)], iron, 96)
     parts = [wok]
     z = UP+.080
-    parts.append(K.sweep('wok_handle', [(-.157, 0, z), (-.180, 0, z+.006), (-.21, 0, z+.014), (-.25, 0, z+.024), (-.30, 0, z+.036)], K.circle(.011, 12), black, (0, 0, 1)))
+    parts.append(K.sweep('wok_handle',
+                         [(-.157, 0, z), (-.180, 0, z+.006), (-.21, 0, z+.014), (-.25, 0, z+.024), (-.30, 0, z+.036)],
+                         K.circle(.011, 12), black, (0, 0, 1)))
     return parts
 
 
@@ -58,7 +60,7 @@ def width(x):
             return p+(q-p)*(x-a)/(b-a)
 
 
-@model
+@K.model
 def steel_spatula(thick=.0012, sag=.195):
     """Steel spatula with an orange handle. Origin in the middle of the blade's front edge, on its underside; the blade lies back along +x, the strap rises from its end. The blade is bent about x with
     the radius of the wok, and its front edge is ground down to .3 mm over 6 mm."""
@@ -78,28 +80,33 @@ def steel_spatula(thick=.0012, sag=.195):
 
     b = STRAP+.012
     secs = []
-    for d, h, w in ((0, .0060, .0095), (.004, .0070, .0110), (.010, .0070, .0110), (.016, .0070, .0110), (.022, .0070, .0110), (.028, .0070, .0110), (.034, .0070, .0110), (.040, .0070, .0110), (.046, .0070, .0110),
+    for d, h, w in ((0, .0060, .0095), (.004, .0070, .0110), (.010, .0070, .0110), (.016, .0070, .0110),
+                    (.022, .0070, .0110), (.028, .0070, .0110), (.034, .0070, .0110), (.040, .0070, .0110),
+                    (.046, .0070, .0110),
                     (.052, .0070, .0110), (.060, .0070, .0110), (.080, .0070, .0110), (.100, .0072, .0110), (.116, .0070, .0105), (HANDLE, .0055, .0085)):
         o = s(b+d)
-        secs.append([(o[0]-v*sin(a), u, o[2]+v*cos(a)) for u, v in [(p*w/.011, q*h/.007) for p, q in K.subdivide(K.rounded_rect((-.011, -.007), (.011, .007), .0045, 3), .005)]])
+        secs.append([(o[0]-v*sin(a), u, o[2]+v*cos(a)) for u, v in [(p*w/.011,
+                q*h/.007) for p, q in K.subdivide(K.rounded_rect((-.011, -.007), (.011, .007), .0045, 3), .005)]])
     handle = K.loft('handle', secs, orange)
     return [blade, strap, handle]
 
 
-@model
+@K.model
 def clear_plate(r=.100):
     """Clear glass plate with a broad rim. Origin on the table."""
     glass = K.material('clear_plate', (.93, .96, .95), .06, clear=.96)
-    return [K.revolve('plate', [(0, .0012), (.050, .0012), (.056, 0), (.062, 0), (.068, .0030), (.080, .0100), (.095, .0165), (r, .0190), (r+.0006, .0204), (r-.001, .0216), (.094, .0196), (.079, .0132), (.067, .0062), (.060, .0046), (0, .0044)], glass, 48)]
+    return [K.revolve('plate', [(0, .0012), (.050, .0012), (.056, 0), (.062, 0), (.068, .0030), (.080, .0100),
+                                (.095, .0165), (r, .0190), (r+.0006, .0204), (r-.001, .0216), (.094, .0196), (.079, .0132),
+                                (.067, .0062), (.060, .0046), (0, .0044)], glass, 48)]
 
 
-@model
+@K.model
 def grey_board():
     """Grey-white plastic cutting board under the plate, on a dark counter. Origin on the counter below the middle of the board."""
     pale, stone = K.material('grey_board', (.66, .67, .67), .5), K.material('egg_stone', (.17, .19, .20), .3)
     return [K.box('board', (-.15, -.13, .0001), (.19, .13, .008), pale, .003, 2)]
 
 
-@model
+@K.model
 def fried_counter():
     return [K.box('counter', (-.30, -.80, -.04), (.90, .80, 0), K.material('egg_stone', (.17, .19, .20), .3), .004, 2)]

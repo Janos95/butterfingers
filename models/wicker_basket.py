@@ -4,7 +4,6 @@ from math import cos, pi, sin
 import bmesh
 
 from models import kit as K
-from models.kit import model
 
 
 def _dense(ob, lo, hi, step):
@@ -24,7 +23,7 @@ def _dense(ob, lo, hi, step):
     return ob
 
 
-@model
+@K.model
 def maple_wood_table(depth=.58, y0=-2.00, y1=0., ground=-.90):
     """WEIRD lab light maple butcher-block workbench with dark steel frame/legs, stools under, and background kitchen room.
     Origin (0, 0, 0) at front-left corner on tabletop surface; +x across table depth (into room), +y left along table length."""
@@ -72,7 +71,7 @@ def maple_wood_table(depth=.58, y0=-2.00, y1=0., ground=-.90):
     return parts
 
 
-@model
+@K.model
 def green_tape_roll(r_out=.0442, r_in=.0394, height=.0475):
     """Green painter's/masking tape roll (origin at bottom center, lying flat; smooth 64-sided rim for rolling)."""
     green = K.material('wicker_tape_green', (.12, .52, .25), .45)
@@ -86,7 +85,7 @@ def green_tape_roll(r_out=.0442, r_in=.0394, height=.0475):
     return [roll]
 
 
-@model
+@K.model
 def pen_mug(r=.0403, height=.092, rgb=(.66, .14, .09)):
     """Red enamel/ceramic mug with side handle (origin at bottom center)."""
     body_m = K.material('wicker_mug_red', rgb, .22)
@@ -107,7 +106,7 @@ def pen_mug(r=.0403, height=.092, rgb=(.66, .14, .09)):
     return [body, handle]
 
 
-@model
+@K.model
 def wicker_basket(r_bot=.052, r_top=.070, height=.128):
     """Small woven wicker pen/supply basket (origin at bottom center)."""
     wicker = K.material('wicker_wicker', (.52, .37, .21), .72)
@@ -119,7 +118,7 @@ def wicker_basket(r_bot=.052, r_top=.070, height=.128):
     return [K.revolve('basket', prof, wicker, 32)]
 
 
-@model
+@K.model
 def wicker_pen(length=.145, r=.0050, rgb=(.10, .48, .22)):
     """Cylindrical pen/marker lying along +x (origin at center, resting height = r)."""
     mat = K.material('wicker_pen', rgb, .32)
@@ -130,7 +129,7 @@ def wicker_pen(length=.145, r=.0050, rgb=(.10, .48, .22)):
     return [K.move(pen, rot=(0., 90., 0.))]
 
 
-@model
+@K.model
 def blue_game_pad():
     """Blue-and-black DualShock-style game controller (origin at bottom center, grips pointing toward -x, front bumper at +x, width along y = 0.156 m, height 0.062 m)."""
     blue = K.material('wicker_pad_blue', (.12, .26, .62), .30)
@@ -160,7 +159,7 @@ def blue_game_pad():
     return [center] + grips + sticks
 
 
-@model
+@K.model
 def wicker_red_cup(r_top=.080, r_bot=.058, height=.090):
     """Bright red wide soup mug/cup with side handle (origin at bottom center, handle along +y)."""
     red = K.material('wicker_soup_red', (.82, .12, .06), .24)
@@ -182,7 +181,7 @@ def wicker_red_cup(r_top=.080, r_bot=.058, height=.090):
     return [body, handle]
 
 
-@model
+@K.model
 def wicker_red_plate(r=.148, height=.024):
     """Glossy red dinner plate (origin at bottom center)."""
     red = K.material('wicker_plate_red', (.76, .10, .06), .18)
@@ -193,7 +192,7 @@ def wicker_red_plate(r=.148, height=.024):
     return [K.revolve('plate', prof, red, 48)]
 
 
-@model
+@K.model
 def tall_white_cup(r_top=.043, r_bot=.032, height=.110):
     """Tall cream-white plastic cup (origin at bottom center)."""
     white = K.material('tall_white_cup', (.90, .89, .85), .25)
@@ -205,7 +204,7 @@ def tall_white_cup(r_top=.043, r_bot=.032, height=.110):
     return [K.revolve('cup', prof, white, 32)]
 
 
-@model
+@K.model
 def wicker_small_bowl(r_top=.056, r_bot=.044, height=.056, rgb=(.16, .52, .22)):
     """Small round plastic/ceramic bowl (origin at bottom center)."""
     mat = K.material('wicker_bowl', rgb, .28)
@@ -221,7 +220,7 @@ def wicker_small_bowl(r_top=.056, r_bot=.044, height=.056, rgb=(.16, .52, .22)):
 # Station 2: WEIRD lab dark kitchen counter, sink, gooseneck faucet & props
 # ==============================================================================
 
-@model
+@K.model
 def wicker_counter(has_faucet_joint=False, y0=-1.35, y1=1.35, ground=-.92):
     """WEIRD lab dark grey kitchen counter with recessed stainless sink, gooseneck single-lever faucet,
     small RO faucet, dark grey subway tile backsplash, oak cabinets, stainless stove on right, and spacious enclosed room.
@@ -325,7 +324,7 @@ def wicker_counter(has_faucet_joint=False, y0=-1.35, y1=1.35, ground=-.92):
     return parts
 
 
-@model
+@K.model
 def rice_box(thick=.035, width=.103, height=.195):
     """Tall slim green-and-cream rice/food carton (origin at bottom center; thickness along x, width along y, height along z)."""
     cream = K.material('wicker_box_cream', (.84, .82, .72), .55)
@@ -338,7 +337,7 @@ def rice_box(thick=.035, width=.103, height=.195):
     return [box]
 
 
-@model
+@K.model
 def wicker_kettle(r_bot=.072, r_top=.054, height=.230):
     """Brushed stainless steel electric kettle on square base (origin at bottom center, handle along -x)."""
     steel = K.material('wicker_kettle_steel', (.62, .64, .66), .20, .92)
@@ -350,7 +349,7 @@ def wicker_kettle(r_bot=.072, r_top=.054, height=.230):
     return [base, body, handle]
 
 
-@model
+@K.model
 def chemex():
     """Hourglass glass coffee carafe with wooden collar (drawn pale and solid, origin at bottom center)."""
     glass = K.material('wicker_glass_pale', (.80, .82, .83), .16)
@@ -361,7 +360,7 @@ def chemex():
     return [carafe, collar]
 
 
-@model
+@K.model
 def wicker_sponge(lx=.075, ly=.112, h=.026):
     """Yellow-and-green kitchen scrub sponge (origin at bottom center)."""
     yellow = K.material('wicker_sponge_y', (.82, .74, .16), .80)
@@ -371,7 +370,7 @@ def wicker_sponge(lx=.075, ly=.112, h=.026):
     return [sp]
 
 
-@model
+@K.model
 def wicker_dish_rack(lx=.31, ly=.41, h=.115, with_props=True, full=False):
     """Black wire dish drying rack with drain tray and side utensil caddy (origin at bottom center; x depth, y length along counter)."""
     black = K.material('wicker_rack_black', (.08, .08, .09), .40)
@@ -402,7 +401,8 @@ def wicker_dish_rack(lx=.31, ly=.41, h=.115, with_props=True, full=False):
         purple, clear = K.material('wicker_uw_purple', (.24, .11, .44), .24), K.material('wicker_rack_tub', (.66, .70, .76), .22)
         parts += [
             K.move(K.revolve('lying_tumbler', [(0, 0), (.0235, 0), (.0235, .118), (0, .118)], purple, 28), (-.166, .062, .072), (0, 84, -6)),
-            K.move(K.revolve('lying_mug', [(0, 0), (.040, 0), (.040, .090), (.036, .090), (.036, .006), (0, .006)], white, 28), (-.085, -.030, .062), (0, -70, 30)),
+            K.move(K.revolve('lying_mug', [(0, 0), (.040, 0), (.040, .090), (.036, .090), (.036, .006), (0, .006)], white, 28),
+                   (-.085, -.030, .062), (0, -70, 30)),
             K.move(K.revolve('cup', [(0, 0), (.040, 0), (.040, .110), (0, .110)], white, 28), (-.015, -.075, .066)),
             K.box('tub', (.030, -.120, .050), (.170, .060, .165), clear, .02, 2),
             K.box('caddy_side', (-.02, .085, .040), (.12, .135, .150), black, .004, 1),
@@ -410,7 +410,7 @@ def wicker_dish_rack(lx=.31, ly=.41, h=.115, with_props=True, full=False):
     return parts
 
 
-@model
+@K.model
 def purple_tumbler(r=.0235, height=.118):
     """Purple UW cylindrical insulated tumbler with clear/white flat lid (origin at bottom center; dense 4.5 mm rings along gripped body)."""
     purple = K.material('wicker_uw_purple', (.24, .11, .44), .24)
@@ -426,7 +426,7 @@ def purple_tumbler(r=.0235, height=.118):
     return [body]
 
 
-@model
+@K.model
 def blue_fork(length=.175, handle_w=.0072, handle_t=.0055, tine_w=.023):
     """Blue plastic fork lying flat along +x with realistic curved tine tips (origin at center-bottom, z=0; dense 4 mm vertices along gripped handle)."""
     blue = K.material('wicker_fork_blue', (.28, .44, .74), .30)
@@ -442,7 +442,7 @@ def blue_fork(length=.175, handle_w=.0072, handle_t=.0055, tine_w=.023):
     return [handle, head] + tines
 
 
-@model
+@K.model
 def wicker_white_mug(r=.041, height=.096, upside_down=False):
     """White ceramic mug with C-handle along +x (origin at bottom center; dense vertices on handle where jaws grip)."""
     white = K.material('wicker_mug_white', (.91, .91, .89), .18)
@@ -466,7 +466,7 @@ def wicker_white_mug(r=.041, height=.096, upside_down=False):
     return [body, handle]
 
 
-@model
+@K.model
 def wicker_paper_towels(r=.030, height=.202):
     """Standing partial paper towel roll (origin at bottom center)."""
     white = K.material('wicker_towel_w', (.92, .91, .88), .85)

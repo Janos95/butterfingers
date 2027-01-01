@@ -1,13 +1,10 @@
 """Kitchen (DROID TRI+52ca9b6a 2024-01-03): small black table beside pale green stove, zebra-striped wooden bowl, white-and-green scrub brush."""
-from math import cos, pi, sin
+from math import pi
 
 import bmesh
 import numpy as np
 
 from models import kit as K, textures as T
-from models.kitchen_robot_stand import slab
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 
 
 def _zebra_wood(path):
@@ -22,7 +19,7 @@ def _zebra_wood(path):
     return T._save(path, np.clip(tan*(1-stripe[..., None]) + dark*stripe[..., None], 0, 1))
 
 
-@model
+@K.model
 def white_scrub_brush(length=.128, width=.048, height=.072, handle_w=.021):
     """White-and-green plastic kitchen scrub brush with arched top handle (~21 mm wide, dense 4-5 mm mesh).
     Origin at center of bottom of bristles (z=0), length along x."""
@@ -43,15 +40,16 @@ def white_scrub_brush(length=.128, width=.048, height=.072, handle_w=.021):
         bm = bmesh.new()
         bm.from_mesh(part.data)
         bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=4, use_grid_fill=True)
-        bm.to_mesh(part.data); bm.free()
+        bm.to_mesh(part.data)
+        bm.free()
     return [bristles, base, p_front, p_rear, hbar]
 
 
-@model
+@K.model
 def zebra_bowl(r_top=.132, r_bot=.068, height=.124, wall=.010, cloth_z=.036):
     """Large round zebra-striped wooden salad bowl with a folded green/white cloth cushion inside bottom. Origin at center of bottom (z=0)."""
     wood_in = K.material('dining_bins_bowl_in', (.56, .40, .18), .45)
-    zebra = K.material('dining_bins_bowl_out', rough=.42, image=_zebra_wood(TEX/'dining_bins_bowl_out.jpg'))
+    zebra = K.material('dining_bins_bowl_out', rough=.42, image=_zebra_wood(K.TEX/'dining_bins_bowl_out.jpg'))
     cloth = K.material('dining_bins_bowl_cloth', (.68, .72, .66), .88)
     prof = [
         (0., 0.), (r_bot, 0.), (r_bot+.022, .022), (r_bot+.046, .060), (r_top-.004, height-.012),
@@ -65,20 +63,20 @@ def zebra_bowl(r_top=.132, r_bot=.068, height=.124, wall=.010, cloth_z=.036):
     return [bowl, pad]
 
 
-@model
+@K.model
 def kit_table(x0=.26, x1=.86, y0=-.68, y1=.28, top_t=.032, ground=-.70):
     """Small matte-black wooden kitchen side table with grey woven placemat and static props. Origin at z=0 = tabletop surface."""
     black = K.material('dining_bins_kit_black', (.032, .032, .034), .48)
     mat_m = K.material('dining_bins_kit_mat', (.34, .36, .37), .85)
     cork = K.material('dining_bins_kit_cork', (.44, .34, .20), .82)
     parts = [
-        slab('top', (x0, y0, -top_t), (x1, y1, 0.), black, .35, .002, 1),
+        K.slab('top', (x0, y0, -top_t), (x1, y1, 0.), black, .35, .002, 1),
         K.box('leg_0', (x0+.03, y0+.03, ground), (x0+.08, y0+.08, -top_t-.0002), black),
         K.box('leg_1', (x1-.08, y0+.03, ground), (x1-.03, y0+.08, -top_t-.0002), black),
         K.box('leg_2', (x0+.03, y1-.08, ground), (x0+.08, y1-.03, -top_t-.0002), black),
         K.box('leg_3', (x1-.08, y1-.08, ground), (x1-.03, y1-.03, -top_t-.0002), black),
     ]
-    cut_up(parts)
+    K.cut_up(parts)
     parts += [
         # Thin grey placemat on +y side of table (well clear of sweeping area)
         K.box('placemat', (.30, -.02, .0015), (.74, .25, .0045), mat_m),
@@ -88,7 +86,7 @@ def kit_table(x0=.26, x1=.86, y0=-.68, y1=.28, top_t=.032, ground=-.70):
     return parts
 
 
-@model
+@K.model
 def scrub_kitchen(ground=-.75):
     """Kitchen corner of TRI 2024-01-03: cream walls, white panelled door, vintage pale-green gas stove beside the table, tile floor, overhead lights."""
     wall = K.material('dining_bins_kit_wall', (.74, .73, .67), .82)
@@ -99,12 +97,12 @@ def scrub_kitchen(ground=-.75):
     door = K.material('dining_bins_door', (.86, .87, .86), .45)
     lamp = K.material('dining_bins_kit_lamp', (1.0, .96, .88), .4, emit=24.)
     parts = [
-        slab('floor', (-1.4, -1.8, ground-.05), (2.2, 1.8, ground), floor, .7),
-        slab('ceiling', (-1.4, -1.8, 2.05), (2.2, 1.8, 2.12), ceil, .8),
-        slab('wall_far', (1.05, -1.8, ground), (1.15, 1.8, 2.1), wall, .7),
-        slab('wall_right', (-1.4, -1.55, ground), (1.15, -1.45, 2.1), wall, .7),
-        slab('wall_left', (-1.4, 1.45, ground), (1.15, 1.55, 2.1), wall, .7),
-        slab('wall_back', (-1.4, -1.8, ground), (-1.3, 1.8, 2.1), wall, .7),
+        K.slab('floor', (-1.4, -1.8, ground-.05), (2.2, 1.8, ground), floor, .7),
+        K.slab('ceiling', (-1.4, -1.8, 2.05), (2.2, 1.8, 2.12), ceil, .8),
+        K.slab('wall_far', (1.05, -1.8, ground), (1.15, 1.8, 2.1), wall, .7),
+        K.slab('wall_right', (-1.4, -1.55, ground), (1.15, -1.45, 2.1), wall, .7),
+        K.slab('wall_left', (-1.4, 1.45, ground), (1.15, 1.55, 2.1), wall, .7),
+        K.slab('wall_back', (-1.4, -1.8, ground), (-1.3, 1.8, 2.1), wall, .7),
         # Vintage pale-green gas stove on +y side of black table
         K.box('stove_body', (.22, .32, ground), (.95, 1.05, .04), stove, .008, 1),
         K.box('stove_back', (.86, .32, .04), (.95, 1.05, .36), stove, .006, 1),
@@ -115,5 +113,5 @@ def scrub_kitchen(ground=-.75):
         K.box('lamp_0', (.45, -.35, 1.96), (.85, .15, 2.02), lamp),
         K.box('lamp_1', (.00, -.60, 1.96), (.40, -.10, 2.02), lamp),
     ]
-    cut_up(parts)
+    K.cut_up(parts)
     return parts

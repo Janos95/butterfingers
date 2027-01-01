@@ -1,8 +1,7 @@
 """(WEIRD long tables, office kitchen counter, hallway drawer counter, window counter)."""
-from math import cos, pi, radians, sin
+from math import cos, pi, sin
 
 from models import kit as K
-from models.kit import model
 
 
 def _rrect(x0, x1, y0, y1, r, n=5):
@@ -28,7 +27,7 @@ def _loft_tube(name, frames, mat, n=24):
     return K.loft(name, loops, mat)
 
 
-@model
+@K.model
 def kitchen_sink(y0=-1.60, y1=1.60, ground=-.88, with_coffee=True):
     """WEIRD office kitchen counter with dark charcoal stone top, drop-in stainless steel sink, blue-grey tile backsplash,
     honey-oak lower and upper cabinets, coffee airpots on left, and swiveling pull-out kitchen faucet (`spout`).
@@ -154,7 +153,7 @@ def kitchen_sink(y0=-1.60, y1=1.60, ground=-.88, with_coffee=True):
     return parts, joints
 
 
-@model
+@K.model
 def toaster(with_knob=False):
     """Brushed stainless 4-slice toaster matching WEIRD office kitchen (width 0.250 x depth 0.255 x height 0.195 m).
     Origin at front-bottom center, front control panel at x=0 facing -x, body extends to +x."""
@@ -187,7 +186,7 @@ def toaster(with_knob=False):
     return parts, joints
 
 
-@model
+@K.model
 def toaster_bowl(r=.074, foot=.044, height=.062, wall=.0035, rgb=(.16, .24, .68), rim_rgb=None):
     """Smooth plastic kitchen bowl with rolled rim (dense mesh for clean rim contact)."""
     mat = K.material(f'wb_{rgb[0]:.2f}_{rgb[1]:.2f}_{rgb[2]:.2f}', rgb, .32)
@@ -206,7 +205,7 @@ def toaster_bowl(r=.074, foot=.044, height=.062, wall=.0035, rgb=(.16, .24, .68)
     return [ob]
 
 
-@model
+@K.model
 def toaster_soap(r=.034, height=.155, rgb=(.86, .88, .90)):
     """Clear/pale plastic pump soap dispenser bottle."""
     body_m = K.material('ws_body', rgb, .25)

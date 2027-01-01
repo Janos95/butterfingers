@@ -2,13 +2,9 @@
 from math import cos, pi, radians, sin
 
 import bmesh
-import bpy
 import numpy as np
 
 from models import kit as K
-from models.kitchen_robot_stand import slab
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 from models.room import ceiling, lamps
 
 
@@ -74,7 +70,7 @@ def _pipe_arch(name, pts, r, mat, seg=18):
     return K.loft(name, loops, mat)
 
 
-@model
+@K.model
 def spring_faucet(reach=.224, base_h=.070, riser_h=.175, arch_h=.420, noz_z0=.170, noz_z1=.290, noz_r=.017):
     """TRI modern kitchen brushed-nickel tall spring-coil faucet (Rank 2045).
     Origin at faucet base center on countertop (z = 0). At q = 0, spout points along -x.
@@ -135,7 +131,7 @@ def spring_faucet(reach=.224, base_h=.070, riser_h=.175, arch_h=.420, noz_z0=.17
     return [base, lever, sp], {'spout': dict(joint='hinge', axis=[0., 0., 1.], limits=[-radians(80.), radians(80.)], q0=0.)}
 
 
-@model
+@K.model
 def metal_bowl(r_top=.084, r_bot=.046, h=.072, wall=.0055, bow=.72, seg=48):
     """Shiny stainless-steel mixing bowl resting on z = 0 (Rank 2151).
     Dense vertical profile near the 6 mm rim so thin rim grips make crisp contact without jaw sinking.
@@ -158,7 +154,7 @@ def metal_bowl(r_top=.084, r_bot=.046, h=.072, wall=.0055, bow=.72, seg=48):
     return [b]
 
 
-@model
+@K.model
 def waste_cabinet(checkerboard_cab=.39, depth=.58, h_top=.90, counter_len=2.10, counter_depth=.62):
     """TRI modern kitchen counter with pull-out dark-charcoal waste bin drawer (Rank 2052).
     Origin at front-center of the closed waste drawer on the countertop surface (z = 0).
@@ -229,10 +225,10 @@ def waste_cabinet(checkerboard_cab=.39, depth=.58, h_top=.90, counter_len=2.10, 
     for p in dp[1:]:
         d = K.join(d, p)
     d.name = 'drawer'
-    return cut_up(parts) + [d], {'drawer': dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .48], q0=0.)}
+    return K.cut_up(parts) + [d], {'drawer': dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .48], q0=0.)}
 
 
-@model
+@K.model
 def faucet_sink_counter(with_faucet=True, with_rack=True, with_pots=False, pots=((-.08, .44), (-.14, .56)), pitcher=(.042, .115)):
     """TRI modern kitchen sink counter (Ranks 2045 & 2151).
     Origin at faucet base center on the white-speckled quartz countertop (z = 0).
@@ -309,10 +305,10 @@ def faucet_sink_counter(with_faucet=True, with_rack=True, with_pots=False, pots=
         # Static visual spring faucet for non-faucet tasks (like 2151)
         f_parts, _ = spring_faucet()
         parts += f_parts
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def faucet_sink_room(floor=-.90):
     """Bright TRI modern kitchen room around sink & waste drawer (Ranks 2052, 2045, 2151)."""
     wall = K.material('faucet_wall', (.78, .78, .75), .85)
@@ -332,10 +328,10 @@ def faucet_sink_room(floor=-.90):
         K.box('ucab_r', (.75, -1.60, .65), (1.15, -.85, 1.40), white_cab),
         ceiling(X0, X1, Y0, Y1, H),
     ] + lamps(((.2, .0), (.6, .5), (.6, -.5)), H)
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def metal_spoon(length=.180, handle_w=.0080, handle_h=.0120, bowl_l=.052, bowl_w=.034, bowl_h=.014):
     """Sturdy stainless kitchen spoon resting flat on z = 0, centered at handle grip point (0, 0), bowl along +x.
     Handle has dense vertices every 4 mm so narrow 8 mm grips hold cleanly without jaw sinking."""
@@ -351,7 +347,7 @@ def metal_spoon(length=.180, handle_w=.0080, handle_h=.0120, bowl_l=.052, bowl_w
     return [s]
 
 
-@model
+@K.model
 def black_ladle(cup_l=.042, cup_w=.0226, cup_h=.036, handle_l=.052, handle_w=.013, handle_h=.008):
     """Small matte black plastic coffee scoop/ladle resting flat on z = 0 (Rank 2147).
     Origin centered on the grasped scoop cup (0, 0, 0); slender handle extends along +x.
@@ -378,7 +374,7 @@ def black_ladle(cup_l=.042, cup_w=.0226, cup_h=.036, handle_l=.052, handle_w=.01
     return [ob]
 
 
-@model
+@K.model
 def faucet_glass_jar(r=.058, h=.194, lid_h=.032):
     """Clear cylindrical glass pitcher/jar with thick flat brown cork lid resting on z = 0 (Rank 2147).
     Top of cork lid at z = h (0.194 m); pale solid glass body per build_recipe (no real glass)."""
@@ -398,7 +394,7 @@ def faucet_glass_jar(r=.058, h=.194, lid_h=.032):
     return [body, lid, jhandle]
 
 
-@model
+@K.model
 def faucet_green_kitchen(with_drawer=True, with_jar_props=False, pull_z=-.074):
     """TRI modern L-shaped green-wall kitchen corner (Ranks 2048, 2047, 2147).
     Origin at front-center of the top charcoal cutlery drawer on the white-speckled quartz countertop (z = 0).
@@ -491,11 +487,11 @@ def faucet_green_kitchen(with_drawer=True, with_jar_props=False, pull_z=-.074):
         d = K.join(d, p)
     d.name = 'drawer'
     if with_drawer:
-        return cut_up(parts) + [d], {'drawer': dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .38], q0=0.)}
-    return cut_up(parts + [d])
+        return K.cut_up(parts) + [d], {'drawer': dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .38], q0=0.)}
+    return K.cut_up(parts + [d])
 
 
-@model
+@K.model
 def green_room(floor=-.90):
     """TRI modern kitchen room with signature lime-green right accent wall (Ranks 2048, 2047, 2147)."""
     wall = K.material('faucet_gr_wall', (.84, .84, .82), .85)
@@ -513,4 +509,4 @@ def green_room(floor=-.90):
         K.box('side_win', (.85, -.95, .20), (1.15, -.88, 1.05), win),
         ceiling(X0, X1, Y0, Y1, H),
     ] + lamps(((.2, .0), (.6, .5), (.6, -.5)), H)
-    return cut_up(parts)
+    return K.cut_up(parts)

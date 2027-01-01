@@ -1,13 +1,14 @@
 """Playing cards for turn_onto_ten: own drawings, poker size 63 x 88 mm, .30 mm. Sheets take them as `faces`, the cards that stay on the table as boards."""
 from models import kit as K
-from models.kit import model
 from models.card_faces import picture
 
 def _material(kind):
-    path = K.TEX/f'copier_card_{kind}.png'; picture(kind).save(path); return K.material('card_'+kind, (1, 1, 1), .55, image=path)
+    path = K.TEX/f'copier_card_{kind}.png'
+    picture(kind).save(path)
+    return K.material('card_'+kind, (1, 1, 1), .55, image=path)
 
 
-@model
+@K.model
 def playing_card(kind='ten', n=1, under='back'):
     """n cards on each other as one board; its upper side shows `kind`, its lower side `under`."""
     lo, hi = (-.0315, -.044), (.0315, .044)
@@ -19,7 +20,7 @@ def playing_card(kind='ten', n=1, under='back'):
     return [ob]
 
 
-@model
+@K.model
 def card_table(x0=-.55, x1=.45, y0=-.32, y1=.42):
     """A black stained table top with four legs."""
     wood = K.material('black_wood', (.075, .062, .058), .42)

@@ -9,8 +9,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K
-from models.lab_tableware import cut_up
-from models.kit import model
 
 # Outline of size 225 right insole (mm), y from heel (0) to toe (232), x to outer side
 INSOLE_MM = [
@@ -354,7 +352,7 @@ def _round_toe(upper):
     mesh.free()
 
 
-@model
+@K.model
 def canvas_shoe():
     """Canvas fleece-lined shoe (size 225, rigid body stand-in for giving upper).
     y=0 heel to y=0.232 toe, sole bed at z=0.024 m, open mouth y=0..0.130 m, opaque toe box y=0.130..0.234 m."""
@@ -517,7 +515,7 @@ def _stores(ground, steel):
     return parts
 
 
-@model
+@K.model
 def shoe_lab(ground=-0.75):
     """Xense packing station. Table footprint unchanged. Off-camera walls and storage estimated."""
     from models.room import ceiling
@@ -541,7 +539,7 @@ def shoe_lab(ground=-0.75):
             parts.append(K.box('square_tube', (x, y, ground), (x+.043, y+.043, -.03), steel, .003, 2))
     for y in (-.401, .439):
         parts.append(K.box('rail', (-.323, y, ground+.121), (.323, y+.043, ground+.16), steel, .002, 2))
-    cut_up(parts)
+    K.cut_up(parts)
     K.fit_uv(parts[0], (-.45, -.46), (.45, .53))
     K.box_uv(parts[5], .61)
     light = K.material('ambulance_diffuser', (.96, .987, 1.), .48, emit=24.)

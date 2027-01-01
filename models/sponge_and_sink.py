@@ -4,8 +4,6 @@ from math import cos, pi, radians, sin
 from mathutils import Matrix, Vector
 
 from models import kit as K
-from models.lab_tableware import cut_up
-from models.kit import model
 
 SLOPE = 16.1                                             # degrees the stove's panel rises towards the wall
 
@@ -27,7 +25,7 @@ def stove_knob(name, mat, mark, width=.0170, height=.036):
     return K.join(K.join(foot, ridge), K.box(name+'_mark', (-.0016, .0280, height-.012), (.0016, .0296, height-.003), mark))
 
 
-@model
+@K.model
 def sponge_stove_kitchen(moves='knob'):
     """Kitchen front with, from left to right, a counter with a steel sink and two taps, a slide-in gas stove, a counter with a microwave, the side of a fridge.
     Origin at counter height below the front left corner of the stove's panel, x to the right along the front, y to the wall, z up.
@@ -61,7 +59,8 @@ def sponge_stove_kitchen(moves='knob'):
     parts = [top, rim, drain, below, K.box('counter_r', (W+.004, front, -.038), (right, back, 0.), stone, .002, 1),
              K.box('cab_r', (W+.006, front+.020, g+.10), (right-.002, back-.001, -.0385), wood)]
     for i, (a, b, lo, hi) in enumerate(((-1.52, -1.06, -.74, -.05), (-1.05, -.53, -.74, -.05), (-.52, -.012, -.74, -.05),
-                                        (W+.012, 1.090, -.185, -.045), (1.096, 1.430, -.185, -.045), (W+.012, 1.090, -.80, -.192), (1.096, 1.430, -.80, -.192))):
+                                        (W+.012, 1.090, -.185, -.045), (1.096, 1.430, -.185, -.045),
+                                        (W+.012, 1.090, -.80, -.192), (1.096, 1.430, -.80, -.192))):
         parts.append(K.box(f'front_{i}', (a, front+.001, lo), (b, front+.0195, hi), wood, .0015, 1))
         x, z = (a+b)/2, (lo+hi)/2
         p = [(x-.045, front+.001, z), (x-.045, front-.028, z), (x+.045, front-.028, z), (x+.045, front+.001, z)] if hi-lo < .2 else \
@@ -72,9 +71,13 @@ def sponge_stove_kitchen(moves='knob'):
     rise = sin(radians(SLOPE))/cos(radians(SLOPE))
     zp = lambda y: .043+rise*y
     parts.append(K.extrude('panel', [(0., .018), (.129, .018), (.129, zp(.129)), (0., .043)], .002, W, steel, .0015, 1, axes='yzx'))
-    parts.append(K.extrude('display', [(.030, zp(.030)-.004), (.105, zp(.105)-.004), (.105, zp(.105)+.0007), (.030, zp(.030)+.0007)], .245, .515, black, axes='yzx'))
-    parts += [K.box('stove_body', (.004, .050, g+.02), (W-.002, .690, .0175), black, .002, 1), K.box('cooktop', (.004, .1300, .0180), (W-.002, .690, .036), black, .003, 1),
-              K.box('oven_door', (.006, .024, -.70), (W-.004, .049, -.030), black, .003, 1), K.box('oven_top', (.006, .012, -.085), (W-.004, .0235, -.040), steel, .003, 1),
+    parts.append(K.extrude('display',
+                           [(.030, zp(.030)-.004), (.105, zp(.105)-.004), (.105, zp(.105)+.0007), (.030, zp(.030)+.0007)],
+                           .245, .515, black, axes='yzx'))
+    parts += [K.box('stove_body', (.004, .050, g+.02), (W-.002, .690, .0175), black, .002, 1),
+              K.box('cooktop', (.004, .1300, .0180), (W-.002, .690, .036), black, .003, 1),
+              K.box('oven_door', (.006, .024, -.70), (W-.004, .049, -.030), black, .003, 1),
+              K.box('oven_top', (.006, .012, -.085), (W-.004, .0235, -.040), steel, .003, 1),
               K.box('bar', (.02, -.030, -.082), (W-.02, -.012, -.060), steel, .006, 2)]
     for x in (.05, W-.07):
         parts.append(K.box(f'bar_foot_{x:.2f}', (x, -.0125, -.080), (x+.02, .0125, -.062), steel))
@@ -98,12 +101,15 @@ def sponge_stove_kitchen(moves='knob'):
 
     # small tap: foot, ball, black valve lever; its thin bent tube is the spout
     ax, ay, az = -.2523, .583, 253.9
-    parts += [K.move(K.revolve('foot_s', [(0, .0027), (.0225, .0027), (.0225, .006), (.0170, .009), (.0135, .050), (.0085, .053), (.0095, .058), (.0085, .063), (0, .0645)], chrome, 32), (ax, ay, 0)),
+    parts += [K.move(K.revolve('foot_s', [(0, .0027), (.0225, .0027), (.0225, .006), (.0170, .009), (.0135, .050),
+            (.0085, .053), (.0095, .058), (.0085, .063), (0, .0645)], chrome, 32), (ax, ay, 0)),
               K.move(K.box('valve', (.007, -.0065, .0555), (.052, .0065, .0615), black, .002, 1), (ax, ay, 0), (0, 0, 205))]
-    tube = K.smooth([(0, 0, .0655), (-.004, 0, .088), (-.0065, 0, .108), (.004, 0, .127), (.0365, 0, .172), (.066, 0, .2150), (.0855, 0, .2285), (.1055, 0, .2225), (.128, 0, .199)], 5)
+    tube = K.smooth([(0, 0, .0655), (-.004, 0, .088), (-.0065, 0, .108), (.004, 0, .127), (.0365, 0, .172),
+                     (.066, 0, .2150), (.0855, 0, .2285), (.1055, 0, .2225), (.128, 0, .199)], 5)
     spout = K.join(K.loft('spout', [[(q[0]-r*sin(a)*t[2], r*cos(a), q[2]+r*sin(a)*t[0]) for a in [2*pi*k/14 for k in range(14)]]
                                     for q, t, r in _ribs(tube, (.0038, .0041, .0045, .0047, .0050, .0053, .0056))], chrome),
-                   tilted(K.revolve('nozzle', [(0, 0), (.0068, 0), (.0068, .026), (.0050, .030), (0, .030)], chrome, 18), Vector((-.70, 0, .72)).normalized()))
+                   tilted(K.revolve('nozzle', [(0, 0), (.0068, 0), (.0068, .026), (.0050, .030), (0, .030)], chrome, 18),
+                          Vector((-.70, 0, .72)).normalized()))
     spout.data.transform(Matrix.Rotation(radians(az), 4, 'Z'))
     spout.location = (ax, ay, 0)
     (moving if moves == 'spout' else parts).append(spout)
@@ -113,16 +119,22 @@ def sponge_stove_kitchen(moves='knob'):
 def _more(parts, moving, moves, chrome, tile, grout, wood, steel, black, floor_m, wall, lamp, left, right, back, g, n):
     # big tap: foot, stout body, arched spout with a bell, a ball with an egg-shaped lever on top
     bx, by, pz = -.4575, .590, .176
-    parts.append(K.move(K.revolve('tap_body', [(0, .0027), (.034, .0027), (.034, .010), (.0270, .016), (.0245, .080), (.0235, .148), (.012, .1495), (0, .1495)], chrome, 36), (bx, by, 0)))
+    parts.append(K.move(K.revolve('tap_body',
+                                  [(0, .0027), (.034, .0027), (.034, .010), (.0270, .016), (.0245, .080), (.0235, .148), (.012, .1495), (0, .1495)],
+                                  chrome, 36), (bx, by, 0)))
     bow = K.smooth([(bx, .572, .070), (bx, .546, .128), (bx, .512, .163), (bx, .462, .181), (bx, .405, .182), (bx, .362, .176), (bx, .330, .165)], 5)
     parts.append(K.loft('bow', [[(p[0]+r*cos(a), p[1]+r*sin(a)*t[2], p[2]-r*sin(a)*t[1]) for a in [2*pi*k/18 for k in range(18)]]
                                 for p, t, r in _ribs(bow, (.017, .012, .0125, .022))], chrome))
     # a thin neck to the front, then an egg that stands almost upright (its ends seen by both room cameras), 26 mm thick where the jaws hold it
-    egg = K.smooth([(.0004, -.010, .017), (.0012, -.018, .026), (.0025, -.034, .037), (.0040, -.050, .0445), (.0050, -.0615, .053), (.0056, -.0685, .064), (.0060, -.0733, .076), (.0062, -.0770, .087), (.0063, -.0785, .0925)], 5)
+    egg = K.smooth([(.0004, -.010, .017), (.0012, -.018, .026), (.0025, -.034, .037), (.0040, -.050, .0445),
+                    (.0050, -.0615, .053), (.0056, -.0685, .064), (.0060, -.0733, .076), (.0062, -.0770, .087),
+                    (.0063, -.0785, .0925)], 5)
     wide = [r for _, _, r in _ribs(egg, (.0085, .0078, .0070, .0075, .0105, .0122, .0122, .0095, .0035))]
     lever = K.join(K.loft('lever', [[(q[0]+w*cos(a), q[1]+r*sin(a)*t[2], q[2]-r*sin(a)*t[1]) for a in [2*pi*k/28 for k in range(28)]]
                                     for w, (q, t, r) in zip(wide, _ribs(egg, (.0085, .0075, .0065, .0065, .0078, .0083, .0083, .0065, .0025)))], chrome),
-                   K.revolve('cap', [(0, -.0240), (.010, -.0225), (.0185, -.0155), (.0235, 0), (.0217, .0100), (.0155, .0185), (.0080, .0228), (0, .0240)], chrome, 32))
+                   K.revolve('cap',
+                             [(0, -.0240), (.010, -.0225), (.0185, -.0155), (.0235, 0), (.0217, .0100), (.0155, .0185), (.0080, .0228), (0, .0240)],
+                             chrome, 32))
     lever.location = (bx, by, pz)
     (moving if moves == 'lever' else parts).append(lever)
 
@@ -136,20 +148,24 @@ def _more(parts, moving, moves, chrome, tile, grout, wood, steel, black, floor_m
         parts.append(K.box(f'upper_{i}', (a+.0015, .404, .507), (b-.0015, back-.002, 1.28), wood, .002, 1))
         x = a+.04 if i % 2 else b-.04                    # handles in pairs
         parts.append(K.sweep(f'pull_u{i}', [(x, .4042, .544), (x, .375, .544), (x, .375, .654), (x, .4042, .654)], K.circle(.0045, 10), steel))
-    parts += [K.box('microwave', (.866, .305, .008), (1.425, .690, .330), black, .004, 1), K.box('mw_front', (.864, .290, .006), (1.427, .3045, .332), steel, .003, 1),
-              K.box('mw_glass', (.905, .2875, .050), (1.245, .2899, .290), black, .001, 1), K.box('mw_keys', (1.300, .2875, .030), (1.405, .2899, .310), black, .001, 1),
+    parts += [K.box('microwave', (.866, .305, .008), (1.425, .690, .330), black, .004, 1),
+              K.box('mw_front', (.864, .290, .006), (1.427, .3045, .332), steel, .003, 1),
+              K.box('mw_glass', (.905, .2875, .050), (1.245, .2899, .290), black, .001, 1),
+              K.box('mw_keys', (1.300, .2875, .030), (1.405, .2899, .310), black, .001, 1),
               K.box('mw_bar', (1.262, .262, .040), (1.278, .278, .300), steel, .005, 2), K.box('mw_bar_a', (1.264, .2775, .060), (1.276, .2902, .075), steel),
               K.box('mw_bar_b', (1.264, .2775, .265), (1.276, .2902, .280), steel),
-              K.box('panel_side', (right+.003, .02, g), (right+.022, back-.002, 1.28), black), K.box('fridge', (right+.03, -.06, g+.02), (1.99, back-.002, .95), steel, .01, 2),
+              K.box('panel_side', (right+.003, .02, g), (right+.022, back-.002, 1.28), black),
+              K.box('fridge', (right+.03, -.06, g+.02), (1.99, back-.002, .95), steel, .01, 2),
               K.box('floor', (-2.6, -2.7, g-.05), (2.0, back+.08, g-.0005), floor_m), K.box('ceiling', (-2.6, -2.7, 1.7505), (2.0, back+.08, 1.80), wall),
               K.box('wall_l', (-2.68, -2.7, g), (-2.601, back+.08, 1.75), wall), K.box('wall_r', (2.001, -2.7, g), (2.08, back+.08, 1.75), wall),
               K.box('wall_f', (-2.6, -2.78, g), (2.0, -2.701, 1.75), wall)]
     for i, (x, y) in enumerate(((-1.4, -.5), (.1, -.5), (1.3, -.5), (-1.4, -1.8), (.1, -1.8), (1.3, -1.8))):
         parts.append(K.box(f'lamp_{i}', (x-.3, y-.3, 1.715), (x+.3, y+.3, 1.749), lamp))
-    joints = dict(knob=dict(joint='hinge', axis=[-c for c in n], limits=[radians(-60), radians(75)], q0=0.), spout=dict(joint='hinge', axis=[0., 0., 1.], limits=[radians(-70), radians(110)], q0=0.),
+    joints = dict(knob=dict(joint='hinge', axis=[-c for c in n], limits=[radians(-60), radians(75)], q0=0.),
+                  spout=dict(joint='hinge', axis=[0., 0., 1.], limits=[radians(-70), radians(110)], q0=0.),
                   lever=dict(joint='hinge', axis=[-1., 0., 0.], limits=[0., radians(38)], q0=0.))
     joints['middle'] = joints['knob']
-    return cut_up(parts)+moving, {m: joints[m] for m in (('knob', 'middle') if moves == 'knobs' else (moves,))}
+    return K.cut_up(parts)+moving, {m: joints[m] for m in (('knob', 'middle') if moves == 'knobs' else (moves,))}
 
 
 def _ribs(path, radii):
@@ -163,7 +179,7 @@ def _ribs(path, radii):
     return out
 
 
-@model
+@K.model
 def clear_bottle(kind='soap'):
     """soap: clear flask with a green cap. pump: round milky bottle with a pump. purple: slim purple bottle with a white pump, lying along x, its foot at x = 0."""
     white, clear = K.material('sponge_white', (.88, .88, .87), .4), K.material('sponge_clear', (.60, .64, .68), .15)
@@ -181,7 +197,7 @@ def clear_bottle(kind='soap'):
     return [body, K.join(pump, K.box('beak', (.1545, -.0063, -.018), (.1665, .0063, .0062), white, .002, 1))]
 
 
-@model
+@K.model
 def round_bowl(r=.115, height=.075, rgb=(.47, .72, .10), foot=.055, spout=True):
     """Round plastic bowl with a pouring lip."""
     m = K.material('sponge_bowl_%02d%02d%02d' % tuple(int(99*c) for c in rgb), rgb, .35)
@@ -190,7 +206,7 @@ def round_bowl(r=.115, height=.075, rgb=(.47, .72, .10), foot=.055, spout=True):
     return [K.join(bowl, K.box('ear', (r-.004, -.022, height-.007), (r+.045, .022, height-.001), m, .002, 1))] if spout else [bowl]
 
 
-@model
+@K.model
 def sponge(size=(.105, .068, .028)):
     """Kitchen sponge, yellow with a dark green scouring side on top."""
     a, b, c = size
@@ -198,7 +214,7 @@ def sponge(size=(.105, .068, .028)):
             K.box('scour', (-a/2, -b/2, c*.7+.0002), (a/2, b/2, c), K.material('sponge_scour', (.13, .22, .18), .95), .002, 1)]
 
 
-@model
+@K.model
 def sponge_sink_kitchen(moves='', azimuth=228.):
     """Kitchen front with, from left to right, a counter with a steel sink and two taps, a dishwasher below it, a shelf unit with two microwaves, a fridge.
     Origin on the counter's front edge at the height of its top, x to the right along the front, y to the wall, z up. moves: 'tap' makes the big tap's spout a hinge
@@ -265,7 +281,7 @@ def sponge_sink_kitchen(moves='', azimuth=228.):
     a = radians(245)
     parts.append(K.sweep('tube_s', K.smooth([(-.529+r*cos(a), .505+r*sin(a), z) for r, z in ((0, .0495), (.002, .10), (.012, .150), (.040, .190), (.070, .205), (.098, .195), (.110, .170))], 5), K.circle(.0045, 12), steel))
     moving, joints = big_tap(azimuth, brushed, black)
-    return (cut_up(parts+[moving[0]])+moving[1:], joints) if moves else (cut_up(parts+moving), {})
+    return (K.cut_up(parts+[moving[0]])+moving[1:], joints) if moves else (K.cut_up(parts+moving), {})
 
 
 def big_tap(azimuth, m, black, at=(-.733, .500)):
@@ -281,14 +297,15 @@ def big_tap(azimuth, m, black, at=(-.733, .500)):
     dome = [(-.0205, .1070), (-.004, .0990), (.0205, .0990), (.0225, .130), (.040, .1455), (.030, .1700), (.010, .1610), (-.012, .1470), (-.0225, .126)]
     blade = [(.018, .134), (.045, .1500), (.078, .1835), (.1125, .1955), (.1125, .2005), (.075, .1950), (.045, .1790), (.018, .1640)]
     flip = lambda o: [(-u, z) for u, z in o][::-1]
-    lever = K.join(K.extrude('lever', flip(dome), -.0205, .0205, m, .006, 3, axes='yzx'), K.extrude('blade', K.subdivide(flip(blade), .006), -.0150, .0150, m, .0015, 2, axes='yzx'))
+    lever = K.join(K.extrude('lever', flip(dome), -.0205, .0205, m, .006, 3, axes='yzx'),
+                   K.extrude('blade', K.subdivide(flip(blade), .006), -.0150, .0150, m, .0015, 2, axes='yzx'))
     lever.data.transform(Matrix.Translation((0, 0, -.059)))
     foot.location, spout.location, lever.location = (*at, 0), (*at, 0), (*at, .059)          # where they turn
     return [foot, spout, lever], dict(spout=dict(joint='hinge', axis=[0., 0., 1.], limits=[radians(-80), radians(60)], q0=0.),
                                       lever=dict(joint='hinge', axis=[-1., 0., 0.], limits=[0., radians(22)], q0=0.))
 
 
-@model
+@K.model
 def sponge_toaster():
     """Long steel toaster for four slices. Origin on the counter below the middle of its front's lower edge, x to the right, y to the wall."""
     black, steel, chrome = K.material('sponge_black', (.045, .045, .05), .38), K.material('sponge_steel', (.50, .49, .47), .28, .85), K.material('sponge_chrome', (.78, .78, .77), .14, .95)
@@ -308,7 +325,7 @@ def sponge_toaster():
     return parts+[K.box(f'foot_{i}', (x, y, .0003), (x+.02, y+.02, .0125), black) for i, (x, y) in enumerate(((-.12, .02), (.10, .02), (-.12, .22), (.10, .22)))]
 
 
-@model
+@K.model
 def wooden_rack():
     """Low wooden box with three rows for shakers and jars, wider at the back. Origin at the lower front left corner, x to the right along the front, y to the back."""
     wood, label = K.material('sponge_ash', (.60, .42, .22), .6), K.material('sponge_label', (.80, .82, .84), .5)
@@ -323,7 +340,7 @@ def wooden_rack():
     return parts+[K.box('labels', (.004, -.0012, .012), (W-.004, -.0002, .080), label)]
 
 
-@model
+@K.model
 def glass_grinder(kind='pepper'):
     """Glass grinder standing on its white ceramic mill, a wide black cap on top. salt: with a dark foot."""
     black, clear = K.material('sponge_cap', (.020, .020, .022), .45), K.material('sponge_glass_grey', (.34, .33, .32), .2)
@@ -333,7 +350,7 @@ def glass_grinder(kind='pepper'):
             K.revolve('cap', [(0, .0907), (.0265, .0907)]+[(.0275 if i < 2 else .0288, z) for i, z in enumerate(up)]+[(.0270, .1455), (.0225, .1455), (.0215, .1430), (0, .1430)], black, 40)]
 
 
-@model
+@K.model
 def round_shaker(kind='red'):
     """Round cardboard shaker of sugar or creamer with a white lid."""
     white = K.material('sponge_white', (.88, .88, .87), .4)
@@ -342,7 +359,7 @@ def round_shaker(kind='red'):
             K.revolve('lid', [(0, .1582), (.0362, .1582), (.0362, .172), (.0335, .176), (0, .176)], white, 40)]
 
 
-@model
+@K.model
 def sponge_tumbler():
     """Slim purple steel tumbler, open at the top."""
     purple, steel = K.material('sponge_purple', (.090, .012, .20), .2), K.material('sponge_steel', (.50, .49, .47), .28, .85)
@@ -351,7 +368,7 @@ def sponge_tumbler():
             K.revolve('rim', [(.0350-w, .1402), (.0352, .1402), (.0362, .160), (.0362-w, .160)], steel, 40)]
 
 
-@model
+@K.model
 def sponge_cup():
     """Lime green plastic cup, open at the top."""
     return [K.revolve('cup', [(0, 0), (.0315, 0), (.0330, .002), (.0435, .105), (.0415, .105), (.0312, .004), (0, .004)], K.material('sponge_lime', (.33, .62, .01), .35), 16)]

@@ -1,7 +1,6 @@
 """Motorcycle drive end. mm. Draw the sprocket in XY, tip at positive Z."""
 import numpy as np
 from models import kit as K
-from models.kit import model
 
 
 def spline(r,tip,w):
@@ -21,7 +20,7 @@ def holes(body,m):
         K.cut(body,roundpart('bolt',3.25,-12,4,m,side*15))
 
 
-@model
+@K.model
 def keeper():
     zinc=K.material('roadster_zinc',(.6,.56,.46),.28,.65)
     edge=[(-21,-5),(-19,-8),(-7,-13),(7,-13),(19,-8),(21,-5),
@@ -32,7 +31,7 @@ def keeper():
     return [plate]
 
 
-@model
+@K.model
 def countershaft():
     iron=K.material('roadster_iron',(.17,.14,.11),.49,.52)
     grey=K.material('roadster_cast',(.27,.29,.32),.4,.55)

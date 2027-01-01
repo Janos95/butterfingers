@@ -1,9 +1,8 @@
 """HoloAssist camera, origin at front rim of lens."""
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def camera():
     resin = K.material('body', (.072, .075, .09), .55)
     rubber = K.material('grip', (.13, .13, .14), .85)

@@ -1,14 +1,10 @@
 """Bedroom (DROID TRI+52ca9b6a 2024-01-02): plaid bed bedroom, white slotted laundry basket, blue ironing board, white clothes iron."""
-from math import cos, pi, radians, sin
+from math import cos, pi, sin
 
 import bmesh
-from mathutils import Vector
 import numpy as np
 
 from models import kit as K, textures as T
-from models.kitchen_robot_stand import slab
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 
 
 def _plaid_bed(path):
@@ -38,7 +34,7 @@ def _blue_cloth(path):
     return T._save(path, T._mix([.035, .10, .24], [.06, .15, .33], g))
 
 
-@model
+@K.model
 def white_laundry_basket(top=(.560, .430), bot=(.450, .330), height=.290, wall=.005, rim=.0185):
     """White tapered rectangular laundry basket with rounded corners and rolled ~22 mm rim lip (dense 4-5 mm mesh on rim).
     Origin at center of bottom (z=0), long side along x."""
@@ -112,11 +108,12 @@ def white_laundry_basket(top=(.560, .430), bot=(.450, .330), height=.290, wall=.
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = K._object('basket', bm, white)
     # Paint dark slot pattern on the middle walls so it looks like a slotted laundry basket
-    K.paint(ob, dark_slot, lambda c, n: abs(n.z) < .5 and .05 < c.z < height-.045 and ((int((c.x+.5)*32) % 2 == 0) if abs(n.y) > .5 else (int((c.y+.5)*32) % 2 == 0)) and (int(c.z*26) % 2 == 0))
+    K.paint(ob, dark_slot, lambda c,
+            n: abs(n.z) < .5 and .05 < c.z < height-.045 and ((int((c.x+.5)*32) % 2 == 0) if abs(n.y) > .5 else (int((c.y+.5)*32) % 2 == 0)) and (int(c.z*26) % 2 == 0))
     return [ob]
 
 
-@model
+@K.model
 def iron(length=.262, width=.116, height=.144, handle_w=.036):
     """White and grey steam clothes iron with pointed soleplate (+x), flat stable heel (-x), and arched top handle (~36 mm wide, dense 4-5 mm mesh).
     Origin at center of soleplate bottom (z=0), nose pointing +x."""
@@ -148,14 +145,15 @@ def iron(length=.262, width=.116, height=.144, handle_w=.036):
     h_obj = K.box('handle', (-.108, -handle_w/2, .104), (.068, handle_w/2, height), white, .003, 2)
     bm.from_mesh(h_obj.data)
     bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
-    bm.to_mesh(h_obj.data); bm.free()
+    bm.to_mesh(h_obj.data)
+    bm.free()
     return [plate, body, heel, rear_post, riser, h_obj]
 
 
-@model
+@K.model
 def blue_ironing_board(length=.820, width=.300, thick=.024, leg_h=.035):
     """Tabletop blue padded ironing board with folding white T-legs. Origin at center of top surface (z=0), tapered nose toward -x."""
-    blue = K.material('dining_bins_board_blue', rough=.82, image=_blue_cloth(TEX/'dining_bins_board_blue.jpg'))
+    blue = K.material('dining_bins_board_blue', rough=.82, image=_blue_cloth(K.TEX/'dining_bins_board_blue.jpg'))
     white = K.material('dining_bins_board_leg', (.86, .86, .85), .40)
     hw, hl = width/2, length/2
     poly = [
@@ -169,10 +167,10 @@ def blue_ironing_board(length=.820, width=.300, thick=.024, leg_h=.035):
     return parts
 
 
-@model
+@K.model
 def ironing_bedroom(bed_z=-.098, floor_z=-.72):
     """Bedroom of TRI 2024-01-02: plaid bed (flat firm top at bed_z), wooden dresser, window with white blinds, tan walls, warm overhead lamps."""
-    plaid = K.material('dining_bins_plaid2', rough=.92, image=_plaid_bed(TEX/'dining_bins_plaid2.jpg'))
+    plaid = K.material('dining_bins_plaid2', rough=.92, image=_plaid_bed(K.TEX/'dining_bins_plaid2.jpg'))
     wall = K.material('dining_bins_bed2_wall', (.36, .34, .28), .85)
     ceil = K.material('dining_bins_bed2_ceil', (.76, .75, .72), .85)
     floor = K.material('dining_bins_bed2_floor', (.42, .34, .22), .55)
@@ -182,18 +180,18 @@ def ironing_bedroom(bed_z=-.098, floor_z=-.72):
     lamp = K.material('dining_bins_bed2_lamp', (1.0, .94, .82), .4, emit=20.)
     parts = [
         # Bed top (firm flat surface at bed_z, well under ironing board / basket)
-        slab('bed', (.22, -1.15, floor_z+.12), (2.10, .85, bed_z), plaid, .55, .02, 1),
+        K.slab('bed', (.22, -1.15, floor_z+.12), (2.10, .85, bed_z), plaid, .55, .02, 1),
         K.box('pillow', (1.30, -.15, bed_z+.001), (1.85, .55, bed_z+.14), pillow, .03, 2),
         K.box('dresser', (.25, -1.75, floor_z), (1.05, -1.25, .45), wood, .005, 1),
-        slab('floor', (-1.5, -2.2, floor_z-.05), (2.6, 2.0, floor_z), floor, .8),
-        slab('ceiling', (-1.5, -2.2, 2.05), (2.6, 2.0, 2.12), ceil, .8),
-        slab('wall_far', (2.35, -2.2, floor_z), (2.45, 2.0, 2.1), wall, .8),
-        slab('wall_right', (-1.5, -2.15, floor_z), (2.45, -2.05, 2.1), wall, .8),
-        slab('wall_left', (-1.5, 1.85, floor_z), (2.45, 1.95, 2.1), wall, .8),
-        slab('wall_back', (-1.5, -2.2, floor_z), (-1.4, 2.0, 2.1), wall, .8),
+        K.slab('floor', (-1.5, -2.2, floor_z-.05), (2.6, 2.0, floor_z), floor, .8),
+        K.slab('ceiling', (-1.5, -2.2, 2.05), (2.6, 2.0, 2.12), ceil, .8),
+        K.slab('wall_far', (2.35, -2.2, floor_z), (2.45, 2.0, 2.1), wall, .8),
+        K.slab('wall_right', (-1.5, -2.15, floor_z), (2.45, -2.05, 2.1), wall, .8),
+        K.slab('wall_left', (-1.5, 1.85, floor_z), (2.45, 1.95, 2.1), wall, .8),
+        K.slab('wall_back', (-1.5, -2.2, floor_z), (-1.4, 2.0, 2.1), wall, .8),
         K.box('window', (2.30, -.85, .15), (2.34, .25, 1.35), blind),
         K.box('lamp_0', (.55, -.25, 1.96), (.95, .15, 2.02), lamp),
         K.box('lamp_1', (1.35, -.45, 1.96), (1.75, -.05, 2.02), lamp),
     ]
-    cut_up(parts)
+    K.cut_up(parts)
     return parts

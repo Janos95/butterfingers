@@ -6,8 +6,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K, textures as T
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 from models.sponge_and_sink import sponge_sink_kitchen
 
 
@@ -44,12 +42,14 @@ SIDE = dict(door_1='left', door_2='right', door_3='left', door_4='right')       
 
 def cup_door(i):
     """The i-th cupboard door (1 to 4 from the left) shut, in the kitchen's frame, and its hinge."""
-    veneer, steel = K.material('brush_cherry', rough=.42, image=_cherry(TEX/'brush_cherry.jpg')), K.material('sponge_steel', (.50, .49, .47), .28, .85)
+    veneer, steel = K.material('brush_cherry', rough=.42, image=_cherry(K.TEX/'brush_cherry.jpg')), K.material('sponge_steel', (.50, .49, .47), .28, .85)
     a, b, left = GAPS[i-1]+.0015, GAPS[i]-.0015, SIDE[f'door_{i}'] == 'left'
     door = K.box_uv(K.box(f'door_{i}', (a, FACE, LOW), (b, FACE+THICK, HIGH), veneer, .0015, 1), .5)
     x = b-.055 if left else a+.058
     door = K.join(door, bow((x, FACE, .509), (x, FACE, .609), (0, -.026, 0), .0066, steel, up=(1, 0, 0)))
-    door = K.join(door, K.box('label', (x-.045 if left else a+.004, FACE-.0004, LOW+.006), (b-.004 if left else x+.075, FACE+.001, LOW+.024), K.material('brush_tape', (.62, .63, .66), .4)))
+    door = K.join(door, K.box('label', (x-.045 if left else a+.004, FACE-.0004, LOW+.006),
+                              (b-.004 if left else x+.075, FACE+.001, LOW+.024),
+                              K.material('brush_tape', (.62, .63, .66), .4)))
     door.name = f'door_{i}'
     pivot = (a+PIVOT if left else b-PIVOT, FACE-PIVOT, 0)
     door.data.transform(Matrix.Translation((-pivot[0], -pivot[1], 0)))
@@ -57,7 +57,7 @@ def cup_door(i):
     return door, dict(joint='hinge', axis=[0., 0., -1. if left else 1.], limits=[0., radians(112.)], q0=0.)
 
 
-@model
+@K.model
 def brush_kitchen(moves=('door_2',)):
     """Kitchen front with a sink, wall cupboards with four doors, a shelf unit with two microwaves. Origin and frame as sponge_sink_kitchen: on the counter's front edge, x to the right, y to the wall, z up.
     moves: which cupboard doors turn; angle + opens."""
@@ -83,10 +83,10 @@ def brush_kitchen(moves=('door_2',)):
         if d.name in moves:
             joints[d.name] = j
     fixed = [d for d in doors if d.name not in joints]
-    return cut_up(parts+fixed)+[d for d in doors if d.name in joints], joints
+    return K.cut_up(parts+fixed)+[d for d in doors if d.name in joints], joints
 
 
-@model
+@K.model
 def dish_brush():
     """Blue dish brush that stands on its suction foot, a round white head on top. z = 0 under the foot."""
     blue, white = K.material('brush_brush_blue', (.03, .22, .72), .4), K.material('brush_bristle', (.86, .85, .78), .9)
@@ -121,7 +121,8 @@ F_LOW, F_HIGH, BAR_Z = -.2220, -.0520, -.1315
 def straw_drawer(i, straws=True):
     """The i-th top drawer (FRONTS), shut, in the kitchen's frame: front with a bar and a lock, box of pale wood, paper straws in it (one solid piece with it)."""
     white, steel = K.material('brush_white', (.80, .80, .79), .45), K.material('brush_bar', (.60, .59, .57), .28, .9)
-    birch, paper, dark = K.material('brush_birch', (.80, .62, .34), .55), K.material('brush_straws', (.90, .89, .84), .6), K.material('brush_lock', (.12, .12, .12), .4)
+    birch, paper = K.material('brush_birch', (.80, .62, .34), .55), K.material('brush_straws', (.90, .89, .84), .6)
+    dark = K.material('brush_lock', (.12, .12, .12), .4)
     a, b = FRONTS[i]+.0015, FRONTS[i]+PITCH-.0025
     m = (a+b)/2
     d = K.box('drawer', (a, 0, F_LOW), (b, DEEP, F_HIGH), white, .001, 1)
@@ -141,13 +142,13 @@ def straw_drawer(i, straws=True):
     return d
 
 
-@model
+@K.model
 def straw_kitchen(moves=(3,), ground=-.90):
     """White kitchen front: seven top drawers under a dark streaked counter, doors below, white wall cupboards above; an espresso machine on a mat, a steel kettle, a cream toaster, a microwave, two straws.
     Origin: on the shut fronts' face at the height of the counter's top, x to the right along the front, y to the wall, z up. moves: which drawers slide (0 to 6 from the left); + is out."""
     white, wall = K.material('brush_white', (.80, .80, .79), .45), K.material('brush_wall', (.55, .56, .53), .85)
-    stone = K.material('brush_streaked', rough=.30, image=_streaked(TEX/'brush_streaked.jpg'))
-    floor = K.material('brush_greyboards', rough=.45, image=_greyboards(TEX/'brush_greyboards.jpg'))
+    stone = K.material('brush_streaked', rough=.30, image=_streaked(K.TEX/'brush_streaked.jpg'))
+    floor = K.material('brush_greyboards', rough=.45, image=_greyboards(K.TEX/'brush_greyboards.jpg'))
     steel, black, chrome = K.material('brush_brushed', (.52, .51, .49), .30, .85), K.material('brush_black', (.022, .022, .024), .4), K.material('brush_chrome', (.78, .78, .77), .14, .95)
     bar, gap = K.material('brush_bar', (.60, .59, .57), .28, .9), K.material('brush_gap', (.10, .10, .10), .8)
     lamp = K.material('brush_lamp', (1., .99, .96), .5, emit=14.)
@@ -198,11 +199,11 @@ def straw_kitchen(moves=(3,), ground=-.90):
     parts += [put(K.move(K.revolve(f'straw_{i}', [(0, 0), (.0042, 0), (.0042, .250), (0, .250)], K.material('brush_straws'), 12), (0, 0, .0044), (0, 90, 0)), -.415+.010*i, .137-.012*i, -7+2*i) for i in range(2)]
     drawers = [straw_drawer(k, k == 3) for k in range(7)]
     joints = {d.name: dict(joint='slide', axis=[0., -1., 0.], limits=[0., .330], q0=0.) for k, d in enumerate(drawers) if k in moves}
-    return cut_up(parts+[d for d in drawers if d.name not in joints])+[d for d in drawers if d.name in joints], joints
+    return K.cut_up(parts+[d for d in drawers if d.name not in joints])+[d for d in drawers if d.name in joints], joints
 
 
 # ---- the steel kettle on AUTOLab's workshop table, 23 July 2023 (N228)
-@model
+@K.model
 def small_kettle():
     """Small steel kettle without its lid, open on top, its black handle folded down to +y, the spout to +x. Stands on z = 0. Its hollow is a straight cylinder."""
     steel, inside, black = K.material('brush_kettle_steel', (.60, .58, .54), .20, .92), K.material('brush_kettle_in', (.24, .20, .15), .38, .7), K.material('brush_kettle_grip', (.020, .020, .021), .45)
@@ -219,18 +220,20 @@ def small_kettle():
     return [K.join(body, K.sweep('grip', grip, [(.0062*c, .0056*s) for c, s in K.circle(1., 14)], black, (0, 0, 1)))]
 
 
-@model
+@K.model
 def kettle_lid():
     """Its lid: a flat steel dome with a rolled rim and a black knob of 26 mm; a low ring under the rim goes 3.5 mm into the kettle's mouth. Lies on z = 0 on that ring."""
     steel, black = K.material('brush_kettle_steel', (.60, .58, .54), .20, .92), K.material('brush_kettle_knob', (.022, .022, .024), .22)
     dome = [(.0440, .0071), (.0390, .0086), (.0330, .0100), (.0280, .0111), (.0240, .0119), (.0215, .0125), (.0185, .0125)]
-    knob = [(.0100, .0127), (.0100, .0149), (.0118, .0151), *rows((.0130, .0165), (.0130, .0270), .0036), (.0121, .0291), (.0095, .0303), (.0050, .0305), (0, .0305)]
-    under = [(0, .0093), (.0200, .0093), (.0330, .0071), (.0418, .0041), (.0424, .0000), (.0438, .0000), (.0444, .0034), (.0478, .0035), (.0487, .0043), (.0487, .0058), (.0476, .0068), (.0462, .0067)]
+    knob = [(.0100, .0127), (.0100, .0149), (.0118, .0151), *rows((.0130, .0165), (.0130, .0270), .0036), (.0121, .0291),
+            (.0095, .0303), (.0050, .0305), (0, .0305)]
+    under = [(0, .0093), (.0200, .0093), (.0330, .0071), (.0418, .0041), (.0424, .0000), (.0438, .0000), (.0444, .0034),
+             (.0478, .0035), (.0487, .0043), (.0487, .0058), (.0476, .0068), (.0462, .0067)]
     lid = K.revolve('lid', under+dome+knob, steel, 72)
     return [K.paint(lid, black, lambda c, n: hypot(c.x, c.y) < .0135 and c.z > .01255) or lid]
 
 
-@model
+@K.model
 def lying_pepper(length=.080, r=.0375):
     """Orange-red bell pepper on its side, its stalk to +x and a little up; lies on z = 0 on two of its four lobes."""
     skin, end, stalk = K.material('brush_pepper', (.86, .075, .008), .22), K.material('brush_pepper_end', (.72, .36, .03), .4), K.material('brush_pepper_stalk', (.16, .10, .03), .7)
@@ -247,7 +250,7 @@ def lying_pepper(length=.080, r=.0375):
     return [K.move(body, (0, 0, -low))]
 
 
-@model
+@K.model
 def small_spice_jar(r=.0175, height=.0560):
     """Small jar of spice: orange below, a pale label, a grey screw cap. Stands on z = 0."""
     glass, label, grey = K.material('brush_jar', (.80, .22, .03), .3), K.material('brush_jar_label', (.80, .66, .30), .5), K.material('brush_jar_cap', (.42, .43, .42), .4)
@@ -261,7 +264,8 @@ def small_spice_jar(r=.0175, height=.0560):
 def _crackers(path):
     """Top of a cracker box as one looks at it: red-orange, big white letters, three round crackers."""
     w, h = 670, 970
-    im = Image.new('RGB', (w, h), (222, 48, 14)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (222, 48, 14))
+    d = ImageDraw.Draw(im)
     f = lambda s, n='DejaVuSans-Bold.ttf': ImageFont.truetype(n, s)
     d.text((w/2, 130), 'CRISPY', font=f(150), fill=(250, 240, 230), anchor='mm')
     d.text((w/2, 290), 'Classic', font=f(120), fill=(248, 226, 206), anchor='mm')
@@ -271,17 +275,19 @@ def _crackers(path):
         for k in range(7):
             a = 2*pi*k/7
             d.ellipse([x+50*cos(a)-5, y+36*sin(a)-5, x+50*cos(a)+5, y+36*sin(a)+5], fill=(180, 108, 44))
-    d.ellipse([70, 800, 150, 850], fill=(240, 240, 235)); d.ellipse([165, 800, 245, 850], fill=(240, 240, 235))
-    d.rectangle([330, 830, 600, 850], fill=(246, 200, 180)); d.rectangle([330, 865, 560, 880], fill=(246, 200, 180))
+    d.ellipse([70, 800, 150, 850], fill=(240, 240, 235))
+    d.ellipse([165, 800, 245, 850], fill=(240, 240, 235))
+    d.rectangle([330, 830, 600, 850], fill=(246, 200, 180))
+    d.rectangle([330, 865, 560, 880], fill=(246, 200, 180))
     im.save(path)
     return path
 
 
-@model
+@K.model
 def cracker_box(size=(.134, .194, .054)):
     """Red cardboard box of crackers, lying flat, its big letters towards +y. Lies on z = 0."""
     x, y, z = size
-    ob = K.box('box', (-x/2, -y/2, 0), (x/2, y/2, z), K.material('brush_crackers', rough=.42, image=_crackers(TEX/'brush_crackers.png')), .0012, 1)
+    ob = K.box('box', (-x/2, -y/2, 0), (x/2, y/2, z), K.material('brush_crackers', rough=.42, image=_crackers(K.TEX/'brush_crackers.png')), .0012, 1)
     return [K.fit_uv(ob, (-x/2, -y/2), (x/2, y/2))]
 
 
@@ -291,7 +297,7 @@ def _lid_top(q, r=.1196):
     return float(np.interp(q, (0, .042, .056, .066, .080, .098, .112, r), (.0108, .0108, .0128, .0134, .0128, .0098, .0066, .0040)))
 
 
-@model
+@K.model
 def dark_green_lid(r=.1196, knob=.0268, top=.0305):
     """Dark green enamel lid, 24 cm, shallow, a leaf pattern pressed into it, a round black knob on a stem. Lies on its edge, z = 0."""
     green, black = K.material('brush_enamel', (.022, .200, .115), .12), K.material('brush_lid_knob', (.012, .012, .012), .5)
@@ -309,7 +315,7 @@ def dark_green_lid(r=.1196, knob=.0268, top=.0305):
     return [lid]
 
 
-@model
+@K.model
 def dark_pot(r=.0916, height=.1190, reach=.243):
     """Dark grey saucepan, straight sides, a long black handle to +x that rises a little, two rivets inside. Stands on z = 0."""
     grey, inside, black, steel = K.material('brush_pot', (.060, .062, .062), .42, .3), K.material('brush_pot_in', (.022, .021, .020), .5), K.material('brush_pot_handle', (.014, .014, .015), .4), K.material('brush_pot_steel', (.62, .62, .60), .3, .8)
@@ -323,7 +329,7 @@ def dark_pot(r=.0916, height=.1190, reach=.243):
     return [K.join(pot, K.sweep('handle', line, [(.0100*c, .0085*s) for c, s in K.circle(1., 16)], black, (0, 1, 0)))]
 
 
-@model
+@K.model
 def black_pan(r=.1034, height=.0340, reach=.262):
     """Small black frying pan, its handle to +x, rising. Stands on z = 0."""
     black, inside = K.material('brush_pan', (.022, .021, .020), .45, .2), K.material('brush_pan_in', (.016, .016, .017), .25)
@@ -333,7 +339,7 @@ def black_pan(r=.1034, height=.0340, reach=.262):
     return [K.join(pan, K.sweep('handle', line, [(.0110*c, .0075*s) for c, s in K.circle(1., 16)], black, (0, 1, 0)))]
 
 
-@model
+@K.model
 def wire_ledge(length=.300, deep=.050, height=.0400):
     """The wire foot that sticks out before the basket on the washer: two wires along x, one at the table, one above it at y = 0, joined by hoops that go back to y = -deep."""
     wire = K.material('crate_rim_wire', (.40, .38, .36), .35, .7)
@@ -345,7 +351,7 @@ def wire_ledge(length=.300, deep=.050, height=.0400):
 
 
 # ---- the white tray with small steel pots in REAL's meeting room, 19 May 2023 (N229); most things on it are those of folding_chair_and_dishes.py and cafe_cookware.py
-@model
+@K.model
 def lidded_pan(rim=.0526, body=.0490, height=.0393, reach=.1420, top=.0585):
     """Small low steel pan with its lid on, one piece: a rolled lip, a domed lid with a knob, a long loop of wire as its handle to +x. Stands on z = 0."""
     steel, bright, wire = K.material('folding_chair_pot_steel', (.60, .60, .59), .24, .92), K.material('folding_chair_lid_steel', (.58, .58, .57), .16, .94), K.material('folding_chair_pot_wire', (.70, .70, .69), .2, .95)
@@ -357,7 +363,7 @@ def lidded_pan(rim=.0526, body=.0490, height=.0393, reach=.1420, top=.0585):
     return [K.join(pan, K.sweep('loop', P, K.circle(.0015, 8), wire, (0, 0, 1)))]
 
 
-@model
+@K.model
 def green_soap(length=.138, wide=.058, thick=.036):
     """Flat green soap bottle on its side, its neck and cap to +x. Lies on z = 0."""
     green, cap = K.material('brush_soap', (.36, .62, .015), .4), K.material('brush_soap_cap', (.50, .66, .02), .45)
@@ -368,7 +374,7 @@ def green_soap(length=.138, wide=.058, thick=.036):
     return [K.join(ob, K.move(tip, (a-.0190, 0, thick/2), (0, 90, 0)))]
 
 
-@model
+@K.model
 def wire_tools():
     """Three small kitchen tools of steel with wire handles side by side: a slotted turner, a ladle, a flat spoon; heads towards +x. One fixed thing on z = 0."""
     steel, wire = K.material('folding_chair_pot_steel', (.60, .60, .59), .24, .92), K.material('folding_chair_pot_wire', (.70, .70, .69), .2, .95)
@@ -386,7 +392,7 @@ def wire_tools():
     return parts
 
 
-@model
+@K.model
 def small_strainer(r=.0480, height=.0300):
     """Small round steel bowl with a wide rim and two wire ears, as it stands in the big pan. Stands on z = 0."""
     steel, wire = K.material('folding_chair_pot_steel', (.60, .60, .59), .24, .92), K.material('folding_chair_pot_wire', (.70, .70, .69), .2, .95)

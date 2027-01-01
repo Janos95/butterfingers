@@ -1,16 +1,12 @@
 """Badge stand. Dimensions here in mm."""
 import numpy as np
 from models import kit as K
-from models.kit import model
 
-
-def box(name, lo, hi, color, radius=0):
-    return K.box(name, np.array(lo)*.001, np.array(hi)*.001, color, radius*.001, 2)
 
 
 def lamp():
     light = K.material('badge_light', (1., .985, .96), .5, emit=12.)
-    return box('light', (-440, -620, 1280), (360, 80, 1290), light)
+    return K.box('light', K.mm((-440, -620, 1280)), K.mm((360, 80, 1290)), light)
 
 
 def palette():
@@ -19,7 +15,7 @@ def palette():
         ('board', (.02, .11, .16), 0), ('gold', (.88, .56, .13), .4),
         ('white', (.8, .8, .78), 0), ('red', (.67, .045, .026), 0)]]
 
-@model
+@K.model
 def display_form():
     white = palette()[4]
     # Horizontal elliptical sections incl. recessed neck and chin.
@@ -36,23 +32,23 @@ def display_form():
                                                 (-88, 167)])*.001, -.01, .01, white, axes='yzx'))
     return [form]
 
-@model
+@K.model
 def badge_stand_desk():
     blue = K.material('badge_cloth', (.018, .081, .124))
-    return [lamp(), box('felt', (-570, -410, -30), (570, 410, 0), blue),
-            box('wall', (-700, 480, -620), (700, 510, 1200), palette()[0])]
+    return [lamp(), K.box('felt', K.mm((-570, -410, -30)), K.mm((570, 410, 0)), blue),
+            K.box('wall', K.mm((-700, 480, -620)), K.mm((700, 510, 1200)), palette()[0])]
 
 
-@model
+@K.model
 def swivel_id():
     black, steel, board, gold, white, red=palette()
-    parts=[box('card',(-27,-105,0),(27,-15,1.6),white,.6),
-           box('clip',(-6,-19,1.6),(6,-3,4),steel),
-           box('hub',(-6,-4,0),(6,4,10),black)]
+    parts=[K.box('card', K.mm((-27,-105,0)), K.mm((27,-15,1.6)), white, .0006, 2),
+           K.box('clip', K.mm((-6,-19,1.6)), K.mm((6,-3,4)), steel),
+           K.box('hub', K.mm((-6,-4,0)), K.mm((6,4,10)), black)]
     joints={}
     for name,s in [('left',-1),('right',1)]:
         pivot=(.006*s,0,.0081)
-        tab=box(name,(-2,-1,-7.9),(2,1,7.9),steel)
+        tab=K.box(name, K.mm((-2,-1,-7.9)), K.mm((2,1,7.9)), steel)
         K.move(tab,(.002*s,0,0))
         tab.location=pivot
         parts.append(tab)

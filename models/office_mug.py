@@ -6,10 +6,9 @@ mesh rings so gripper jaws register contacts cleanly without sinking in.
 import numpy as np
 
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def office_mug_desk(size=(.80, 1.60), ground=-.68):
     """Bright white rectangular office desk in REAL lab (4dbb5646); z = 0 is top surface."""
     white = K.material('office_mug_odesk_white', (.88, .88, .87), .25)
@@ -25,7 +24,7 @@ def office_mug_desk(size=(.80, 1.60), ground=-.68):
     return parts
 
 
-@model
+@K.model
 def office_mug_black(r=.044, height=.102, wall=.0072):
     """Black ceramic mug (~8.8 cm dia x 10.2 cm tall) with white interior and dense 4.5 mm rim points."""
     black = K.material('office_mug_bmug_black', (.06, .06, .065), .28)
@@ -48,7 +47,7 @@ def office_mug_black(r=.044, height=.102, wall=.0072):
     return [mug]
 
 
-@model
+@K.model
 def wooden_orange_marker(r=.0075, length=.138):
     """Wooden-body marker with bright orange-red cap lying flat along +x (z = 0 resting bottom)."""
     tan = K.material('office_mug_marker_tan', (.72, .56, .34), .55)

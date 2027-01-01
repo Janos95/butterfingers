@@ -1,10 +1,9 @@
 """Things of (DROID, seven rooms): a rubber duck, a bat, a flat sales box, a wicker basket and others, with the rooms they were filmed in."""
-from math import cos, degrees, pi, radians, sin
+from math import cos, degrees, pi, sin
 
 import numpy as np
 
 from models import kit as K
-from models.kit import TEX, model
 
 
 def _blob(name, middle, radii, mat, n=32, m=16, power=2., low=None):
@@ -16,7 +15,7 @@ def _blob(name, middle, radii, mat, n=32, m=16, power=2., low=None):
     return K.loft(name, loops, mat)
 
 
-@model
+@K.model
 def rubber_duck(length=.054, width=.0390, height=.0510, rgb=(.96, .31, .005)):
     """Rubber duck, plain orange, its beak towards +x, standing on a flat spot on z = 0. width: of the body, across y."""
     rubber = K.material('marker_duck', rgb, .55)
@@ -34,7 +33,7 @@ def rubber_duck(length=.054, width=.0390, height=.0510, rgb=(.96, .31, .005)):
     return [ob]
 
 
-@model
+@K.model
 def toy_dumbbell(length=.062, r=.0125, bar=.0050):
     """Black toy dumbbell of plastic, lying along x on z = 0: two six-sided heads on a round bar."""
     black = K.material('marker_dumbbell', (.028, .028, .032), .45)
@@ -46,23 +45,26 @@ def toy_dumbbell(length=.062, r=.0125, bar=.0050):
     return [ob]
 
 
-@model
+@K.model
 def open_marker(r=.0088, length=.122):
     """Whiteboard marker without its cap, lying along x on z = 0, its black tip at +x: white barrel with a black print."""
     white, black = K.material('marker_marker_white', (.88, .88, .87), .35), K.material('marker_marker_black', (.03, .03, .033), .4)
     h, n = length/2, 24
-    line = [(0, -h), (r-.0008, -h), (r, -h+.0008), (r, -h+.020), (r, h-.046), (r, h-.034), (r-.0016, h-.0335), (r-.0022, h-.018), (r-.0045, h-.012), (.0032, h-.0045), (.0014, h-.0002), (0, h)]
+    line = [(0, -h), (r-.0008, -h), (r, -h+.0008), (r, -h+.020), (r, h-.046), (r, h-.034), (r-.0016, h-.0335),
+            (r-.0022, h-.018), (r-.0045, h-.012), (.0032, h-.0045), (.0014, h-.0002), (0, h)]
     ob = K.revolve('marker', line, white, n)
     K.paint(ob, black, lambda c, _: -h+.020 < c.z < h-.046 and c.y > -.3*r or c.z > h-.008)
     return [K.move(ob, (0, 0, r), (0, 90, 0))]
 
 
-@model
+@K.model
 def black_marker_cap(r=.0092, length=.031):
     """The black cap of a marker, lying along x on z = 0."""
     black = K.material('marker_marker_black', (.03, .03, .033), .4)
     h = length/2
-    return [K.move(K.revolve('cap', [(0, -h), (r-.001, -h), (r, -h+.001), (r, h-.009), (r-.0022, h-.0085), (r-.0030, h-.001), (r-.0040, h), (0, h)], black, 24), (0, 0, r), (0, 90, 0))]
+    return [K.move(K.revolve('cap',
+                             [(0, -h), (r-.001, -h), (r, -h+.001), (r, h-.009), (r-.0022, h-.0085), (r-.0030, h-.001), (r-.0040, h), (0, h)],
+                             black, 24), (0, 0, r), (0, 90, 0))]
 
 
 def _badge(path):
@@ -81,7 +83,7 @@ def _badge(path):
     return path
 
 
-@model
+@K.model
 def pale_board_room(ground=-.80, wall=.800, h=1.75):
     """Meeting corner: at x = `wall` a pale wall with a big whiteboard and its little tray, a window front with dark blinds at -y, black carpet, one black mesh chair."""
     pale, white = K.material('marker_wall', (.70, .69, .66), .85), K.material('marker_board', (.80, .80, .83), .22)
@@ -91,23 +93,29 @@ def pale_board_room(ground=-.80, wall=.800, h=1.75):
     lamp, wood = K.material('marker_lamp', (1., .985, .95), .5, emit=11.), K.material('marker_door', (.50, .30, .14), .55)
     x0, y0, y1 = -2.2, -2.4, 1.35
     parts = [K.box('floor', (x0-.1, y0-.1, ground-.06), (wall+.1, y1+.1, ground), black), K.box('ceiling', (x0-.1, y0-.1, h), (wall+.1, y1+.1, h+.06), white),
-             K.box('wall_board', (wall, y0, ground+.0002), (wall+.1, y1+.1, h-.0002), pale), K.box('wall_side', (x0, y1, ground+.0002), (wall-.0002, y1+.1, h-.0002), pale),
+             K.box('wall_board', (wall, y0, ground+.0002), (wall+.1, y1+.1, h-.0002), pale),
+             K.box('wall_side', (x0, y1, ground+.0002), (wall-.0002, y1+.1, h-.0002), pale),
              K.box('wall_back', (x0-.1, y0, ground+.0002), (x0-.0002, y1+.1, h-.0002), pale),
-             K.box('board', (wall-.020, -.62, .045), (wall-.0002, .66, 1.24), white, .003, 1), K.box('tray', (wall-.075, -.49, .135), (wall-.0202, -.15, .143), alu, .002, 1),
+             K.box('board', (wall-.020, -.62, .045), (wall-.0002, .66, 1.24), white, .003, 1),
+             K.box('tray', (wall-.075, -.49, .135), (wall-.0202, -.15, .143), alu, .002, 1),
              K.box('tray_back', (wall-.028, -.49, .1432), (wall-.0202, -.15, .175), alu, .002, 1)]
-    parts += [K.box('window', (x0, y0-.1, ground+.0002), (wall-.0002, y0-.02, h-.0002), glass), K.box('sill', (x0, y0-.0198, ground+.0002), (wall-.0002, y0+.02, -.10), dark),
-              K.box('post_a', (-.05, y0-.0198, -.0998), (.03, y0+.02, h-.0002), frame), K.box('post_b', (-1.25, y0-.0198, -.0998), (-1.15, y0+.02, h-.0002), wood),
+    parts += [K.box('window', (x0, y0-.1, ground+.0002), (wall-.0002, y0-.02, h-.0002), glass),
+              K.box('sill', (x0, y0-.0198, ground+.0002), (wall-.0002, y0+.02, -.10), dark),
+              K.box('post_a', (-.05, y0-.0198, -.0998), (.03, y0+.02, h-.0002), frame),
+              K.box('post_b', (-1.25, y0-.0198, -.0998), (-1.15, y0+.02, h-.0002), wood),
               K.box('blind', (.0302, y0-.0198, .95), (wall-.0002, y0+.01, h-.0002), dark)]
     parts += [K.box(f'lamp_{i}', (x-.15, y-.6, h-.04), (x+.15, y+.6, h-.0005), lamp) for i, (x, y) in enumerate(((.0, .3), (.0, -1.4), (-1.3, -.3)))]
-    chair = [K.box('seat', (-.24, -.24, -.33), (.24, .24, -.27), net, .02, 2), K.sweep('back', K.smooth([(-.26, 0, -.26), (-.29, 0, -.05), (-.30, 0, .28)], 4), K.rounded_rect((-.21, -.008), (.21, .008), .004, 2), net, (0, 1, 0)),
-             K.box('column', (-.025, -.025, ground+.0702), (.025, .025, -.3302), frame, .004, 1), K.box('foot_a', (-.27, -.03, ground+.0002), (.27, .03, ground+.07), frame, .01, 1),
+    chair = [K.box('seat', (-.24, -.24, -.33), (.24, .24, -.27), net, .02, 2), K.sweep('back',
+                   K.smooth([(-.26, 0, -.26), (-.29, 0, -.05), (-.30, 0, .28)], 4),
+                   K.rounded_rect((-.21, -.008), (.21, .008), .004, 2), net, (0, 1, 0)),
+             K.box('column', (-.025, -.025, ground+.0702), (.025, .025, -.3302), frame, .004, 1),
+             K.box('foot_a', (-.27, -.03, ground+.0002), (.27, .03, ground+.07), frame, .01, 1),
              K.sweep('spine', [(-.18, 0, -.345), (-.31, 0, -.345), (-.325, 0, -.10)], K.circle(.012, 10), frame, (0, 1, 0))]
     parts += [K.move(o, (.52, -1.42, 0), (0, 0, 100)) for o in chair]
-    from models.lab_tableware import cut_up
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def marker_black_cart(ground=-.80, x0=-.62, x1=.165, y0=-.355, y1=.355):
     """The arm's black cart: a perforated plate with its upper side at z = 0 on two posts that stand well back, so that a table's edge can go under the plate."""
     black, steel = K.material('marker_cart', (.030, .032, .036), .5), K.material('marker_cart_post', (.10, .10, .11), .4, .4)
@@ -151,10 +159,10 @@ def _cocoa(path):
     return path
 
 
-@model
+@K.model
 def chocolate_box(size=(.0760, .0480, .0150)):
     """Small flat brown cardboard box of chocolate, lying on z = 0, long along x: printed top, plain copper-brown ends and pale sides."""
-    top = K.material('marker_cocoa', rough=.42, image=_cocoa(TEX/'marker_cocoa.jpg'))
+    top = K.material('marker_cocoa', rough=.42, image=_cocoa(K.TEX/'marker_cocoa.jpg'))
     side, end = K.material('marker_cocoa_side', (.62, .50, .43), .6), K.material('marker_cocoa_end', (.55, .33, .22), .55)
     ob = _block('chocolate', size, top)
     K.fit_uv(ob, (-size[0]/2, -size[1]/2), (size[0]/2, size[1]/2))
@@ -163,12 +171,13 @@ def chocolate_box(size=(.0760, .0480, .0150)):
     return [ob]
 
 
-@model
+@K.model
 def marker_cream_bowl(r=.0410, foot=.0190, height=.0400, wall=.0024):
     """Small round bowl of cream-coloured plastic, standing on z = 0."""
     m = K.material('marker_cream', (.90, .86, .62), .22)
     out = K.smooth([(foot, 0), (.74*r, .12*height), (.905*r, .36*height), (.975*r, .66*height), (r, height-.0010)], 5)
-    inn = K.smooth([(foot-.002, .0030), (.74*r-wall, .12*height+.0022), (.905*r-wall, .36*height+.0014), (.975*r-wall, .66*height+.0006), (r-wall, height-.0010)], 5)
+    inn = K.smooth([(foot-.002, .0030), (.74*r-wall, .12*height+.0022), (.905*r-wall, .36*height+.0014),
+                    (.975*r-wall, .66*height+.0006), (r-wall, height-.0010)], 5)
     return [K.revolve('bowl', [(0, 0)]+[tuple(p) for p in out]+[(r-wall/2, height)]+[tuple(p) for p in inn[::-1]]+[(0, .0030)], m, 64)]
 
 
@@ -197,17 +206,19 @@ def _bat_skin(path, dents=True):
     return path
 
 
-@model
+@K.model
 def red_bat(length=.530, fat=.0310, held=.0245, neck=.0200, handle=.0130):
     """Red toy baseball bat of firm foam, lying on the plane z = 0 along +x: the middle of its fat end at x = 0, silver cap, barrel getting thinner (radius `held` at 19 cm), silver collar, thin handle with
     dark holes. Points every 5 mm where a hand takes it."""
-    red = K.material('marker_bat', rough=.75, image=_bat_skin(TEX/'marker_bat.jpg'))
+    red = K.material('marker_bat', rough=.75, image=_bat_skin(K.TEX/'marker_bat.jpg'))
     silver = K.material('marker_bat_silver', (.52, .53, .55), .35, .6)
     at, r = zip(*[(0, fat-.0012), (.10, fat-.0012), (.19, held), (.305, neck)])
     f = lambda x: float(np.interp(x, at, r))
     line = [(0, 0), (fat-.010, 0), (fat-.0045, .0015), (fat-.001, .006), (fat, .012), (fat, .030), (fat, .060)]
-    line += [(min(fat, f(x)+.0012*max(0, 1-x/.19)), x) for x in np.arange(.080, .2901, .005)]+[(neck, .300), (neck-.002, .3045), (handle+.0010, .306), (handle+.0010, .322), (handle+.0010, .340), (handle, .341)]
-    line += [(handle, x) for x in np.arange(.36, length-.011, .02)]+[(handle, length-.010), (handle+.0010, length-.0095), (handle+.0010, length-.001), (handle, length), (0, length)]
+    line += [(min(fat, f(x)+.0012*max(0, 1-x/.19)), x) for x in np.arange(.080, .2901, .005)]+[(neck, .300),
+            (neck-.002, .3045), (handle+.0010, .306), (handle+.0010, .322), (handle+.0010, .340), (handle, .341)]
+    line += [(handle, x) for x in np.arange(.36, length-.011, .02)]+[(handle, length-.010), (handle+.0010, length-.0095),
+            (handle+.0010, length-.001), (handle, length), (0, length)]
     ob = K.revolve('bat', line, red, 64)
     uv = ob.data.uv_layers['UVMap'].data
     for l in ob.data.loops:
@@ -234,12 +245,11 @@ def _plaid(path):
     return T._save(path, np.clip(c*(.92+.16*T._noise(h, w, (150, 110), 77)[..., None]), 0, 1))
 
 
-@model
+@K.model
 def grey_bedroom(bed=-.128, ground=-.72, h=1.65):
     """Dim grey bedroom around a wide bed with a plaid cover (a flat firm top at z = `bed`), turned 20 degrees to the arm: cream pillow at the foot, plaid pillows and a dark headboard, black chest of drawers,
     window with blinds, white door, wooden floor, a white clothes hanger and a folded grey shirt on the cover."""
-    from models.lab_tableware import cut_up
-    plaid, wall = K.material('marker_plaid', rough=.93, image=_plaid(TEX/'marker_plaid.jpg')), K.material('marker_bed_wall', (.27, .28, .26), .85)
+    plaid, wall = K.material('marker_plaid', rough=.93, image=_plaid(K.TEX/'marker_plaid.jpg')), K.material('marker_bed_wall', (.27, .28, .26), .85)
     floor, black = K.material('marker_bed_floor', (.42, .30, .16), .45), K.material('marker_chest', (.018, .018, .022), .40)
     cream, white = K.material('marker_pillow', (.86, .83, .70), .9), K.material('marker_white', (.80, .80, .77), .5)
     head, blind = K.material('marker_headboard', (.085, .025, .018), .35), K.material('marker_bed_blind', (.80, .90, 1.0), .5, emit=6.0)
@@ -257,86 +267,115 @@ def grey_bedroom(bed=-.128, ground=-.72, h=1.65):
                 x = p.x-side if abs(f.normal.x) > .7 else p.x
                 uv.data[i].uv = (-p.y-.071)/.225+.5, (x-.250)/.310+.5
     x0, x1, y0, y1, g = -1.70, 3.40, -2.00, 1.60, ground
-    parts = [cover, pillow, K.box('pillow', (1.08, -.87, bed+.0005), (1.56, -.22, bed+.115), cream, .05, 4), K.box('headboard', (.05, 1.16, g+.0004), (2.15, 1.24, .62), head, .02, 2),
+    parts = [cover, pillow, K.box('pillow', (1.08, -.87, bed+.0005), (1.56, -.22, bed+.115), cream, .05, 4),
+             K.box('headboard', (.05, 1.16, g+.0004), (2.15, 1.24, .62), head, .02, 2),
              K.box('floor', (x0-.1, y0-.1, g-.06), (x1+.1, y1+.1, g), floor), K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.06), white),
              K.box('wall_foot', (x0, y0-.1, g+.0004), (x1, y0, h-.0004), wall), K.box('wall_head', (x0, y1, g+.0004), (x1, y1+.1, h-.0004), wall),
-             K.box('wall_window', (x1, y0-.1, g+.0004), (x1+.1, y1+.1, h-.0004), wall), K.box('wall_arm', (x0-.1, y0-.1, g+.0004), (x0-.0004, y1+.1, h-.0004), wall),
-             K.box('skirting', (.42, y0+.0004, g+.0004), (2.2, y0+.02, g+.10), white, .003, 1), K.box('skirting_b', (x1-.02, y0+.55, g+.0004), (x1-.0004, y1-.0004, g+.10), white, .003, 1),
+             K.box('wall_window', (x1, y0-.1, g+.0004), (x1+.1, y1+.1, h-.0004), wall),
+             K.box('wall_arm', (x0-.1, y0-.1, g+.0004), (x0-.0004, y1+.1, h-.0004), wall),
+             K.box('skirting', (.42, y0+.0004, g+.0004), (2.2, y0+.02, g+.10), white, .003, 1),
+             K.box('skirting_b', (x1-.02, y0+.55, g+.0004), (x1-.0004, y1-.0004, g+.10), white, .003, 1),
              K.box('chest', (2.45, y0+.03, g+.0004), (3.25, y0+.50, .52), black, .008, 1)]
     parts += [K.box(f'drawer_{i}', (2.49, y0+.5004, g+.10+.225*i), (3.21, y0+.515, g+.30+.225*i), black, .004, 1) for i in range(5)]
-    parts += [K.box('window', (x1-.03, -1.05, .30), (x1-.0004, -.25, 1.35), blind), K.box('sill', (x1-.06, -1.12, .24), (x1-.0004, -.18, .2996), white, .004, 1),
-              K.box('door', (-.55, y0+.0004, g+.0004), (.38, y0+.035, 1.35), white, .004, 1), K.box('door_glass', (-.40, y0+.0354, g+.25), (.24, y0+.039, 1.20), floor, .001, 1),
-              K.box('sofa', (2.40, -.75, g+.0004), (3.20, 1.10, -.12), black, .05, 2), K.box('basket', (2.75, -1.32, g+.0004), (3.15, -.92, -.02), head, .02, 2)]
+    parts += [K.box('window', (x1-.03, -1.05, .30), (x1-.0004, -.25, 1.35), blind),
+              K.box('sill', (x1-.06, -1.12, .24), (x1-.0004, -.18, .2996), white, .004, 1),
+              K.box('door', (-.55, y0+.0004, g+.0004), (.38, y0+.035, 1.35), white, .004, 1),
+              K.box('door_glass', (-.40, y0+.0354, g+.25), (.24, y0+.039, 1.20), floor, .001, 1),
+              K.box('sofa', (2.40, -.75, g+.0004), (3.20, 1.10, -.12), black, .05, 2),
+              K.box('basket', (2.75, -1.32, g+.0004), (3.15, -.92, -.02), head, .02, 2)]
     parts += [K.box(f'lamp_{i}', (x-.18, y-.18, h-.03), (x+.18, y+.18, h-.0005), lamp) for i, (x, y) in enumerate(((.15, .45), (1.6, .5)))]
-    parts = [K.move(o, rot=(0, 0, 19.9)) for o in cut_up(parts)]
+    parts = [K.move(o, rot=(0, 0, 19.9)) for o in K.cut_up(parts)]
     # in the arm's frame: hanger and shirt
     z = bed+.0042
-    parts.append(K.sweep('hanger', [(*p, z) for p in ((.360, .215), (.300, .285), (.395, .435), (.560, .560), (.632, .555), (.628, .520), (.375, .222), (.361, .2151))][:7], K.circle(.0036, 10), white, (0, 0, 1)))
-    parts.append(K.sweep('hook', [(*p, z+.0002) for p in K.smooth([(.394, .4465), (.360, .470), (.335, .505), (.300, .500), (.302, .470)], 4)], K.circle(.0020, 8), white, (0, 0, 1)))
-    parts.append(K.extrude('shirt', [(.625, .020), (.785, -.095), (.885, .000), (.900, .100), (.830, .195), (.655, .200)], bed+.0004, bed+.0144, grey, .005, 2))
+    parts.append(K.sweep('hanger', [(*p, z) for p in ((.360, .215), (.300, .285), (.395, .435), (.560, .560), (.632, .555),
+            (.628, .520), (.375, .222), (.361, .2151))][:7], K.circle(.0036, 10), white, (0, 0, 1)))
+    parts.append(K.sweep('hook',
+                         [(*p, z+.0002) for p in K.smooth([(.394, .4465), (.360, .470), (.335, .505), (.300, .500), (.302, .470)], 4)],
+                         K.circle(.0020, 8), white, (0, 0, 1)))
+    parts.append(K.extrude('shirt', [(.625, .020), (.785, -.095), (.885, .000), (.900, .100), (.830, .195), (.655, .200)],
+                           bed+.0004, bed+.0144, grey, .005, 2))
     parts.append(K.extrude('shirt_fold', [(.650, .020), (.785, -.080), (.865, .000), (.872, .050), (.700, .055)], bed+.0146, bed+.0240, grey, .004, 2))
     return parts
 
 
-@model
+@K.model
 def grey_case(size=(.105, .190, .030)):
     """Flat grey box like a film case, its label with dark bars at -y, +x. On z = 0."""
-    grey, white, dark = K.material('marker_case', (.33, .32, .29), .5), K.material('marker_white', (.80, .80, .77), .5), K.material('marker_case_print', (.10, .10, .10), .6)
+    grey, white = K.material('marker_case', (.33, .32, .29), .5), K.material('marker_white', (.80, .80, .77), .5)
+    dark = K.material('marker_case_print', (.10, .10, .10), .6)
     a, b, h = size[0]/2, size[1]/2, size[2]
     parts = [K.box('case', (-a, -b, 0), (a, b, h), grey, .0015, 2), K.box('label', (.005, -b+.010, h-.001), (.042, -b+.040, h+.0004), white)]
     return parts+[K.box(f'bar_{i}', (.010+.005*i, -b+.014, h-.0005), (.0125+.005*i, -b+.036, h+.0006), dark) for i in range(6)]
 
 
-@model
+@K.model
 def marker_steel_pan(r=.0495, height=.021, wall=.0016, reach=.115):
     """Small low steel pan like a toy one, its handle, a loop of wire, towards +x. Stands on z = 0."""
     steel = K.material('marker_steel', (.64, .63, .60), .24, .9)
     q = r-wall
-    ob = K.revolve('pan', [(0, 0), (r-.0065, 0), (r-.0035, .0007), (r-.0008, .0035), (r, .008), (r, height-.0030), (r+.0016, height-.0012), (r+.0014, height), (r-.0004, height-.0002), (q, height-.0030), (q, .008), (q-.0010, .0042), (q-.0035, .0022), (q-.0070, .0016), (0, .0016)], steel, 80)
+    ob = K.revolve('pan', [(0, 0), (r-.0065, 0), (r-.0035, .0007), (r-.0008, .0035), (r, .008), (r, height-.0030),
+                           (r+.0016, height-.0012), (r+.0014, height), (r-.0004, height-.0002), (q, height-.0030),
+                           (q, .008), (q-.0010, .0042), (q-.0035, .0022), (q-.0070, .0016), (0, .0016)], steel, 80)
     for s in (-1, 1):
-        K.join(ob, K.sweep(f'wire_{s}', [(r-.0006, s*.0105, height-.008), (r+.012, s*.0095, height-.0055), (reach-.010, s*.0062, height-.0065)], K.circle(.0013, 8), steel, (0, 0, 1)))
-    K.join(ob, K.sweep('bow', K.smooth([(reach-.0115, -.0064, height-.0065), (reach-.004, -.0056, height-.0067), (reach, 0, height-.0068), (reach-.004, .0056, height-.0067), (reach-.0115, .0064, height-.0065)], 4), K.circle(.0014, 8), steel, (0, 0, 1)))
+        K.join(ob, K.sweep(f'wire_{s}',
+                           [(r-.0006, s*.0105, height-.008), (r+.012, s*.0095, height-.0055), (reach-.010, s*.0062, height-.0065)],
+                           K.circle(.0013, 8), steel, (0, 0, 1)))
+    K.join(ob, K.sweep('bow', K.smooth([(reach-.0115, -.0064, height-.0065), (reach-.004, -.0056, height-.0067),
+            (reach, 0, height-.0068), (reach-.004, .0056, height-.0067),
+            (reach-.0115, .0064, height-.0065)], 4), K.circle(.0014, 8), steel, (0, 0, 1)))
     ob.name = 'pan'
     return [ob]
 
 
-@model
+@K.model
 def marker_steel_pot(r=.049, height=.074, wall=.0016):
     """Small steel pot with its steel lid on, a knob in the middle, a loop of wire on both sides along x. One closed piece, on z = 0."""
     steel, lid = K.material('marker_steel', (.64, .63, .60), .24, .9), K.material('marker_steel_lid', (.50, .49, .47), .14, .9)
-    line = [(0, 0), (r-.004, 0), (r-.001, .0010), (r, .004), (r, height-.004), (r+.0020, height-.0030), (r+.0020, height-.0008), (r-.004, height+.0004), (r-.010, height-.0002), (r*.45, height+.004), (.0055, height+.0052), (.0045, height+.009), (.0070, height+.0120), (.0070, height+.0150), (.0045, height+.0170), (0, height+.0172)]
+    line = [(0, 0), (r-.004, 0), (r-.001, .0010), (r, .004), (r, height-.004), (r+.0020, height-.0030),
+            (r+.0020, height-.0008), (r-.004, height+.0004), (r-.010, height-.0002), (r*.45, height+.004),
+            (.0055, height+.0052), (.0045, height+.009), (.0070, height+.0120), (.0070, height+.0150),
+            (.0045, height+.0170), (0, height+.0172)]
     ob = K.revolve('pot', line, steel, 72)
     K.paint(ob, lid, lambda c, n: c.z > height-.0012)
     for s in (-1, 1):
         z = height*.80
-        K.join(ob, K.sweep(f'loop_{s}', K.smooth([(s*(r-.0006), -.014, z), (s*(r+.009), -.0135, z-.001), (s*(r+.0135), 0, z-.002), (s*(r+.009), .0135, z-.001), (s*(r-.0006), .014, z)], 5), K.circle(.0013, 8), steel, (0, 0, 1)))
+        K.join(ob, K.sweep(f'loop_{s}', K.smooth([(s*(r-.0006), -.014, z), (s*(r+.009), -.0135, z-.001),
+                (s*(r+.0135), 0, z-.002), (s*(r+.009), .0135, z-.001),
+                (s*(r-.0006), .014, z)], 5), K.circle(.0013, 8), steel, (0, 0, 1)))
     ob.name = 'pot'
     return [ob]
 
 
-@model
+@K.model
 def red_fork(length=.192, handle=.094):
     """Steel fork with a red plastic handle, lying along x on z = 0, tines up and towards +x, its middle at 0."""
     red, steel = K.material('marker_fork_red', (.72, .055, .015), .30), K.material('marker_steel', (.64, .63, .60), .24, .9)
     x0 = -length/2
     n = lambda x: K.oval(0, 0, x[0], x[1], x[1], 2.3, 20)
-    grip = K.loft('grip', [[(x0+x, a, .0052+b) for a, b in n(w)] for x, w in ((.0004, (.0030, .0022)), (.002, (.0052, .0036)), (.007, (.0069, .0049)), (.030, (.0072, .0052)), (.065, (.0062, .0048)), (.085, (.0050, .0042)), (handle, (.0046, .0040)))], red)
+    grip = K.loft('grip', [[(x0+x, a, .0052+b) for a, b in n(w)] for x, w in ((.0004, (.0030, .0022)),
+            (.002, (.0052, .0036)), (.007, (.0069, .0049)), (.030, (.0072, .0052)), (.065, (.0062, .0048)),
+            (.085, (.0050, .0042)), (handle, (.0046, .0040)))], red)
     f = lambda x: .0052+.0045*np.exp(-((x-.125)/.018)**2)-.0040*np.clip((x-.125)/.030, 0, 1)+.0022*np.clip((x-.165)/.027, 0, 1)
-    neck = K.loft('neck', [[(x0+x, a*w, f(x)+b*t) for a, b in K.circle(1., 16)] for x, w, t in ((handle-.004, .0036, .0030), (handle+.010, .0036, .0026), (handle+.018, .0028, .0016), (handle+.032, .0030, .0014), (.133, .0070, .0011), (.140, .0100, .0010), (.150, .0114, .0009), (.1535, .0113, .0009))], steel)
+    neck = K.loft('neck', [[(x0+x, a*w, f(x)+b*t) for a, b in K.circle(1., 16)] for x, w, t in ((handle-.004, .0036, .0030),
+            (handle+.010, .0036, .0026), (handle+.018, .0028, .0016), (handle+.032, .0030, .0014), (.133, .0070, .0011),
+            (.140, .0100, .0010), (.150, .0114, .0009), (.1535, .0113, .0009))], steel)
     K.join(grip, neck)
     for i in range(4):
         y = (i-1.5)*.0062
-        K.join(grip, K.loft(f'tine_{i}', [[(x0+x, y+a*w, f(x)+b*t) for a, b in K.circle(1., 10)] for x, w, t in ((.146, .0019, .0008), (.160, .0018, .0010), (.175, .0016, .0009), (length-.001, .0009, .0006), (length, .0005, .0004))], steel))
+        K.join(grip, K.loft(f'tine_{i}', [[(x0+x, y+a*w, f(x)+b*t) for a, b in K.circle(1., 10)] for x, w, t in ((.146, .0019, .0008),
+                (.160, .0018, .0010), (.175, .0016, .0009), (length-.001, .0009, .0006), (length, .0005, .0004))], steel))
     ob = K.move(grip, (0, 0, -min(v.co.z for v in grip.data.vertices)))
     ob.name = 'fork'
     return [ob]
 
 
-@model
+@K.model
 def marker_grey_shaker(r=.0200, height=.074):
     """Salt shaker of grey plastic: a body that gets thinner, a paler cap. On z = 0."""
     grey, pale = K.material('marker_shaker', (.36, .37, .40), .45), K.material('marker_shaker_cap', (.52, .53, .55), .5)
-    ob = K.revolve('shaker', [(0, 0), (r-.0015, 0), (r, .0015), (r, .012), (r-.0020, .015), (r-.0022, .040), (r-.0050, .056), (r-.0052, .060), (r-.0068, .062), (r-.0080, height-.002), (r-.0100, height), (0, height)], grey, 48)
+    ob = K.revolve('shaker', [(0, 0), (r-.0015, 0), (r, .0015), (r, .012), (r-.0020, .015), (r-.0022, .040),
+                              (r-.0050, .056), (r-.0052, .060), (r-.0068, .062), (r-.0080, height-.002), (r-.0100, height),
+                              (0, height)], grey, 48)
     K.paint(ob, pale, lambda c, n: c.z > .0605)
     return [ob]
 
@@ -359,23 +398,28 @@ def _dots(path):
     return path
 
 
-@model
+@K.model
 def print_mug(r=.0410, height=.094, wall=.0038):
     """Pale grey mug with a handle towards +x and a small dark print on both sides. Stands on z = 0."""
-    skin = K.material('marker_mug', rough=.30, image=_dots(TEX/'marker_mug.png'))
-    line = [(0, .0018), (r-.011, .0018), (r-.010, 0), (r-.004, 0), (r-.0008, .0025), (r, .007)]+[(r, z) for z in np.linspace(.02, height-.0022, 6)]+[(r-.0010, height-.0004), (r-wall/2, height), (r-wall+.0010, height-.0006), (r-wall, height-.003), (r-wall, .012), (r-wall-.004, .0062), (0, .0055)]
+    skin = K.material('marker_mug', rough=.30, image=_dots(K.TEX/'marker_mug.png'))
+    line = [(0, .0018), (r-.011, .0018), (r-.010, 0), (r-.004, 0), (r-.0008, .0025),
+            (r, .007)]+[(r, z) for z in np.linspace(.02, height-.0022, 6)]+[(r-.0010, height-.0004), (r-wall/2, height),
+            (r-wall+.0010, height-.0006), (r-wall, height-.003), (r-wall, .012), (r-wall-.004, .0062), (0, .0055)]
     ob = K.revolve('mug', line, skin, 72)
     uv = ob.data.uv_layers['UVMap'].data
     for l in ob.data.loops:
         p = ob.data.vertices[l.vertex_index].co
         uv[l.index].uv = (uv[l.index].uv[0], min(max(p.z/height, .01), .99)) if p.x**2+p.y**2 > (r-.0006)**2 else (.01, .5)
-    ear = K.sweep('ear', K.smooth([(r-.0015, 0, height*.80), (r+.016, 0, height*.82), (r+.0265, 0, height*.62), (r+.0215, 0, height*.36), (r-.0012, 0, height*.20)], 6), K.rounded_rect((-.0055, -.0034), (.0055, .0034), .0028, 3), K.material('marker_mug_ear', (.78, .79, .81), .3), (0, 1, 0))
+    ear = K.sweep('ear', K.smooth([(r-.0015, 0, height*.80), (r+.016, 0, height*.82), (r+.0265, 0, height*.62),
+                                   (r+.0215, 0, height*.36), (r-.0012, 0, height*.20)], 6), K.rounded_rect((-.0055,
+                                   -.0034), (.0055, .0034), .0028, 3), K.material('marker_mug_ear', (.78, .79,
+                                   .81), .3), (0, 1, 0))
     K.join(ob, ear)
     ob.name = 'mug'
     return [ob]
 
 
-@model
+@K.model
 def marker_room(ground=-.87, h=1.80):
     """The small meeting room of `small_room` with its chairs elsewhere: two against the wall on the right."""
     from models import pot_and_towels
@@ -384,14 +428,16 @@ def marker_room(ground=-.87, h=1.80):
     return parts+pot_and_towels._seat('chair_a', (.56, -1.12), 150, ground, pale, wood)+pot_and_towels._seat('chair_b', (.20, -1.60), 135, ground, pale, wood)
 
 
-@model
+@K.model
 def marker_wine_glass(r=.0395, belly=.0410, foot=.0402, height=.2096, wall=.0030, nuts=.0400):
     """Stem glass on z = 0 with a handful of half peanuts lying in it (one piece with the glass; nuts: how deep they lie, 0 for none). Drawn solid, in the pale colour of a table seen through it."""
     glass, food = K.material('marker_glass', (.70, .67, .58), .07), K.material('marker_nuts', (.78, .60, .33), .55)
     h, low = height, .0920
-    line = [(0, .0015), (foot-.010, .0015), (foot-.006, 0), (foot-.0012, 0), (foot, .0012), (foot-.0008, .0028), (.0200, .0056), (.0085, .0100), (.0047, .0180), (.0040, .0400), (.0043, .0680), (.0075, .0815),
+    line = [(0, .0015), (foot-.010, .0015), (foot-.006, 0), (foot-.0012, 0), (foot, .0012), (foot-.0008, .0028),
+            (.0200, .0056), (.0085, .0100), (.0047, .0180), (.0040, .0400), (.0043, .0680), (.0075, .0815),
             (.0165, .0915), (.0275, .1045), (.0358, .1215), (belly-.0010, .1420), (belly, .1620), (belly-.0004, h-.0250), (r, h-.0015), (r-.0010, h)]
-    inner = [(r-wall+.0006, h), (r-wall, h-.0015), (belly-.0004-wall, h-.0250), (belly-wall, .1620), (belly-.0010-wall, .1420), (.0358-wall, .1225), (.0275-wall-.0006, .1068), (.0125, .0960), (0, low)]
+    inner = [(r-wall+.0006, h), (r-wall, h-.0015), (belly-.0004-wall, h-.0250), (belly-wall, .1620),
+             (belly-.0010-wall, .1420), (.0358-wall, .1225), (.0275-wall-.0006, .1068), (.0125, .0960), (0, low)]
     top = low+nuts
     if nuts:                                                                       # the lower part of the bowl is filled
         side = np.interp(top, [z for _, z in inner[::-1]], [x for x, _ in inner[::-1]])
@@ -403,26 +449,34 @@ def marker_wine_glass(r=.0395, belly=.0410, foot=.0402, height=.2096, wall=.0030
         for i in range(17):                                                        # half nuts look out of the heap
             a, d = 2.4*i, (side-.0095)*((i+.5)/17)**.5
             nut = _blob(f'nut_{i}', (0, 0, 0), (.0088, .0049, .0042), food, 12, 6)
-            K.join(ob, K.move(nut, (d*cos(a), d*sin(a), top+.0012+.0030*(1-i/17)), (float(rng.uniform(-25, 25)), float(rng.uniform(-25, 25)), float(rng.uniform(0, 360)))))
+            K.join(ob, K.move(nut, (d*cos(a), d*sin(a), top+.0012+.0030*(1-i/17)),
+                              (float(rng.uniform(-25, 25)), float(rng.uniform(-25, 25)), float(rng.uniform(0, 360)))))
     return [ob]
 
 
-@model
+@K.model
 def toaster_table():
     """What stands fixed on the table with the toaster: a tea bottle, a green bowl on a sheet of paper, white food boxes, a tall can and a paper bag. Origin: the arm's base, on the table's top."""
-    green, tea, cap = K.material('marker_green', (.10, .62, .16), .35), K.material('marker_tea', (.18, .66, .10), .25), K.material('marker_cap', (.92, .93, .92), .4)
-    paper, foam, foil = K.material('marker_paper', (.90, .90, .89), .8), K.material('marker_foam', (.93, .93, .92), .6), K.material('marker_foil', (.80, .81, .82), .3, .6)
+    green, tea = K.material('marker_green', (.10, .62, .16), .35), K.material('marker_tea', (.18, .66, .10), .25)
+    cap = K.material('marker_cap', (.92, .93, .92), .4)
+    paper, foam = K.material('marker_paper', (.90, .90, .89), .8), K.material('marker_foam', (.93, .93, .92), .6)
+    foil = K.material('marker_foil', (.80, .81, .82), .3, .6)
     print_ = K.material('marker_print', (.42, .43, .44), .7)
-    bottle = K.revolve('bottle', [(0, 0), (.030, 0), (.033, .004), (.033, .120), (.031, .142), (.024, .163), (.0165, .177), (.0150, .186), (0, .186)], tea, 32)
+    bottle = K.revolve('bottle',
+                       [(0, 0), (.030, 0), (.033, .004), (.033, .120), (.031, .142), (.024, .163), (.0165, .177), (.0150, .186), (0, .186)],
+                       tea, 32)
     parts = [K.move(bottle, (1.150, .208, 0)), K.move(K.revolve('cap', [(0, .1865), (.0165, .1865), (.0165, .205), (0, .205)], cap, 24), (1.150, .208, 0))]
-    parts.append(K.move(K.revolve('bowl', [(0, .002), (.040, .002), (.052, .010), (.062, .024), (.075, .056), (.080, .070), (.077, .070), (.071, .056), (.058, .026), (.049, .013), (.038, .006), (0, .006)], green, 48), (1.165, .085, 0)))
+    parts.append(K.move(K.revolve('bowl', [(0, .002), (.040, .002), (.052, .010), (.062, .024), (.075, .056), (.080, .070),
+            (.077, .070), (.071, .056), (.058, .026), (.049, .013), (.038, .006), (0, .006)], green, 48), (1.165, .085, 0)))
     parts.append(K.move(K.box('sheet', (-.105, -.148, .0002), (.105, .148, .0009), paper), (1.020, .115, 0), (0, 0, 35)))
     parts.append(K.move(K.box('food_box', (-.115, -.110, .0012), (.115, .110, .055), foam, .014, 3), (1.080, -.130, 0), (0, 0, 20)))
     parts.append(K.move(K.box('food_box_2', (-.100, -.090, .0555), (.090, .100, .098), foam, .014, 3), (1.085, -.125, 0), (0, 0, 34)))
     parts.append(K.move(K.revolve('can', [(0, 0), (.0360, 0), (.0370, .001), (.0370, .205), (.0350, .212), (0, .212)], foam, 32), (.578, -.338, 0)))
     parts.append(K.move(K.box('can_print', (-.0378, -.016, .020), (-.0350, .016, .150), print_), (.578, -.338, 0), (0, 0, -25)))
     parts.append(K.move(K.revolve('can_foil', [(0, .2125), (.0365, .2125), (.0330, .225), (0, .228)], foil, 20), (.578, -.338, 0)))
-    bag = K.loft('bag', [[(k*a*x, m*b*y+.012*(z > .1), z) for x, y in K.oval(0, 0, 1, 1, 1, 3., 24)] for z, k, m, a, b in ((0, .86, .80, .056, .034), (.006, .97, .95, .056, .034), (.060, 1, 1, .058, .036), (.105, .96, .62, .058, .036), (.135, .90, .20, .058, .036), (.158, .92, .07, .058, .036))], paper)
+    bag = K.loft('bag', [[(k*a*x, m*b*y+.012*(z > .1), z) for x, y in K.oval(0, 0, 1, 1, 1, 3., 24)] for z, k, m, a, b in ((0, .86, .80, .056, .034),
+            (.006, .97, .95, .056, .034), (.060, 1, 1, .058, .036), (.105, .96, .62, .058, .036),
+            (.135, .90, .20, .058, .036), (.158, .92, .07, .058, .036))], paper)
     parts.append(K.move(bag, (.360, -.322, 0), (0, 0, 25)))
     parts.append(K.move(K.box('bag_print', (-.018, .0350, .030), (.020, .0372, .072), print_), (.360, -.322, 0), (0, 0, 25)))
     return parts
@@ -445,10 +499,10 @@ def _felt(path, lined=True):
     return T._save(path, np.clip(im, 0, 1))
 
 
-@model
+@K.model
 def marker_tennis_ball(r=.0323, flat=.0004):
     """Tennis ball on z = 0, firm, with a flat spot of a few mm so that it lies still."""
-    felt = K.material('marker_felt', rough=.95, image=_felt(TEX/'marker_felt.jpg'))
+    felt = K.material('marker_felt', rough=.95, image=_felt(K.TEX/'marker_felt.jpg'))
     n = 36
     ob = K.revolve('ball', [(0, -r)]+[(r*sin(pi*k/n), -r*cos(pi*k/n)) for k in range(1, n)]+[(0, r)], felt, 72)
     uv = ob.data.uv_layers['UVMap'].data
@@ -487,13 +541,15 @@ def _can_skin(path):
     return path
 
 
-@model
+@K.model
 def ball_can(r=.0382, height=.208, wall=.0016, ball=.0325, second=.0980):
     """Can of clear plastic with a black and red label, open above, on z = 0; two tennis balls lie in it, fixed: of the upper one (its middle at `second`) one sees the round top. Clear plastic is drawn pale and solid."""
-    skin, clear, felt = K.material('marker_can', rough=.28, image=_can_skin(TEX/'marker_can.png')), K.material('marker_can_clear', (.52, .54, .52), .12), K.material('marker_can_ball', (.70, .83, .10), .95)
+    skin = K.material('marker_can', rough=.28, image=_can_skin(K.TEX/'marker_can.png'))
+    clear, felt = K.material('marker_can_clear', (.52, .54, .52), .12), K.material('marker_can_ball', (.70, .83, .10), .95)
     q = r-wall
     line = [(0, .0030), (r-.012, .0030), (r-.010, 0), (r-.0035, 0), (r-.0008, .0016), (r, .005)]+[(r, z) for z in np.linspace(.020, height-.0030, 12)]
-    line += [(r+.0013, height-.0022), (r+.0015, height-.0010), (r+.0010, height), (q+.0004, height), (q, height-.0006)]+[(q, z) for z in np.linspace(height-.010, second+.006, 14)]
+    line += [(r+.0013, height-.0022), (r+.0015, height-.0010), (r+.0010, height), (q+.0004, height),
+             (q, height-.0006)]+[(q, z) for z in np.linspace(height-.010, second+.006, 14)]
     line += [(q, second+.002), (ball+.0002, second+.0018)]+[(ball*cos(a), second+ball*sin(a)) for a in np.linspace(.16, pi/2, 14)[:-1]]+[(0, second+ball)]
     ob = K.revolve('can', line, skin, 64)
     uv = ob.data.uv_layers['UVMap'].data
@@ -505,44 +561,66 @@ def ball_can(r=.0382, height=.208, wall=.0016, ball=.0325, second=.0980):
     return [ob]
 
 
-@model
+@K.model
 def dark_flat(ground=-.763, h=1.62):
     """The flat with the round black table in the evening, the other way round than `wide_room`: beige carpet, pale walls, white doors, a dark passage, a rack, a printed carton, shoes, a grey sofa with a blue and white
     cover, the window with its blinds on the right. In the arm's frame."""
     from models import dining_tableware as I
-    from models.lab_tableware import cut_up
     g = ground
-    wall, white, dark = K.material('marker_flat_wall', (.60, .59, .55), .85), K.material('marker_flat_white', (.80, .80, .78), .45), K.material('marker_flat_dark', (.03, .03, .033), .5)
-    carpet, plank = K.material('marker_flat_carpet', (.50, .44, .35), .97), K.material('dining_floor', rough=.45, image=I._planks(TEX/'dining_floor.jpg'))
-    lamp, sofa, blue = K.material('marker_flat_lamp', (1., .97, .90), .4, emit=16.), K.material('marker_flat_sofa', (.42, .42, .39), .95), K.material('marker_flat_cover', (.10, .16, .55), .9)
-    box, red, night, steel = K.material('marker_flat_carton', (.62, .60, .44), .8), K.material('marker_flat_red', (.45, .10, .06), .7), K.material('marker_flat_night', (.10, .11, .12), .3), K.material('marker_flat_steel', (.52, .53, .54), .35, .7)
+    wall, white = K.material('marker_flat_wall', (.60, .59, .55), .85), K.material('marker_flat_white', (.80, .80, .78), .45)
+    dark = K.material('marker_flat_dark', (.03, .03, .033), .5)
+    carpet, plank = K.material('marker_flat_carpet', (.50, .44, .35), .97), K.material('dining_floor', rough=.45, image=I._planks(K.TEX/'dining_floor.jpg'))
+    lamp, sofa = K.material('marker_flat_lamp', (1., .97, .90), .4, emit=16.), K.material('marker_flat_sofa', (.42, .42, .39), .95)
+    blue = K.material('marker_flat_cover', (.10, .16, .55), .9)
+    box, red = K.material('marker_flat_carton', (.62, .60, .44), .8), K.material('marker_flat_red', (.45, .10, .06), .7)
+    night, steel = K.material('marker_flat_night', (.10, .11, .12), .3), K.material('marker_flat_steel', (.52, .53, .54), .35, .7)
     x0, x1, y1 = -1.6, 6.15, 4.2
     near = K.box('floor_near', (x0-.1, -1.6, g-.06), (.92, y1+.1, g), plank)
     K.box_uv(near, 1.3)
     parts = [near, K.box('floor', (.9202, -1.6, g-.06), (x1+.1, y1+.1, g), carpet), K.box('ceiling', (x0-.1, -1.6, h), (x1+.1, y1+.1, h+.06), white),
              K.box('wall_back', (x0-.1, -1.6, g+.0002), (x0, y1, h-.0002), wall), K.box('wall_far', (x1, -1.6, g+.0002), (x1+.1, y1, h-.0002), wall),
-             K.box('wall_left', (x0+.0002, 1.86, g+.0002), (.24, 1.96, h-.0002), wall), K.box('wall_passage', (.14, 1.9602, g+.0002), (.24, y1-.0002, h-.0002), wall), K.box('passage_end', (.2402, y1, g+.0002), (1.80, y1+.1, h-.0002), dark),
-             K.box('wall_shelf', (1.80, 2.46, g+.0002), (x1-.0002, 2.56, h-.0002), wall), K.box('wall_side', (1.80, 2.5602, g+.0002), (1.90, y1, h-.0002), white),
-             K.box('door_left', (-.86, 1.835, g+.01), (.02, 1.8598, 1.30), white, .003, 1), K.box('skirting', (.03, 1.848, g+.0004), (.24, 1.8598, g+.10), white), K.box('skirting_b', (1.80, 2.448, g+.0004), (3.2, 2.4598, g+.10), white)]
-    parts += [K.box(f'panel_{i}{j}', (-.76+.42*i, 1.826, a), (-.40+.42*i, 1.8349, b), white, .003, 1) for i in range(2) for j, (a, b) in enumerate(((g+.15, -.10), (.0, 1.18)))]
-    parts += [K.box('door_far', (3.45, 2.43, g+.01), (4.35, 2.4598, 1.30), white, .003, 1), K.box('door_entry', (x1-.03, .95, g+.01), (x1-.0004, 1.90, 1.30), white, .003, 1)]
-    parts += [K.box(f'entry_panel_{i}{j}', (x1-.04, 1.03+.43*i, a), (x1-.0304, 1.38+.43*i, b), white, .003, 1) for i in range(2) for j, (a, b) in enumerate(((g+.15, -.10), (.0, 1.18)))]
+             K.box('wall_left', (x0+.0002, 1.86, g+.0002), (.24, 1.96, h-.0002), wall),
+             K.box('wall_passage', (.14, 1.9602, g+.0002), (.24, y1-.0002, h-.0002), wall),
+             K.box('passage_end', (.2402, y1, g+.0002), (1.80, y1+.1, h-.0002), dark),
+             K.box('wall_shelf', (1.80, 2.46, g+.0002), (x1-.0002, 2.56, h-.0002), wall),
+             K.box('wall_side', (1.80, 2.5602, g+.0002), (1.90, y1, h-.0002), white),
+             K.box('door_left', (-.86, 1.835, g+.01), (.02, 1.8598, 1.30), white, .003, 1),
+             K.box('skirting', (.03, 1.848, g+.0004), (.24, 1.8598, g+.10), white),
+             K.box('skirting_b', (1.80, 2.448, g+.0004), (3.2, 2.4598, g+.10), white)]
+    parts += [K.box(f'panel_{i}{j}', (-.76+.42*i, 1.826, a), (-.40+.42*i, 1.8349, b), white, .003,
+                    1) for i in range(2) for j, (a, b) in enumerate(((g+.15, -.10), (.0, 1.18)))]
+    parts += [K.box('door_far', (3.45, 2.43, g+.01), (4.35, 2.4598, 1.30), white, .003, 1),
+              K.box('door_entry', (x1-.03, .95, g+.01), (x1-.0004, 1.90, 1.30), white, .003, 1)]
+    parts += [K.box(f'entry_panel_{i}{j}', (x1-.04, 1.03+.43*i, a), (x1-.0304, 1.38+.43*i, b), white, .003,
+                    1) for i in range(2) for j, (a, b) in enumerate(((g+.15, -.10), (.0, 1.18)))]
     parts += [K.box('mat', (4.7, .9, g+.0002), (6.0, 1.95, g+.006), K.material('marker_flat_mat', (.20, .16, .13), .95))]
     # rack with things, carton, bins, shoe rack
-    parts += [K.box(f'rack_post_{i}', (x, y, g+.0002), (x+.025, y+.025, .75), dark) for i, (x, y) in enumerate(((2.05, 2.05), (2.95, 2.05), (2.05, 2.40), (2.95, 2.40)))]
+    parts += [K.box(f'rack_post_{i}', (x, y, g+.0002), (x+.025, y+.025, .75),
+                    dark) for i, (x, y) in enumerate(((2.05, 2.05), (2.95, 2.05), (2.05, 2.40), (2.95, 2.40)))]
     parts += [K.box(f'rack_shelf_{i}', (2.0752, 2.06, z), (2.9498, 2.415, z+.02), dark) for i, z in enumerate((-.55, -.15, .25, .62))]
-    parts += [K.box('rack_box_a', (2.15, 2.10, -.5298), (2.45, 2.38, -.36), red, .01, 1), K.move(K.revolve('football', [(0, -.11)]+[(.11*sin(pi*k/12), -.11*cos(pi*k/12)) for k in range(1, 12)]+[(0, .11)], white, 24), (2.70, 2.22, -.4196)),
-              K.box('rack_box_b', (2.30, 2.10, -.1298), (2.80, 2.38, .04), steel, .01, 1), K.box('rack_box_c', (2.20, 2.10, .2702), (2.60, 2.38, .42), blue, .02, 1)]
-    parts += [K.box('carton', (1.92, 1.58, g+.0002), (2.22, 1.84, g+.34), box, .004, 1), K.box('carton_print', (1.912, 1.60, g+.05), (1.9198, 1.82, g+.28), red),
+    parts += [K.box('rack_box_a', (2.15, 2.10, -.5298), (2.45, 2.38, -.36), red, .01,
+                    1), K.move(K.revolve('football', [(0, -.11)]+[(.11*sin(pi*k/12), -.11*cos(pi*k/12)) for k in range(1, 12)]+[(0, .11)], white, 24),
+                    (2.70, 2.22, -.4196)),
+              K.box('rack_box_b', (2.30, 2.10, -.1298), (2.80, 2.38, .04), steel, .01, 1),
+              K.box('rack_box_c', (2.20, 2.10, .2702), (2.60, 2.38, .42), blue, .02, 1)]
+    parts += [K.box('carton', (1.92, 1.58, g+.0002), (2.22, 1.84, g+.34), box, .004, 1),
+              K.box('carton_print', (1.912, 1.60, g+.05), (1.9198, 1.82, g+.28), red),
               K.box('bin_a', (.38, 2.02, g+.0002), (.66, 2.34, g+.62), dark, .03, 2), K.box('bin_b', (.76, 2.00, g+.0002), (1.00, 2.20, g+.33), wall, .02, 2)]
     parts += [K.box(f'shoe_rack_{i}', (5.70, -.40, z), (6.08, .55, z+.015), steel) for i, z in enumerate((g+.12, g+.42, g+.72))]
-    parts += [K.box(f'shoe_{i}{j}', (5.72, -.35+.15*j, z), (5.98, -.25+.15*j, z+.09), (white, dark)[(i+j) % 2], .02, 2) for i, z in enumerate((g+.1352, g+.4352)) for j in range(6)]
+    parts += [K.box(f'shoe_{i}{j}', (5.72, -.35+.15*j, z), (5.98, -.25+.15*j, z+.09), (white, dark)[(i+j) % 2], .02,
+                    2) for i, z in enumerate((g+.1352, g+.4352)) for j in range(6)]
     # sofa and window wall, which runs 8 degrees askew
-    parts += [K.box('sofa', (2.55, -1.10, g+.0002), (4.30, -.34, g+.42), sofa, .05, 2), K.box('sofa_arm', (2.40, -1.12, g+.0002), (2.545, -.32, g+.66), sofa, .05, 2), K.box('sofa_back', (2.56, -1.24, g+.4202), (4.30, -1.02, g+.86), sofa, .05, 2),
-              K.box('cover', (2.36, -1.00, g+.6602), (2.60, -.42, g+.685), blue, .01, 1), K.box('cover_side', (2.36, -1.00, g+.18), (2.392, -.42, g+.6600), blue, .008, 1)]
-    w = [K.box('wall_low', (-1.4, -.10, g+.001), (2.6, 0, .022), wall), K.box('sill', (-.55, -.10, .0222), (1.35, .05, .052), white, .004, 2), K.box('wall_a', (-1.4, -.10, .0222), (-.5502, 0, h-.02), wall), K.box('wall_b', (1.3502, -.10, .0222), (2.6, 0, h-.02), wall),
+    parts += [K.box('sofa', (2.55, -1.10, g+.0002), (4.30, -.34, g+.42), sofa, .05, 2),
+              K.box('sofa_arm', (2.40, -1.12, g+.0002), (2.545, -.32, g+.66), sofa, .05, 2),
+              K.box('sofa_back', (2.56, -1.24, g+.4202), (4.30, -1.02, g+.86), sofa, .05, 2),
+              K.box('cover', (2.36, -1.00, g+.6602), (2.60, -.42, g+.685), blue, .01, 1),
+              K.box('cover_side', (2.36, -1.00, g+.18), (2.392, -.42, g+.6600), blue, .008, 1)]
+    w = [K.box('wall_low', (-1.4, -.10, g+.001), (2.6, 0, .022), wall),
+         K.box('sill', (-.55, -.10, .0222), (1.35, .05, .052), white, .004, 2),
+         K.box('wall_a', (-1.4, -.10, .0222), (-.5502, 0, h-.02), wall),
+         K.box('wall_b', (1.3502, -.10, .0222), (2.6, 0, h-.02), wall),
          K.box('pane', (-.5498, -.09, .0522), (1.3498, -.075, h-.02), night)]
     w += [K.box(f'blind_{i}', (-.53+.085*i, -.060, .07), (-.462+.085*i, -.056, 1.35), white) for i in range(22)]
     parts += [K.move(o, (.44, -.965, 0), (0, 0, -8)) for o in w]
     parts += [K.box(f'lamp_{i}', (x-.16, y-.16, h-.03), (x+.16, y+.16, h-.0005), lamp) for i, (x, y) in enumerate(((1.35, -.35), (4.2, 1.2)))]
-    return cut_up(parts)
+    return K.cut_up(parts)

@@ -1,7 +1,6 @@
 """Models for Dimensions in metres."""
 
 from models import kit as K
-from models.kit import model
 
 
 def pin(name, radius, low, high, mat, at=(0, 0, 0), rot=(0, 0, 0), n=32):
@@ -9,7 +8,7 @@ def pin(name, radius, low, high, mat, at=(0, 0, 0), rot=(0, 0, 0), n=32):
 
 
 
-@model
+@K.model
 def grip_pad():
     black = K.material('black', (.038, .041, .045))
     blue = K.material('blue', (.019, .61, .81))
@@ -33,7 +32,7 @@ def grip_pad():
     return parts
 
 
-@model
+@K.model
 def red_pad():
     red = K.material('red', (.99, .045, .11))
     black = K.material('charcoal', (.057, .059, .065))
@@ -53,6 +52,6 @@ def red_pad():
     return parts, dict(tooth=dict(joint='slide', axis=[1., 0., 0.], limits=[0., .00145], q0=0.))
 
 
-@model
+@K.model
 def wrist_strap():
     return [K.box('slider', (-.049, -.006, 0), (.049, .006, .010), K.material('strap', (.034, .035, .04)), .003)]

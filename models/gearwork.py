@@ -1,10 +1,9 @@
 """Parts for checking linked joints."""
 from math import radians
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def blind_drive():
     """Input spindle along +Y and transverse output shaft along +X."""
     steel = K.material('brushed', (.57,.53,.46), .32, .7)
@@ -19,7 +18,7 @@ def blind_drive():
                        shaft=dict(joint='hinge',axis=[1.,0.,0.],limits=[0.,1.2]))
 
 
-@model
+@K.model
 def blind_slats(count=60, width=.60, pitch=.024, start=15.):
     """One part per slat, centred on successive horizontal axes from the top."""
     mat = K.material('vanes',(.82,.77,.65),.38)
@@ -32,7 +31,7 @@ def blind_slats(count=60, width=.60, pitch=.024, start=15.):
     return parts
 
 
-@model
+@K.model
 def blind_slats_hinged(count=60, width=.60, pitch=.024, start=15.):
     """Same 60 slats as real hinged rigid bodies so drawn slats and contact slats are identical."""
     parts = blind_slats.__wrapped__(count=count, width=width, pitch=pitch, start=start) if hasattr(blind_slats, '__wrapped__') else None

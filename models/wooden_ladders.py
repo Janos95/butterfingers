@@ -2,10 +2,9 @@
 import math
 
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def wooden_ladder():
     wood = K.material('walnut', (.42, .23, .135))
     parts = [K.box(f'stile{i}', (x-.0015, -.0015, -.050), (x+.0015, .0015, .050), wood)
@@ -16,7 +15,7 @@ def wooden_ladder():
     return parts
 
 
-@model
+@K.model
 def cloud_block():
     white = K.material('white', (.94, .94, .93))
     edge = []
@@ -31,6 +30,6 @@ def cloud_block():
     return [base]
 
 
-@model
+@K.model
 def ladder_table():
     return [K.box('top', (-.6, -.39, -.036), (.6, .39, 0), K.material('red', (.65, .094, .082)), .003)]

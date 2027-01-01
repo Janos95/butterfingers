@@ -5,8 +5,6 @@ from math import cos, pi, sin
 import numpy as np
 
 from models import kit as K, textures as T
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 
 FACE, SURFACE = .949e-3, .968e-3                          # metres a pixel at the pieces' tops and at the board's surface
 THICK, BOARD, FLOOR, PLAY = .0150, .0090, .0025, .0010    # pieces, board, floor of its holes; room all round a piece in its hole
@@ -45,15 +43,22 @@ def _grow(p, d, step=.0012):
     return [tuple(q) for q in p+d*np.c_[t[:, 1], -t[:, 0]]]
 
 
-ONE = [(185, 145), (187, 115), (207, 90), (250, 79), (292, 90), (311, 118), (318, 160), (321, 250), (324, 325), (338, 352), (372, 370), (425, 375), (450, 390), (457, 422), (450, 450), (425, 470), (380, 482), (345, 500), (320, 535),
+ONE = [(185, 145), (187, 115), (207, 90), (250, 79), (292, 90), (311, 118), (318, 160), (321, 250), (324, 325), (338, 352),
+       (372, 370), (425, 375), (450, 390), (457, 422), (450, 450), (425, 470), (380, 482), (345, 500), (320, 535),
        (302, 568), (280, 586), (252, 590), (225, 582), (208, 560), (203, 500), (194, 320)]
-BLUE = [(1060, 605), (1100, 555), (1150, 542), (1290, 635), (1435, 735), (1395, 805), (1340, 795), (1290, 750), (1225, 845), (1165, 935), (1232, 985), (1205, 1045), (1100, 1040), (1030, 1005), (985, 965), (1062, 820), (1140, 665)]
-TWO = [(250, 880), (270, 855), (310, 848), (450, 848), (590, 848), (630, 862), (642, 895), (635, 930), (600, 985), (540, 1040), (480, 1090), (430, 1130), (405, 1180), (410, 1225), (440, 1245), (480, 1235), (505, 1200), (522, 1160), (560, 1143),
-       (610, 1160), (636, 1200), (630, 1250), (595, 1310), (530, 1350), (450, 1365), (370, 1355), (300, 1310), (265, 1250), (255, 1190), (275, 1120), (330, 1060), (390, 1010), (430, 983), (380, 974), (290, 972), (258, 945)]
-MOON = [(682, 1455), (760, 1475), (840, 1525), (900, 1600), (930, 1690), (920, 1790), (870, 1880), (790, 1925), (712, 1945), (702, 1850), (695, 1700), (685, 1560)]
+BLUE = [(1060, 605), (1100, 555), (1150, 542), (1290, 635), (1435, 735), (1395, 805), (1340, 795), (1290, 750), (1225, 845),
+        (1165, 935), (1232, 985), (1205, 1045), (1100, 1040), (1030, 1005), (985, 965), (1062, 820), (1140, 665)]
+TWO = [(250, 880), (270, 855), (310, 848), (450, 848), (590, 848), (630, 862), (642, 895), (635, 930), (600, 985),
+       (540, 1040), (480, 1090), (430, 1130), (405, 1180), (410, 1225), (440, 1245), (480, 1235), (505, 1200), (522, 1160),
+       (560, 1143),
+       (610, 1160), (636, 1200), (630, 1250), (595, 1310), (530, 1350), (450, 1365), (370, 1355), (300, 1310), (265, 1250),
+       (255, 1190), (275, 1120), (330, 1060), (390, 1010), (430, 983), (380, 974), (290, 972), (258, 945)]
+MOON = [(682, 1455), (760, 1475), (840, 1525), (900, 1600), (930, 1690), (920, 1790), (870, 1880), (790, 1925), (712, 1945),
+        (702, 1850), (695, 1700), (685, 1560)]
 DIGITS = {
     '3': ([(1100, 395), (1120, 370), (1160, 357), (1210, 362), (1240, 385), (1250, 410), (1240, 433), (1215, 437), (1195, 415), (1180, 402), (1162, 407), (1160, 428), (1175, 445), (1190, 465), (1180, 485), (1160, 495), (1157, 513),
-           (1170, 525), (1188, 515), (1205, 492), (1235, 492), (1248, 515), (1240, 550), (1205, 568), (1160, 568), (1120, 550), (1100, 515), (1105, 485), (1118, 465), (1103, 440)], [], (.93, .55, .16)),
+           (1170, 525), (1188, 515), (1205, 492), (1235, 492), (1248, 515), (1240, 550), (1205, 568), (1160, 568),
+           (1120, 550), (1100, 515), (1105, 485), (1118, 465), (1103, 440)], [], (.93, .55, .16)),
     '4': ([(940, 390), (950, 365), (970, 357), (990, 368), (1000, 398), (1062, 402), (1082, 418), (1080, 440), (1050, 490), (1015, 535), (985, 562), (960, 563), (942, 540), (938, 455), (917, 440), (917, 408)], [((1000, 468), 19)], (.20, .14, .12)),
     '5': ([(748, 440), (752, 395), (785, 365), (835, 357), (885, 368), (902, 395), (885, 415), (850, 412), (828, 402), (808, 418), (808, 440), (830, 450), (870, 442), (892, 460), (893, 520), (890, 560), (875, 571), (820, 571), (770, 571),
            (755, 555), (759, 528), (780, 518), (835, 516), (838, 497), (790, 492), (760, 470)], [], (.80, .37, .47)),
@@ -93,13 +98,13 @@ def one_outline(grow=0., at=(0., 0.)):
     return _grow(p, grow) if grow else [tuple(q) for q in p]
 
 
-@model
+@K.model
 def number_one():
     """The light yellow 1: 11.7 wide in the stem, 48 long, 15 thick. Origin in the middle of its underside; unturned it lies as in its hole."""
     return [K.extrude('one', K.subdivide(one_outline(), .004), 0, THICK, _wood('number_yellow', YELLOW), .0008, 2)]
 
 
-@model
+@K.model
 def blue_digit():
     """Another 1, light blue, with a foot: from another set, it fits nowhere."""
     p = _uv(_a(BLUE), FACE)
@@ -107,11 +112,8 @@ def blue_digit():
     return [K.extrude('blue', _ccw(K.subdivide([(x-c[0], y-c[1]) for x, y in p], .006)), 0, THICK, _wood('blue_digit', (.38, .66, .78)), .0010, 2)]
 
 
-def blue_middle():
-    return _uv(_a(BLUE), FACE).mean(0)
 
-
-@model
+@K.model
 def number_board(size=(.4400, .1350)):
     """Number board of birch: ten columns, a row of digits along its front edge, a row of shapes, a row of pegs of growing length. The hole of the 1 is empty: its walls stand 1.1 from the piece all round, its floor is a white
     printed sheet. The other pieces sit in their holes and are one with the board here (in reality loose, with the same play)."""
@@ -139,7 +141,9 @@ def number_board(size=(.4400, .1350)):
     for n, (p, rgb) in SHAPES.items():
         piece(n, _uv(_b(p), FACE), rgb, smooth=0 if n in ('octagon', 'rect', 'square', 'slant', 'kite', 'oval', 'circle') else 2)
     for i in range(10):
-        parts.append(K.move(K.revolve(f'peg_{i}', [(0, BOARD-.004), (.0048, BOARD-.004), (.0048, BOARD+.008), (.0048, BOARD+.0135+.0046*i), (.0040, BOARD+.0145+.0046*i), (0, BOARD+.0145+.0046*i)], birch, 20), (.022+.0428*i, .121, 0)))
+        parts.append(K.move(K.revolve(f'peg_{i}', [(0, BOARD-.004), (.0048, BOARD-.004), (.0048, BOARD+.008),
+                (.0048, BOARD+.0135+.0046*i), (.0040, BOARD+.0145+.0046*i),
+                (0, BOARD+.0145+.0046*i)], birch, 20), (.022+.0428*i, .121, 0)))
     return parts
 
 
@@ -151,14 +155,16 @@ def _rosewood(path):
     return T._save(path, T._mix([.17, .065, .03], [.56, .27, .12], t))
 
 
-@model
+@K.model
 def number_table(near=.13, far=.737, half=.75, thick=.016, ground=-.80):
     """Glossy red-brown board on the robot's metal bench. Top at z = 0, x from the robot, as in the film from 13 to 74 cm in front of it."""
-    wood = K.material('number_table', rough=.13, image=_rosewood(TEX/'number_table.jpg'))
+    wood = K.material('number_table', rough=.13, image=_rosewood(K.TEX/'number_table.jpg'))
     alu, leg = K.material('number_alu', (.70, .71, .73), .35, .7), K.material('number_leg', (.60, .61, .62), .4, .6)
-    parts = [K.box_uv(K.box('top', (near, -half, -thick+.0001), (far, half, 0), wood, .0015, 2), .8), K.box('bench', (-.40, -half-.05, -thick-.06), (1.10, half+.05, -thick), alu, .002, 1)]
-    parts += [K.box(f'leg_{i}', (a-.04, b-.04, ground), (a+.04, b+.04, -thick-.0601), leg) for i, (a, b) in enumerate(((-.33, -half), (1.03, -half), (-.33, half), (1.03, half)))]
-    return cut_up(parts)
+    parts = [K.box_uv(K.box('top', (near, -half, -thick+.0001), (far, half, 0), wood, .0015, 2), .8),
+             K.box('bench', (-.40, -half-.05, -thick-.06), (1.10, half+.05, -thick), alu, .002, 1)]
+    parts += [K.box(f'leg_{i}', (a-.04, b-.04, ground), (a+.04, b+.04, -thick-.0601),
+                    leg) for i, (a, b) in enumerate(((-.33, -half), (1.03, -half), (-.33, half), (1.03, half)))]
+    return K.cut_up(parts)
 
 
 # four bottles and a small black refrigerator: HiFi-UMI-2K put_the_drinks_into_the_refrigerator__0258_551 (CC BY 4.0). Places and widths from the recorded glove, the rest from its two films
@@ -170,19 +176,24 @@ BOTTLES = dict(                                          # radius, height, radiu
 )
 
 
-@model
+@K.model
 def fridge_bottle(kind='tea'):
     """A closed drinking bottle, standing on z = 0: straight body with a label, shoulder, 19 mm of straight neck below the ring, screw cap."""
     r, h, n, c, ch, s, liquid, label, cap = BOTTLES[kind]
     z = h-ch-.0025                                       # underside of the ring under the cap
     lo = z-.019
-    body = [(0, .0022), (r-.012, .0022), (r-.008, 0), (r-.003, .0015), (r, .006), (r, .020), (r, .040), (r, .060), (r, .080), (r, s), ((r*.88+n*.12), s+.30*(lo-s)), ((r+n)/2, s+.62*(lo-s)), (n+.0015, lo-.002), (n, lo+.001), (n, z-.009), (n, z-.0005),
+    body = [(0, .0022), (r-.012, .0022), (r-.008, 0), (r-.003, .0015), (r, .006), (r, .020), (r, .040), (r, .060),
+            (r, .080), (r, s), ((r*.88+n*.12), s+.30*(lo-s)), ((r+n)/2, s+.62*(lo-s)), (n+.0015, lo-.002), (n, lo+.001),
+            (n, z-.009), (n, z-.0005),
             (n+.0028, z), (n+.0028, z+.0020), (n-.001, z+.0022), (0, z+.0022)]
     parts = [K.revolve('bottle', body, K.material(f'furniture_{kind}', liquid, .16), 40)]
     a, b = .030, min(s-.004, .118)
-    parts.append(K.revolve('label', [(r-.001, a), (r+.0003, a), (r+.0003, (a+b)/2), (r+.0003, b), (r-.001, b)], K.material(f'furniture_{kind}_label', label, .4), 40))
+    parts.append(K.revolve('label', [(r-.001, a), (r+.0003, a), (r+.0003, (a+b)/2), (r+.0003, b), (r-.001, b)],
+                           K.material(f'furniture_{kind}_label', label, .4), 40))
     if kind in ('water', 'tea'):
-        parts.append(K.revolve('band', [(r-.0005, .070), (r+.0006, .070), (r+.0006, .100), (r-.0005, .100)], K.material('furniture_band', (.93, .92, .90) if kind == 'water' else (.62, .10, .08), .4), 40))
+        parts.append(K.revolve('band', [(r-.0005, .070), (r+.0006, .070), (r+.0006, .100), (r-.0005, .100)],
+                               K.material('furniture_band', (.93, .92, .90) if kind == 'water' else (.62, .10, .08), .4),
+                               40))
     parts.append(K.revolve('cap', [(0, z+.0024), (c, z+.0024), (c, h-.0012), (c-.0012, h), (0, h)], K.material(f'furniture_{kind}_cap', cap, .4), 32))
     return parts
 
@@ -190,12 +201,13 @@ def fridge_bottle(kind='tea'):
 FRIDGE = dict(wide=.380, deep=.430, high=.500, inner=.320, floor=.130, ceiling=.452, back=.330)
 
 
-@model
+@K.model
 def small_fridge(open_=235.):
     """Small black bar refrigerator, its door swung right round to its side: one compartment 32 wide, 32 high, 33 deep over the step of the compressor; three ribs below. Origin on the ground below the middle of its front, the back towards +y."""
     f = FRIDGE
     w, i = f['wide']/2, f['inner']/2
-    black, liner, seal = K.material('furniture_black', (.030, .031, .034), .32), K.material('furniture_liner', (.060, .062, .068), .45), K.material('furniture_seal', (.10, .10, .105), .7)
+    black, liner = K.material('furniture_black', (.030, .031, .034), .32), K.material('furniture_liner', (.060, .062, .068), .45)
+    seal = K.material('furniture_seal', (.10, .10, .105), .7)
     body = K.box('body', (-w, 0, .015), (w, f['deep'], f['high']), black, .006, 3)
     K.cut(body, K.box('cave', (-i-.003, -.05, f['floor']-.003), (i+.003, f['back']+.003, f['ceiling']+.003), black))
     lin = K.box('liner', (-i-.003, .0005, f['floor']-.003), (i+.003, f['back']+.003, f['ceiling']+.003), liner)
@@ -209,17 +221,19 @@ def small_fridge(open_=235.):
     K.join(door, K.box('door_panel', (-f['wide']+.045, -.0045, .060), (-.045, .014, f['high']-.045), liner, .006, 2))
     parts.append(K.move(door, (w+.050, 0, 0), (0, 0, open_)))
     parts += [K.box('hinge', (w-.050, -.004, f["high"]+.0002), (w+.050, .024, f['high']+.006), black, .002, 1)]
-    return parts+[K.move(K.revolve(f'foot_{k}', [(0, 0), (.014, 0), (.014, .0152), (0, .0152)], seal, 20), (x, y, 0)) for k, (x, y) in enumerate(((-w+.03, .03), (w-.03, .03), (-w+.03, f['deep']-.03), (w-.03, f['deep']-.03)))]
+    return parts+[K.move(K.revolve(f'foot_{k}', [(0, 0), (.014, 0), (.014, .0152), (0, .0152)], seal, 20),
+                         (x, y, 0)) for k, (x, y) in enumerate(((-w+.03, .03), (w-.03, .03), (-w+.03, f['deep']-.03), (w-.03, f['deep']-.03)))]
 
 
-@model
+@K.model
 def fridge_room(x0=-.75, x1=2.2, y0=-2.6, y1=.58, h=2.2):
     """White hut with a grey concrete floor (z = 0); the refrigerator stands before its back wall."""
     from models.room import ceiling, lamps
-    wall, floor = K.material('furniture_wall', (.80, .81, .82), .85), K.material('furniture_floor', rough=.5, image=T.concrete(TEX/'concrete.jpg'))
-    parts = [K.box_uv(K.box('floor', (x0-.2, y0-.2, -.1), (x1+.2, y1+.2, 0), floor), 2.4), K.box('wall_0', (x0-.2, y0, 0), (x0, y1, h), wall), K.box('wall_1', (x1, y0, 0), (x1+.2, y1, h), wall),
+    wall, floor = K.material('furniture_wall', (.80, .81, .82), .85), K.material('furniture_floor', rough=.5, image=T.concrete(K.TEX/'concrete.jpg'))
+    parts = [K.box_uv(K.box('floor', (x0-.2, y0-.2, -.1), (x1+.2, y1+.2, 0), floor), 2.4),
+             K.box('wall_0', (x0-.2, y0, 0), (x0, y1, h), wall), K.box('wall_1', (x1, y0, 0), (x1+.2, y1, h), wall),
              K.box('wall_2', (x0-.2, y0-.2, 0), (x1+.2, y0, h), wall), K.box('wall_3', (x0-.2, y1, 0), (x1+.2, y1+.2, h), wall)]
-    return cut_up(parts)+[ceiling(x0, x1, y0, y1, h)]+lamps([(.3, -.6), (1.4, -1.6)], h)
+    return K.cut_up(parts)+[ceiling(x0, x1, y0, y1, h)]+lamps([(.3, -.6), (1.4, -1.6)], h)
 
 
 # hex key set: Neocambrian-UMI-1000 episode 23888 (CC BY-NC 4.0, non-commercial; only measures are in here). Taparia KM-9V, keys as in ISO 2936
@@ -240,7 +254,7 @@ def key_places():
     return out, ribs[::-1]
 
 
-@model
+@K.model
 def case_hex_key(size=5):
     """Hex key, lying as in its slot: a ridge below at z = 0, long arm along +y, short arm along -x, origin where their middles meet."""
     s, (a, b) = size*1e-3, KEYS[size]
@@ -250,14 +264,16 @@ def case_hex_key(size=5):
     return [K.sweep('key', path, [(c*cos(k*pi/3), c*sin(k*pi/3)) for k in range(6)], K.material('lock_steel', (.035, .035, .038), .32, .5), up=(0, 0, 1))]
 
 
-@model
+@K.model
 def green_case():
     """Green plastic case, laid open: a tray with two combs of upright ribs that hold nine hex keys side by side, and its lid at the right (+x) on a hinge: 0 open and flat on the table, 180 degrees shut. Origin on the table below the middle of the hinge edge of the tray."""
     c, g = CASE, K.material('lock_green', (.02, .56, .46), .38)
     parts = []
     for n, x0, x1 in (('tray', -c['wide'], 0.), ('lid', .0016, .0016+c['wide'])):
         box = K.extrude(n, K.rounded_rect((x0, -c['long']/2), (x1, c['long']/2), .006, 5), 0, c['high'], g)
-        K.cut(box, K.extrude('in', K.rounded_rect((x0+c['wall'], -c['long']/2+c['wall']), (x1-c['wall'], c['long']/2-c['wall']), .0046, 5), c['floor'], .05, g))
+        K.cut(box, K.extrude('in',
+                             K.rounded_rect((x0+c['wall'], -c['long']/2+c['wall']), (x1-c['wall'], c['long']/2-c['wall']), .0046, 5),
+                             c['floor'], .05, g))
         parts.append(box)
     lid = [parts.pop()]
     parts.append(K.box('hinge', (-.0004, -.058, c['high']-.0014), (.0020, .058, c['high']-.0008), g))
@@ -273,10 +289,12 @@ def green_case():
         parts.append(K.box(f'comb_{i}', (end+.0010, y-s*.5e-3-.0013, f), (end+.0010+m, y-s*.5e-3-.0002, c['floor']+RIBS[i+1]-.0005), g, .0002, 1))
         if s < 4:
             for j, v in enumerate((.0154, .0233)):              # small keys lie on little bars, so that all are about as high
-                parts.append(K.box(f'bar_{i}_{j}', (x-(s*1e-3+c['play'])/2-.0002, v-.0006, f), (x+(s*1e-3+c['play'])/2+.0002, v+.0006, c['floor']+.0046-s*1.155e-3), g))
+                parts.append(K.box(f'bar_{i}_{j}', (x-(s*1e-3+c['play'])/2-.0002, v-.0006, f),
+                                   (x+(s*1e-3+c['play'])/2+.0002, v+.0006, c['floor']+.0046-s*1.155e-3), g))
     for n, a, b in (('a', (.012, .034), (.066, .041)), ('b', (.016, -.045), (.050, .004))):   # two low ribs in the lid
         d = np.array(b)-a
-        lid.append(K.move(K.box('lid_rib_'+n, (0, -.0006, f), (float(np.hypot(*d)), .0006, .0060), g), (*a, 0), (0, 0, float(np.degrees(np.arctan2(d[1], d[0]))))))
+        lid.append(K.move(K.box('lid_rib_'+n, (0, -.0006, f), (float(np.hypot(*d)), .0006, .0060), g), (*a, 0),
+                          (0, 0, float(np.degrees(np.arctan2(d[1], d[0]))))))
     lid = K.group('lid', lid)
     for v in lid.data.vertices:                             # about its hinge
         v.co.x -= .0008
@@ -285,24 +303,27 @@ def green_case():
     return parts+[lid], dict(lid=dict(joint='hinge', axis=[0., -1., 0.], limits=[0., pi], q0=0.))
 
 
-@model
+@K.model
 def dark_table(x0=-.62, x1=.62, y0=-.42, y1=.30, thick=.025, ground=-.74):
     """Dark grey laminate table against the wall. Top at z = 0."""
     top, leg = K.material('lock_top', (.10, .103, .11), .45), K.material('lock_leg', (.25, .25, .26), .4, .5)
     parts = [K.box('top', (x0, y0, -thick), (x1, y1, 0), top, .002, 2)]
-    parts += [K.box(f'leg_{i}', (x-.02, y-.02, ground), (x+.02, y+.02, -thick-.0001), leg) for i, (x, y) in enumerate(((x0+.05, y0+.05), (x1-.05, y0+.05), (x0+.05, y1-.05), (x1-.05, y1-.05)))]
-    return cut_up(parts)
+    parts += [K.box(f'leg_{i}', (x-.02, y-.02, ground), (x+.02, y+.02, -thick-.0001),
+                    leg) for i, (x, y) in enumerate(((x0+.05, y0+.05), (x1-.05, y0+.05), (x0+.05, y1-.05), (x1-.05, y1-.05)))]
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def bobbin_bench():
     """Light laminate desk (top at z = 0) before a wall; a flat bed extension of the sewing machine lies in front."""
-    m, wall, ivory = K.material('cycle_desk', (.62, .60, .57), .5), K.material('cycle_wall', (.72, .74, .76), .85), K.material('cycle_ivory', (.86, .86, .84), .4)
-    return cut_up([K.box('desk', (-.60, -.30, -.032), (.60, .40, 0), m, .003, 2), K.box('wall', (-1.6, .41, -.75), (1.6, .44, 1.6), wall),
-                   K.box('column', (.0815, -.024, .0001), (.175, .135, .30), ivory, .012, 3), K.box('arm', (-.16, .022, .195), (.175, .135, .30), ivory, .012, 3)])
+    m, wall = K.material('cycle_desk', (.62, .60, .57), .5), K.material('cycle_wall', (.72, .74, .76), .85)
+    ivory = K.material('cycle_ivory', (.86, .86, .84), .4)
+    return K.cut_up([K.box('desk', (-.60, -.30, -.032), (.60, .40, 0), m, .003, 2), K.box('wall', (-1.6, .41, -.75), (1.6, .44, 1.6), wall),
+                   K.box('column', (.0815, -.024, .0001), (.175, .135, .30), ivory, .012, 3),
+                   K.box('arm', (-.16, .022, .195), (.175, .135, .30), ivory, .012, 3)])
 
 
-@model
+@K.model
 def bobbin_lamps():
     from models.room import lamps
     return lamps([(-.55, -.65), (.55, -.65)], 1.55)
@@ -314,10 +335,11 @@ def _power_ring(d, z, k=1.):
     return [(x/1000, y/1000, z/1000) for x, y in ((-c, -b), (c, -b), (a, m), (a, b), (-a, b), (-a, m))]
 
 
-@model
+@K.model
 def video_plug():
     """White video plug. Middle of the gold mouth in the origin, lead up (+z), cut corners towards -y, logo on the broad side (+y)."""
-    white, gold, grey = K.material('power_pvc', (.93, .93, .90), .42), K.material('power_gold', (.86, .69, .31), .27, .8), K.material('power_logo', (.30, .31, .33), .5)
+    white, gold = K.material('power_pvc', (.93, .93, .90), .42), K.material('power_gold', (.86, .69, .31), .27, .8)
+    grey = K.material('power_logo', (.30, .31, .33), .5)
     shell = K.loft('shell', [_power_ring(-.25, 0), _power_ring(-.08, .35), _power_ring(0, .9), _power_ring(0, 11.4)], gold)
     K.cut(shell, K.loft('mouth', [_power_ring(-1., -1), _power_ring(-1., 10.5)], gold))      # the shell is .4 mm of sheet with plastic inside: one wall here
     parts = [shell, K.box('grip', (-.010, -.0055, .011), (.010, .0055, .039), white, .0016, 3),
@@ -326,13 +348,15 @@ def video_plug():
     return parts
 
 
-@model
+@K.model
 def video_tower():
     """Back of a computer that lies on its front: the back plate is on top (z = 0). Two graphics cards along x, each with a small
     socket and a big one; the right one is the small socket of the card beside the blue sockets, at the origin."""
     tin, plate = K.material('power_tin', (.62, .63, .62), .38, .7), K.material('power_plate', (.50, .51, .51), .5, .6)
-    black, dark, blue = K.material('power_black', (.05, .05, .055), .45), K.material('power_dark', (.02, .02, .022), .7), K.material('power_blue', (.05, .22, .55), .45)
-    ivory, white, gold = K.material('power_ivory', (.88, .84, .70), .5), K.material('power_paper', (.93, .93, .91), .8), K.material('power_rim', (.80, .66, .34), .3, .8)
+    black, dark = K.material('power_black', (.05, .05, .055), .45), K.material('power_dark', (.02, .02, .022), .7)
+    blue = K.material('power_blue', (.05, .22, .55), .45)
+    ivory, white = K.material('power_ivory', (.88, .84, .70), .5), K.material('power_paper', (.93, .93, .91), .8)
+    gold = K.material('power_rim', (.80, .66, .34), .3, .8)
     mm = lambda *a: tuple(v/1000 for v in a)
     box = lambda n, a, b, m, r=0.: K.box(n, mm(*a), mm(*b), m, r/1000)
     P = []
@@ -343,31 +367,36 @@ def video_tower():
         for x in (-3.5, 3.5):                                  # room for the bent contacts beside the mouth
             K.cut(s, box('room', (x-1.4, y-3.9, -9.2), (x+1.4, y+3.9, -2.6), dark))
         P += [s, box('tongue', (-4.6, y-.5, -12), (4.6, y+.5, -2), dark)]
-        P += [box('rim', (-55, y-5.4, 0), (-19, y+5.4, 5), gold if k == 0 else tin, .8), box('insert', (-53.5, y-4, 4.9), (-20.5, y+4, 5.4), ivory if k == 0 else black)]
+        P += [box('rim', (-55, y-5.4, 0), (-19, y+5.4, 5), gold if k == 0 else tin, .8),
+              box('insert', (-53.5, y-4, 4.9), (-20.5, y+4, 5.4), ivory if k == 0 else black)]
         P += [box('pin', (-51+3.3*i, y-2.9+2.3*j, 5.3), (-49.7+3.3*i, y-1.7+2.3*j, 5.45), dark) for i in range(9) for j in range(3)]
         P += [K.move(K.revolve('post', [(0, 0), (.0026, 0), (.0026, .0055), (0, .0055)], tin, 6), mm(x, y, 0)) for x in (-59, -15)]
     P += [box('label', (-86, 14, 0), (-66, 27, .25), white), box('label2', (-86, -7, 0), (-68, 6, .25), white)]
     for j in range(2, 5):                                      # empty slots
         P.append(box('blank', (-92, 21*j-9.2, -2), (24, 21*j+9.2, 0), tin))
     x0, x1, y0, y1 = -330, 60, -130, 118
-    P += [box('p_right', (24.2, y0, -2), (x1, y1, -.6), plate), box('p_low', (x0, y0, -2), (24, -9.6, -.6), plate), box('p_up', (x0, 94.4, -2), (24, y1, -.6), plate)]
+    P += [box('p_right', (24.2, y0, -2), (x1, y1, -.6), plate), box('p_low', (x0, y0, -2), (24, -9.6, -.6), plate),
+          box('p_up', (x0, 94.4, -2), (24, y1, -.6), plate)]
     left = box('p_left', (x0, -9.4, -2), (-92.2, 94.2, -.6), plate)
-    P += [left, box('case', (x0-2, y0-2, -400), (x1+2, y1+2, -14.2), black, 1), box('edge_s', (x0-2, y0-4, -14), (x1+2, y0-.1, 2.5), black), box('edge_n', (x0-2, y1+.1, -14), (x1+2, y1+4, 2.5), black),
+    P += [left, box('case', (x0-2, y0-2, -400), (x1+2, y1+2, -14.2), black, 1),
+          box('edge_s', (x0-2, y0-4, -14), (x1+2, y0-.1, 2.5), black),
+          box('edge_n', (x0-2, y1+.1, -14), (x1+2, y1+4, 2.5), black),
           box('edge_e', (x1+.1, y0-.1, -14), (x1+4, y1+.1, 2.5), black), box('edge_w', (x0-4, y0-.1, -14), (x0-.1, y1+.1, 2.5), black)]
     P += [box('fan', (-200+dx, 42+dy, -.6), (-192.6+dx, 49.4+dy, -.35), dark) for dx in range(-45, 46, 9) for dy in range(-45, 46, 9) if dx*dx+dy*dy < 2200]
     P += [box('fan2', (-290+dx, 0+dy, -.6), (-284.5+dx, 5.5+dy, -.35), dark) for dx in range(-28, 29, 7) for dy in range(-28, 29, 7) if dx*dx+dy*dy < 900]
     for i in range(4):
         P += [box('usb', (-60+15*i, -38, -.6), (-47+15*i, -23, 1.5), blue), box('usb_in', (-58+15*i, -36, 1.4), (-49+15*i, -31.5, 1.6), dark)]
-        P.append(K.move(K.revolve('jack', [(.0018, -.0006), (.0045, -.0006), (.0045, .0015), (.0018, .0015), ], (blue, tin, black, ivory)[i], 16), mm(-53.5+15*i, -50, 0)))
+        P.append(K.move(K.revolve('jack', [(.0018, -.0006), (.0045, -.0006), (.0045, .0015), (.0018, .0015), ], (blue, tin, black, ivory)[i], 16),
+                        mm(-53.5+15*i, -50, 0)))
     P += [box('inlet', (-300, -95, -.6), (-262, -62, 3), black, 1), box('head', (-291, -88, 3.1), (-271, -69, 30), black, 3)]
-    return cut_up(P)
+    return K.cut_up(P)
 
 
-@model
+@K.model
 def video_room():
     """Dark carpet the tower stands on, and a wall behind it."""
     floor, wall = K.material('power_carpet', (.13, .13, .14), .95), K.material('power_wall', (.66, .67, .68), .9)
-    return cut_up([K.box('floor', (-1.6, -1.6, -.43), (1.6, 1.2, -.40), floor), K.box('wall', (-1.6, .70, -.40), (1.6, .73, 1.8), wall)])
+    return K.cut_up([K.box('floor', (-1.6, -1.6, -.43), (1.6, 1.2, -.40), floor), K.box('wall', (-1.6, .70, -.40), (1.6, .73, 1.8), wall)])
 
 
 # Toy backhoe of plastic (Assembly101, toy c04a), mm. Chassis on its belly: x to the slotted front end, top plate at z = 40; two equal groups of four hollow studs.
@@ -375,7 +404,10 @@ TB_TOP, TB_GROUPS, TB_PITCH = 40., (-30., 2.5), 6.5
 
 
 def _tbm():
-    return dict(black=K.material('truck_black', (.035, .036, .04), .42), grey=K.material('truck_grey', (.23, .26, .255), .5), yellow=K.material('truck_yellow', (.93, .60, .02), .38), rubber=K.material('truck_rubber', (.03, .03, .032), .85))
+    return dict(black=K.material('truck_black', (.035, .036, .04), .42),
+                grey=K.material('truck_grey', (.23, .26, .255), .5),
+                yellow=K.material('truck_yellow', (.93, .60, .02), .38),
+                rubber=K.material('truck_rubber', (.03, .03, .032), .85))
 
 
 def _mb(name, a, b, m, r=0.):
@@ -387,7 +419,7 @@ def _tube(name, ri, ro, z0, z1, m, at, c=.25, n=20):
     return K.move(K.revolve(name, [(a/1000, b/1000) for a, b in p], m, n), tuple(v/1000 for v in at))
 
 
-@model
+@K.model
 def truck_chassis():
     m = _tbm()['black']
     side = [(-62.5, 10), (-54, 0), (54, 0), (62.5, 10), (62.5, 32), (56, 40), (-56, 40), (-62.5, 32)]
@@ -399,12 +431,13 @@ def truck_chassis():
         parts.append(_tube('ring', 1.6, 2.6, TB_TOP-.05, TB_TOP+.8, m, (g, 0, 0), .2))
     for x in (-38, 38):
         for s in (-1, 1):
-            parts.append(K.move(K.revolve('axle', [(.0032, .0217), (.0070, .0217), (.0070, .040), (.0063, .041), (.0032, .041)], m, 20), (x/1000, 0, .014), (-90*s, 0, 0)))
+            parts.append(K.move(K.revolve('axle', [(.0032, .0217), (.0070, .0217), (.0070, .040), (.0063, .041), (.0032, .041)], m, 20),
+                                (x/1000, 0, .014), (-90*s, 0, 0)))
     parts += [_mb('step', (-10, s*24.5-2.6, 14), (12, s*24.5+2.6, 26), m, .8) for s in (-1, 1)]
     return parts
 
 
-@model
+@K.model
 def truck_seat():
     """Seat block: hollow below, four pins inside that go into the studs. Rim at z = 0, the seat looks to +x."""
     m = _tbm()['grey']
@@ -417,10 +450,11 @@ def truck_seat():
     return parts
 
 
-@model
+@K.model
 def yellow_cab():
     """Yellow cab, open below: comes down over the seat block and lies on its deck. Middle of the block in the origin, bonnet towards -x, sloping windscreen towards +x."""
-    M = _tbm(); m = M['yellow']
+    M = _tbm()
+    m = M['yellow']
     P = [_mb('back', (-26, -28, .3), (-22.5, 28, 18), m), _mb('front', (22.5, -28, 6), (26, 28, 18), m)]
     for s in (-1, 1):
         P.append(_mb('side', (-26, min(s*24.5, s*28), .3), (26, max(s*24.5, s*28), 18), m))
@@ -432,33 +466,37 @@ def yellow_cab():
         for x0, x1 in ((-46, -28), (14, 34)):
             P.append(_mb('fender', (x0, min(s*27.9, s*41), 9), (x1, max(s*27.9, s*41), 12), m, .8))
         P.append(_mb('stripe', (-6, min(s*27.9, s*28.15), 8), (12, max(s*27.9, s*28.15), 13), M['black']))
-    P += [_mb('roof_a', (-26, -22.4, 47), (-20, 22.4, 52), m), _mb('roof_b', (-1, -22.4, 47), (5, 22.4, 52), m), _mb('bonnet', (-58, -20, .5), (-25.9, 20, 26), m, 2.5)]
+    P += [_mb('roof_a', (-26, -22.4, 47), (-20, 22.4, 52), m), _mb('roof_b', (-1, -22.4, 47), (5, 22.4, 52), m),
+          _mb('bonnet', (-58, -20, .5), (-25.9, 20, 26), m, 2.5)]
     K.cut(P[-1], _mb('hollow', (-55, -17, -1), (-28.5, 17, 23), m))
-    P += [_mb('fender_root', (-46, -28.2, 9), (-25.9, 28.2, 12), m), K.move(K.revolve('lamp', [(0, 0), (.0045, 0), (.0045, .004), (.003, .006), (0, .006)], M['black'], 16), (-.040, 0, .0258))]
+    P += [_mb('fender_root', (-46, -28.2, 9), (-25.9, 28.2, 12), m),
+          K.move(K.revolve('lamp', [(0, 0), (.0045, 0), (.0045, .004), (.003, .006), (0, .006)], M['black'], 16), (-.040, 0, .0258))]
     return P
 
 
-@model
+@K.model
 def truck_boom():
     m = _tbm()['yellow']
     out = [(-60, -8), (-30, -22), (20, -24), (58, -6), (66, 14), (54, 20), (42, 4), (14, -6), (-24, -5), (-46, 8), (-58, 8)]
     return [K.extrude('boom', [(x/1000, y/1000) for x, y in out], 0, .016, m, .001, 2)]
 
 
-@model
+@K.model
 def truck_wheel():
     M = _tbm()
-    return [K.revolve('tyre', [(.010, 0), (.018, 0), (.021, .003), (.021, .015), (.018, .018), (.010, .018)], M['rubber'], 32), K.revolve('hub', [(.0074, .001), (.0101, .001), (.0101, .017), (.0074, .017)], M['yellow'], 24)]
+    return [K.revolve('tyre', [(.010, 0), (.018, 0), (.021, .003), (.021, .015), (.018, .018), (.010, .018)], M['rubber'], 32),
+            K.revolve('hub', [(.0074, .001), (.0101, .001), (.0101, .017), (.0074, .017)], M['yellow'], 24)]
 
 
-@model
+@K.model
 def truck_bumper():
     m = _tbm()['grey']
     return [_mb('plate', (-22, -9, 0), (22, 9, 4), m, 1), _mb('lip', (-22, 6, 3.9), (22, 9, 14), m, 1)]
 
 
-@model
+@K.model
 def truck_table():
     top = K.material('truck_top', (.80, .80, .73), .5)
-    return cut_up([K.box('top', (-.61, -.40, -.03), (.61, .40, 0), top, .003, 2), K.box('ground', (-1.8, -1.8, -.77), (1.8, 1.6, -.74), K.material('truck_ground', (.10, .10, .11), .9)),
+    return K.cut_up([K.box('top', (-.61, -.40, -.03), (.61, .40, 0), top, .003, 2),
+                     K.box('ground', (-1.8, -1.8, -.77), (1.8, 1.6, -.74), K.material('truck_ground', (.10, .10, .11), .9)),
                    K.box('wall', (-1.8, 1.0, -.74), (1.8, 1.03, 1.7), K.material('truck_wall', (.36, .37, .39), .9))])

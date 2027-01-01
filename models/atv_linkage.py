@@ -2,14 +2,13 @@
 from math import pi
 
 from models import kit as K
-from models.kit import model
 
 
 def pin(name, radius, low, high, mat, at=(0, 0, 0), rot=(0, 0, 0), n=32):
     return K.move(K.revolve(name, [(0, low), (radius, low), (radius, high), (0, high)], mat, n), at, rot)
 
 
-@model
+@K.model
 def shift_linkage():
     steel = K.material('galvanized', (.58, .56, .49), .35, .6)
     black = K.material('joint', (.055, .047, .04), .55)
@@ -35,7 +34,7 @@ def shift_linkage():
         lever=pivot([0, 1, 0], [-2*pi, 2*pi], on='end'))
 
 
-@model
+@K.model
 def atv_motor():
     alloy = K.material('casting', (.46, .44, .41), .43, .48)
     black = K.material('frame', (.03, .029, .032), .32, .35)

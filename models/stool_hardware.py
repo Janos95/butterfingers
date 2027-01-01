@@ -1,6 +1,5 @@
 """Upside-down stool with four cross-head screws, and a screwdriver. Leg frame and sizes after night_a1.py."""
 from models import kit as K
-from models.kit import model
 from models.metric_thread import metric_stud, tooth
 from models.thread_tools import cruciform
 
@@ -26,7 +25,7 @@ def _frame():
     return parts
 
 
-@model
+@K.model
 def stool():
     """Seat and legs in one, as at least two screws always hold them together. z towards the side one sits on (down, when it lies upside down), z = 0 that side. Four posts with an M6 thread at (+-74.2, +-74.2) mm."""
     ivory = K.material('plotter_ivory', (.87, .84, .79), .45)
@@ -36,7 +35,8 @@ def stool():
     r = .003-3*3**.5*.001/16+.00015
     spots = [(c, c), (-c, c), (-c, -c), (c, -c)]
     for i, (x, y) in enumerate(spots):
-        parts.append(K.move(K.revolve(f'post{i}', [(r+.00025, POST-BORE-.0002), (.013, POST-BORE-.0002), (.013, POST), (r+.00025, POST)], ivory, 24), (x, y, 0)))
+        parts.append(K.move(K.revolve(f'post{i}', [(r+.00025, POST-BORE-.0002), (.013, POST-BORE-.0002), (.013, POST), (r+.00025, POST)], ivory, 24),
+                            (x, y, 0)))
     for i, (x, y) in enumerate([(a*s, b*t) for a, b in ((.029, .0785), (.0785, .029)) for s in (-1, 1) for t in (-1, 1)]):
         K.cut(seat, _pin('hole', .016, -.001, .006, ivory, (x, y, 0)))
         parts.append(K.move(K.revolve(f'ring{i}', [(.016, .0045), (.019, .0045), (.019, .013), (.016, .013)], ivory, 32), (x, y, 0)))
@@ -49,13 +49,15 @@ def stool():
     return parts
 
 
-@model
+@K.model
 def stool_sleeve():
     """White plastic sleeve that sits in a collar; the screw's head lies on its floor, 16 mm under the edge. z = 0 its foot."""
-    return [K.revolve('cup', [(.0043, 0), (.0081, 0), (.0081, .0181), (.0103, .0181), (.0103, .022), (.0062, .022), (.0062, CUP-.0001), (.0043, CUP-.0001)], K.material('plotter_nylon', (.93, .91, .86), .4), 18)]
+    return [K.revolve('cup',
+                      [(.0043, 0), (.0081, 0), (.0081, .0181), (.0103, .0181), (.0103, .022), (.0062, .022), (.0062, CUP-.0001), (.0043, CUP-.0001)],
+                      K.material('plotter_nylon', (.93, .91, .86), .4), 18)]
 
 
-@model
+@K.model
 def flat_stool_screw():
     """M6 screw with a flat head and a cross (thread_tools.cross_screw, 8 mm long). z = 0 under the head, the thread towards +z."""
     mat = K.material('plotter_zinc', (.55, .56, .58), .3, .8)
@@ -63,17 +65,23 @@ def flat_stool_screw():
     return [*metric_stud(length=SCREW), K.cut(head, cruciform('cross', mat, [(-3.4, 3.41, .915), (-.55, .845, .425)]))]
 
 
-@model
+@K.model
 def stool_cross_driver():
     """Screwdriver, 198 mm. z = 0 the tip, the handle towards -z."""
     steel, grip = K.material('plotter_chrome', (.59, .61, .63), .3, .8), K.material('plotter_grip', (.11, .035, .03), .5)
-    side = [(0, -.198), (.009, -.198), (.0125, -.195), (.0140, -.190)]+[(.0140, -z*.001) for z in range(180, 119, -10)]+[(.0125, -.112), (.0095, -.106), (.0095, -.100), (0, -.100)]
-    return [cruciform('tip', steel, [(-2.55, 3.12, .81), (0, .825, .37)]), K.revolve('shaft', [(0, -.1005), (.0032, -.1005), (.0032, -.00255), (0, -.00255)], steel, 24), K.revolve('handle', side, grip, 24)]
+    side = [(0, -.198), (.009, -.198), (.0125, -.195),
+            (.0140, -.190)]+[(.0140, -z*.001) for z in range(180, 119, -10)]+[(.0125, -.112), (.0095, -.106),
+            (.0095, -.100), (0, -.100)]
+    return [cruciform('tip', steel, [(-2.55, 3.12, .81), (0, .825, .37)]),
+            K.revolve('shaft', [(0, -.1005), (.0032, -.1005), (.0032, -.00255), (0, -.00255)], steel, 24),
+            K.revolve('handle', side, grip, 24)]
 
 
-@model
+@K.model
 def grey_desk(size=(1.5, .80), height=.74):
     """Light grey desk. The origin is the middle of its near edge, z = 0 its top."""
     top, leg = K.material('grey_desk', (.70, .70, .69), .45), K.material('plotter_desk_leg', (.30, .30, .31), .4, .5)
     x, y = size[0]/2, size[1]
-    return [K.box('top', (-x, 0, -.026), (x, y, 0), top, .003, 2)]+[K.box(f'leg{i}', (a-.025, b-.025, -height), (a+.025, b+.025, -.0262), leg) for i, (a, b) in enumerate(((-x+.06, .06), (x-.06, .06), (-x+.06, y-.06), (x-.06, y-.06)))]
+    return [K.box('top', (-x, 0, -.026), (x, y, 0), top, .003, 2)]+[K.box(f'leg{i}', (a-.025, b-.025, -height),
+                  (a+.025, b+.025, -.0262),
+                  leg) for i, (a, b) in enumerate(((-x+.06, .06), (x-.06, .06), (-x+.06, y-.06), (x-.06, y-.06)))]

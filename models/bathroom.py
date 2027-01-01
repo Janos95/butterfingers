@@ -1,8 +1,7 @@
 """Bathroom furniture. Floor at z = 0."""
-from math import cos, pi, radians, sin, tan
+from math import cos, radians, tan
 
 from models import kit as K, textures as T
-from models.kit import TEX, model
 from models.room import ceiling, lamps
 
 
@@ -10,7 +9,7 @@ def chrome():
     return K.material('chrome', (.80, .81, .82), .10, 1.)
 
 
-@model
+@K.model
 def vanity(knob=.018, reach=.036, block=0.):
     """Washbasin cabinet with a bowed front, two doors on the left and two drawers on the right.
     The origin is on the floor under the middle of the drawers' face; -y points out of the cabinet. The upper drawer
@@ -51,15 +50,18 @@ def vanity(knob=.018, reach=.036, block=0.):
         parts.append(panel(f'door_{i}', x0, x1, .100, .634))
         x = x1-.026 if i == 0 else x0+.026
         y = face(x)
-        pull = K.smooth([(x, y+.004, .545), (x, y-.018, .543), (x, y-.029, .528), (x, y-.030, .480), (x, y-.029, .432), (x, y-.018, .417), (x, y+.004, .415)], 4)
+        pull = K.smooth([(x, y+.004, .545), (x, y-.018, .543), (x, y-.029, .528), (x, y-.030, .480), (x, y-.029, .432),
+                         (x, y-.018, .417), (x, y+.004, .415)], 4)
         parts.append(K.sweep(f'pull_{i}', pull, K.circle(.0055, 12), black))
 
     def knob_at(z):
         if block:
             b = block/2
-            stem = K.loft('stem', [[(x, y, z+w) for x, w in K.rounded_rect((-r, -r), (r, r), r*.45, 3)] for y, r in ((.004, .0074), (-.0020, .0074), (-.0045, .0052), (-reach+b*.5, .0046))], black)
+            stem = K.loft('stem', [[(x, y, z+w) for x, w in K.rounded_rect((-r, -r), (r, r), r*.45, 3)] for y, r in ((.004, .0074),
+                    (-.0020, .0074), (-.0045, .0052), (-reach+b*.5, .0046))], black)
             return K.join(stem, K.box('crossbar', (-knob/2, -reach-b, z-b), (knob/2, -reach+b, z+b), black, .0016, 2))
-        stem = K.move(K.revolve('stem', [(0, -.004), (.0085, -.004), (.0085, .0015), (.0045, .004), (.0042, reach), (0, reach)], black, 24), (0, 0, z), (90, 0, 0))
+        stem = K.move(K.revolve('stem', [(0, -.004), (.0085, -.004), (.0085, .0015), (.0045, .004), (.0042, reach), (0, reach)], black, 24),
+                      (0, 0, z), (90, 0, 0))
         h, r = knob/2, .0058
         bar = K.revolve('crossbar', [(0, -h), (r-.0012, -h), (r, -h+.0012), (.0045, 0), (r, h-.0012), (r-.0012, h), (0, h)], black, 24)
         return K.join(stem, K.move(bar, (0, -reach, z), (0, 90, 0)))
@@ -67,7 +69,9 @@ def vanity(knob=.018, reach=.036, block=0.):
     parts += [low, knob_at(.226)]
     # Washbasin: one ceramic block that overhangs the cabinet.
     o = .028
-    top = K.extrude('basin', [(x, face(x)-o) for x in [L-.01+(R-L+.02)*k/40 for k in range(41)]]+[(R+.01, BACK+.01), (L-.01, BACK+.01)], .8005, .865, ceramic, .007, 4)
+    top = K.extrude('basin',
+                    [(x, face(x)-o) for x in [L-.01+(R-L+.02)*k/40 for k in range(41)]]+[(R+.01, BACK+.01), (L-.01, BACK+.01)],
+                    .8005, .865, ceramic, .007, 4)
     bowl = K.box('bowl', (-.62, .075, .822), (.02, .345, .90), ceramic, .035, 6)
     for v in bowl.data.vertices:                         # sloping sides
         s = (v.co.z-.822)/.078
@@ -88,12 +92,13 @@ def vanity(knob=.018, reach=.036, block=0.):
     return parts+[d], {'drawer': dict(joint='slide', axis=[0., -1., 0.], limits=[0., .33], q0=0.)}
 
 
-@model
+@K.model
 def bathtub(length=1.45, width=.72, height=.58):
     """Freestanding oval tub, long side along y. Dark green outside, white inside."""
     green = K.material('tub_green', (.03, .16, .11), .12)
     white = K.material('tub_white', (.94, .95, .95), .10)
-    prof = [(0, 0), (.345, 0), (.350, .018), (.372, .020), (.388, .032), (.415, .20), (.455, .42), (.492, .550), (.500, .572), (.496, .580), (.484, .580), (.476, .574),
+    prof = [(0, 0), (.345, 0), (.350, .018), (.372, .020), (.388, .032), (.415, .20), (.455, .42), (.492, .550),
+            (.500, .572), (.496, .580), (.484, .580), (.476, .574),
             (.440, .42), (.400, .20), (.350, .115), (.20, .100), (0, .098)]
     t = K.revolve('tub', prof, green, 72)
     K.paint(t, white, lambda c, n: n.z > .02 and (c.x**2+c.y**2)**.5 < .494 and c.z > .05)
@@ -101,11 +106,11 @@ def bathtub(length=1.45, width=.72, height=.58):
     return [t]
 
 
-@model
+@K.model
 def bathroom(X0=-1.55, X1=2.6, Y0=-2.6, Y1=.62, H=2.75, windows=(-.42, .98)):
     """White room, stone floor, windows with roller blinds in the wall at +y, starting at the given x."""
     wall = K.material('bath_wall', (.88, .885, .88), .8)
-    floor = K.box_uv(K.box('floor', (X0-.2, Y0-.2, -.1), (X1+.2, Y1+.2, 0), K.material('marble', rough=.16, image=T.marble(TEX/'marble.jpg'))), 1.6)
+    floor = K.box_uv(K.box('floor', (X0-.2, Y0-.2, -.1), (X1+.2, Y1+.2, 0), K.material('marble', rough=.16, image=T.marble(K.TEX/'marble.jpg'))), 1.6)
     back = K.box('wall_back', (X0, Y1, 0), (X1, Y1+.25, H), wall)
     for x in windows:
         K.cut(back, K.box('hole', (x, Y1-.1, .93), (x+1.14, Y1+.17, 2.42), wall))
@@ -122,7 +127,7 @@ def bathroom(X0=-1.55, X1=2.6, Y0=-2.6, Y1=.62, H=2.75, windows=(-.42, .98)):
     return parts+[ceiling(X0, X1, Y0, Y1+.25, H)]+lamps(((-.55, -.75), (.95, -.55), (.4, -1.9)), H)
 
 
-@model
+@K.model
 def toilet(hinge=.436, band=.048, lean=100., lid=.003):
     """One-piece toilet, lid up, seat down. The front points to -y, the seat is `band` wide. The origin is on the floor under the seat's hinge.
     lean: degrees the lid is turned up, with the tank as far back as that needs; lid: how far its edge stands out around the seat."""
@@ -130,7 +135,8 @@ def toilet(hinge=.436, band=.048, lean=100., lid=.003):
     plastic = K.material('seat_white', (.95, .955, .95), .16)
     rim = hinge-.022
     #          z          a     front  back  centre
-    shape = [(0, .118, .215, .20, -.21), (.012, .122, .220, .20, -.21), (.15, .126, .210, .20, -.22), (.27, .150, .198, .20, -.245), (rim-.05, .166, .214, .21, -.262),
+    shape = [(0, .118, .215, .20, -.21), (.012, .122, .220, .20, -.21), (.15, .126, .210, .20, -.22),
+             (.27, .150, .198, .20, -.245), (rim-.05, .166, .214, .21, -.262),
              (rim-.012, .172, .221, .21, -.262), (rim-.003, .171, .220, .21, -.262), (rim, .167, .216, .21, -.262),
              (rim, .144, .194, .172, -.262), (rim-.004, .140, .190, .168, -.262), (rim-.04, .132, .180, .158, -.262), (rim-.12, .100, .138, .125, -.25),
              (rim-.19, .062, .080, .08, -.22), (rim-.21, .055, .070, .07, -.215)]
@@ -159,18 +165,19 @@ def toilet(hinge=.436, band=.048, lean=100., lid=.003):
     K.cut(seat, K.extrude('hole', K.oval(0, -.262, .184-band, .235-band, .180, 2.9, 72), -.05, .05, plastic))
     K.bevel(seat, .0040, 3)
     for s in (-1, 1):
-        arm = K.move(K.revolve('knuckle', [(0, -.022), (.0095, -.022), (.0105, -.021), (.0105, .021), (.0095, .022), (0, .022)], plastic, 32), (s*.078, 0, 0), (0, 90, 0))
+        arm = K.move(K.revolve('knuckle', [(0, -.022), (.0095, -.022), (.0105, -.021), (.0105, .021), (.0095, .022), (0, .022)], plastic, 32),
+                     (s*.078, 0, 0), (0, 90, 0))
         K.join(arm, K.box('arm', (s*.078-.021, -.050, -.0100), (s*.078+.021, .001, .0002), plastic))
         K.join(seat, arm)
     seat.location = (0, 0, hinge)
     return parts+[seat], {'seat': dict(joint='hinge', axis=[-1., 0., 0.], limits=[0., 1.70+radians(lean-100)], q0=0.)}
 
 
-@model
+@K.model
 def carton(size=(.50, .62, .60)):
     """Closed cardboard box with print on its sides and tape on top."""
     x, y, z = size
-    side = K.material('carton_print', rough=.85, image=T.carton(TEX/'carton.jpg'))
+    side = K.material('carton_print', rough=.85, image=T.carton(K.TEX/'carton.jpg'))
     b = K.fit_uv(K.box('carton', (-x/2, -y/2, 0), (x/2, y/2, z), side, .004, 2), (-x/2, 0), (x/2, z), (0, 2))
     uv = b.data.uv_layers['UVMap'].data
     for f in b.data.polygons:

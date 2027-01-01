@@ -8,7 +8,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K
-from models.processor_and_chess import mm
 
 
 def ink(name, im, rough, metal=0.):
@@ -66,7 +65,7 @@ def motor():
     K.fit_uv(body, (-.054, .002), (.054, .110), axes=(0, 2))
 
     def dial(name, section, mat):
-        ob = K.revolve(name, mm(section), mat, 64 if name == 'socket' else 128)
+        ob = K.revolve(name, K.mm(section), mat, 64 if name == 'socket' else 128)
         if name == 'knob':
             K.fit_uv(ob, (-.022, -.022), (.022, .022))
         return K.move(ob, (0, -.0915, .056), (90, 0, 0))

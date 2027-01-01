@@ -4,8 +4,6 @@ from math import cos, pi, sin
 import numpy as np
 
 from models import kit as K, textures as T
-from models.doors import hinged
-from models.kit import TEX, model
 
 GROUND = -.74
 
@@ -51,11 +49,11 @@ def _daisy_cloth(path, a, b, drop):
     return path
 
 
-@model
+@K.model
 def daisy_table(size=(.790, .575), drop=.170, leg=.70):
     """Table under a printed cloth that hangs over its edge; origin its middle, on top, the printed side with the checks is +y."""
     a, b = size[0]/2, size[1]/2
-    cloth = K.material('hand_fan_table_daisy_cloth', rough=.9, image=_daisy_cloth(TEX/'hand_fan_table_daisy_cloth.jpg', a, b, drop))
+    cloth = K.material('hand_fan_table_daisy_cloth', rough=.9, image=_daisy_cloth(K.TEX/'hand_fan_table_daisy_cloth.jpg', a, b, drop))
     base = K.subdivide(K.rounded_rect((-a, -b), (a, b), .020, 6), .02)
     n, run, normal, along = len(base), 0., [], []
     for i, p in enumerate(base):
@@ -86,7 +84,8 @@ def daisy_table(size=(.790, .575), drop=.170, leg=.70):
         uv[loop.index].uv = (x+a+drop)/(2*(a+drop)), (y+b+drop)/(2*(b+drop))
     white, steel = K.material('table_white', (.82, .82, .81), .5), K.material('leg_steel', (.33, .34, .35), .4, .6)
     parts = [ob, K.box('board', (-a+.004, -b+.004, -.026), (a-.004, b-.004, -.0019), white, .002, 2)]
-    return parts+[K.box(f'leg_{i}{j}', (i*(a-.05)-.015, j*(b-.05)-.015, GROUND), (i*(a-.05)+.015, j*(b-.05)+.015, -.0261), steel, .003, 2) for i in (-1, 1) for j in (-1, 1)]
+    return parts+[K.box(f'leg_{i}{j}', (i*(a-.05)-.015, j*(b-.05)-.015, GROUND), (i*(a-.05)+.015, j*(b-.05)+.015, -.0261),
+                        steel, .003, 2) for i in (-1, 1) for j in (-1, 1)]
 
 
 def _tub_print(path):
@@ -107,36 +106,38 @@ def _tub_print(path):
     return path
 
 
-@model
+@K.model
 def cream_bucket(rim=.0984, foot=.0860, height=.168, wall=.0030):
     """Cream paper bucket with pale green triangles, wider at the top, with a rolled rim; brown-grey inside. Its wall leans in, with points every 12 mm round the rim."""
-    card, inside = K.material('hand_fan_table_tub', rough=.55, image=_tub_print(TEX/'hand_fan_table_tub.png')), K.material('hand_fan_table_tub_inside', (.62, .55, .38), .7)
+    card = K.material('hand_fan_table_tub', rough=.55, image=_tub_print(K.TEX/'hand_fan_table_tub.png'))
+    inside = K.material('hand_fan_table_tub_inside', (.62, .55, .38), .7)
     lean = lambda z: foot+(rim-.0022-foot)*z/height
     zs = [.0040, .030, .060, .090, .120, .150, height-.006]
-    out = [(0, .0004), (foot-.004, .0004), (foot-.001, .0010)]+[(lean(z), z) for z in zs]+[(rim-.0004, height-.0050), (rim, height-.0025), (rim-.0010, height-.0004), (rim-.0030, height)]
+    out = [(0, .0004), (foot-.004, .0004), (foot-.001, .0010)]+[(lean(z), z) for z in zs]+[(rim-.0004, height-.0050),
+           (rim, height-.0025), (rim-.0010, height-.0004), (rim-.0030, height)]
     inn = [(rim-.0048, height-.0008), (lean(height-.006)-wall, height-.0060)]+[(lean(z)-wall, z) for z in zs[:-1][::-1]]+[(foot-wall-.003, .0040), (0, .0040)]
     ob = K.revolve('bucket', out+inn, inside, 52)
     K.paint(ob, card, lambda c, n: (c.x*n.x+c.y*n.y > 0 or c.z > height-.002) and c.z > .002)
     uv = ob.data.uv_layers['UVMap'].data                 # one print round the outside, from the foot to the rim
     for f in ob.data.polygons:
-        ang = [np.arctan2(ob.data.vertices[ob.data.loops[l].vertex_index].co.y, ob.data.vertices[ob.data.loops[l].vertex_index].co.x)/(2*pi) % 1 for l in f.loop_indices]
+        ang = [np.arctan2(ob.data.vertices[ob.data.loops[l].vertex_index].co.y,
+                          ob.data.vertices[ob.data.loops[l].vertex_index].co.x)/(2*pi) % 1 for l in f.loop_indices]
         far = max(ang)-min(ang) > .5
         for l, t in zip(f.loop_indices, ang):
             uv[l].uv = t+1 if far and t < .5 else t, ob.data.vertices[ob.data.loops[l].vertex_index].co.z/height
     return [ob]
 
 
-@model
+@K.model
 def hand_block(size=(.0355, .0355, .0350), rgb=(.40, .72, .10), name='green', step=.005):
     """Painted building block standing at z = 0, edges broken by 1 mm, points every 5 mm on its sides."""
-    from models.lab_tableware import _dense
     x, y, z = size[0]/2, size[1]/2, size[2]
     ob = K.box('block', (-x, -y, 0), (x, y, z), K.material(f'hand_fan_table_block_{name}', rgb, .5), .0010, 1)
-    _dense(ob, (-x, -y, 0), (x, y, z), step)
+    K.bisect(ob, (-x, -y, 0), (x, y, z), step)
     return [ob]
 
 
-@model
+@K.model
 def hand_fan(r=.0237, head=.0370, high=.0585, reach=.112):
     """White hand fan lying on its back at z = 0: a round handle along -y, its middle 23.7 mm high, with a round end at y = -reach, and at the origin a bowl-shaped head whose grille of 18 blades looks up.
     A ring of points every 5 mm along the handle."""
@@ -145,7 +146,8 @@ def hand_fan(r=.0237, head=.0370, high=.0585, reach=.112):
     line = [(0, .010), (r, .010)]+[(r, z) for z in np.arange(.015, reach-r*.55-.002, .005)]+end[:-1]+[(0, reach)]
     fan = K.move(K.revolve('fan', line, white, 40), (0, 0, r), (90, 0, 0))
     m = high-.0045
-    bowl = [(0, 0), (.020, 0), (.0245, .0015), (.0310, .0095), (.0352, .0200), (head-.0004, .0320), (head, .0420), (head-.0006, .0505), (head-.0040, .0565), (head-.0058, high)]
+    bowl = [(0, 0), (.020, 0), (.0245, .0015), (.0310, .0095), (.0352, .0200), (head-.0004, .0320), (head, .0420),
+            (head-.0006, .0505), (head-.0040, .0565), (head-.0058, high)]
     top = K.revolve('head', bowl+[(head-.0075, high-.0006), (head-.0078, m), (0, m)], white, 64)
     K.paint(top, dark, lambda c, n: n.z > .95 and abs(c.z-m) < 1e-4)
     K.join(fan, top)
@@ -156,41 +158,48 @@ def hand_fan(r=.0237, head=.0370, high=.0585, reach=.112):
     return [fan]
 
 
-@model
+@K.model
 def ash_table(size=(.645, .645), r=.050, t=.026):
     """Small square table of pale ash with round corners on a dark column foot; origin its middle, on top."""
     from models.furniture import _ash
     a, b = size[0]/2, size[1]/2
-    wood, dark = K.material('ash', rough=.42, image=_ash(TEX/'ash.jpg')), K.material('frame_dark', (.07, .075, .08), .45, .3)
+    wood, dark = K.material('ash', rough=.42, image=_ash(K.TEX/'ash.jpg')), K.material('frame_dark', (.07, .075, .08), .45, .3)
     top = K.box_uv(K.extrude('top', K.rounded_rect((-a, -b), (a, b), r, 10), -t, 0, wood, .003, 2), .8)
-    return [top, K.box('column', (-.035, -.035, GROUND+.0141), (.035, .035, -t-.0001), dark, .004, 2), K.box('foot', (-.20, -.20, GROUND+.0002), (.20, .20, GROUND+.014), dark, .004, 2)]
+    return [top, K.box('column', (-.035, -.035, GROUND+.0141), (.035, .035, -t-.0001), dark, .004, 2),
+            K.box('foot', (-.20, -.20, GROUND+.0002), (.20, .20, GROUND+.014), dark, .004, 2)]
 
 
-@model
+@K.model
 def green_frosted_cup(r=.0385, foot=.0300, height=.112, wall=.0024):
     """Frosted green plastic cup, wider at the top, open."""
     m = K.material('hand_fan_table_frosted', (.60, .72, .64), .5)
     lean = lambda z: foot+(r-foot)*z/height
-    out = [(0, .0008), (foot-.003, .0008), (foot-.0015, 0), (foot, .0015)]+[(lean(z), z) for z in (.02, .04, .06, .08, .10)]+[(r, height-.0008), (r-wall/2, height)]
-    return [K.revolve('cup', out+[(r-wall, height-.0008)]+[(lean(z)-wall, z) for z in (.10, .08, .06, .04, .02)]+[(foot-wall-.001, .0040), (0, .0040)], m, 48)]
+    out = [(0, .0008), (foot-.003, .0008), (foot-.0015, 0),
+           (foot, .0015)]+[(lean(z), z) for z in (.02, .04, .06, .08, .10)]+[(r, height-.0008), (r-wall/2, height)]
+    return [K.revolve('cup',
+                      out+[(r-wall, height-.0008)]+[(lean(z)-wall, z) for z in (.10, .08, .06, .04, .02)]+[(foot-wall-.001, .0040), (0, .0040)],
+                      m, 48)]
 
 
-@model
+@K.model
 def box_file(L=.309, W=.240, H=.040, C=.236, bite=(-.125, .125), opens=114.):
     """Pale yellow cardboard box file, 309 x 240 x 40 mm, open: a tray with a grey-white paper bag in it, spine with a steel-rimmed finger hole at -x, and a cover hinged on the spine's upper edge (part 'cover': 0 shut),
     which has a small dark steel tab at the middle of its free edge. Origin under the tray's middle. bite: where along y the cover has points every 5 mm."""
     card, lining = K.material('hand_fan_table_card', (.80, .74, .47), .68), K.material('hand_fan_table_card_in', (.84, .79, .56), .75)
-    steel, dark, paper = K.material('hand_fan_table_ring', (.70, .71, .72), .3, .85), K.material('hand_fan_table_tab', (.10, .10, .11), .4, .3), K.material('hand_fan_table_bag', (.80, .80, .81), .7)
+    steel, dark = K.material('hand_fan_table_ring', (.70, .71, .72), .3, .85), K.material('hand_fan_table_tab', (.10, .10, .11), .4, .3)
+    paper = K.material('hand_fan_table_bag', (.80, .80, .81), .7)
     x, y, t = W/2, L/2, .0024
     tray = K.box('tray', (-x, -y, .0002), (x, y, H-.0004), card, .0008, 1)
     K.cut(tray, K.box('room', (-x+t, -y+t, t), (x-t, y-t, H+.01), lining))
     K.cut(tray, K.move(K.revolve('hole', [(0, -.006), (.0105, -.006), (.0105, .006), (0, .006)], lining, 32), (-x, -y+.095, H/2), (0, -90, 0)))
-    ring = K.move(K.revolve('ring', [(.0092, -.0027), (.0125, -.0002), (.0125, .0010), (.0105, .0014), (.0092, .0008)], steel, 32), (-x, -y+.095, H/2), (0, -90, 0))
+    ring = K.move(K.revolve('ring', [(.0092, -.0027), (.0125, -.0002), (.0125, .0010), (.0105, .0014), (.0092, .0008)], steel, 32),
+                  (-x, -y+.095, H/2), (0, -90, 0))
     g = np.random.default_rng(5)
     n, m = 14, 18
     us, vs = np.linspace(-x+.016, x-.020, n), np.linspace(-y+.018, y-.014, m)
     bump = lambda i, j: .0125+.0045*sin(1.1*i+.5*j)+.0025*sin(1.7*j-.4*i)+.0012*g.normal()
-    loops = [[(u, v, bump(i, j) if 0 < i < n-1 and 0 < j < m-1 else .0050) for i, u in enumerate(us)]+[(u, v, t+.0003) for u in us[::-1]] for j, v in enumerate(vs)]
+    loops = [[(u, v, bump(i, j) if 0 < i < n-1 and 0 < j < m-1 else .0050) for i, u in enumerate(us)]+[(u, v,
+               t+.0003) for u in us[::-1]] for j, v in enumerate(vs)]
     bag = K.loft('bag', loops, paper)
     ys = [-y, *np.arange(bite[0], bite[1]+.001, .005), y]
     ring_ = [(0, v) for v in ys[::-1]]+[(u, -y) for u in np.arange(.02, C-.005, .02)]+[(C, v) for v in ys]+[(u, y) for u in np.arange(.02, C-.005, .02)[::-1]]
@@ -199,10 +208,10 @@ def box_file(L=.309, W=.240, H=.040, C=.236, bite=(-.125, .125), opens=114.):
     tab = K.box('tab', (C-.016, -.014, .0021), (C-.004, .014, .0030), dark, .0003, 1)
     K.join(cover, tab)
     q = np.radians(opens)
-    return [tray, ring, bag, cover], {'cover': hinged(cover, (-x+.0004, 0, H), (0, float(q)), float(q-np.radians(.5)), (0., -1., 0.))}
+    return [tray, ring, bag, cover], {'cover': K.hinged(cover, (-x+.0004, 0, H), (0, float(q)), float(q-np.radians(.5)), (0., -1., 0.))}
 
 
-@model
+@K.model
 def bowed_desk(length=1.38, depth=.45, bow=.035, r=.07):
     """White desk whose near side (-y) is softly bowed, on a pale steel frame; origin its middle, on top."""
     white, steel = K.material('hand_fan_table_desk_white', (.88, .89, .90), .35), K.material('desk_steel', (.86, .87, .87), .4)
@@ -211,16 +220,18 @@ def bowed_desk(length=1.38, depth=.45, bow=.035, r=.07):
     top = K.extrude('top', ring, -.025, 0, white, .003, 2)
     parts = [top]
     for i, x in enumerate((-a+.16, a-.16)):
-        parts += [K.box(f'column_{i}', (x-.03, -.03, GROUND+.0252), (x+.03, .03, -.0252), steel, .004, 2), K.box(f'foot_{i}', (x-.035, -b+.03, GROUND+.0002), (x+.035, b-.03, GROUND+.025), steel, .006, 2)]
+        parts += [K.box(f'column_{i}', (x-.03, -.03, GROUND+.0252), (x+.03, .03, -.0252), steel, .004, 2),
+                  K.box(f'foot_{i}', (x-.035, -b+.03, GROUND+.0002), (x+.035, b-.03, GROUND+.025), steel, .006, 2)]
     return parts
 
 
-@model
+@K.model
 def brown_pen_box(size=(.064, .112, .085), wall=.006):
     """Open box of brown wood for pens, with three pens in it; origin under its middle."""
     wood, x, y, z = K.material('hand_fan_table_brown', (.33, .20, .12), .55), size[0]/2, size[1]/2, size[2]
     ob = K.box('box', (-x, -y, 0), (x, y, z), wood, .0015, 2)
     K.cut(ob, K.box('room', (-x+wall, -y+wall, wall), (x-wall, y-wall, z+.02), wood))
     for i, (u, v, lean, rgb) in enumerate(((-.012, -.030, 7, (.08, .10, .30)), (.010, .004, -9, (.55, .06, .08)), (-.008, .032, 6, (.10, .10, .11)))):
-        K.join(ob, K.move(K.revolve(f'pen_{i}', [(0, 0), (.0040, 0), (.0040, .125), (.0028, .133), (0, .133)], K.material(f'hand_fan_table_pen_{i}', rgb, .4), 16), (u, v, wall+.0008), (0, lean, 0)))
+        K.join(ob, K.move(K.revolve(f'pen_{i}', [(0, 0), (.0040, 0), (.0040, .125), (.0028, .133), (0, .133)],
+                                    K.material(f'hand_fan_table_pen_{i}', rgb, .4), 16), (u, v, wall+.0008), (0, lean, 0)))
     return [ob]

@@ -5,7 +5,6 @@ from math import cos, pi, radians, sin
 import numpy as np
 
 from models import kit as K
-from models.kit import TEX, model
 
 TOP, FLOOR = -.0310, -.8000                              # the cloth on the table, the floor
 EDGE, TURN = (-.001, -.443), 38.4                        # corner of the table near the arm, and the way its long side runs
@@ -40,12 +39,12 @@ def _strip(name, path, half, mat, up):
     return K.sweep(name, path, [(-a, -b), (a, -b), (a, b), (-a, b)], mat, up)
 
 
-@model
+@K.model
 def lattice_chair(gripped=-.081):
     """Light wooden dining chair. x is the way one sits, y to the left; x = 0 is the back of the top rail's ends, z = 0 the floor. The top rail bows back by 5 cm; it has points every
     3.5 mm where the jaws take it (y = gripped)."""
     wood, dark = K.material('beech_light', (.80, .60, .33), .4), K.material('beech_shade', (.70, .49, .25), .5)
-    seat = K.material('seat_plaid', (1, 1, 1), .95, image=_plaid(TEX/'counter_seat_plaid.jpg'))
+    seat = K.material('seat_plaid', (1, 1, 1), .95, image=_plaid(K.TEX/'counter_seat_plaid.jpg'))
     f = -FLOOR
     Z, X = zip(*[(.055-f+.745, .055), (-.585, .088), (-.47, .092), (-.32, .088), (-.20, .080), (-.03, .060), (.098, .028), (.1745, .000)])
     back = lambda z: float(np.interp(z, Z, X))
@@ -69,17 +68,20 @@ def lattice_chair(gripped=-.081):
         parts.append(K.loft('post', loops, wood))
     for i in range(5):
         y = (i-2)*.0533
-        loops = [[(back(z)+bow(y)*.92+.013+a, y+b, z+f) for a, b in ((0, -.0115), (.006, -.0115), (.006, .0115), (0, .0115))] for z in np.linspace(-.350, .101, 9)]
+        loops = [[(back(z)+bow(y)*.92+.013+a, y+b, z+f) for a, b in ((0, -.0115), (.006, -.0115), (.006, .0115),
+                   (0, .0115))] for z in np.linspace(-.350, .101, 9)]
         parts.append(K.loft('upright', loops, wood))
     for i in range(7):
         z = .060-.0494*(i+1)+.0247
         half = np.interp(z, [-.35, .10], [.170, .190])
-        loops = [[(back(z)+bow(y)*.92+.0066+a, y, z+f+b) for a, b in ((0, -.010), (.006, -.010), (.006, .010), (0, .010))] for y in np.linspace(-half, half, 13)]
+        loops = [[(back(z)+bow(y)*.92+.0066+a, y, z+f+b) for a, b in ((0, -.010), (.006, -.010), (.006, .010), (0, .010))] for y in np.linspace(-half,
+                half, 13)]
         parts.append(K.loft('lath', loops, dark if i % 2 else wood))
     for z, h in ((-.352, .018),):
         loops = [[(back(z)+bow(y)*.92+.004+a, y, z+f+b) for a, b in ((0, -h), (.020, -h), (.020, h), (0, h))] for y in np.linspace(-.170, .170, 13)]
         parts.append(K.loft('foot_rail', loops, wood))
-    out = K.smooth([(.092, -.168), (.092, .168), (.27, .212), (.42, .232), (.462, .200), (.478, 0), (.462, -.200), (.42, -.232), (.27, -.212)], 5, closed=True)
+    out = K.smooth([(.092, -.168), (.092, .168), (.27, .212), (.42, .232), (.462, .200), (.478, 0), (.462, -.200), (.42, -.232), (.27, -.212)],
+                   5, closed=True)
     if sum(a[0]*b[1]-b[0]*a[1] for a, b in zip(out, out[1:]+out[:1])) < 0:
         out = out[::-1]
     cushion = K.extrude('seat', out, f-.386, f-.345, seat, .013, 4)
@@ -142,18 +144,21 @@ def _lemons(path, n=1536):
         d.ellipse((W*.10, H*.10, W*.90, H*.90), fill=(238, 224, 150, 255))
         for i in range(8):
             a = 45*i
-            p = [(W/2+W*.05*cos(radians(a+22)), H/2+H*.05*sin(radians(a+22)))]+[(W/2+W*.36*cos(radians(a+22+q)), H/2+H*.36*sin(radians(a+22+q))) for q in np.linspace(-18, 18, 7)]
+            p = [(W/2+W*.05*cos(radians(a+22)), H/2+H*.05*sin(radians(a+22)))]+[(W/2+W*.36*cos(radians(a+22+q)),
+                  H/2+H*.36*sin(radians(a+22+q))) for q in np.linspace(-18, 18, 7)]
             d.polygon(p, fill=(236, 230, 190, 255))
         d.ellipse((W*.45, H*.45, W*.55, H*.55), fill=(224, 196, 80, 255))
 
     greens = [(84, 118, 88, 255), (104, 136, 98, 255), (74, 104, 86, 255), (120, 146, 104, 255)]
-    spots = [(.07, .08), (.23, .05), (.40, .10), (.54, .04), (.13, .21), (.31, .20), (.49, .20), (.05, .33), (.22, .34), (.40, .32), (.55, .35), (.14, .46), (.31, .47), (.47, .46), (.03, .52), (.24, .57), (.40, .56)]
+    spots = [(.07, .08), (.23, .05), (.40, .10), (.54, .04), (.13, .21), (.31, .20), (.49, .20), (.05, .33), (.22, .34),
+             (.40, .32), (.55, .35), (.14, .46), (.31, .47), (.47, .46), (.03, .52), (.24, .57), (.40, .56)]
     for i, (x, y) in enumerate(spots):
         t0 = rng.uniform(0, 360)
         for j in range(5):
             a = t0+j*72+rng.uniform(-14, 14)
             r = rng.uniform(.052, .068)
-            stamp(rng.uniform(.038, .056), rng.uniform(.018, .025), leaf(greens[rng.integers(4)]), (x+r*cos(radians(a)), y+r*sin(radians(a))), -a+rng.uniform(-35, 35))
+            stamp(rng.uniform(.038, .056), rng.uniform(.018, .025), leaf(greens[rng.integers(4)]),
+                  (x+r*cos(radians(a)), y+r*sin(radians(a))), -a+rng.uniform(-35, 35))
     for i, (x, y) in enumerate(spots):
         t0 = rng.uniform(0, 360)
         if i % 3 == 1:
@@ -164,10 +169,10 @@ def _lemons(path, n=1536):
     return path
 
 
-@model
+@K.model
 def lemon_table(L=1.36, W=.82, hang=.275):
     """The table: x along its near side, y towards the chair that stands there (the table lies at y < 0), z = 0 its cloth. The cloth hangs down stiffly in shallow folds."""
-    cloth, wood = K.material('cloth_lemons', (1, 1, 1), .85, image=_lemons(TEX/'counter_cloth_lemons.jpg')), K.material('table_leg', (.62, .45, .26), .5)
+    cloth, wood = K.material('cloth_lemons', (1, 1, 1), .85, image=_lemons(K.TEX/'counter_cloth_lemons.jpg')), K.material('table_leg', (.62, .45, .26), .5)
     top = K.box('cloth', (0, -W, -.030), (L, 0, 0), cloth, .008, 3)
     K.box_uv(top, .60)
     parts = [top]
@@ -229,7 +234,8 @@ def _picture(path, kind):
         for k in range(6):
             a = k*pi/3+.3
             m = (200+95*cos(a), 220+95*sin(a))
-            d.polygon([(200, 220), (m[0]-42*sin(a), m[1]+42*cos(a)), (200+165*cos(a), 220+165*sin(a)), (m[0]+42*sin(a), m[1]-42*cos(a))], fill=(226, 170-8*k, 156))
+            d.polygon([(200, 220), (m[0]-42*sin(a), m[1]+42*cos(a)), (200+165*cos(a), 220+165*sin(a)), (m[0]+42*sin(a), m[1]-42*cos(a))],
+                      fill=(226, 170-8*k, 156))
         d.ellipse((175, 195, 225, 245), fill=(210, 120, 90))
     else:
         for k in range(46):
@@ -251,14 +257,16 @@ def _lid_tape(path):
     return path
 
 
-@model
+@K.model
 def lemon_room(tall=1.66):
     """Floor, walls, windows, doors and what stands behind the table. Inside, x runs along the table's long side and y towards the chair that is pulled; the room is turned by 40 degrees in the arm's frame."""
-    wall, white, cream = K.material('wall_grey', (.66, .64, .59), .85), K.material('trim_white', (.86, .86, .84), .45), K.material('wall_cream', (.84, .81, .70), .8)
+    wall, white = K.material('wall_grey', (.66, .64, .59), .85), K.material('trim_white', (.86, .86, .84), .45)
+    cream = K.material('wall_cream', (.84, .81, .70), .8)
     sky, brass = K.material('window_light', (.96, .98, 1.), .3, emit=1.7), K.material('handle_brass', (.62, .58, .48), .35, .8)
-    cloth = K.material('curtain_flowers', rough=.9, image=_speckle(TEX/'counter_cafe_curtain.jpg', (226, 224, 226), [(150, 92, 96), (112, 118, 150), (172, 150, 120), (128, 128, 120)]))
+    cloth = K.material('curtain_flowers', rough=.9,
+                       image=_speckle(K.TEX/'counter_cafe_curtain.jpg', (226, 224, 226), [(150, 92, 96), (112, 118, 150), (172, 150, 120), (128, 128, 120)]))
     F, C = FLOOR, tall
-    vinyl = K.material('floor_vinyl', rough=.42, image=_vinyl(TEX/'counter_vinyl.jpg'))
+    vinyl = K.material('floor_vinyl', rough=.42, image=_vinyl(K.TEX/'counter_vinyl.jpg'))
     x0, x1, y0, y1, far, bend = -1.22, 2.97, -2.03, 1.50, 5.2, 1.43
     floor = K.box('floor', (x0-.1, y0-.1, F-.02), (x1+2.4, far, F), vinyl)
     K.box_uv(floor, .61)
@@ -278,7 +286,8 @@ def lemon_room(tall=1.66):
         for p in ((a-.085, F, a, top+.085), (b, F, b+.085, top+.085), (a+.0004, top, b-.0004, top+.085)):
             parts.append(K.box('casing', (x1-.018, p[0], p[1]+.0002), (x1-.0004, p[2], p[3]), white, .003, 2))
     parts.append(K.box('bright_room', (x1+1.8, way[0]-1.2, F+.0002), (x1+1.82, way[1]+.30, C-.0004), K.material('sunlit', (.95, .96, .97), .8, emit=.75)))
-    parts.append(K.box('laundry_back', (x1+1.55, way[1]+.3004, F+.0002), (x1+1.57, far-.1004, C-.0004), K.material('sunlit_wall', (.88, .90, .94), .8, emit=.25)))
+    parts.append(K.box('laundry_back', (x1+1.55, way[1]+.3004, F+.0002), (x1+1.57, far-.1004, C-.0004),
+                       K.material('sunlit_wall', (.88, .90, .94), .8, emit=.25)))
     drum, steel = K.material('drum_dark', (.05, .06, .09), .2), K.material('machine_white', (.86, .88, .92), .3)
     for y in (1.10, 1.78):
         parts.append(K.box('washer', (x1+.75, y, F+.01), (x1+1.40, y+.66, F+.95), steel, .02, 3))
@@ -303,8 +312,12 @@ def lemon_room(tall=1.66):
 
     def window(a, b, sill, turned=False):
         """On the wall y = 0, seen from y > 0."""
-        q = [K.box('glass', (a, .0004, sill), (b, .006, C-.16), sky), K.box('sill', (a-.10, .0004, sill-.032), (b+.10, .070, sill-.0004), white, .004, 2), K.box('apron', (a-.08, .0004, sill-.115), (b+.08, .016, sill-.0324), white, .003, 2)]
-        q += [K.box('side', (a-.085, .0004, sill), (a-.0004, .022, C-.08), white, .003, 2), K.box('side', (b+.0004, .0004, sill), (b+.085, .022, C-.08), white, .003, 2), K.box('bar', (a+.0004, .0062, sill+.62), (b-.0004, .020, sill+.655), white, .003, 2)]
+        q = [K.box('glass', (a, .0004, sill), (b, .006, C-.16), sky),
+             K.box('sill', (a-.10, .0004, sill-.032), (b+.10, .070, sill-.0004), white, .004, 2),
+             K.box('apron', (a-.08, .0004, sill-.115), (b+.08, .016, sill-.0324), white, .003, 2)]
+        q += [K.box('side', (a-.085, .0004, sill), (a-.0004, .022, C-.08), white, .003, 2),
+              K.box('side', (b+.0004, .0004, sill), (b+.085, .022, C-.08), white, .003, 2),
+              K.box('bar', (a+.0004, .0062, sill+.62), (b-.0004, .020, sill+.655), white, .003, 2)]
         q.append(wavy('cafe', a-.03, b+.03, sill-.17, sill+.58, .100, cloth))
         q.append(wavy('valance', a-.05, b+.05, C-.36, C-.05, .055, cloth, .010, 7))
         q.append(K.box('rod', (a-.07, .094, sill+.5804), (b+.07, .106, sill+.592), white, .002, 2))
@@ -314,16 +327,20 @@ def lemon_room(tall=1.66):
     frame, dark = K.material('frame_cream', (.70, .64, .50), .5), K.material('frame_brown', (.40, .35, .26), .55)
     def picture(name, a, b, lo, hi, mat, kind):
         """On the wall with the windows."""
-        im = K.box('print', (a+.03, y0+.0124, lo+.03), (b-.03, y0+.0150, hi-.03), K.material('print_'+kind, rough=.5, image=_picture(TEX/f'counter_print_{kind}.jpg', kind)))
+        im = K.box('print', (a+.03, y0+.0124, lo+.03), (b-.03, y0+.0150, hi-.03),
+                   K.material('print_'+kind, rough=.5, image=_picture(K.TEX/f'counter_print_{kind}.jpg', kind)))
         K.fit_uv(im, (a+.03, lo+.03), (b-.03, hi-.03), (0, 2), flip=True)
         return [K.box(name, (a, y0+.0004, lo), (b, y0+.012, hi), mat, .003, 2), im]
     parts += picture('frame', .350, .665, .625, 1.055, frame, 'grass')+picture('frame', .355, .660, .145, .475, dark, 'flower')
-    birds = [K.box('frame', (x1-.022, -1.05, .37), (x1-.0004, -.59, 1.06), frame, .004, 2), K.box('print', (x1-.0250, -1.01, .41), (x1-.0224, -.63, 1.02), K.material('print_bird', rough=.5, image=_picture(TEX/'counter_print_bird.jpg', 'bird')))]
+    birds = [K.box('frame', (x1-.022, -1.05, .37), (x1-.0004, -.59, 1.06), frame, .004, 2), K.box('print',
+                   (x1-.0250, -1.01, .41), (x1-.0224, -.63, 1.02),
+                   K.material('print_bird', rough=.5, image=_picture(K.TEX/'counter_print_bird.jpg', 'bird')))]
     K.fit_uv(birds[1], (-1.01, .41), (-.63, 1.02), (1, 2), flip=False)
     parts += birds
     for i, (x, z) in enumerate(((.62, .54), (.89, .71))):
         parts.append(K.box('card', (x, y1-.004, z), (x+.14, y1-.0004, z+.19), K.material('card_cream', (.88, .84, .72), .7)))
-        parts.append(K.box('fruit', (x+.035, y1-.0062, z+.045), (x+.105, y1-.0042, z+.12), K.material(f'fruit_{i}', (.52, .30, .20) if i else (.55, .48, .36), .7)))
+        parts.append(K.box('fruit', (x+.035, y1-.0062, z+.045), (x+.105, y1-.0042, z+.12),
+                           K.material(f'fruit_{i}', (.52, .30, .20) if i else (.55, .48, .36), .7)))
     # the dark mat, the striped one before the door, the small white table with the oven
     parts.append(K.box('mat', (1.135, -.50, F+.0002), (2.45, .217, F+.004), K.material('mat_navy', (.13, .15, .21), .7)))
     parts.append(K.box('rug', (2.20, -1.98, F+.0002), (2.85, -1.50, F+.006), K.material('rug_grey', (.45, .44, .42), .95)))
@@ -333,7 +350,7 @@ def lemon_room(tall=1.66):
             parts.append(K.box('side_leg', (x-.012, y-.012, F+.0002), (x+.012, y+.012, F+.7396), brass))
     parts.append(K.box('oven', (1.72, 1.95, F+.7654), (2.16, 2.35, F+1.00), K.material('oven_grey', (.58, .57, .56), .35, .5), .006, 2))
     parts.append(K.box('oven_door', (1.75, 1.944, F+.79), (2.05, 1.9496, F+.97), drum))
-    tape = K.box('tape', (2.02, 0, .085), (2.96, .003, .135), K.material('tape_stripes', rough=.5, image=_lid_tape(TEX/'counter_barrier.jpg')))
+    tape = K.box('tape', (2.02, 0, .085), (2.96, .003, .135), K.material('tape_stripes', rough=.5, image=_lid_tape(K.TEX/'counter_barrier.jpg')))
     K.box_uv(tape, .20)
     parts.append(K.move(tape, (0, -1.77, 0)))
     for x, y in ((.9, .4), (1.9, -.6)):
@@ -356,12 +373,14 @@ def _vinyl(path, n=512):
     return path
 
 
-@model
+@K.model
 def lemon_things():
     """What lies on the table with the lemon cloth: z = 0 is the cloth, x and y the arm's. Nothing of it moves."""
     M = K.material
     black, white, green = M('things_black', (.045, .045, .05), .5), M('board_white', (.86, .87, .90), .3), M('bin_green', (.42, .58, .47), .3)
-    at = dict(laptop=(.997, .138, 36), board=(.198, -.463, 41), dock=(.236, -.505, 41), keys=(.560, -.170, -12), cup=(.422, -.325, 0), bowl=(.700, -.375, 0), pail=(.955, -.215, 62), tumbler=(.450, -.905, 0), bottle=(1.10, -.72, 0),
+    at = dict(laptop=(.997, .138, 36), board=(.198, -.463, 41), dock=(.236, -.505, 41), keys=(.560, -.170, -12),
+              cup=(.422, -.325, 0), bowl=(.700, -.375, 0), pail=(.955, -.215, 62), tumbler=(.450, -.905, 0),
+              bottle=(1.10, -.72, 0),
               squeegee=(.610, -.660, 115), cloth=(.470, -.500, 20), book=(1.23, -.40, 30), pouch=(1.25, -.39, 20), wrapper=(1.02, -.02, -20))
     parts = []
 
@@ -372,7 +391,8 @@ def lemon_things():
     logo = K.revolve('logo', [(0, .0147), (.015, .0147), (.015, .0152), (0, .0152)], M('logo_dark', (.10, .11, .15), .2, .8), 20)
     lay('laptop', (lap, logo))
     board = K.box('board', (-.150, -.106, .0002), (.150, .106, .0070), white, .002, 2)
-    dock = [K.box('dock', (-.055, -.030, .0072), (.055, .030, .016), black, .004, 2)]+[K.box('dock_arm', (s*.040-.012, -.018, .0162), (s*.040+.012, .018, .050), black, .005, 2) for s in (-1, 1)]
+    dock = [K.box('dock', (-.055, -.030, .0072), (.055, .030, .016), black, .004, 2)]+[K.box('dock_arm',
+                  (s*.040-.012, -.018, .0162), (s*.040+.012, .018, .050), black, .005, 2) for s in (-1, 1)]
     lay('board', [board])
     lay('dock', dock)
     # hex keys in their yellow clip
@@ -380,13 +400,16 @@ def lemon_things():
     for i in range(4):
         L = .085+.018*i
         keys.append(_strip(f'key_{i}', [(.0122, -.014+.009*i, .012), (.0122+L, -.014+.009*i, .012)], (.0024, .0024), black, (0, 0, 1)))
-        keys.append(_strip(f'hook_{i}', [(-.0482, -.014+.009*i, .012), (-.066-.004*i, -.014+.009*i, .012), (-.072-.004*i, -.016+.009*i-.012, .012)], (.0024, .0020), black, (0, 0, 1)))
+        keys.append(_strip(f'hook_{i}',
+                           [(-.0482, -.014+.009*i, .012), (-.066-.004*i, -.014+.009*i, .012), (-.072-.004*i, -.016+.009*i-.012, .012)],
+                           (.0024, .0020), black, (0, 0, 1)))
     lay('keys', keys)
     cup = K.revolve('cup', [(0, .0002), (.024, .0002), (.031, .036), (.0290, .036), (.0222, .003), (0, .003)], M('cup_magenta', (.75, .06, .60), .4), 40)
     lay('cup', [cup])
     # the bowl with its painted sprigs
     glaze, ink = M('bowl_glaze', (.90, .89, .86), .15), M('bowl_ink', (.16, .17, .22), .4)
-    prof = [(0, .0002), (.060, .0002), (.064, .006), (.105, .026), (.140, .050), (.160, .076), (.1575, .079), (.1545, .078), (.135, .054), (.100, .031), (.060, .013), (0, .010)]
+    prof = [(0, .0002), (.060, .0002), (.064, .006), (.105, .026), (.140, .050), (.160, .076), (.1575, .079), (.1545, .078),
+            (.135, .054), (.100, .031), (.060, .013), (0, .010)]
     bowl = K.revolve('bowl', prof, glaze, 72)
     K.paint(bowl, ink, lambda c, n: .1535 < np.hypot(c.x, c.y) < .1572 and c.z > .0765)
     bits = [bowl]
@@ -400,22 +423,31 @@ def lemon_things():
             bits.append(K.move(_tilted(leaf, q, z+.0010), rot=(0, 0, float(np.degrees(w)))))
     lay('bowl', bits)
     # the pail, shut, in one piece
-    body = K.loft('bin', [[(x*q, y*q, z) for x, y in K.rounded_rect((-.098, -.076), (.098, .076), .045, 8)] for z, q in ((.0002, .97), (.004, 1.), (.10, 1.09), (.186, 1.20))], M('bin_white', (.84, .84, .80), .4))
-    lid = K.loft('lid', [[(x*q, y*q, z+h*(1-(x/.13)**2)) for x, y in K.rounded_rect((-.122, -.096), (.122, .096), .055, 8)] for z, q, h in ((.1862, 1.0, 0), (.200, 1.01, 0), (.206, .95, .010), (.213, .72, .022), (.217, .36, .030), (.218, .04, .032))], green)
+    body = K.loft('bin', [[(x*q, y*q, z) for x, y in K.rounded_rect((-.098, -.076), (.098, .076), .045, 8)] for z, q in ((.0002, .97),
+            (.004, 1.), (.10, 1.09), (.186, 1.20))], M('bin_white', (.84, .84, .80), .4))
+    lid = K.loft('lid', [[(x*q, y*q, z+h*(1-(x/.13)**2)) for x, y in K.rounded_rect((-.122, -.096), (.122, .096), .055, 8)] for z, q, h in ((.1862, 1.0, 0),
+            (.200, 1.01, 0), (.206, .95, .010), (.213, .72, .022), (.217, .36, .030), (.218, .04, .032))], green)
     sticker = K.box('sticker', (-.070, .0905, .070), (.070, .0925, .155), M('sticker', (.86, .84, .76), .5))
     a = np.linspace(0, pi, 26)
-    hoop = K.sweep('hoop', [(.128*cos(t), .035+.075*sin(t), .165-.110*sin(t)) for t in a], [(.004*cos(t), .0025*sin(t)) for t in np.linspace(0, 2*pi, 10, endpoint=False)], green, (0, 1, .5))
+    hoop = K.sweep('hoop', [(.128*cos(t), .035+.075*sin(t), .165-.110*sin(t)) for t in a],
+                   [(.004*cos(t), .0025*sin(t)) for t in np.linspace(0, 2*pi, 10, endpoint=False)], green, (0, 1, .5))
     lay('pail', (body, lid, sticker, hoop))
     # behind: tumbler, bottle, squeegee, green cloth, dark things
-    tumbler = K.revolve('tumbler', [(0, .0002), (.031, .0002), (.042, .150), (.043, .165), (.040, .170), (0, .170)], M('tumbler_dark', (.06, .06, .065), .25), 40)
+    tumbler = K.revolve('tumbler', [(0, .0002), (.031, .0002), (.042, .150), (.043, .165), (.040, .170), (0, .170)],
+                        M('tumbler_dark', (.06, .06, .065), .25), 40)
     K.paint(tumbler, M('tumbler_steel', (.72, .73, .75), .25, .8), lambda c, n: c.z > .150 or c.z < .012)
     lay('tumbler', [tumbler])
-    bottle = K.revolve('bottle', [(0, .0002), (.030, .0002), (.031, .10), (.026, .135), (.013, .155), (.013, .172), (0, .172)], M('bottle_clear', (.72, .72, .70), .15), 32)
+    bottle = K.revolve('bottle',
+                       [(0, .0002), (.030, .0002), (.031, .10), (.026, .135), (.013, .155), (.013, .172), (0, .172)],
+                       M('bottle_clear', (.72, .72, .70), .15), 32)
     lay('bottle', [bottle])
-    squeegee = [K.box('blade', (-.125, -.012, .0002), (.125, .012, .016), white, .002, 2), K.box('grip', (-.012, .0124, .002), (.012, .150, .022), M('grip_navy', (.10, .11, .18), .5), .006, 3)]
+    squeegee = [K.box('blade', (-.125, -.012, .0002), (.125, .012, .016), white, .002, 2),
+                K.box('grip', (-.012, .0124, .002), (.012, .150, .022), M('grip_navy', (.10, .11, .18), .5), .006, 3)]
     lay('squeegee', squeegee)
     from models.wall_tap import heap
-    cloth = heap('cloth', [(.068*(1+.25*sin(3*t)+.1*cos(5*t))*cos(t), .052*(1+.2*cos(2*t))*sin(t)) for t in np.linspace(0, 2*pi, 40, endpoint=False)], M('cloth_green', (.36, .62, .36), .9), lambda x, y, s: .012*s*(1+.6*sin(70*x+30*y)))
+    cloth = heap('cloth',
+                 [(.068*(1+.25*sin(3*t)+.1*cos(5*t))*cos(t), .052*(1+.2*cos(2*t))*sin(t)) for t in np.linspace(0, 2*pi, 40, endpoint=False)],
+                 M('cloth_green', (.36, .62, .36), .9), lambda x, y, s: .012*s*(1+.6*sin(70*x+30*y)))
     lay('cloth', [cloth])
     lay('book', [K.box('book', (-.10, -.065, .0002), (.10, .065, .022), M('book_blue', (.12, .13, .30), .5), .003, 2)])
     lay('pouch', [K.box('pouch', (-.055, -.035, .0224), (.055, .035, .055), black, .014, 3)])

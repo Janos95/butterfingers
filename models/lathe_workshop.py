@@ -176,16 +176,13 @@ def holder(parts):
 
 # Fixed machine. Coordinates below are relative to the work plane, in the
 # player's frame. Two feed screws are perpendicular to one another.
-def _mm(v):
-    return tuple(x * 0.001 for x in v)
-
 
 def _box(name, lo, hi, mat, r=0, scale=170, segments=1):
-    return K.box_uv(K.box(name, _mm(lo), _mm(hi), mat, r * 0.001, segments), scale * 0.001)
+    return K.box_uv(K.box(name, K.mm(lo), K.mm(hi), mat, r * 0.001, segments), scale * 0.001)
 
 
 def _turn(name, p, profile, mat, n=32, rot=(0, 0, 0)):
-    return K.move(K.revolve(name, [_mm(q) for q in profile], mat, n), _mm(p), rot)
+    return K.move(K.revolve(name, [K.mm(q) for q in profile], mat, n), K.mm(p), rot)
 
 
 def _ball(name, p, r, mat):
@@ -238,7 +235,7 @@ def _dial(name, at, rot, angle, stock):
     rod = _turn('crank', (0, 0, 43), [(0, -21), (4, -21), (3.3, 15), (4.8, 39), (0, 39)], nickel, 16, (0, 90, 0))
     parts.append(K.move(rod, rot=(0, 0, angle)))
     drum.name = name + '_drum'
-    return [K.move(ob, _mm(at), rot) for ob in parts]
+    return [K.move(ob, K.mm(at), rot) for ob in parts]
 
 
 def slide(top):
@@ -364,11 +361,11 @@ def _headstock(parts, stock, enamel):
         a = radians(120 * i + 10)
 
         def front(ob, i=i):
-            parts.append(K.move(ob, _mm(centre), (90, 0, 120 * i + 10)))
+            parts.append(K.move(ob, K.mm(centre), (90, 0, 120 * i + 10)))
 
         front(_box('jaw_way', (13, -9, 63.9), (50, 9, 65), black, 0.5))
         profile = [(11, 64), (49, 64), (49, 71), (37, 71), (37, 77), (25, 77), (25, 84), (11, 84)]
-        front(K.extrude('jaw', [_mm(q) for q in profile], -0.0065, 0.0065, iron, 0.00075, 1, 'xzy'))
+        front(K.extrude('jaw', [K.mm(q) for q in profile], -0.0065, 0.0065, iron, 0.00075, 1, 'xzy'))
         for x, z in ((18, 84), (30, 77), (42, 71)):
             front(_box('land', (x - 4.8, -6, z - 0.2), (x + 4.8, 6, z + 0.3), ground, 0.2))
         x, z = -107 + 32 * cos(a + pi / 3), 96 + 32 * sin(a + pi / 3)
@@ -412,7 +409,7 @@ def _tools(parts, stock):
         (7, 6),
         (7, -7),
     ]
-    key = K.extrude('spanner', [_mm(q) for q in outline], 0, 0.007, nickel)
+    key = K.extrude('spanner', [K.mm(q) for q in outline], 0, 0.007, nickel)
     K.cut(key, _turn('ring', (176, 0, 0), [(0, -2), (10, -2), (10, 10), (0, 10)], iron, 12))
     K.bevel(key, 0.0012, 2)
     K.box_uv(key, 0.08)
@@ -505,7 +502,7 @@ def _guard(parts, stock, enamel):
             parts.append(_turn('fastener', (x, 423, z), [(0, 0), (5, 0), (5, 2), (0, 2)], ground, 10, (90, 0, 0)))
     parts.append(_turn('lamp_base', (-401, 235, 0), [(0, 0), (35, 0), (36, 4), (33, 12), (14, 17), (12, 29), (0, 29)], black))
     path = [(-401, 235, 28), (-401, 235, 300), (-400, 224, 365), (-409, 179, 443), (-419, 92, 492), (-421, 20, 510)]
-    parts.append(K.sweep('gooseneck', K.smooth([_mm(p) for p in path], 4), K.circle(0.009, 10), black, (1, 0, 0)))
+    parts.append(K.sweep('gooseneck', K.smooth([K.mm(p) for p in path], 4), K.circle(0.009, 10), black, (1, 0, 0)))
     parts += [
         _turn(
             'shade',
@@ -532,7 +529,7 @@ def _guard(parts, stock, enamel):
             if cx == 292 and i == 2:
                 x += 13
             r = rng.uniform(1.35, 2.9)
-            path = [_mm((x + k * 0.32, y + r * sin(k * 0.56), r + 0.22 - r * cos(k * 0.56))) for k in range(18)]
+            path = [K.mm((x + k * 0.32, y + r * sin(k * 0.56), r + 0.22 - r * cos(k * 0.56))) for k in range(18)]
             parts.append(
                 K.sweep(
                     'swarf',

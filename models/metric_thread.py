@@ -3,7 +3,6 @@ from math import acos, ceil, cos, pi, sin, sqrt
 
 from engine import threads
 from models import kit as K
-from models.kit import model
 
 
 def auto_sectors(r_max, tol=9e-6):
@@ -48,7 +47,7 @@ def tooth(r, p, length, internal, mat, sectors=None, *, d=None, play=0., face=No
     return ob
 
 
-@model
+@K.model
 def metric_stud(d=.006, pitch=.001, length=.01, sectors=24, tol=9e-6):
     mat = K.material('steel', (.58, .59, .61), .34, .8)
     r = d/2-3*sqrt(3)*pitch/16
@@ -58,7 +57,7 @@ def metric_stud(d=.006, pitch=.001, length=.01, sectors=24, tol=9e-6):
             tooth(r, pitch, length, False, mat, sectors, d=d, tol=tol)]
 
 
-@model
+@K.model
 def metric_nut(d=.006, pitch=.001, height=.005, flats=.010, play=.00015, sectors=24):
     """play is the radial clearance between the two pitch cylinders."""
     mat = K.material('steel', (.66, .67, .7), .34, .8)
@@ -82,7 +81,7 @@ def metric_nut(d=.006, pitch=.001, height=.005, flats=.010, play=.00015, sectors
     return [K._object('nut', bm, mat), tooth(r, pitch, height, True, mat, sectors, d=d, play=play)]
 
 
-@model
+@K.model
 def open_spanner(flats=.010, clearance=.00025, thick=.0035, reach=.085):
     """Centre of the mouth at the origin, handle along +x, jaws parallel to x."""
     mat = K.material('chrome', (.74, .75, .77), .26, .83)
@@ -94,7 +93,7 @@ def open_spanner(flats=.010, clearance=.00025, thick=.0035, reach=.085):
     return [K.extrude('spanner', K.subdivide(top, .003), -thick/2, thick/2, mat)]
 
 
-@model
+@K.model
 def sprayer_neck():
     """Bench bottle, dimensions estimated. 28 mm closure with a short guide."""
     from models.threads import ridge
@@ -105,7 +104,7 @@ def sprayer_neck():
             ridge('thread', .013, .001, .0022, .004, 2.5, 0, -.014, green)]
 
 
-@model
+@K.model
 def sprayer_cap():
     from models.threads import ridge
     white = K.material('cap', (.87, .87, .81), .5)
@@ -115,31 +114,28 @@ def sprayer_cap():
             K.box('nozzle', (-.007, -.007, .004), (.025, .007, .014), white, .001)]
 
 
-def hexagon(flats):
-    return [(flats/sqrt(3)*cos(i*pi/3), flats/sqrt(3)*sin(i*pi/3)) for i in range(6)]
 
-
-@model
+@K.model
 def socket_screw():
     """M6 bench screw, +z points from the head to the tip. Fit through a separate plate."""
     mat = K.material('head', (.46, .47, .5), .35, .8)
     head = K.revolve('head', [(0, -.006), (.0047, -.006), (.005, -.0057), (.005, 0), (0, 0)], mat, 36)
-    recess = K.extrude('recess', hexagon(.00515), -.007, -.0027, mat)
+    recess = K.extrude('recess', K.hexagon(.00515), -.007, -.0027, mat)
     # The shank alone uses helical contacts. Keep the head in the
     # triangle search even against its nut with a zero-travel slide.
     return [*metric_stud(), K.cut(head, recess)], dict(head=dict(
         joint='slide', axis=[0, 0, 1], limits=[0., 0.], mass=.003, mu=.15))
 
 
-@model
+@K.model
 def hex_bit():
     """Straight 5 mm bit, origin at the inserted end."""
     mat = K.material('bit', (.31, .33, .37), .32, .84)
-    return [K.extrude('bit', hexagon(.005), -.024, 0, mat, .00007, 1),
+    return [K.extrude('bit', K.hexagon(.005), -.024, 0, mat, .00007, 1),
             K.revolve('handle', [(0, -.094), (.013, -.094), (.013, -.028), (.008, -.024), (0, -.024)], mat, 24)]
 
 
-@model
+@K.model
 def screw_plate():
     """Plate with a clearance hole for the M6 bench screw."""
     mat = K.material('plate', (.37, .46, .52), .4, .68)

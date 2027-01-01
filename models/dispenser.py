@@ -1,7 +1,6 @@
 """6 mm laser-cut birch. Distances in mm."""
 import numpy as np
 from models import kit as K
-from models.kit import model
 from models.room import lamps
 
 
@@ -29,7 +28,7 @@ def edge(o,axis=2):
     return o
 
 
-@model
+@K.model
 def feed_base():
     b=slab((-64,-64,0),(64,64,6))
     for x,y in [(-43,-41),(43,-41),(-43,25),(43,25),(0,-47)]:
@@ -42,7 +41,7 @@ def feed_base():
     return parts
 
 
-@model
+@K.model
 def feed_wall():
     w=slab((-3,-64,0),(3,64,119))
     for y in range(-40,41,20):
@@ -68,17 +67,17 @@ def deck(upper):
     return [edge(p)]
 
 
-@model
+@K.model
 def feed_deck():
     return deck(False)
 
 
-@model
+@K.model
 def feed_cover():
     return deck(True)
 
 
-@model
+@K.model
 def feed_table():
     metal=K.material('vise',(.305,.3,.28),.5,.25)
     top=K.material('worktop',(.53,.425,.345),.66)

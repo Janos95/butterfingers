@@ -4,11 +4,8 @@ from math import cos, pi, sin
 
 import bpy
 import numpy as np
-from PIL import Image, ImageDraw
 
 from models import kit as K, textures as T
-from models.doors import hinged
-from models.kit import TEX, model
 from models.room import ceiling, lamps
 
 
@@ -16,7 +13,7 @@ def _arc(cx, cy, r, a0, a1, n=8):
     return [(cx+r*cos(a), cy+r*sin(a)) for a in np.linspace(a0, a1, n)]
 
 
-@model
+@K.model
 def bench_oven(half=.155, low=.905, racks=(.075,), leg=.0160, out=.038, limit=1.87):
     """The oven of `wide_oven` with its door as measured: it reaches almost to the oven's foot and turns about a line 22 mm above the table.
     The handle is a flat ribbon, bent into a U: two legs, `leg` wide, slope down from the door's upper edge to a bar `out` in front of the face. The origin is on the table under the middle of the cavity's front."""
@@ -29,7 +26,8 @@ def bench_oven(half=.155, low=.905, racks=(.075,), leg=.0160, out=.038, limit=1.
     K.cut(body, K.box('foot_rebate', (-side-.0015, -.05, .0135+.0022), (side+.0015, .0140, .060), cream))
     for i, z in enumerate(racks):                        # wire racks
         rods = [((-half+.001, y), (half-.001, y)) for y in (.022, .232)]+[((x, .0235), (x, .2305)) for x in np.linspace(-half+.02, half-.02, 13)]
-        parts += [K.sweep(f'rack_{i}_{j}', [(xa, ya, z), (xb, yb, z)], K.circle(.0021 if j < 2 else .0013, 8), wire, (0, 0, 1)) for j, ((xa, ya), (xb, yb)) in enumerate(rods)]
+        parts += [K.sweep(f'rack_{i}_{j}', [(xa, ya, z), (xb, yb, z)], K.circle(.0021 if j < 2 else .0013, 8), wire,
+                          (0, 0, 1)) for j, ((xa, ya), (xb, yb)) in enumerate(rods)]
     hy, hz, top = .0066, .022, .2770*low
     y0, z0, z1 = -hy, .0175-hz, top-hz
     door = K.box('door', (-side, y0+.0015, z0), (side, y0+.0075, z1-.004), K.material('oven_glass', (.085, .10, .105), .04))
@@ -47,7 +45,7 @@ def bench_oven(half=.155, low=.905, racks=(.075,), leg=.0160, out=.038, limit=1.
     for v in strap.data.vertices:
         v.co.z += .62*(v.co.y-front)
     K.join(door, strap)
-    return parts+[door], {'door': hinged(door, (0, hy, hz), (0., limit), 0., (1., 0., 0.))}
+    return parts+[door], {'door': K.hinged(door, (0, hy, hz), (0., limit), 0., (1., 0., 0.))}
 
 
 def _slats(path):
@@ -58,22 +56,24 @@ def _slats(path):
     return T._save(path, np.broadcast_to(f[:, None, None], (n, 64, 3))*np.array([.95, .99, 1.]))
 
 
-@model
+@K.model
 def blinds_office(x0=-1.7, x1=2.1, y0=-2.4, h=2.6, split=.12):
     """White office with a floor of worn boards (z = 0). The wall at y = 0 is glass in white frames: a blind hangs behind it left and right of a frosted pane."""
     paint, frame = K.material('office_white', (.88, .90, .90), .8), K.material('office_frame', (.80, .82, .84), .4)
-    blind, frost = K.material('office_blind', rough=.55, image=_slats(TEX/'office_blind.png')), K.material('office_frost', (.70, .79, .80), .18)
-    parts = [K.box_uv(K.box('floor', (x0-.2, y0-.2, -.1), (x1+.2, .3, 0), K.material('planks', rough=.42, image=T.planks(TEX/'planks.jpg'))), 1.45)]
+    blind, frost = K.material('office_blind', rough=.55, image=_slats(K.TEX/'office_blind.png')), K.material('office_frost', (.70, .79, .80), .18)
+    parts = [K.box_uv(K.box('floor', (x0-.2, y0-.2, -.1), (x1+.2, .3, 0), K.material('planks', rough=.42, image=T.planks(K.TEX/'planks.jpg'))), 1.45)]
     for name, a, b, mat in (('pane_a', x0, split-.02, blind), ('pane_b', split+.02, split+1.0, frost), ('pane_c', split+1.04, x1, blind)):
         parts.append(K.box_uv(K.box(name, (a, .02, .06), (b, .05, h), mat), 1.))
     for i, x in enumerate((split, split+1.02)):
         parts.append(K.box(f'mullion_{i}', (x-.0199, -.012, .0601), (x+.0199, .06, h-.0002), frame, .002, 2))
     parts += [K.box('foot_rail', (x0, -.012, .0002), (x1, .06, .0599), frame, .002, 2), K.box('beyond', (x0-.2, .30, -.1), (x1+.2, .4, h), paint),
-              K.box('wall_left', (x0-.2, y0, 0), (x0, .3, h), paint), K.box('wall_right', (x1, y0, 0), (x1+.2, .3, h), paint), K.box('wall_front', (x0, y0-.2, 0), (x1, y0, h), paint)]
+              K.box('wall_left', (x0-.2, y0, 0), (x0, .3, h), paint),
+              K.box('wall_right', (x1, y0, 0), (x1+.2, .3, h), paint),
+              K.box('wall_front', (x0, y0-.2, 0), (x1, y0, h), paint)]
     return parts+[ceiling(x0, x1, y0, 0, h)]+lamps([(-.8, -.9), (.9, -.9), (.1, -1.8)], h-.02)
 
 
-@model
+@K.model
 def black_flask(r=.052, height=.205):
     """Black insulated jug with a domed lid, a short spout and a strap handle towards +x."""
     black, grip = K.material('jug_black', (.035, .036, .04), .38), K.material('jug_grip', (.05, .05, .055), .7)
@@ -85,7 +85,7 @@ def black_flask(r=.052, height=.205):
     return parts
 
 
-@model
+@K.model
 def low_microwave(low=.90, angle=-36.):
     """`compact_microwave` as it measures in microwave_close: `low` times as high, with everything on it; its knobs stay round. The door's pane is pale."""
     from models.cold import compact_microwave

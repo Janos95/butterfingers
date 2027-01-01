@@ -1,6 +1,5 @@
 """Rough Assembly101 parts. Dimensions below in mm."""
 from models import kit as K
-from models.doors import hinged
 
 
 def mm(*v):
@@ -57,6 +56,6 @@ def toy_suv():
     for j,(x,y) in enumerate([(x,y) for x in (4,138) for y in (-47,47)]):
         wheel = spin('wheel'+str(j), [(0,-10),(10,-10),(10,-8),(24,-8),(26,-6),(26,6),(24,8),(10,8),(10,10),(0,10)],dark,rot=(90,0,0))
         K.paint(wheel,grey,lambda c,m: c.x*c.x+c.z*c.z < .00011)
-        joints[wheel.name] = hinged(wheel, mm(x,y,26), (-100.,100.), axis=(0.,1.,0.))
+        joints[wheel.name] = K.hinged(wheel, mm(x,y,26), (-100.,100.), axis=(0.,1.,0.))
         parts.append(wheel)
     return parts,joints

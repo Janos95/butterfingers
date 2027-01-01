@@ -2,7 +2,6 @@
 from math import cos, pi, sin
 
 from models import kit as K, textures as T
-from models.kit import TEX, model
 
 FLOOR = .0546                      # mug support height above the desk
 # The ceiling is 47 mm higher than first estimated: the robot's wrist camera stands taller than the recorded
@@ -12,7 +11,7 @@ LIFT = .0085                       # room for the roller ring under a removable 
 SHELL, PANEL, DOOR_T = .016, .100, .028
 
 
-@model
+@K.model
 def mug():
     out = [(0, .0022), (.0205, .0022), (.0222, .0006), (.0240, 0), (.0262, .0010), (.0278, .0045), (.0297, .0135),
            (.0311, .026), (.0318, .040), (.03205, .052), (.0321, .064), (.0321, .078), (.0323, .088)]
@@ -24,7 +23,7 @@ def mug():
     for a, b in zip(L, L[1:]):
         s.append(s[-1]+((a[0]-b[0])**2+(a[1]-b[1])**2)**.5)
     at = lambda z, side: min((abs(p[1]-z), t/s[-1]) for p, t in zip(L, s) if (p[0] > .0305) == side or z < .002)[1]
-    glaze = K.material('mug_glaze', rough=.12, image=T.mug(TEX/'mug.png', at(.001, True), at(.088, True),
+    glaze = K.material('mug_glaze', rough=.12, image=T.mug(K.TEX/'mug.png', at(.001, True), at(.088, True),
                                                            (at(.0915, True), at(.0915, False))))
     plain = K.material('mug_plain', (.965, .957, .925), .12)
     body = K.revolve('mug', L, glaze, 48)
@@ -35,17 +34,19 @@ def mug():
     return [K.join(body, strap)]
 
 
-@model
+@K.model
 def turntable(bead=0., thick=.0030):
     """Glass microwave plate, 262 mm wide, `thick` in the middle, with a rim thicker by `bead`. z = 0 is 2.4 mm below its lowest point."""
     k = thick-.0030
     glass = K.material('frosted_glass', (.74, .80, .80), .07)
-    section = [(0, .0025), (.011, .0025), (.013, .0030), (.112, .0030), (.117, .0024), (.1255, .0040), (.1295, .0062), (.1310, .0078+bead), (.1300, .0086+bead),
-               (.1280, .0084+bead), (.1235, .0064+max(bead*.6, k)), (.1165, .0055+k), (.060, .0055+k), (.0585, .0062+k), (.0570, .0055+k), (.017, .0055+k), (.0155, .0064+k), (.013, .0064+k), (.0115, .0055+k), (0, .0055+k)]
+    section = [(0, .0025), (.011, .0025), (.013, .0030), (.112, .0030), (.117, .0024), (.1255, .0040), (.1295, .0062),
+               (.1310, .0078+bead), (.1300, .0086+bead),
+               (.1280, .0084+bead), (.1235, .0064+max(bead*.6, k)), (.1165, .0055+k), (.060, .0055+k), (.0585, .0062+k),
+               (.0570, .0055+k), (.017, .0055+k), (.0155, .0064+k), (.013, .0064+k), (.0115, .0055+k), (0, .0055+k)]
     return [K.revolve('turntable', section, glass, 96)]
 
 
-@model
+@K.model
 def microwave(floor=FLOOR, turntable_in=True, ceiling=CH):
     """x right, y into the cavity, z up from the desk, origin at the middle of the opening.
     turntable_in=False leaves the glass out and shows the roller ring; the 'turntable' model then stands on it at z = floor - .0085.
@@ -73,7 +74,7 @@ def microwave(floor=FLOOR, turntable_in=True, ceiling=CH):
     ring.data.transform(K.Matrix.Diagonal((1.15, .98, 1, 1)))
     parts.append(K.move(ring, (0, CD/2, floor+ceiling)))
     # Perforated steel windows, let into the walls.
-    perf = K.material('perforated', rough=.35, image=T.holes(TEX/'holes.png'))
+    perf = K.material('perforated', rough=.35, image=T.holes(K.TEX/'holes.png'))
 
     def perforated(name, lo, hi, axes, pitch=.0052):
         p = K.box(name, lo, hi, perf, .0004, 2)
@@ -96,11 +97,11 @@ def microwave(floor=FLOOR, turntable_in=True, ceiling=CH):
         rib = K.box('rib', (-.0035, -.0185, .010), (.0035, .0185, .0232), white, .0014, 3)
         K.join(k, rib)
         parts.append(K.move(k, (px, fy, z), (90, 0, 0)))
-        dial = K.material('dial_scale', rough=.3, image=T.label(TEX/'scale.png', 'scale'))
+        dial = K.material('dial_scale', rough=.3, image=T.label(K.TEX/'scale.png', 'scale'))
         plate = K.box(name+'_scale', (px-.034, fy-.0003, z-.034), (px+.034, fy+.003, z+.034), dial)
         parts.append(K.fit_uv(plate, (px-.034, z-.034), (px+.034, z+.034), (0, 2)))
     parts.append(K.box('door_button', (px-.034, fy-.0035, floor+.004), (px+.034, fy+.004, floor+.026), white, .0018, 3))
-    warn = K.material('warning_label', rough=.4, image=T.label(TEX/'warn.png', 'warn'))
+    warn = K.material('warning_label', rough=.4, image=T.label(K.TEX/'warn.png', 'warn'))
     w = K.box('warning', (x1+.0035, -.0003, floor+.085), (x1+.0135, .003, floor+.103), warn)
     parts.append(K.fit_uv(w, (x1+.0035, floor+.085), (x1+.0135, floor+.103), (0, 2)))
     for i, (x, y) in enumerate(((L+.04, .04), (R-.04, .04), (L+.04, B-.04), (R-.04, B-.04))):
@@ -109,11 +110,13 @@ def microwave(floor=FLOOR, turntable_in=True, ceiling=CH):
     if turntable_in:                                            # the glass on its coupler
         z = floor-.0085
         parts.append(K.move(turntable()[0], (0, CD/2, z)))
-        parts.append(K.move(K.revolve('coupler', [(0, -.002), (.010, -.002), (.010, .003), (0, .003)], K.material('coupler', (.62, .65, .64), .4), 24), (0, CD/2, z)))
+        parts.append(K.move(K.revolve('coupler', [(0, -.002), (.010, -.002), (.010, .003), (0, .003)], K.material('coupler', (.62, .65, .64), .4), 24),
+                            (0, CD/2, z)))
     else:
         z, dark = floor-.0085-LIFT, K.material('roller_ring', (.60, .63, .64), .45)
         hoop = K.revolve('roller_ring', [(.088+.0030*cos(a), .0062+.0022*sin(a)) for a in [2*pi*k/10 for k in range(10)]], dark, 72)
-        parts += [K.move(hoop, (0, CD/2, z)), K.move(K.revolve('coupler', [(0, -.002), (.012, -.002), (.012, .004), (.009, .0085), (0, .0085)], dark, 24), (0, CD/2, z))]
+        parts += [K.move(hoop, (0, CD/2, z)),
+                  K.move(K.revolve('coupler', [(0, -.002), (.012, -.002), (.012, .004), (.009, .0085), (0, .0085)], dark, 24), (0, CD/2, z))]
         for k in range(3):
             a = 2*pi*k/3+.5
             wheel = K.revolve(f'roller_{k}', [(0, .0912), (.0040, .0912), (.0057, .0920), (.0057, .0970), (.0046, .0980), (0, .0980)], dark, 24)
@@ -132,7 +135,7 @@ def microwave(floor=FLOOR, turntable_in=True, ceiling=CH):
     K.cut(door, panel('window_in', .052, -.0050, .01, .012, white))
     K.cut(door, panel('window_out', .045, -.05, -DOOR_T+.0022, .012, white))
     K.bevel(door, .0014, 2)
-    screen = K.material('door_screen', rough=.12, image=T.holes(TEX/'screen.png', (.80, .815, .82), 16, .22))
+    screen = K.material('door_screen', rough=.12, image=T.holes(K.TEX/'screen.png', (.80, .815, .82), 16, .22))
     K.paint(door, screen, lambda c, n: abs(n.y) > .99 and .053 < c.x < w-.053 and zl+.053 < c.z < zh-.053 and
             (abs(c.y+.0050) < .0004 or abs(c.y+DOOR_T-.0022) < .0004))
     K.fit_uv(door, [0, 0], [.036, .036], (0, 2))

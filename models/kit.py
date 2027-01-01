@@ -4,13 +4,14 @@ The exported triangles are used for rendering AND contact, so there is no
 visual-only geometry. Units are metres, +Z up. Fine print (labels, wood grain)
 lives in textures. Anything with real relief is geometry.
 """
-from math import cos, pi, radians, sin
+from math import ceil, cos, hypot, pi, radians, sin, sqrt
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
 import bpy  # before bmesh, which it provides
 import bmesh
 from mathutils import Matrix, Vector
+import numpy as np
 
 from models import codec
 
@@ -30,6 +31,11 @@ def model(f):
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def mm(x):
+    """Millimetres to metres: a number, a point, or nested sequences of points."""
+    return [mm(v) for v in x] if hasattr(x, '__iter__') else float(x)*.001
 
 
 def material(name, rgb=(.8, .8, .8), rough=.5, metal=0., image=None, emit=0., clear=0.):
@@ -93,6 +99,16 @@ def box(name, lo, hi, mat, r=0., segments=3):
     return bevel(ob, r, segments) if r else ob
 
 
+def slab(name, lo, hi, mat, scale, r=.003, along=0):
+    """Rounded box with tiled UVs (`scale` m per repeat); `along` swaps U and V to turn grain."""
+    ob = box(name, lo, hi, mat, r, 2)
+    box_uv(ob, scale)
+    if along:
+        for d in ob.data.uv_layers['UVMap'].data:
+            d.uv = d.uv[1], d.uv[0]
+    return ob
+
+
 def extrude(name, outline, z0, z1, mat, r=0., segments=3, axes='xyz'):
     """Extrude a CCW outline. axes='xzy' puts the outline in XZ and extrudes along Y."""
     bm = bmesh.new()
@@ -113,11 +129,22 @@ def extrude(name, outline, z0, z1, mat, r=0., segments=3, axes='xyz'):
     return bevel(ob, r, segments) if r else ob
 
 
+def disc(name, r, z0, z1, mat, n=48, at=(0, 0, 0), rot=(0, 0, 0), bevel=0., segments=3, axes='xyz'):
+    """Extruded cylinder along Z (or `axes`'s third axis) from z0 to z1 (flat caps, optional bevel)."""
+    ob = extrude(name, circle(r, n), z0, z1, mat, bevel, segments, axes)
+    return move(ob, at, rot) if any(at) or any(rot) else ob
+
+
 def rounded_rect(lo, hi, r, n=8):
     out = []
     for cx, cy, a0 in ((hi[0]-r, hi[1]-r, 0), (lo[0]+r, hi[1]-r, 90), (lo[0]+r, lo[1]+r, 180), (hi[0]-r, lo[1]+r, 270)):
         out += [(cx+r*cos(radians(a0+90*k/n)), cy+r*sin(radians(a0+90*k/n))) for k in range(n+1)]
     return out
+
+
+def arc(cx, cy, r, a0, a1, n=8):
+    """n points along a circular arc from a0 to a1 degrees."""
+    return [(cx+r*cos(radians(a0+(a1-a0)*k/(n-1))), cy+r*sin(radians(a0+(a1-a0)*k/(n-1)))) for k in range(n)]
 
 
 def subdivide(outline, step):
@@ -126,6 +153,15 @@ def subdivide(outline, step):
     for a, b in zip(outline, outline[1:]+outline[:1]):
         n = max(1, round(((b[0]-a[0])**2+(b[1]-a[1])**2)**.5/step))
         out += [(a[0]+(b[0]-a[0])*k/n, a[1]+(b[1]-a[1])*k/n) for k in range(n)]
+    return out
+
+
+def densify(line, step):
+    """Split each segment of an open 2D polyline so adjacent points are at most `step` apart."""
+    out = [line[0]]
+    for a, b in zip(line, line[1:]):
+        k = max(1, ceil(hypot(b[0]-a[0], b[1]-a[1])/step))
+        out += [(a[0]+(b[0]-a[0])*i/k, a[1]+(b[1]-a[1])*i/k) for i in range(1, k)]+[b]
     return out
 
 
@@ -171,6 +207,12 @@ def revolve(name, profile, mat, n=64):
                 for loop, q in zip(f.loops, use):
                     loop[uv].uv = q[1], q[2]
     return _object(name, bm, mat)
+
+
+def tube(name, r0, r1, z0, z1, mat, n=48, at=(0, 0, 0), rot=(0, 0, 0)):
+    """Revolved ring (r0 > 0) or solid cylinder (r0 = 0) along Z from z0 to z1."""
+    ob = revolve(name, [(r0, z0), (r1, z0), (r1, z1), (r0, z1)], mat, n)
+    return move(ob, at, rot) if any(at) or any(rot) else ob
 
 
 def sweep(name, path, section, mat, up=(1, 0, 0)):
@@ -314,6 +356,18 @@ def group(name, parts):
     return out
 
 
+def gather(name, parts):
+    """Join several closed solids into one mesh object, keeping each part's materials and UVs."""
+    bpy.ops.object.select_all(action='DESELECT')
+    for p in parts:
+        p.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    if len(parts) > 1:
+        bpy.ops.object.join()
+    parts[0].name = name
+    return parts[0]
+
+
 def oval(cx, cy, a, front, back, power=2., n=64):
     """Outline with half width a, reaching `front` towards -y and `back` towards +y. Higher powers are squarer."""
     out = []
@@ -325,6 +379,12 @@ def oval(cx, cy, a, front, back, power=2., n=64):
 
 def circle(r, n=12):
     return [(r*cos(2*pi*k/n), r*sin(2*pi*k/n)) for k in range(n)]
+
+
+def hexagon(flats, angle=0.):
+    """Regular hexagon outline with across-flats width `flats`, rotated by `angle` degrees."""
+    r, a = flats/sqrt(3), radians(angle)
+    return [(r*cos(a+i*pi/3), r*sin(a+i*pi/3)) for i in range(6)]
 
 
 def volume(ob):
@@ -391,6 +451,53 @@ def move(ob, xyz=(0, 0, 0), rot=(0, 0, 0)):
         from engine.threads import transform_spec
         set_thread(ob, transform_spec(get_thread(ob), xyz, rot))
     return ob
+
+
+def hinged(ob, origin, limits, q0=0., axis=(0., 0., 1.), **kw):
+    """Place a part modelled around its hinge at `origin` and return its hinge joint dict."""
+    ob.location = origin
+    return dict(joint='hinge', axis=list(axis), limits=list(limits), q0=q0, **kw)
+
+
+def bisect(ob, lo, hi, step):
+    """Cut a mesh across `lo..hi` every `step` (number or 3-tuple) and triangulate, for contact vertices."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for i in range(3):
+        n = round((hi[i]-lo[i])/(step[i] if isinstance(step, tuple) else step))
+        for k in range(1, n):
+            co, no = [0, 0, 0], [0, 0, 0]
+            co[i], no[i] = lo[i]+(hi[i]-lo[i])*k/n, 1
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=co, plane_no=no)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.to_mesh(ob.data)
+    bm.free()
+    return ob
+
+
+def dense(ob, step=.0045, lo=(-9, -9, -9), hi=(9, 9, 9)):
+    """Add axis-aligned bisect cuts every `step` m within `lo..hi` (clamped to mesh bounds) for jaw contact."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for i in range(3):
+        a, b = max(min(v.co[i] for v in bm.verts), lo[i]), min(max(v.co[i] for v in bm.verts), hi[i])
+        n = Vector([float(k == i) for k in range(3)])
+        m = ceil((b-a)/step)
+        for k in range(1, m):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:],
+                                   plane_co=n*(a+(b-a)*k/m), plane_no=n, dist=1e-6)
+    bm.to_mesh(ob.data)
+    bm.free()
+    return ob
+
+
+def cut_up(parts, step=.4):
+    """Subdivide large surfaces so broad tilted triangles do not overflow contact checks."""
+    for ob in parts:
+        p = np.array([v.co for v in ob.data.vertices])
+        if np.sort(np.ptp(p, axis=0))[1] > .5 or np.ptp(p, axis=0).max() > 1.5:
+            bisect(ob, p.min(0), p.max(0), step)
+    return parts
 
 
 def paint(ob, mat, where):

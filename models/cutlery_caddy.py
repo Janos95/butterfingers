@@ -1,17 +1,13 @@
 """Kitchen drainer. Coordinates in millimetres."""
 from models import kit as K
-from models.kit import model
 
-
-def m(p):
-    return tuple(v*.001 for v in p)
 
 
 def b(name,lo,hi,c):
-    return K.box(name,m(lo),m(hi),c)
+    return K.box(name,K.mm(lo),K.mm(hi),c)
 
 
-@model
+@K.model
 def cutlery_bin():
     white=K.material('white',(.88,.89,.91),.43)
     return [b('floor',(-50,-90,-124),(50,0,-121),white),
@@ -23,13 +19,13 @@ def cutlery_bin():
             b('lip',(-31,9,-20),(31,12,-5),white)]
 
 
-@model
+@K.model
 def drainer():
     steel=K.material('wire',(.56,.59,.63),.28,.68)
     parts=[]
     def wire(x,y,z,axis,length,r=2):
-        obj=K.revolve('rod'+str(len(parts)),[m(v) for v in [(0,0),(r,0),(r,length),(0,length)]],steel,16)
-        parts.append(K.move(obj,m((x,y,z)),(-90 if axis=="y" else 0,90 if axis=="x" else 0,0)))
+        obj=K.revolve('rod'+str(len(parts)),[K.mm(v) for v in [(0,0),(r,0),(r,length),(0,length)]],steel,16)
+        parts.append(K.move(obj,K.mm((x,y,z)),(-90 if axis=="y" else 0,90 if axis=="x" else 0,0)))
     for y in (0,330):
         for z in (50,150):wire(-138,y,z,'x',276)
         for x in (-138,138):wire(x,y,0,'z',150,3)
@@ -41,7 +37,7 @@ def drainer():
     return parts
 
 
-@model
+@K.model
 def cutlery_sink():
     wood=K.material('wood',(.45,.31,.2))
     steel=K.material('steel',(.43,.47,.49),.43,.55)
@@ -55,6 +51,6 @@ def cutlery_sink():
             b('window',(-660,-350,1230),(460,370,1250),K.material('sun',(1,1,1),emit=12.))]
 
 
-@model
+@K.model
 def scourer():
     return [b('pad',(-32,-14,0),(32,14,95),K.material('green',(.2,.34,.19)))]

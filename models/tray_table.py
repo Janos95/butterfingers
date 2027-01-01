@@ -2,18 +2,18 @@
 import numpy as np
 
 from models import kit as K
-from models.kit import model
 
 
 # --- a measuring cup in a toaster oven, a fish slice, a plate (DROID TRI+52ca9b6a+2023-10-23-11h-28m-00s, CC BY 4.0). Sizes from both room cameras, fitted together on the oven's corners, +-4 % (the tiles come out 115 mm)
 RISE = 20.                                               # degrees by which the slice's neck and handle climb from its blade
 
 
-@model
+@K.model
 def dark_fish_slice(rise=RISE):
     """Fish slice, 31 cm: dark nylon blade 95 x 78 with four slots, 1 mm at its front edge and 2 at the heel; twisted steel neck; orange handle 105 x 21 x 14. Origin: the blade's heel, blade flat on z = 0 towards +x."""
     from math import cos, pi, radians, sin
-    dark, steel, orange = K.material('tray_table_nylon', (.305, .304, .286), .32, .28), K.material('tray_table_neck', (.60, .60, .60), .28, .85), K.material('tray_table_orange', (.94, .335, .044), .26)
+    dark, steel = K.material('tray_table_nylon', (.305, .304, .286), .32, .28), K.material('tray_table_neck', (.60, .60, .60), .28, .85)
+    orange = K.material('tray_table_orange', (.94, .335, .044), .26)
     half = [(-.004, .006), (.003, .014), (.012, .030), (.022, .037), (.036, .039), (.054, .039), (.072, .039), (.084, .036), (.0915, .028), (.0947, .015)]
     o = [(x, -y) for x, y in half]+[(.095, 0)]+[(x, y) for x, y in reversed(half)]
     blade = K.loft('blade', [[(x, y, z) for x, y in o] for z in (0, .002)], dark)
@@ -34,7 +34,9 @@ def dark_fish_slice(rise=RISE):
             out.append((-x*cos(e)+v*sin(e), u, x*sin(e)+v*cos(e)+.0030))
         return out
     neck = K.loft('neck', [ring(-.006, .0050, .0013)]+[ring(.004+.005*k, .0036, .0024, .55*k*(k < 21)) for k in range(22)]+[ring(.118, .0036, .0024)], steel)
-    row = [(.112, .0062, .0045), (.1145, .0084, .0060), (.119, .0096, .0068)]+[(x, .0105, .0070) for x in [.124+.005*k for k in range(17)]]+[(.210, .0105, .0068), (.216, .0095, .0060), (.219, .0070, .0042)]
+    row = [(.112, .0062, .0045), (.1145, .0084, .0060),
+           (.119, .0096, .0068)]+[(x, .0105, .0070) for x in [.124+.005*k for k in range(17)]]+[(.210, .0105, .0068),
+           (.216, .0095, .0060), (.219, .0070, .0042)]
     return [blade, neck, K.loft('grip', [ring(*q[:3]) for q in row], orange)]
 
 
@@ -65,13 +67,15 @@ def _round_tip(handle, cx):
     bm.free()
 
 
-@model
+@K.model
 def black_measuring_cup(r=CUP_R, foot=CUP_F, h=CUP_H, wall=.0018):
     """Black plastic measuring cup, 96 mm wide at its rim, 64 at its foot, 48 high; a flat handle from the rim, 70 long, with a hole. Origin on its foot, the handle along +x."""
     from math import cos, pi, sin
     black = K.material('tray_table_black', (.058, .052, .048), .29)
     s = lambda z: foot+.0015+(r-foot-.0015)*z/h
-    cup = K.revolve('cup', [(0, .0004), (foot-.006, .0004), (foot-.005, 0), (foot-.0020, 0), (foot, .0008), (s(.003), .003), (s(.014), .014), (s(.026), .026), (s(.038), .038), (r, h-.0006), (r-.0006, h), (r-wall+.0004, h), (r-wall, h-.0006),
+    cup = K.revolve('cup', [(0, .0004), (foot-.006, .0004), (foot-.005, 0), (foot-.0020, 0), (foot, .0008), (s(.003), .003),
+                            (s(.014), .014), (s(.026), .026), (s(.038), .038), (r, h-.0006), (r-.0006, h),
+                            (r-wall+.0004, h), (r-wall, h-.0006),
                             (s(.026)-wall, .026), (s(.004)-wall, .004), (foot-.004, .0022), (0, .0022)], black, 56)
     top, t = [(r-.0012, .016), (r+.006, .0112), (r+.016, .0088), (r+.036, .0088), (r+.050, .0105), (r+.060, .0110)], .0034
     o = top+[(r+.060+.011*sin(a), .011*cos(a)) for a in [pi*k/8 for k in range(1, 8)]]+[(x, -y) for x, y in reversed(top)]
@@ -83,10 +87,12 @@ def black_measuring_cup(r=CUP_R, foot=CUP_F, h=CUP_H, wall=.0018):
     return [cup, handle]
 
 
-@model
+@K.model
 def white_dinner_plate(r=.128, h=.021):
     """White china plate, 256 across; its middle flat to 76 mm, then a slope to the broad rim. z = 0 is its underside."""
-    return [K.revolve('plate', [(0, .0015), (.064, .0015), (.065, 0), (.071, 0), (.078, .0030), (.090, .0085), (r-.0020, h-.0036), (r, h-.0016), (r-.0014, h), (.0900, .0130), (.0820, .0082), (.0760, .0060), (.0600, .0055), (.0300, .0055), (0, .0055)],
+    return [K.revolve('plate', [(0, .0015), (.064, .0015), (.065, 0), (.071, 0), (.078, .0030), (.090, .0085),
+                                (r-.0020, h-.0036), (r, h-.0016), (r-.0014, h), (.0900, .0130), (.0820, .0082),
+                                (.0760, .0060), (.0600, .0055), (.0300, .0055), (0, .0055)],
                       K.material('tray_table_china', (.955, .94, .876), .135), 96)]
 
 
@@ -95,13 +101,14 @@ def white_dinner_plate(r=.128, h=.021):
 RAIL, POST, HOOP, FLAT = .450, .480, .199, .0030         # height of the rails' top and of the legs' end; the ring's radius to the rod's middle; thickness of its flat places
 
 
-@model
+@K.model
 def gladom_frame(rail=RAIL, post=POST, at=HOOP, reach=.235):
     """White steel frame of a tray table: four legs, two crossing rails, two thin ones near the floor. ORIGIN: middle of the rails' top, z DOWN (as the threads want it: along the screws). M6 bores, 12 deep, at x = +-199 mm."""
     from math import pi, sqrt
     from models.metric_thread import tooth
     paint, knob = K.material('tray_table_paint', (.90, .90, .88), .35, .1), K.material('tray_table_bumper', (.80, .82, .82), .25)
-    p = [K.move(K.revolve(f'leg_{i}', [(0, -rail), (.0085, -rail), (.0085, post-rail-.001), (.0075, post-rail), (0, post-rail)], paint, 24), (reach*np.cos(i*pi/2), reach*np.sin(i*pi/2), 0)) for i in range(4)]
+    p = [K.move(K.revolve(f'leg_{i}', [(0, -rail), (.0085, -rail), (.0085, post-rail-.001), (.0075, post-rail), (0, post-rail)], paint, 24),
+                (reach*np.cos(i*pi/2), reach*np.sin(i*pi/2), 0)) for i in range(4)]
     wide, d, pitch = .010, .006, .001
     r = d/2-3*sqrt(3)*pitch/16+.00015
     bar = K.box('rail', (-reach+.0080, -wide, -.018), (reach-.0080, wide, 0), paint)
@@ -119,7 +126,7 @@ def gladom_frame(rail=RAIL, post=POST, at=HOOP, reach=.235):
     return p
 
 
-@model
+@K.model
 def gladom_ring(r=HOOP, rod=.0035, flat=FLAT):
     """White steel ring, 398 across, rod 7 mm, at x = +-r pressed flat to 3 mm, with a 6.6 mm hole. Origin: its middle, on its underside, which is that of the flat places too."""
     from math import cos, pi, sin
@@ -138,33 +145,42 @@ def gladom_ring(r=HOOP, rod=.0035, flat=FLAT):
 SOCKET, KEY = .00408, .00396                             # across flats: ISO 7380's socket 4.02 to 4.095, a 4 mm key 3.95 to 4.00
 
 
-@model
+@K.model
 def button_screw(length=.010, socket=SOCKET):
     """M6 x 10 button head screw (ISO 7380: head 10.5 across, 3.3 high, socket 4 mm, 2.3 deep). Origin on the head's underside, z along the shank. A corner of the socket lies on +x."""
-    from models.metric_thread import hexagon, metric_stud
+    from models.metric_thread import metric_stud
     zinc = K.material('tray_table_zinc', (.55, .55, .54), .3, .8)
     head = K.revolve('head', [(0, -.0033), (.0030, -.0033), (.0040, -.0029), (.0048, -.0020), (.00525, -.0008), (.00525, 0), (0, 0)], zinc, 36)
-    K.cut(head, K.loft('socket', [[(x*k, y*k, z) for x, y in hexagon(socket)] for z, k in ((-.004, 1.12), (-.0033, 1.12), (-.0030, 1.), (-.0010, 1.))][::-1], zinc))
+    K.cut(head, K.loft('socket',
+                       [[(x*k, y*k, z) for x, y in K.hexagon(socket)] for z, k in ((-.004, 1.12), (-.0033, 1.12), (-.0030, 1.), (-.0010, 1.))][::-1],
+                       zinc))
     return [*metric_stud(length=length), head]
 
 
-@model
+@K.model
 def hex_key(flats=KEY, long=.065, short=.026, bend=.006):
     """4 mm hex key, legs 71 and 32 mm. Origin at the long leg's end, which has a small bevel; z along it, the short leg along +x at the top. Flat faces to +y and -y."""
     from math import cos, pi, sin
-    from models.metric_thread import hexagon
     steel = K.material('tray_table_key', (.36, .36, .36), .3, .85)
-    row = [(0, 0, 0, .90), (0, .0003, 0, 1.)]+[(0, z, 0, 1.) for z in (.015, .030, .045, .055, long)]+[(bend*(1-cos(t)), long+bend*sin(t), t, 1.) for t in [i*pi/16 for i in range(1, 9)]]+[(bend+short*k/5, long+bend, pi/2, 1.) for k in range(1, 6)]
-    return [K.loft('key', [[(x+u*k*cos(a), y*k, z-u*k*sin(a)) for u, y in hexagon(flats)] for x, z, a, k in row], steel)]
+    row = [(0, 0, 0, .90), (0, .0003, 0, 1.)]+[(0, z, 0, 1.) for z in (.015, .030, .045, .055, long)]+[(bend*(1-cos(t)),
+            long+bend*sin(t), t, 1.) for t in [i*pi/16 for i in range(1, 9)]]+[(bend+short*k/5, long+bend, pi/2,
+            1.) for k in range(1, 6)]
+    return [K.loft('key', [[(x+u*k*cos(a), y*k, z-u*k*sin(a)) for u, y in K.hexagon(flats)] for x, z, a, k in row], steel)]
 
 
-@model
+@K.model
 def pale_desk(x0=-.75, x1=.75, y0=-.45, y1=.55, ground=-.74):
     """Pale grey desk, its top at 0, with two dark screens standing at its back."""
-    top, dark, foot = K.material('pale_desk', (.72, .72, .71), .4), K.material('tray_table_screen', (.02, .02, .025), .3), K.material('tray_table_stand', (.30, .30, .31), .4)
-    p = [K.box('top', (x0, y0, -.030), (x1, y1, 0), top, .003, 2)]+[K.box(f'leg_{i}', (x-.03, y-.03, ground+.0002), (x+.03, y+.03, -.0302), top) for i, (x, y) in enumerate((x, y) for x in (x0+.06, x1-.06) for y in (y0+.06, y1-.06))]
+    top, dark = K.material('pale_desk', (.72, .72, .71), .4), K.material('tray_table_screen', (.02, .02, .025), .3)
+    foot = K.material('tray_table_stand', (.30, .30, .31), .4)
+    p = [K.box('top', (x0, y0, -.030), (x1, y1, 0), top, .003, 2)]+[K.box(f'leg_{i}', (x-.03, y-.03, ground+.0002),
+               (x+.03, y+.03, -.0302),
+               top) for i, (x, y) in enumerate((x, y) for x in (x0+.06, x1-.06) for y in (y0+.06, y1-.06))]
     for i, (x, a) in enumerate(((-.36, 8), (.27, -6))):
-        p += [K.move(o, (x, .46, 0), (0, 0, a)) for o in (K.box(f'screen_{i}', (-.27, -.015, .10), (.27, .015, .43), dark, .004, 1), K.box(f'neck_{i}', (-.03, .0152, .0122), (.03, .03, .25), foot), K.box(f'base_{i}', (-.12, -.075, .0002), (.12, .080, .012), foot, .002, 1))]
+        p += [K.move(o, (x, .46, 0),
+                     (0, 0, a)) for o in (K.box(f'screen_{i}', (-.27, -.015, .10), (.27, .015, .43), dark, .004, 1),
+                     K.box(f'neck_{i}', (-.03, .0152, .0122), (.03, .03, .25), foot),
+                     K.box(f'base_{i}', (-.12, -.075, .0002), (.12, .080, .012), foot, .002, 1))]
     return p
 
 
@@ -180,24 +196,27 @@ def _ridge6(length, internal, mat, sectors=24):
     return r, tooth(r, P6, length, internal, mat, sectors)
 
 
-@model
+@K.model
 def table_leg():
     """Red square leg, one long edge cut off at its end. Origin: the end with the holes, on the leg's middle line; the leg along +z, the slanted side towards +x (so the square's faces look along the diagonals)."""
     from math import cos, sin, pi
     a, c, long, h, wide, deep, cross, bore = LEG.values()
-    red, wood, pale = K.material('tray_table_leg_red', (.86, .13, .05), .32), K.material('tray_table_leg_bore', (.45, .20, .10), .7), K.material('tray_table_leg_foot', (.74, .70, .62), .75)
+    red, wood = K.material('tray_table_leg_red', (.86, .13, .05), .32), K.material('tray_table_leg_bore', (.45, .20, .10), .7)
+    pale = K.material('tray_table_leg_foot', (.74, .70, .62), .75)
     q = 2**-.5
     turn = lambda x, y: ((x+y-a)*q, (y-x)*q)             # from the outer corner's own x and y to the diagonal
     leg = K.extrude('leg', [turn(*p) for p in ((0, 0), (a, 0), (a, a), (0, a))], 0, long, red, .0012, 2)
     s, tip = (a+c)*q-a*q, a*q
     K.cut(leg, K.extrude('slant', [(s, -.010), (tip+.02, -.010), (tip+.02, .080), (tip+.004, .080), (s, .041)], -.05, .05, red, axes='xzy'))
     x = (2*h-a)*q
-    K.cut(leg, K.move(K.revolve('end_hole', [(0, -.01), (wide/2+.0006, -.01), (wide/2+.0006, 0), (wide/2, .0006), (wide/2, deep), (0, deep)], wood, 32), (x, 0, 0)))
-    K.cut(leg, K.move(K.revolve('side_hole', [(0, x-wide/2-.004), (bore/2, x-wide/2-.004), (bore/2, s+.01), (0, s+.01)], wood, 24), (0, 0, cross), (0, 90, 0)))
+    K.cut(leg, K.move(K.revolve('end_hole', [(0, -.01), (wide/2+.0006, -.01), (wide/2+.0006, 0), (wide/2, .0006), (wide/2, deep), (0, deep)], wood, 32),
+                      (x, 0, 0)))
+    K.cut(leg, K.move(K.revolve('side_hole', [(0, x-wide/2-.004), (bore/2, x-wide/2-.004), (bore/2, s+.01), (0, s+.01)], wood, 24),
+                      (0, 0, cross), (0, 90, 0)))
     return [K.paint(leg, pale, lambda p, n: p.z > long-.0002)]
 
 
-@model
+@K.model
 def barrel_nut(d=.010, long=.028):
     """Steel cylinder with an M6 thread across its middle. Origin in the middle, the cylinder along x, the thread along z from -4 to 4 mm."""
     steel = K.material('tray_table_zinc', (.72, .73, .75), .26, .85)
@@ -208,7 +227,7 @@ def barrel_nut(d=.010, long=.028):
     return [b, K.move(tooth, (0, 0, -.004))]
 
 
-@model
+@K.model
 def tray_stud(long=.042):
     """M6 threaded rod. Origin at one end, along +z."""
     steel = K.material('tray_table_stud_steel', (.50, .51, .52), .36, .8)
@@ -220,7 +239,7 @@ def tray_stud(long=.042):
 TABLE = dict(wide=.44, long=.52, over=.024, board=.016, rail=.025, high=.048, gap=.0008, sheet=.0015, stand=.0025)
 
 
-@model
+@K.model
 def upturned_table():
     """Small coffee table on its top: orange board, four red rails with pale wood inside, a bent steel plate across each corner with one hole. Origin: the outer corner for the first leg, on the board's under side; rails along +x and +y."""
     from math import cos, sin, pi, radians
@@ -254,7 +273,7 @@ def upturned_table():
     return p
 
 
-@model
+@K.model
 def tiled_corner(x0=-.62, y1=.95, h=1.5):
     """Pale stone tiles, 40 cm, with thin dark joints; an ochre wall on the left and one behind. z = 0 is the tiles' top."""
     tile, joint, wall, skirt, dark = K.material('tray_table_tile', (.72, .66, .57), .3), K.material('tray_table_joint', (.36, .32, .27), .8), K.material('tray_table_ochre', (.80, .55, .34), .8), K.material('tray_table_skirt', (.58, .55, .50), .5), K.material('tray_table_door', (.05, .05, .055), .4)

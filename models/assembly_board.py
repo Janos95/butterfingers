@@ -4,7 +4,6 @@ wrist pictures. The frame is the board's: x to the right, y away from the person
 from math import cos, pi, radians, sin
 
 from models import kit as K
-from models.kit import model
 
 SIZE = (.408, .377)
 SMALL, BIG = (.1645, .3475), (.1530, .3090)                 # the gear pins, 40.2 apart
@@ -48,13 +47,14 @@ def gear_outline(teeth, m=.001, slack=.00010):
     return pts
 
 
-@model
+@K.model
 def assembly_board():
     w = _white()
     inner = K.material('hole', (.62, .60, .55), .7)
     parts = [K.box('board', (0, 0, -.0075), (*SIZE, 0), w, .0006, 1)]
     keys = K.box('keyplate', (.0565, .1755, .0001), (.1778, .2130, KEYS), w, .0006, 1)
-    for n, (cx, cy), o in (('d', D_HOLE, d_shape(-.0057, .0057, .0077, .0052)), ('r', R_HOLE, [(-.0038, -.0075), (.0038, -.0075), (.0038, .0075), (-.0038, .0075)]),
+    for n, (cx, cy), o in (('d', D_HOLE, d_shape(-.0057, .0057, .0077, .0052)),
+                           ('r', R_HOLE, [(-.0038, -.0075), (.0038, -.0075), (.0038, .0075), (-.0038, .0075)]),
                            ('o', O_HOLE, K.rounded_rect((-.0027, -.0077), (.0027, .0077), .00269, 6))):
         keys = K.cut(keys, K.extrude('c', [(cx+x, cy+y) for x, y in o], KEYS-.009, .02, inner))
     plate = K.box('plate', (.0530, .0485, .0001), (.1690, .1500, PLATE), w, .0006, 1)
@@ -65,26 +65,31 @@ def assembly_board():
     for (x, y), r in ((SHAFT0, .0083), (PIN0, .00395)):
         stand = K.cut(stand, K.move(K.extrude('c', K.circle(r, 40), STAND-(.014 if r > .005 else .010), .03, inner), (x, y, 0)))
     parts += [keys, plate, stand]
-    for n, (x, y), half, long, wall, floor, end, side in (('D', D_CELL, .0176, .0313, .0024, .002, .020, .0160), ('AA', AA_CELL, .0077, .02575, .0017, .002, .012, .0090)):
+    for n, (x, y), half, long, wall, floor, end, side in (('D', D_CELL, .0176, .0313, .0024, .002, .020, .0160),
+            ('AA', AA_CELL, .0077, .02575, .0017, .002, .012, .0090)):
         parts += [K.box(f'{n}floor', (x-half-wall, y-long-wall, .0001), (x+half+wall, y+long+wall, floor), w)]
         for s in (-1, 1):
-            parts += [K.box(f'{n}end{s}', (x-half-wall, min(y+s*long, y+s*(long+wall)), floor), (x+half+wall, max(y+s*long, y+s*(long+wall)), end), w, .0004, 1),
-                      K.box(f'{n}side{s}', (min(x+s*half, x+s*(half+wall)), y-long+.00005, floor), (max(x+s*half, x+s*(half+wall)), y+long-.00005, side), w, .0004, 1)]
+            parts += [K.box(f'{n}end{s}', (x-half-wall, min(y+s*long, y+s*(long+wall)), floor),
+                            (x+half+wall, max(y+s*long, y+s*(long+wall)), end), w, .0004, 1),
+                      K.box(f'{n}side{s}', (min(x+s*half, x+s*(half+wall)), y-long+.00005, floor),
+                            (max(x+s*half, x+s*(half+wall)), y+long-.00005, side), w, .0004, 1)]
     tube = [(.0016, POST_H-.006), (.0016, POST_H), (.0034, POST_H), (POST_R, POST_H-.0016), (POST_R, .0001), (0, .0001), (0, POST_H-.006)]
     for n, (x, y) in (('small', SMALL), ('big', BIG), ('keyed', KEYED)):
         parts.append(K.move(K.revolve(f'{n}post', tube, w, 40), (x, y, 0)))
     x, y = KEYED
     parts += [K.box('foot', (x-.010, y-.010, .0001), (x+.010, y+.010, .0014), w, .0003, 1),
-              K.extrude('nub', [(y+.004, KEY_Z[0]), (y+.0064, KEY_Z[0]), (y+.0064, KEY_Z[1]-.0006), (y+.0058, KEY_Z[1]), (y+.004, KEY_Z[1])], x-.0013, x+.0013, w, axes='yzx')]
+              K.extrude('nub',
+                        [(y+.004, KEY_Z[0]), (y+.0064, KEY_Z[0]), (y+.0064, KEY_Z[1]-.0006), (y+.0058, KEY_Z[1]), (y+.004, KEY_Z[1])],
+                        x-.0013, x+.0013, w, axes='yzx')]
     return parts
 
 
-@model
+@K.model
 def assembly_table(x0=-.55, x1=.75, y0=-.075, y1=.62):
     return [K.box('top', (x0, y0, -.0325), (x1, y1, -.0076), K.material('table', (.72, .73, .74), .45), .003, 2)]
 
 
-@model
+@K.model
 def assembly_gear(teeth, face, hub, total, bore=.0048):
     """Origin at the middle of its lower face; a tooth points along +x."""
     g = _grey()
@@ -94,13 +99,15 @@ def assembly_gear(teeth, face, hub, total, bore=.0048):
     return [K.cut(one, K.extrude('b', K.circle(bore, 40), -.01, total+.01, g))]
 
 
-@model
+@K.model
 def grey_cell(r, h, nub, high):
     """A battery of one grey print, standing, its plus end up."""
-    return [K.revolve('cell', [(0, 0), (r-.0006, 0), (r, .0006), (r, h-high-.0006), (r-.0006, h-high), (nub, h-high), (nub, h-.0003), (nub-.0003, h), (0, h)], _grey(), 48)]
+    return [K.revolve('cell',
+                      [(0, 0), (r-.0006, 0), (r, .0006), (r, h-high-.0006), (r-.0006, h-high), (nub, h-high), (nub, h-.0003), (nub-.0003, h), (0, h)],
+                      _grey(), 48)]
 
 
-@model
+@K.model
 def notch_cap(r=.0070, h=.0125, bore=.00475, deep=.0105, slot=.0016):
     """Open below; the notch for the nub goes through its wall all the way up, on the +y side."""
     g = _grey()
@@ -108,24 +115,26 @@ def notch_cap(r=.0070, h=.0125, bore=.00475, deep=.0105, slot=.0016):
     return [K.cut(c, K.box('n', (-slot, .0036, -.01), (slot, .02, .02), g))]
 
 
-@model
+@K.model
 def assembly_key(kind):
     """Standing on its shank, the head above."""
     g, z = _grey(), .0165
     if kind == 'd':
         shank = K.extrude('shank', d_shape(-.0055, .0055, .0075, .0050), 0, z+.0002, g)
-        head = K.extrude('head', [(-.0065, -.0095), (.0030, -.0095), (.0070, -.0050), (.0070, .0050), (.0030, .0095), (-.0065, .0095)], z, z+.0125, g, .0004, 1)
+        head = K.extrude('head',
+                         [(-.0065, -.0095), (.0030, -.0095), (.0070, -.0050), (.0070, .0050), (.0030, .0095), (-.0065, .0095)],
+                         z, z+.0125, g, .0004, 1)
     else:
         shank = K.extrude('shank', [(-.0036, -.0073), (.0036, -.0073), (.0036, .0073), (-.0036, .0073)], 0, z+.0002, g)
         head = K.box('head', (-.0053, -.0085, z), (.0053, .0085, z+.0125), g, .0004, 1)
     return [K.bevel(shank, .0003, 1), head]
 
 
-@model
+@K.model
 def assembly_shaft(r=.0080, h=.055):
     return [K.revolve('shaft', [(0, 0), (r-.0006, 0), (r, .0006), (r, h-.0006), (r-.0006, h), (0, h)], _grey(), 48)]
 
 
-@model
+@K.model
 def assembly_pin(r=.0037, h=.022, head=.0065, tall=.008):
     return [K.revolve('pin', [(0, 0), (r-.0005, 0), (r, .0005), (r, h-tall), (head, h-tall), (head, h-.0005), (head-.0005, h), (0, h)], _grey(), 40)]

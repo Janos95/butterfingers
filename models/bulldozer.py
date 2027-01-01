@@ -1,30 +1,25 @@
 """Bulldozer with folding sunshade, and seated plastic operator. Millimetres."""
 import numpy as np
 from models import kit as K
-from models.kit import model
-from models.doors import hinged
 
-
-def box(n,a,b,m,r=0):
-    return K.box(n,np.array(a)*.001,np.array(b)*.001,m,r*.001,2)
 
 
 def colors():
     return [K.material(n,c,.44) for n,c in [('yellow',(1.,.74,.025)),('coal',(.034,.037,.046)),('boots',(.13,.085,.05))]]
 
 
-@model
+@K.model
 def bulldozer_operator():
     yellow,black,brown=colors()
     face=K.material('paint',(.86,.56,.27))
-    p=[box('seat',(-8,-10,0),(9,10,10),brown,1),
-       box('jacket',(-8,-10,9),(7,10,23),yellow,2),
-       box('face',(-6,-8,22),(9,8,34),face,3),
-       box('hard hat',(-10,-11,29),(11,11,44),black,2.7),
-       box('peak',(9,-10,29),(14,10,31),black,.8)]
+    p=[K.box('seat', K.mm((-8,-10,0)), K.mm((9,10,10)), brown, .001, 2),
+       K.box('jacket', K.mm((-8,-10,9)), K.mm((7,10,23)), yellow, .002, 2),
+       K.box('face', K.mm((-6,-8,22)), K.mm((9,8,34)), face, .003, 2),
+       K.box('hard hat', K.mm((-10,-11,29)), K.mm((11,11,44)), black, .0027, 2),
+       K.box('peak', K.mm((9,-10,29)), K.mm((14,10,31)), black, .0008, 2)]
     for s in [-1,1]:
         def part(n,x,y,z,w,d,h,m,r):
-            p.append(box(n,(x,y*s-d,z),(x+w,y*s+d,z+h),m,r))
+            p.append(K.box(n, K.mm((x,y*s-d,z)), K.mm((x+w,y*s+d,z+h)), m, K.mm(r), 2))
         part('eye',8.9,4,25,1,1,2,black,.4)
         part('sleeve',-5,12,12,17,3,9,yellow,2)
         part('hand',10,12,14,6,3,7,brown,2)
@@ -34,7 +29,7 @@ def bulldozer_operator():
     return p
 
 
-@model
+@K.model
 def bulldozer():
     yellow,black,brown=colors()
     red=K.material('axle',(.59,.018,.011))
@@ -49,17 +44,17 @@ def bulldozer():
     rear = [(-59,-26),(-39,-49),(-12,-49),(-12,49),(-39,49),(-59,26)]
     p=[body('base',chassis,-85,-44,black,4),
        body('hood',hood,-45,17,yellow,5),
-       box('grille',(124,-37,-37),(129,37,11),black,2),
+       K.box('grille', K.mm((124,-37,-37)), K.mm((129,37,11)), black, .002, 2),
        body('frame',rear[:2]+[(38,-49),(38,49)]+rear[-2:],-45,-14,yellow,3),
        body('rear',rear,-18,10,yellow,3),
-       box('bench',(-12,-19,-14),(12.1,19,0),yellow),
-       box('seat back',(-12,-15,0),(-8.75,15,20),yellow,.4),
-       box('dash',(24.8,-24,-14),(38,24,10),black,1),
-       box('tunnel',(12.1,-.78,-14),(24.8,.78,-2),yellow),
-       box('vent',(66,-15,16),(102,15,20),black,1)]
+       K.box('bench', K.mm((-12,-19,-14)), K.mm((12.1,19,0)), yellow),
+       K.box('seat back', K.mm((-12,-15,0)), K.mm((-8.75,15,20)), yellow, .0004, 2),
+       K.box('dash', K.mm((24.8,-24,-14)), K.mm((38,24,10)), black, .001, 2),
+       K.box('tunnel', K.mm((12.1,-.78,-14)), K.mm((24.8,.78,-2)), yellow),
+       K.box('vent', K.mm((66,-15,16)), K.mm((102,15,20)), black, .001, 2)]
     for s in [-1,1]:
         def b(n,x,y,z,w,d,h,m,r=0):
-            p.append(box(n,(x,y*s-d,z),(x+w,y*s+d,z+h),m,r))
+            p.append(K.box(n, K.mm((x,y*s-d,z)), K.mm((x+w,y*s+d,z+h)), m, K.mm(r), 2))
         b('sill',-17,37,-20,56,12,30,yellow,1)
         b('bolster',-9,14,0,20,3.25,7,yellow,.45)
         b('well wall',12,17,-14,13,6.75,14,yellow)
@@ -79,6 +74,6 @@ def bulldozer():
         for x in [-27,33]:
             b('pillar',x,33,8,4,2,39,black)
         b('rail',-27,33,43,64,2,4,black)
-    roof=box('roof',(0,-36,0),(62,36,5),black,1)
+    roof=K.box('roof', K.mm((0,-36,0)), K.mm((62,36,5)), black, .001, 2)
     p.append(roof)
-    return p,dict(roof=hinged(roof,(-.025,0,.0471),(0,3.14),np.radians(157),(0,-1,0)))
+    return p,dict(roof=K.hinged(roof,(-.025,0,.0471),(0,3.14),np.radians(157),(0,-1,0)))

@@ -2,14 +2,14 @@
 from math import pi
 
 from models import kit as K
-from models.metric_thread import hexagon, metric_nut, metric_stud
+from models.metric_thread import metric_nut, metric_stud
 
 
 def head():
     black = K.material('black oxide', (.22, .22, .23), .38, .45)
     cap = K.revolve('cap', [(0, -.007), (.0059, -.007), (.0066, -.0064),
                            (.0066, -.001), (.0076, -.001), (.0076, 0), (0, 0)], black, 36)
-    return K.cut(cap, K.extrude('socket', hexagon(.0041), -.008, -.003, black))
+    return K.cut(cap, K.extrude('socket', K.hexagon(.0041), -.008, -.003, black))
 
 
 @K.model

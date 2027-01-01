@@ -6,7 +6,6 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from models import kit as K
 from models.flip_pans import dark_pan, black_turner
-from models.kit import model
 
 
 def surface(name, image, rough, metal=0.):
@@ -64,7 +63,7 @@ def rounded_corners(grip):
     return K.loft('handle', loops, steel)
 
 
-@model
+@K.model
 def salad_turner():
     blade, neck, grip = black_turner()
     grip = rounded_corners(grip)
@@ -77,7 +76,7 @@ def salad_turner():
     return [blade, neck, grip]
 
 
-@model
+@K.model
 def salad_pan():
     # Reuse the exact spun shell, down to the tessellation of the lip.
     pan, old = dark_pan()
@@ -116,7 +115,7 @@ def salad_pan():
     return [pan]+[K.move(ob, rot=(0, 0, 215)) for ob in (collar, grip, liner)]
 
 
-@model
+@K.model
 def salad_plate():
     china = K.material('salad_kitchen_china', (.79, .77, .735), .23)
     plate = K.revolve('side plate', [(0, .003), (.058, .003), (.059, .0003), (.062, .0003),
@@ -144,7 +143,7 @@ def salad_plate():
     return out
 
 
-@model
+@K.model
 def salad_paper_roll():
     rng = np.random.default_rng(79)
     y, x = np.indices((640, 1024))
@@ -473,6 +472,6 @@ def extras():
     return out
 
 
-@model
+@K.model
 def salad_gas_hob():
     return range_top()+room()+drainer()+prep()+extras()

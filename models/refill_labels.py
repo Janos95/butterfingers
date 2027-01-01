@@ -3,16 +3,16 @@
 The inscriptions below are representative. Only the large product name is legible.
 Use the SC face of Noto CJK (SIL OFL), if installed, for the small Chinese type.
 """
+from models import kit as K
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-from models.kit import TEX
 
 
 def _save(image, name, quality=94):
-    file = TEX/f'plotter_{name}.jpg'
+    file = K.TEX/f'plotter_{name}.jpg'
     image.save(file, quality=quality, subsampling=0)
     return file
 

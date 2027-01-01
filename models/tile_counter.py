@@ -8,7 +8,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K
-from models.kit import model
 
 
 def _print(name, im, rough=.35, metal=0.):
@@ -166,7 +165,7 @@ def fittings(white, brass, chrome):
 OVEN = dict(w=.336, d=.225, h=.205, x0=.022, x1=.277, z0=.046, z1=.193, rack=.070)
 
 
-@model
+@K.model
 def tile_white_oven():
     """White toaster oven, its glass door folded down before it, everything fixed. Origin: the lower left corner of its front, on the counter; x to the right, y goes into it. The wire rack's top is 70 mm above the counter.
     The height of the rack from the pictures, +-5; what is in the dark behind, and the wires' number, are guesses."""
@@ -176,9 +175,13 @@ def tile_white_oven():
     wire = K.material('tray_table_wire', (.75, .73, .69), .22, .85)
     dark = lining()
     f = .024
-    p = [K.box('left', (0, 0, f), (x0-.002, d, h-.0082), white), K.box('right', (x1+.002, 0, f), (w, d, h-.0082), white), K.box('roof', (0, 0, h-.008), (w, d, h), white, .003, 2), K.box('bottom', (x0-.0018, 0, f), (x1+.0018, d, z0), frame),
+    p = [K.box('left', (0, 0, f), (x0-.002, d, h-.0082), white), K.box('right', (x1+.002, 0, f), (w, d, h-.0082), white),
+         K.box('roof', (0, 0, h-.008), (w, d, h), white, .003, 2),
+         K.box('bottom', (x0-.0018, 0, f), (x1+.0018, d, z0), frame),
          K.box('back', (x0-.0018, d-.010, z0+.0002), (x1+.0018, d, h-.0082), white), K.box('lintel', (x0-.0018, 0, z1), (x1+.0018, .012, h-.0082), frame)]
-    p += [K.box('in_left', (x0-.0018, .003, z0+.0002), (x0, d-.0102, h-.0084), dark), K.box('in_right', (x1, .003, z0+.0002), (x1+.0018, d-.0102, h-.0084), dark), K.box('in_back', (x0+.0002, d-.0120, z0+.0002), (x1-.0002, d-.0102, h-.0084), dark),
+    p += [K.box('in_left', (x0-.0018, .003, z0+.0002), (x0, d-.0102, h-.0084), dark),
+          K.box('in_right', (x1, .003, z0+.0002), (x1+.0018, d-.0102, h-.0084), dark),
+          K.box('in_back', (x0+.0002, d-.0120, z0+.0002), (x1-.0002, d-.0102, h-.0084), dark),
           K.box('in_floor', (x0+.0002, .003, z0+.0002), (x1-.0002, d-.0122, z0+.0014), dark)]
     r = .0013
     ys, ye = .012, d-.0140
@@ -301,7 +304,7 @@ def _snack(i, at, rot, m):
     return K.move(bag, (*at, -min(v.co.z for v in bag.data.vertices)+.0001), (0, 0, rot))
 
 
-@model
+@K.model
 def counter_clutter():
     """Coffee cup mantel clock and mint green packets behind the plate."""
     m = _wrapper()
@@ -429,7 +432,7 @@ def _washing_up():
             K.move(dispenser, (-.414, .158, .0001)), pump]
 
 
-@model
+@K.model
 def tile_counter():
     """Tiled workplane at z=0 with a segmented bullnose, sink return and panelled cabinetry."""
     tile = _tile('worktop', [239, 236, 227], [155, 146, 128], .135)
@@ -480,7 +483,7 @@ def _curtain():
     return parts
 
 
-@model
+@K.model
 def tile_kitchen():
     """Kitchen around the sink. Origin 30 cm back from the counter lip."""
     floor = _tile('stone', [189, 180, 158], [130, 125, 117], .63)

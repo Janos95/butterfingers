@@ -7,7 +7,6 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import numpy as np
 
 from models import kit as K
-from models.kit import TEX, model
 
 
 def _plate(name, outline, holes, t, mat):
@@ -66,10 +65,11 @@ def _print(path, size, lines, back, logo=None):
     return path
 
 
-RIM = ((.2560, .2955), (.2000, .2955), (.1760, .2925), (.1560, .2820), (.1390, .2620), (.1280, .2350), (.1210, .2000), (.1150, .1680), (.1040, .1480), (.0800, .1370), (.0400, .1285), (0, .1215))
+RIM = ((.2560, .2955), (.2000, .2955), (.1760, .2925), (.1560, .2820), (.1390, .2620), (.1280, .2350), (.1210, .2000),
+       (.1150, .1680), (.1040, .1480), (.0800, .1370), (.0400, .1285), (0, .1215))
 
 
-@model
+@K.model
 def file_rack(width=.0807, depth=.2560, wall=.0022, web=.0014, pitch=.0165, bar=.0045):
     """Blue plastic magazine rack for one row of files, open in front above 12 cm and at the top. Its front is towards -y, the outside of the front at y = 0, x = 0 in the middle, its foot at z = 0.
     The perforated part of each side wall is thinner than its frame and lies .6 mm behind it on the inside, so that a file leans on the frame."""
@@ -105,7 +105,11 @@ def file_rack(width=.0807, depth=.2560, wall=.0022, web=.0014, pitch=.0165, bar=
         wallob = K.join(frame, net)
         if sgn < 0:
             wallob.data.transform(__import__('mathutils').Matrix.Diagonal((-1, 1, 1, 1)))
-            bm = bmesh.new(); bm.from_mesh(wallob.data); bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(wallob.data); bm.free()
+            bm = bmesh.new()
+            bm.from_mesh(wallob.data)
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
+            bm.to_mesh(wallob.data)
+            bm.free()
         ob = wallob if ob is None else K.join(ob, wallob)
     a = w-t+.0004
     slots = [[(-.030, y-.0019), (.030, y-.0019), (.030, y+.0019), (-.030, y+.0019)] for y in np.linspace(.022, depth-.022, 16)]
@@ -126,14 +130,17 @@ def file_rack(width=.0807, depth=.2560, wall=.0022, web=.0014, pitch=.0165, bar=
             hatch.append([(lo, z(lo)-.0026), (hi, z(hi)-.0026), (hi, z(hi)+.0026), (lo, z(lo)+.0026)])
     oval = lambda z, h: [(.026*cos(2*pi*k/28), z+h*sin(2*pi*k/28)) for k in range(28)]
     pill = [(sx*.021+.0055*cos(radians(b)), .098+.0055*sin(radians(b))) for sx, b0 in ((1, -90), (-1, 90)) for b in np.linspace(b0, b0+180, 9)]
-    back = K.move(_axes(_plate('rack_back', [(-a, 0), (a, 0), (a, .2955), (-a, .2955)], [*hatch, oval(.196, .011), oval(.147, .0095), pill], t, dark), up), (0, depth, 0))
+    back = K.move(_axes(_plate('rack_back', [(-a, 0), (a, 0), (a, .2955), (-a, .2955)], [*hatch, oval(.196, .011), oval(.147, .0095), pill], t, dark), up),
+                  (0, depth, 0))
     ob = K.join(ob, back)
-    card = K.box('rack_card', (-.0285, -.0004, .018), (.0285, .0004, .076), K.material('rack_card', rough=.5, image=_print(TEX/'shelves_rack_card.png', (384, 392), [(48, 190, 16, (120, 124, 132)), (104, 270, 9, (150, 152, 158)), (132, 280, 9, (150, 152, 158)), (188, 280, 9, (150, 152, 158)), (216, 262, 9, (150, 152, 158)), (330, 60, 14, (120, 124, 132))], (206, 206, 210))))
+    card = K.box('rack_card', (-.0285, -.0004, .018), (.0285, .0004, .076), K.material('rack_card', rough=.5, image=_print(K.TEX/'shelves_rack_card.png', (384, 392), [(48, 190, 16, (120,
+            124, 132)), (104, 270, 9, (150, 152, 158)), (132, 280, 9, (150, 152, 158)), (188, 280, 9, (150, 152,
+            158)), (216, 262, 9, (150, 152, 158)), (330, 60, 14, (120, 124, 132))], (206, 206, 210))))
     K.fit_uv(card, (-.0285, .018), (.0285, .076), (0, 2))
     return [K.join(ob, card)]
 
 
-@model
+@K.model
 def pale_file_box(width=.0358, depth=.2355, height=.3180):
     """Stiff pale yellow plastic file box, standing on its short side: its spine towards -y at y = 0, x = 0 in the middle, z = 0 below. The spine carries a grey card from 12 cm up.
     Its two broad faces have points every 5 mm where a hand takes hold."""
@@ -144,19 +151,25 @@ def pale_file_box(width=.0358, depth=.2355, height=.3180):
     K.cut(ob, groove)
     for sgn in (-1, 1):                                  # points where the jaws close
         for y in np.arange(.006, .078, .0055):
-            bm = bmesh.new(); bm.from_mesh(ob.data)
+            bm = bmesh.new()
+            bm.from_mesh(ob.data)
             fs = [f for f in bm.faces if f.normal.x*sgn > .9]
             es = {e for f in fs for e in f.edges}
             bmesh.ops.bisect_plane(bm, geom=[*fs, *es, *{v for f in fs for v in f.verts}], plane_co=(0, y, 0), plane_no=(0, 1, 0), dist=1e-6)
-            bm.to_mesh(ob.data); bm.free()
+            bm.to_mesh(ob.data)
+            bm.free()
         for z in np.arange(.140, .232, .0055):
-            bm = bmesh.new(); bm.from_mesh(ob.data)
+            bm = bmesh.new()
+            bm.from_mesh(ob.data)
             fs = [f for f in bm.faces if f.normal.x*sgn > .9 and f.calc_center_median().y < .0775]
             es = {e for f in fs for e in f.edges}
             bmesh.ops.bisect_plane(bm, geom=[*fs, *es, *{v for f in fs for v in f.verts}], plane_co=(0, 0, z), plane_no=(0, 0, 1), dist=1e-6)
-            bm.to_mesh(ob.data); bm.free()
+            bm.to_mesh(ob.data)
+            bm.free()
     W, H = 256, 1700
-    im = _print(TEX/'shelves_spine.png', (W, H), [(60, 110, 8, (150, 152, 158)), (1580, 150, 7, (120, 122, 128)), (1606, 160, 7, (140, 142, 148)), (1628, 160, 7, (140, 142, 148))], (190, 194, 200), (86, 1490, 84, 46))
+    im = _print(K.TEX/'shelves_spine.png', (W, H),
+                [(60, 110, 8, (150, 152, 158)), (1580, 150, 7, (120, 122, 128)), (1606, 160, 7, (140, 142, 148)), (1628, 160, 7, (140, 142, 148))],
+                (190, 194, 200), (86, 1490, 84, 46))
     card = K.box('spine_card', (-w+.0052, -.0003, .1235), (w-.0052, .0004, height-.0150), K.material('spine_card', rough=.28, image=im))
     K.fit_uv(card, (-w+.0052, .1235), (w-.0052, height-.0150), (0, 2))
     ob = K.join(ob, card)
@@ -166,14 +179,13 @@ def pale_file_box(width=.0358, depth=.2355, height=.3180):
     return [ob]
 
 
-@model
+@K.model
 def file_white_desk(width=.975, depth=1.0, height=.735, t=.028):
     """White desk with a white steel frame and legs that slant outwards; its top at z = 0, the origin at the middle of the near edge, the desk reaches towards +y."""
     top, leg = K.material('desk_white', (.80, .83, .85), .30), K.material('desk_leg_white', (.84, .85, .85), .4)
     w = width/2
     slab = K.box('desk_top', (-w, 0, -t), (w, depth, 0), top, .0015, 2)
-    from models.lab_tableware import _dense
-    _dense(slab, np.array([-w, 0, -t]), np.array([w, depth, 0]), .20)
+    K.bisect(slab, np.array([-w, 0, -t]), np.array([w, depth, 0]), .20)
     parts = [slab]
     for i, (sx, y, out) in enumerate(((-1, .050, -.012), (1, .050, -.012), (-1, depth-.050, .012), (1, depth-.050, .012))):
         x = sx*(w-.050)
@@ -184,28 +196,32 @@ def file_white_desk(width=.975, depth=1.0, height=.735, t=.028):
     return parts
 
 
-@model
+@K.model
 def newspaper_book(size=(.150, .245, .050)):
     """Thick paperback with a white cover printed like a newspaper, lying flat; its middle at x = y = 0."""
     w, d, h = size[0]/2, size[1]/2, size[2]
     r = np.random.default_rng(4)
-    im = Image.new('RGB', (600, 980), (214, 213, 214)); g = ImageDraw.Draw(im)
+    im = Image.new('RGB', (600, 980), (214, 213, 214))
+    g = ImageDraw.Draw(im)
     for k in range(120):
         x, y = int(r.integers(10, 560)), int(r.integers(10, 960))
-        L = int(r.integers(30, 170)); v = int(r.integers(90, 170)); g.rectangle([x, y, min(x+L, 590), y+int(r.integers(4, 9))], fill=(v, v, v+4))
+        L = int(r.integers(30, 170))
+        v = int(r.integers(90, 170))
+        g.rectangle([x, y, min(x+L, 590), y+int(r.integers(4, 9))], fill=(v, v, v+4))
     for y, word, s in ((60, 'NEWS', 110), (640, 'JUST', 120), (400, 'DAILY', 70)):
-        g.rectangle([30, y, 560, y+s*1.05], fill=(216, 215, 216)); g.text((50, y), word, fill=(70, 70, 78), font=ImageFont.load_default(s))
+        g.rectangle([30, y, 560, y+s*1.05], fill=(216, 215, 216))
+        g.text((50, y), word, fill=(70, 70, 78), font=ImageFont.load_default(s))
     for k in range(6):
         g.rectangle([60+34*k, 250, 76+34*k, 340], fill=(176, 96, 104))
-    im.save(TEX/'shelves_news.png')
-    cover, paper = K.material('news_cover', rough=.45, image=TEX/'shelves_news.png'), K.material('book_paper', (.88, .86, .78), .8)
+    im.save(K.TEX/'shelves_news.png')
+    cover, paper = K.material('news_cover', rough=.45, image=K.TEX/'shelves_news.png'), K.material('book_paper', (.88, .86, .78), .8)
     shell = K.box('news_book', (-w, -d, 0), (w, d, h), cover, .001, 1)
     K.fit_uv(shell, (-w, -d), (w, d))
     K.cut(shell, K.box('news_gap', (-w+.005, -d-.01, .0012), (w+.01, d+.01, h-.0012), cover))
     return [shell, K.box('news_pages', (-w+.0055, -d+.001, .0015), (w-.001, d-.001, h-.0015), paper)]
 
 
-@model
+@K.model
 def grey_notebook(size=(.142, .205, .011)):
     """Grey-green notebook lying shut, its spine towards -x."""
     w, d, h = size[0]/2, size[1]/2, size[2]
@@ -219,7 +235,7 @@ def _lift(c, k):
     return tuple(1-(1-v)*k for v in c)
 
 
-@model
+@K.model
 def tower_cup(rgb=(.85, .07, .04), r=.0376, foot=.0246, height=.078, wall=.0004, base=.0008):
     """Thin clear plastic drinking cup, upside down: rolled rim on z = 0, closed foot at the top. The foot is an octagon (foot = to its corners), which turns round towards the rim.
     Walls as thin as the real ones (guess .4 mm)."""
@@ -237,8 +253,10 @@ def tower_cup(rgb=(.85, .07, .04), r=.0376, foot=.0246, height=.078, wall=.0004,
     side = lambda z: foot+(body-foot)*((height-z)/(height-.0042))
     flat = lambda z: min(1., max(0., (z-.012)/(height*.55)))
     zs = [height-.0036, height-.012, height*.7, height*.55, height*.4, height*.25, .010, .0042]
-    sec = [(.0165, height-.0005, 0), (.0172, height, 0), (foot-.0008, height, 1), (foot-.0001, height-.0006, 1), (foot, height-.0014, 1), *[(side(z), z, flat(z)) for z in zs]]
-    sec += [(r-.0010, .0040, 0), (r-.0002, .0032, 0), (r, .0021, 0), (r-.0003, .0010, 0), (r-.0011, .0002, 0), (r-.0020, 0, 0), (r-.0027, .0004, 0), (r-.0030, .0014, 0)]
+    sec = [(.0165, height-.0005, 0), (.0172, height, 0), (foot-.0008, height, 1), (foot-.0001, height-.0006, 1),
+           (foot, height-.0014, 1), *[(side(z), z, flat(z)) for z in zs]]
+    sec += [(r-.0010, .0040, 0), (r-.0002, .0032, 0), (r, .0021, 0), (r-.0003, .0010, 0), (r-.0011, .0002, 0),
+            (r-.0020, 0, 0), (r-.0027, .0004, 0), (r-.0030, .0014, 0)]
     sec += [(side(z)-wall, z, flat(z)) for z in reversed(zs)]
     sec += [(foot-.0012, height-base-.0004, 1), (foot-.0022, height-base, 1), (.0170, height-base, 0), (.0163, height-base-.0005, 0)]
     cup = K.loft('tower_cup', [ring(*s) for s in sec], pale)
@@ -281,7 +299,8 @@ def _tower_cloth(path):
         d.polygon([(94, 100), (146, 100), (152, 122), (120, 160), (88, 122)], fill=(220, 138, 150))
         for u, v in ((104, 112), (120, 120), (136, 110), (112, 134), (128, 136)):
             d.ellipse((u-3, v-3, u+3, v+3), fill=cream)
-    for px, py, turn in ((-.244, .539, -10), (.020, .533, -25), (.192, .543, 5), (-.273, .392, 15), (-.009, .389, 0), (.290, .425, -160), (-.101, .233, 170), (-.261, .087, 25), (.010, .094, 20),
+    for px, py, turn in ((-.244, .539, -10), (.020, .533, -25), (.192, .543, 5), (-.273, .392, 15), (-.009, .389, 0),
+                         (.290, .425, -160), (-.101, .233, 170), (-.261, .087, 25), (.010, .094, 20),
                          (.195, .105, -8), (-.279, -.055, 20), (-.008, -.051, 8), (.303, -.015, -10), (.335, .200, 60)):
         stamp(px, py, turn, rabbit)
     for px, py in ((-.120, .495), (-.216, .188), (.047, .188), (.150, -.040), (.250, .110)):
@@ -292,14 +311,15 @@ def _tower_cloth(path):
     return path
 
 
-@model
+@K.model
 def white_cloth_table(ground=-.74):
     """White folding table, .80 x .72 m, with the pink cloth on it, whose upper side is z = 0. The cloth hangs over the front edge by 25 mm."""
-    white, grey, black = K.material('fold_table', (.86, .87, .89), .4), K.material('fold_leg', (.62, .63, .66), .4, metal=.6), K.material('fold_slot', (.03, .03, .035), .6)
+    white, grey = K.material('fold_table', (.86, .87, .89), .4), K.material('fold_leg', (.62, .63, .66), .4, metal=.6)
+    black = K.material('fold_slot', (.03, .03, .035), .6)
     x0, y0, x1, y1 = CLOTH
     top = K.box('table_top', (-.366, -.080, -.0345), (.436, .640, -.0006), white, .012, 3)
     slot = K.box('table_slot', (-.336, .150, -.0010), (-.332, .530, -.0004), black)
-    cloth = K.box('table_cloth', (x0, y0+.024, -.0006), (x1, y1, 0), K.material('tower_cloth', rough=.9, image=_tower_cloth(TEX/'shelves_tower_cloth.jpg')))
+    cloth = K.box('table_cloth', (x0, y0+.024, -.0006), (x1, y1, 0), K.material('tower_cloth', rough=.9, image=_tower_cloth(K.TEX/'shelves_tower_cloth.jpg')))
     K.fit_uv(cloth, (x0, y0), (x1, y1), (0, 1))
     hang = K.box('table_hang', (x0, y0+.0228, -.026), (x1, y0+.0242, -.0002), K.material('tower_hem', (.88, .82, .85), .9))
     legs = []
@@ -310,13 +330,15 @@ def white_cloth_table(ground=-.74):
     return [top, slot, cloth, hang, *legs]
 
 
-@model
+@K.model
 def clear_beaker():
     """Clear plastic drinks cup with a small red label and a pale green straw in it, standing on z = 0. A stiff thing of its own."""
-    clear, green, red = K.material('beaker_clear', (.95, .96, .97), .08, clear=.94), K.material('beaker_straw', (.45, .85, .50), .3), K.material('beaker_label', (.42, .10, .10), .5)
+    clear, green = K.material('beaker_clear', (.95, .96, .97), .08, clear=.94), K.material('beaker_straw', (.45, .85, .50), .3)
+    red = K.material('beaker_label', (.42, .10, .10), .5)
     n, h, a, b, t = 72, .095, .0285, .0440, .0008
     side = lambda z: a+(b-.0025-a)*z/h
-    sec = [(side(0)-.0015, 0), (side(.0015), .0015), *[(side(z), z) for z in (.012, .025, .045, .065, .080, h-.004)], (b, h-.0030), (b, h-.0008), (b-.001, h), (b-.0025, h), (side(h)-t, h-.003),
+    sec = [(side(0)-.0015, 0), (side(.0015), .0015), *[(side(z), z) for z in (.012, .025, .045, .065, .080, h-.004)],
+           (b, h-.0030), (b, h-.0008), (b-.001, h), (b-.0025, h), (side(h)-t, h-.003),
            *[(side(z)-t, z) for z in (.080, .065, .045, .025, .012, .0022)], (side(0)-.003, .0010)]
     cup = K.loft('beaker', [[(q*cos(2*pi*k/n), q*sin(2*pi*k/n), z) for k in range(n)] for q, z in sec], clear)
     K.paint(cup, red, lambda c, m: .062 < c.z < .082 and abs(c.x+.012) < .0085 and c.y < 0 and m.y < 0)

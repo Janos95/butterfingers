@@ -4,8 +4,7 @@ from math import cos, pi, sin
 import numpy as np
 
 from models import kit as K, textures as T
-from models.lab_tableware import _oak_ply, _weave, cut_up
-from models.kit import TEX, model
+from models.lab_tableware import _oak_ply, _weave
 from models.metric_thread import metric_stud
 
 CAVE = (.099, .086, .103)                                 # the grinder's opening: width, depth, height
@@ -23,30 +22,40 @@ def _metro(path, across=6, up=5):
     return T._save(path, rgb*(.98+.04*T._noise(h, w, (9, 9), 5))[..., None])
 
 
-@model
+@K.model
 def oak_kitchen_corner(back=.0, right=.0):
     """Oak worktop with its top at z = 0, tiled wall behind it (y = back) and on its right (x = right)."""
-    oak = K.material('coffee_grinder_oak', (1, 1, 1), .45, image=_oak_ply(TEX/'coffee_grinder_oak.jpg'))
-    tile = K.material('coffee_grinder_metro', (1, 1, 1), .22, image=_metro(TEX/'coffee_grinder_metro.jpg'))
+    oak = K.material('coffee_grinder_oak', (1, 1, 1), .45, image=_oak_ply(K.TEX/'coffee_grinder_oak.jpg'))
+    tile = K.material('coffee_grinder_metro', (1, 1, 1), .22, image=_metro(K.TEX/'coffee_grinder_metro.jpg'))
     top = K.box_uv(K.box('worktop', (right-1.30, back-.62, -.040), (right+.02, back+.02, 0), oak), .6)
     a = K.box('wall_back', (right-1.30, back, .0005), (right+.02, back+.03, .62), tile)
     b = K.box('wall_right', (right, back-.62, .0005), (right+.03, back-.0005, .62), tile)
-    K.fit_uv(a, (right-1.2, 0), (right, .5), (0, 2)); K.fit_uv(b, (back-1.2, 0), (back, .5), (1, 2))
-    white, floor, blue, front = K.material('coffee_grinder_white', (.80, .80, .79), .7), K.material('coffee_grinder_floor', (.40, .33, .26), .6), K.material('coffee_grinder_blue', (.36, .45, .53), .5), K.material('coffee_grinder_front', (.62, .68, .72), .5)
+    K.fit_uv(a, (right-1.2, 0), (right, .5), (0, 2))
+    K.fit_uv(b, (back-1.2, 0), (back, .5), (1, 2))
+    white, floor = K.material('coffee_grinder_white', (.80, .80, .79), .7), K.material('coffee_grinder_floor', (.40, .33, .26), .6)
+    blue, front = K.material('coffee_grinder_blue', (.36, .45, .53), .5), K.material('coffee_grinder_front', (.62, .68, .72), .5)
     lamp, strip = K.material('coffee_grinder_lamp', (1., .96, .90), .5, emit=16.), K.material('coffee_grinder_strip', (1., .80, .62), .5, emit=10.)
     low, high, x0, x1, y0, y1 = -.90, 1.50, right-2.6, right+.03, back-3.2, back+.03
-    shell = [K.box('floor', (x0, y0, low-.05), (x1, y1, low), floor), K.box('ceiling', (x0, y0, high), (x1, y1, high+.05), white), K.box('wall_left', (x0-.05, y0, low), (x0, y1, high), white),
-             K.box('wall_front', (x0, y0-.05, low), (x1, y0, high), white), K.box('wall_right_2', (x1+.0005, y0, low), (x1+.05, y1, high), white), K.box('wall_back_2', (x0, y1+.0005, low), (x1, y1+.05, high), white)]
-    shell += [K.box('cupboard_low', (right-1.30, back-.58, low+.001), (right+.02, back+.0, -.0405), front), K.box('cupboard_high', (right-1.30, back-.33, .60), (right-.0005, back-.0005, 1.30), blue, .003),
+    shell = [K.box('floor', (x0, y0, low-.05), (x1, y1, low), floor),
+             K.box('ceiling', (x0, y0, high), (x1, y1, high+.05), white),
+             K.box('wall_left', (x0-.05, y0, low), (x0, y1, high), white),
+             K.box('wall_front', (x0, y0-.05, low), (x1, y0, high), white),
+             K.box('wall_right_2', (x1+.0005, y0, low), (x1+.05, y1, high), white),
+             K.box('wall_back_2', (x0, y1+.0005, low), (x1, y1+.05, high), white)]
+    shell += [K.box('cupboard_low', (right-1.30, back-.58, low+.001), (right+.02, back+.0, -.0405), front),
+              K.box('cupboard_high', (right-1.30, back-.33, .60), (right-.0005, back-.0005, 1.30), blue, .003),
               K.box('strip', (right-1.0, back-.10, .590), (right-.10, back-.06, .5995), strip)]
-    shell += [K.box(f'lamp_{i}', (x-.45, y-.10, high-.03), (x+.45, y+.10, high-.001), lamp) for i, (x, y) in enumerate(((right-.8, back-.9), (right-1.3, back-2.0)))]
-    return cut_up([top, a, b], .15)+cut_up(shell, .4)
+    shell += [K.box(f'lamp_{i}', (x-.45, y-.10, high-.03), (x+.45, y+.10, high-.001),
+                    lamp) for i, (x, y) in enumerate(((right-.8, back-.9), (right-1.3, back-2.0)))]
+    return K.cut_up([top, a, b], .15)+K.cut_up(shell, .4)
 
 
-@model
+@K.model
 def coffee_grinder(w=.130, d=.160, h=.195, hopper=.062):
     """De'Longhi KG79 burr grinder: 130 x 160 x 260 as its maker says; in its foot an opening for the box of ground coffee, open to the front and to the worktop. Origin: worktop, middle of its front. y goes to its back."""
-    black, dark, smoke, chrome = K.material('coffee_grinder_black', (.045, .045, .05), .38), K.material('coffee_grinder_cave', (.10, .10, .11), .6), K.material('coffee_grinder_smoke', (.42, .40, .40), .15, clear=.94), K.material('coffee_grinder_badge', (.72, .73, .75), .25, .8)
+    black, dark = K.material('coffee_grinder_black', (.045, .045, .05), .38), K.material('coffee_grinder_cave', (.10, .10, .11), .6)
+    smoke = K.material('coffee_grinder_smoke', (.42, .40, .40), .15, clear=.94)
+    chrome = K.material('coffee_grinder_badge', (.72, .73, .75), .25, .8)
     cw, cd, ch = CAVE
     body = K.box('body', (-w/2, 0, .0015), (w/2, d, h), black, .004)
     K.cut(body, K.box('cave', (-cw/2, -.01, -.01), (cw/2, cd, ch), dark))
@@ -61,18 +70,13 @@ def coffee_grinder(w=.130, d=.160, h=.195, hopper=.062):
     return [*parts, bean, badge, dial, label]
 
 
-def _plate(name, lo, hi, mat, step=.012):
-    """A box with points every `step` on its large faces: for what is pushed and slides along walls."""
-    ob = K.box(name, lo, hi, mat)
-    from models.lab_tableware import _dense
-    _dense(ob, np.array(lo), np.array(hi), step)
-    return ob
 
-
-@model
+@K.model
 def coffee_box(wall=.0022, fill=.022):
     """The box for ground coffee: smoky brown clear plastic, flat lid, at its back a lip under the lid's height. Origin: worktop, middle of its front face; y goes to its back."""
-    smoke, lid_, coffee = K.material('coffee_grinder_bin', (.42, .29, .25), .16, clear=.90), K.material('coffee_grinder_bin_lid', (.40, .28, .24), .3, clear=.84), K.material('coffee_grinder_ground', (.17, .09, .05), .95)
+    smoke = K.material('coffee_grinder_bin', (.42, .29, .25), .16, clear=.90)
+    lid_ = K.material('coffee_grinder_bin_lid', (.40, .28, .24), .3, clear=.84)
+    coffee = K.material('coffee_grinder_ground', (.17, .09, .05), .95)
     w, d, h, lip = BIN
     b = K.box('bin', (-w/2, 0, 0), (w/2, d, h-.004), smoke, .0025, 2)
     K.cut(b, K.box('in', (-w/2+wall, wall, wall), (w/2-wall, d-wall, h), smoke))
@@ -85,24 +89,27 @@ def coffee_box(wall=.0022, fill=.022):
 def _basket(name, a, b, h, mat, wall=.006, taper=.004):
     """An open box basket with rounded corners, a wide and b deep at its rim."""
     out = K.loft(name, [[(x, y, z) for x, y in K.rounded_rect((-a/2+t, -b/2+t), (a/2-t, b/2-t), .018, 5)] for z, t in ((0, taper), (h, 0))], mat)
-    inn = K.loft('in', [[(x, y, z) for x, y in K.rounded_rect((-a/2+t+wall, -b/2+t+wall), (a/2-t-wall, b/2-t-wall), .013, 5)] for z, t in ((wall, taper), (h+.01, -.0003))], mat)
+    inn = K.loft('in', [[(x, y, z) for x, y in K.rounded_rect((-a/2+t+wall, -b/2+t+wall), (a/2-t-wall, b/2-t-wall), .013, 5)] for z, t in ((wall, taper),
+            (h+.01, -.0003))], mat)
     return K.cut(out, inn)
 
 
-@model
+@K.model
 def bag_basket(a=.105, b=.105, h=.105):
     """Woven basket with bags of coffee standing in it."""
-    straw = K.material('coffee_grinder_straw', (1, 1, 1), .8, image=_weave(TEX/'coffee_grinder_straw.jpg', [.74, .62, .43], [.45, .34, .20]))
+    straw = K.material('coffee_grinder_straw', (1, 1, 1), .8, image=_weave(K.TEX/'coffee_grinder_straw.jpg', [.74, .62, .43], [.45, .34, .20]))
     out = [K.box_uv(_basket('basket', a, b, h, straw), .12)]
-    for i, (y, t, rgb, hi, tilt) in enumerate(((-.030, .020, (.74, .55, .33), .200, 0), (.000, .012, (.42, .28, .16), .190, 0), (.026, .010, (.86, .84, .80), .235, 0))):
+    for i, (y, t, rgb, hi, tilt) in enumerate(((-.030, .020, (.74, .55, .33), .200, 0),
+            (.000, .012, (.42, .28, .16), .190, 0), (.026, .010, (.86, .84, .80), .235, 0))):
         out.append(K.box(f'bag_{i}', (-a/2+.012, y-t/2, .0065), (a/2-.012, y+t/2, hi), K.material(f'coffee_grinder_bag_{i}', rgb, .7), .003))
     return out
 
 
-@model
+@K.model
 def pod_basket(a=.115, b=.200, h=.110):
     """Woven basket full of dark things."""
-    straw, dark = K.material('coffee_grinder_straw', (1, 1, 1), .8, image=_weave(TEX/'coffee_grinder_straw.jpg', [.74, .62, .43], [.45, .34, .20])), K.material('coffee_grinder_dark', (.05, .055, .06), .5)
+    straw = K.material('coffee_grinder_straw', (1, 1, 1), .8, image=_weave(K.TEX/'coffee_grinder_straw.jpg', [.74, .62, .43], [.45, .34, .20]))
+    dark = K.material('coffee_grinder_dark', (.05, .055, .06), .5)
     out = [K.box_uv(_basket('basket', a, b, h, straw), .12)]
     out.append(K.box('things', (-a/2+.012, -b/2+.012, .0065), (a/2-.012, b/2-.012, h-.030), dark, .006))
     for i, (x, y) in enumerate(((-.020, -.045), (.018, .005), (-.016, .050))):
@@ -110,20 +117,25 @@ def pod_basket(a=.115, b=.200, h=.110):
     return out
 
 
-@model
+@K.model
 def espresso(w=.149, d=.330, h=.303):
     """De'Longhi Dedica espresso machine, 149 x 330 x 303 as its maker says, with the steam pipe on its right. Origin: worktop, middle of its front (the drip tray's edge); y goes to its back."""
-    steel, black, tray, glow = K.material('coffee_grinder_steel', (.70, .68, .66), .32, .75), K.material('coffee_grinder_machine_black', (.05, .05, .055), .4), K.material('coffee_grinder_tray', (.45, .46, .47), .35, .7), K.material('coffee_grinder_rack', (.85, .83, .82), .3, .6)
+    steel = K.material('coffee_grinder_steel', (.70, .68, .66), .32, .75)
+    black = K.material('coffee_grinder_machine_black', (.05, .05, .055), .4)
+    tray, glow = K.material('coffee_grinder_tray', (.45, .46, .47), .35, .7), K.material('coffee_grinder_rack', (.85, .83, .82), .3, .6)
     foot = K.extrude('foot', K.rounded_rect((-w/2, 0), (w/2, d), .045, 8), 0, .035, black)
     grid = K.extrude('tray', K.rounded_rect((-w/2+.012, .012), (w/2-.012, .150), .038, 8), .034, .042, tray)
     back = K.box('column', (-w/2+.004, .170, .034), (w/2-.004, d-.004, .215), steel, .01)
     head = K.extrude('head', K.rounded_rect((-w/2, .045), (w/2, d), .055, 10), .175, h-.004, steel, .006)
     rack = K.extrude('rack', K.rounded_rect((-w/2+.016, .075), (w/2-.016, d-.05), .035, 8), h-.0045, h, glow)
     spout = K.move(K.revolve('spout', [(0, 0), (.026, 0), (.031, .040), (0, .040)], black, 36), (0, .095, .136))
-    dots = [K.move(K.revolve(f'button_{k}', [(0, 0), (.0085, 0), (.0085, .004), (0, .004)], black, 24), (.032*k, .0465, h-.030), (90, 0, 0)) for k in (-1, 0, 1)]
+    dots = [K.move(K.revolve(f'button_{k}', [(0, 0), (.0085, 0), (.0085, .004), (0, .004)], black, 24),
+                   (.032*k, .0465, h-.030), (90, 0, 0)) for k in (-1, 0, 1)]
     badge = K.box('sign', (-.024, .0432, .205), (.024, .047, .216), black, .001)
     lever = K.box('lever', (w/2-.004, .085, .245), (w/2+.022, .112, .262), glow, .004)
-    pipe = K.sweep('pipe', K.smooth([(w/2-.002, .100, .215), (w/2+.014, .098, .213), (w/2+.020, .092, .190), (w/2+.022, .080, .075)], 6), K.circle(.0045, 12), glow, up=(0, 1, 0))
+    pipe = K.sweep('pipe',
+                   K.smooth([(w/2-.002, .100, .215), (w/2+.014, .098, .213), (w/2+.020, .092, .190), (w/2+.022, .080, .075)], 6),
+                   K.circle(.0045, 12), glow, up=(0, 1, 0))
     grip = K.sweep('pipe_grip', [(w/2+.0205, .0905, .175), (w/2+.0212, .0860, .130)], K.circle(.009, 16), black, up=(0, 1, 0))
     return [foot, grid, back, head, rack, spout, *dots, badge, lever, pipe, grip]
 
@@ -141,7 +153,7 @@ def _drill(ob, places, r, z0, z1, mat, n=28):
     return ob
 
 
-@model
+@K.model
 def strip_shell(turns=5.5):
     """The power strip upside down and open: its sockets look down onto the table. In eight posts are threads for ST 2.9 screws, .1 mm of play all round. Origin: table, middle; the cord leaves at -x. Contents: strips of metal, wires and the green board, as much as is seen."""
     from models.threads import ridge
@@ -167,7 +179,7 @@ def strip_shell(turns=5.5):
     return parts
 
 
-@model
+@K.model
 def strip_cover():
     """Its cover, outside up: nine deep holes of 7.2 mm for the screw heads, floor 2.5 mm with a hole of 3.3. Origin: its lower edge, middle. Fits over the posts; a rim of 1.5 mm reaches into the shell."""
     w, d, h, t = STRIP
@@ -194,7 +206,7 @@ def _cross(name, r0, r1, thick, z0, z1, mat):
     return K.join(a, b)
 
 
-@model
+@K.model
 def strip_screw(length=.0095):
     """Self-tapping screw ST 2.9 x 9.5, pan head 5.6 x 2.2 with a cross of size 1 (DIN 7981 C). Origin: under the head, z up; the shaft hangs down."""
     from models.threads import ridge
@@ -207,7 +219,7 @@ def strip_screw(length=.0095):
     return [head, ridge('thread', core, r-core, .00042, pitch, turns, 0., -length+.0013, steel, per_turn=24, foot=.0003)]
 
 
-@model
+@K.model
 def strip_driver(red=(.45, .06, .05)):
     """Cross screwdriver of size 1: blade 5 mm thick and 78 long, collar, handle 24 mm thick and 88 long. Origin: tip, z towards the handle."""
     steel, black, grip = K.material('coffee_grinder_blade', (.12, .12, .125), .35, .6), K.material('coffee_grinder_dark', (.05, .055, .06), .5), K.material(f'coffee_grinder_grip_{red[0]}', red, .4)
@@ -219,7 +231,7 @@ def strip_driver(red=(.45, .06, .05)):
     return [tip, collar, body]
 
 
-@model
+@K.model
 def black_cord():
     """The strip's black cord of 6.5 mm in its loop as it lies on the table, with its British plug; it ends where the strip begins (-.1255, .012)."""
     black, brass = K.material('black_cord', (.03, .03, .032), .45), K.material('coffee_grinder_pin', (.62, .60, .55), .3, .85)
@@ -231,19 +243,19 @@ def black_cord():
     return [cord, *[K.move(x, (-.255, .120, 0), (0, 0, -20)) for x in (plug, *pins)]]
 
 
-@model
+@K.model
 def fastener_bench(room=True):
     """White painted work table, scratched and stained, in a plain room."""
     y, x = np.mgrid[0:1024, 0:1536]
     c = .5*T._noise(1024, 1536, (5, 7), 11)+.5*T._noise(1024, 1536, (60, 90), 12)
-    T._save(TEX/'fastener_bench.jpg', T._mix([.70, .69, .66], [.80, .80, .77], np.clip(c, 0, 1))*(1-.35*np.clip(T._noise(1024, 1536, (200, 300), 13)*6-4.6, 0, 1))[..., None])
-    top = K.box_uv(K.box('bench', (-.65, -.40, -.035), (.65, .50, 0), K.material('fastener_bench', (1, 1, 1), .3, image=TEX/'fastener_bench.jpg')), 1.3)
+    T._save(K.TEX/'fastener_bench.jpg', T._mix([.70, .69, .66], [.80, .80, .77], np.clip(c, 0, 1))*(1-.35*np.clip(T._noise(1024, 1536, (200, 300), 13)*6-4.6, 0, 1))[..., None])
+    top = K.box_uv(K.box('bench', (-.65, -.40, -.035), (.65, .50, 0), K.material('fastener_bench', (1, 1, 1), .3, image=K.TEX/'fastener_bench.jpg')), 1.3)
     white, floor, lamp, leg = K.material('coffee_grinder_white', (.80, .80, .79), .7), K.material('coffee_grinder_floor', (.40, .33, .26), .6), K.material('coffee_grinder_lamp', (1., .96, .90), .5, emit=16.), K.material('coffee_grinder_leg', (.2, .2, .22), .5)
     low, high = -.75, 1.6
     out = [top, *[K.box(f'leg_{i}', (x-.025, y-.025, low+.0005), (x+.025, y+.025, -.0355), leg) for i, (x, y) in enumerate(((-.6, -.35), (.6, -.35), (-.6, .45), (.6, .45)))]]
     shell = [K.box('floor', (-2, -2.2, low-.05), (2, 1.8, low), floor), K.box('ceiling', (-2, -2.2, high), (2, 1.8, high+.05), white), K.box('wall_0', (-2.05, -2.2, low), (-2, 1.8, high), white), K.box('wall_1', (2, -2.2, low), (2.05, 1.8, high), white),
              K.box('wall_2', (-2, -2.25, low), (2, -2.2, high), white), K.box('wall_3', (-2, 1.8, low), (2, 1.85, high), white), *[K.box(f'lamp_{i}', (x-.5, y-.12, high-.03), (x+.5, y+.12, high-.001), lamp) for i, (x, y) in enumerate(((-.3, .5), (.3, -1.0)))]]
-    return cut_up([top], .15)+out[1:]+cut_up(shell, .4)
+    return K.cut_up([top], .15)+out[1:]+K.cut_up(shell, .4)
 
 
 # ---- IKEA MARIUS stool upside down, M6 nut in the middle of its cross, ring spanner (HoloAssist z100-july-13-22, CDLA-Permissive-2.0). Scale: the seat is 320 mm wide.
@@ -254,12 +266,14 @@ def _hexagon(flats, turn=0.):
     return [(flats/3**.5*cos(turn+i*pi/3), flats/3**.5*sin(turn+i*pi/3)) for i in range(6)]
 
 
-@model
+@K.model
 def upturned_stool():
     """White steel stool on its seat, 320 mm wide, legs of 19 mm crossing under it, flattened where they cross. In the cross a washer and the M6 bolt, one piece with the stool: head and tube hold each other.
     Origin: desk, middle."""
-    white, steel, ink = K.material('upturned_stool', (.86, .85, .80), .35), K.material('coffee_grinder_zinc', (.62, .63, .64), .32, .8), K.material('coffee_grinder_ink', (.10, .10, .11), .6)
-    seat = K.revolve('seat', [(0, .010), (.148, .010), (.152, .0085), (.155, .0002), (.1575, 0), (.160, .0015), (.1595, .009), (.156, .0135), (.150, .015), (0, .015)], white, 96)
+    white, steel = K.material('upturned_stool', (.86, .85, .80), .35), K.material('coffee_grinder_zinc', (.62, .63, .64), .32, .8)
+    ink = K.material('coffee_grinder_ink', (.10, .10, .11), .6)
+    seat = K.revolve('seat', [(0, .010), (.148, .010), (.152, .0085), (.155, .0002), (.1575, 0), (.160, .0015),
+                              (.1595, .009), (.156, .0135), (.150, .015), (0, .015)], white, 96)
     for k in range(8):
         a = pi/8+k*pi/4
         at = (.098*cos(a), .098*sin(a), 0)
@@ -268,12 +282,16 @@ def upturned_stool():
     parts = [seat]
     for name, turn, z, dz in (('low', 0, .0245, 0), ('up', 90, .0335, 0)):
         for s in (0, 180):
-            flat = [(.0, 0, z), (.020, 0, z), (.036, 0, z), (.060, 0, z), (.090, 0, z), (.118, 0, z), (.138, 0, z+.002), (.152, 0, z+.012), (.158, 0, z+.030), (.162, 0, z+.070), (.170, 0, .180), (.180, 0, .310), (.1905, 0, .447)]
+            flat = [(.0, 0, z), (.020, 0, z), (.036, 0, z), (.060, 0, z), (.090, 0, z), (.118, 0, z), (.138, 0, z+.002),
+                    (.152, 0, z+.012), (.158, 0, z+.030), (.162, 0, z+.070), (.170, 0, .180), (.180, 0, .310),
+                    (.1905, 0, .447)]
             wide = [(.0125, .0045), (.0125, .0045), (.0105, .0085), (.0095, .0095)]+[(.0095, .0095)]*9
             loops = []
             for i, p in enumerate(flat):
                 q0, q1 = flat[max(i-1, 0)], flat[min(i+1, len(flat)-1)]
-                t = np.array(q1, float)-q0; t /= np.linalg.norm(t); up = np.array([-t[2], 0, t[0]])
+                t = np.array(q1, float)-q0
+                t /= np.linalg.norm(t)
+                up = np.array([-t[2], 0, t[0]])
                 a, b = wide[i]
                 zc = 0. if i > 1 else 0.
                 loops.append([tuple(np.array(p)+[0, a*cos(u), 0]+up*(b*sin(u)+zc)) for u in np.arange(20)*2*pi/20])
@@ -289,13 +307,19 @@ def upturned_stool():
     for k in range(4):                                    # the four screws that hold the legs, and caps on the feet
         a = k*pi/2
         z = .0340 if k % 2 == 0 else .0430
-        parts.append(K.move(K.revolve(f'screw_{k}', [(0, z-.002), (.0055, z-.002), (.0055, z+.0008), (.0042, z+.0022), (.0022, z+.0022), (.0022, z+.0006), (0, z+.0006)], steel, 28), (.104*cos(a), .104*sin(a), 0)))
-        parts.append(K.move(K.revolve(f'cap_{k}', [(0, .4465), (.0105, .4465), (.0112, .449), (.0112, .458), (.0095, .461), (0, .461)], K.material('coffee_grinder_cap', (.80, .79, .75), .6), 28), (.1905*cos(a), .1905*sin(a), 0)))
-    parts += [K.move(K.box(f'mark_{i}', (x-.006, y-.005, .0148), (x+.006, y+.005, .0153), ink, .0002, 1), rot=(0, 0, 0)) for i, (x, y) in enumerate(((-.112, .068), (-.100, .080)))]
+        parts.append(K.move(K.revolve(f'screw_{k}',
+                                      [(0, z-.002), (.0055, z-.002), (.0055, z+.0008), (.0042, z+.0022), (.0022, z+.0022), (.0022, z+.0006), (0, z+.0006)],
+                                      steel, 28), (.104*cos(a), .104*sin(a), 0)))
+        parts.append(K.move(K.revolve(f'cap_{k}',
+                                      [(0, .4465), (.0105, .4465), (.0112, .449), (.0112, .458), (.0095, .461), (0, .461)],
+                                      K.material('coffee_grinder_cap', (.80, .79, .75), .6), 28), (.1905*cos(a),
+                                      .1905*sin(a), 0)))
+    parts += [K.move(K.box(f'mark_{i}', (x-.006, y-.005, .0148), (x+.006, y+.005, .0153), ink, .0002, 1),
+                     rot=(0, 0, 0)) for i, (x, y) in enumerate(((-.112, .068), (-.100, .080)))]
     return parts
 
 
-@model
+@K.model
 def flat_spanner(flats=.01025, thick=.0030, ring=.0078, wide=.0075, reach=.080):
     """Flat ring spanner for 10 mm, stamped, 88 mm long, 3 mm thick; the six edges of its hole broken by .4 mm at 45 degrees. Origin: middle of the hole, lower face; handle along +x."""
     m = K.material('coffee_grinder_tool', (.68, .67, .62), .35, .8)
@@ -306,25 +330,34 @@ def flat_spanner(flats=.01025, thick=.0030, ring=.0078, wide=.0075, reach=.080):
     low = [(x, -wide/2) for x in xs]
     top = [(x, wide/2) for x in xs[::-1]]
     ob = K.extrude('spanner', arc+low+[(reach, -wide/2+.0015), (reach, wide/2-.0015)]+top, 0, thick, m)
-    cut = K.loft('hex', [[(x*s, y*s, z) for x, y in _hexagon(flats, pi/6)] for s, z in ((1.16, -.0004), (1.08, 0), (1., .0004), (1., thick-.0004), (1.08, thick), (1.16, thick+.0004))], m)
+    cut = K.loft('hex', [[(x*s, y*s, z) for x, y in _hexagon(flats, pi/6)] for s, z in ((1.16, -.0004), (1.08, 0),
+            (1., .0004), (1., thick-.0004), (1.08, thick), (1.16, thick+.0004))], m)
     K.cut(ob, cut)
     return [ob]
 
 
-@model
+@K.model
 def stool_desk():
     """Pale grey desk with the dark feet of two monitors behind, in a plain white room."""
-    grey, dark, foot = K.material('stool_desk', (.66, .66, .63), .5), K.material('coffee_grinder_foot', (.24, .24, .25), .45), K.material('coffee_grinder_screen', (.05, .05, .055), .3)
+    grey, dark = K.material('stool_desk', (.66, .66, .63), .5), K.material('coffee_grinder_foot', (.24, .24, .25), .45)
+    foot = K.material('coffee_grinder_screen', (.05, .05, .055), .3)
     top = K.box('desk', (-.70, -.28, -.028), (.70, .45, 0), grey)
-    white, floor, lamp = K.material('coffee_grinder_white', (.80, .80, .79), .7), K.material('coffee_grinder_floor', (.40, .33, .26), .6), K.material('coffee_grinder_lamp', (1., .96, .90), .5, emit=16.)
+    white, floor = K.material('coffee_grinder_white', (.80, .80, .79), .7), K.material('coffee_grinder_floor', (.40, .33, .26), .6)
+    lamp = K.material('coffee_grinder_lamp', (1., .96, .90), .5, emit=16.)
     low, high = -.73, 1.75
     back = [K.box(f'foot_{i}', (x-.11, .285, .0005), (x+.11, .435, .012), dark, .004) for i, x in enumerate((-.16, .36))]
     back += [K.box(f'neck_{i}', (x-.03, .395, .0121), (x+.03, .415, .22), dark, .003) for i, x in enumerate((-.16, .36))]
     back += [K.box(f'monitor_{i}', (x-.25, .365, .165), (x+.25, .3945, .47), foot, .004) for i, x in enumerate((-.16, .36))]
-    legs = [K.box(f'leg_{i}', (x-.025, y-.025, low+.0005), (x+.025, y+.025, -.0285), dark) for i, (x, y) in enumerate(((-.65, -.24), (.65, -.24), (-.65, .40), (.65, .40)))]
-    shell = [K.box('floor', (-2, -2.2, low-.05), (2, 1.4, low), floor), K.box('ceiling', (-2, -2.2, high), (2, 1.4, high+.05), white), K.box('wall_0', (-2.05, -2.2, low), (-2, 1.4, high), white), K.box('wall_1', (2, -2.2, low), (2.05, 1.4, high), white),
-             K.box('wall_2', (-2, -2.25, low), (2, -2.2, high), white), K.box('wall_3', (-2, 1.4, low), (2, 1.45, high), white), *[K.box(f'lamp_{i}', (x-.5, y-.12, high-.03), (x+.5, y+.12, high-.001), lamp) for i, (x, y) in enumerate(((-.2, .3), (.3, -1.0)))]]
-    return cut_up([top], .15)+back+legs+cut_up(shell, .4)
+    legs = [K.box(f'leg_{i}', (x-.025, y-.025, low+.0005), (x+.025, y+.025, -.0285),
+                  dark) for i, (x, y) in enumerate(((-.65, -.24), (.65, -.24), (-.65, .40), (.65, .40)))]
+    shell = [K.box('floor', (-2, -2.2, low-.05), (2, 1.4, low), floor),
+             K.box('ceiling', (-2, -2.2, high), (2, 1.4, high+.05), white),
+             K.box('wall_0', (-2.05, -2.2, low), (-2, 1.4, high), white),
+             K.box('wall_1', (2, -2.2, low), (2.05, 1.4, high), white),
+             K.box('wall_2', (-2, -2.25, low), (2, -2.2, high), white),
+             K.box('wall_3', (-2, 1.4, low), (2, 1.45, high), white),
+             *[K.box(f'lamp_{i}', (x-.5, y-.12, high-.03), (x+.5, y+.12, high-.001), lamp) for i, (x, y) in enumerate(((-.2, .3), (.3, -1.0)))]]
+    return K.cut_up([top], .15)+back+legs+K.cut_up(shell, .4)
 
 
 # ---- ATO blade fuse and an open 6-way fuse block (lerobot/abc_130k_v3_train 97077, Apache-2.0)
@@ -336,8 +369,7 @@ OTHERS = [(-.0175, .0124, 'tan'), (-.0070, .0124, 'blue'), (.0037, .0124, 'tan')
 
 
 def _fine(ob, lo, hi, step):
-    from models.lab_tableware import _dense
-    _dense(ob, np.array(lo), np.array(hi), step)
+    K.bisect(ob, np.array(lo), np.array(hi), step)
 
 
 def _fuse(colour, blades=True, tag=''):
@@ -353,17 +385,19 @@ def _fuse(colour, blades=True, tag=''):
     if blades:
         e = .000325
         for i, s in enumerate((-1, 1)):
-            b = K.extrude(f'blade_{i}'+tag, [(-e, .0004), (e, .0004), (e, -REACH+.001), (.00006, -REACH), (-.00006, -REACH), (-e, -REACH+.001)], -BLADE/2, BLADE/2, tin, axes='xzy')
+            b = K.extrude(f'blade_{i}'+tag,
+                          [(-e, .0004), (e, .0004), (e, -REACH+.001), (.00006, -REACH), (-.00006, -REACH), (-e, -REACH+.001)],
+                          -BLADE/2, BLADE/2, tin, axes='xzy')
             out.append(K.move(b, (0, s*APART/2, 0)))
     return out
 
 
-@model
+@K.model
 def red_fuse():
     return _fuse('red')
 
 
-@model
+@K.model
 def black_fuse_block():
     """Black block, 86 x 80 mm, its cover off; five fuses in it are one piece with it. Two slots of 5.8 x 1.4 mm in its free place, a chamber for the spring contacts under each. Origin: table, middle; x to the bus bars' side."""
     black, tin, steel, led = K.material('coffee_grinder_block', (.022, .025, .025), .42), K.material('coffee_grinder_tin', (.62, .62, .60), .28, .85), K.material('coffee_grinder_dome', (.70, .70, .70), .16, .95), K.material('coffee_grinder_led', (.35, .02, .02), .3)
@@ -393,7 +427,7 @@ def black_fuse_block():
     return parts
 
 
-@model
+@K.model
 def white_flower_table():
     """Table with a white cloth of grey drawn flowers, white walls round it with aluminium corners."""
     from PIL import Image, ImageDraw
@@ -411,15 +445,15 @@ def white_flower_table():
         p, n = r.uniform(0, 1, 2)*(2048, 1536), r.uniform(30, 60)
         for k in range(9):
             c = p+.55*n*np.array([cos(k*.698), sin(k*.698)]); d.ellipse([c[0]-.36*n, c[1]-.36*n, c[0]+.36*n, c[1]+.36*n], outline=(150, 150, 150), width=2)
-    im.save(TEX/'coffee_grinder_flowers.jpg', quality=88)
-    top = K.box_uv(K.box('table', (-.60, -.38, -.030), (.60, .42, 0), K.material('coffee_grinder_flowers', (1, 1, 1), .6, image=TEX/'coffee_grinder_flowers.jpg')), .9)
+    im.save(K.TEX/'coffee_grinder_flowers.jpg', quality=88)
+    top = K.box_uv(K.box('table', (-.60, -.38, -.030), (.60, .42, 0), K.material('coffee_grinder_flowers', (1, 1, 1), .6, image=K.TEX/'coffee_grinder_flowers.jpg')), .9)
     white, alu, floor, lamp = K.material('coffee_grinder_wall', (.74, .73, .76), .7), K.material('coffee_grinder_alu', (.62, .63, .65), .35, .8), K.material('coffee_grinder_floor', (.40, .33, .26), .6), K.material('coffee_grinder_lamp', (1., .96, .90), .5, emit=16.)
     low, high = -.74, 1.5
     legs = [K.box(f'post_{i}', (x-.02, y-.02, low+.0005), (x+.02, y+.02, z), alu) for i, (x, y, z) in enumerate(((-.62, .44, 1.0), (.62, .44, 1.0), (-.55, -.33, -.0305), (.55, -.33, -.0305)))]
     legs += [K.box('panel', (-.5995, .4405, .0005), (.5995, .4495, .80), white)]
     shell = [K.box('floor', (-2, -2.2, low-.05), (2, 1.4, low), floor), K.box('ceiling', (-2, -2.2, high), (2, 1.4, high+.05), white), K.box('wall_0', (-2.05, -2.2, low), (-2, 1.4, high), white), K.box('wall_1', (2, -2.2, low), (2.05, 1.4, high), white),
              K.box('wall_2', (-2, -2.25, low), (2, -2.2, high), white), K.box('wall_3', (-2, 1.4, low), (2, 1.45, high), white), *[K.box(f'lamp_{i}', (x-.5, y-.12, high-.03), (x+.5, y+.12, high-.001), lamp) for i, (x, y) in enumerate(((0, .1), (.2, -1.1)))]]
-    return cut_up([top], .15)+legs+cut_up(shell, .4)
+    return K.cut_up([top], .15)+legs+K.cut_up(shell, .4)
 
 
 # ---- pneumatic cylinder of 32 mm bore on its assembly block (Fraunhofer Italia, fhi/piston-assembly-recordings 0018, MIT). Scale: covers of 45 x 45 mm with holes 32.5 mm apart (ISO 15552, bore 32).
@@ -433,7 +467,7 @@ def _bore(ob, x, y, section, mat, n=36):
     return K.cut(ob, K.move(K.revolve('bore', s, mat, n), (x, y, 0)))
 
 
-@model
+@K.model
 def air_block():
     """Aluminium block: four square pockets for the nuts round a shallow recess; beside it, at x = .057, a round stand for the piston. Origin: table, under the middle of the pockets."""
     alu, dark = K.material('coffee_grinder_alu', (.70, .71, .71), .42, .75), K.material('coffee_grinder_recess', (.60, .61, .62), .4, .75)
@@ -447,7 +481,7 @@ def air_block():
     return [ob]
 
 
-@model
+@K.model
 def sleeve_nut():
     """Long nut of a tie rod: M6 thread of 8 mm at its upper end, below it a wide hexagon socket; four flats. Origin: middle of its lower end, z towards the threaded end."""
     from models.metric_thread import tooth
@@ -467,7 +501,7 @@ def _port(ob, z, mat, dark):
     return K.cut(ob, b)
 
 
-@model
+@K.model
 def air_rear():
     """Rear cover: holes for the four long screws, wide from below for the nuts; round rim on top for the tube; air connection at +x. Origin: middle of its lower face."""
     alu, dark = K.material('coffee_grinder_cast', (.66, .67, .68), .45, .7), K.material('coffee_grinder_black', (.045, .045, .05), .38)
@@ -480,7 +514,7 @@ def air_rear():
     return [_port(ob, .010, alu, dark)]
 
 
-@model
+@K.model
 def air_tube():
     """Square tube of a cylinder: bore 32 mm, a channel in each corner for the long screws, one side (+x) with a groove for a sensor. Origin: middle of its lower end."""
     alu, dark = K.material('coffee_grinder_drawn', (.78, .79, .80), .36, .7), K.material('coffee_grinder_slot', (.10, .10, .11), .5)
@@ -493,7 +527,7 @@ def air_tube():
     return [K.cut(ob, K.box('groove', (s-.0022, -.0025, -.001), (s+.001, .0025, h+.001), dark))]
 
 
-@model
+@K.model
 def air_piston():
     """Piston of 31.6 mm with its rod of 12 mm, one piece. Origin: middle of its lower face."""
     steel, black = K.material('coffee_grinder_rod', (.74, .75, .77), .2, .9), K.material('coffee_grinder_seal', (.05, .05, .055), .5)
@@ -502,7 +536,7 @@ def air_piston():
     return [K.paint(ob, black, lambda c, n: c[2] < .0159 and np.hypot(c[0], c[1]) > r*.98)]
 
 
-@model
+@K.model
 def air_front():
     """Front cover: round rim below for the tube, a low collar on top round the hole for the rod, four holes, air connection at +x. Origin: middle of the face that lies on the tube; the rim hangs down 3 mm."""
     alu, dark, green = K.material('coffee_grinder_cast', (.66, .67, .68), .45, .7), K.material('coffee_grinder_black', (.045, .045, .05), .38), K.material('coffee_grinder_seal_green', (.05, .30, .16), .5)
@@ -516,7 +550,7 @@ def air_front():
     return [_port(ob, .010, alu, dark)]
 
 
-@model
+@K.model
 def tie_screw():
     """Long screw of a cylinder: shaft 6 mm, 10 mm of M6 thread at its lower end, round head 9.8 x 18 mm with a hexagon socket. Origin: tip, z towards the head."""
     from models.metric_thread import tooth
@@ -530,7 +564,7 @@ def tie_screw():
     return [ob, tooth(r, p, span, False, zinc, 24)]
 
 
-@model
+@K.model
 def screw_stand(gap=.042):
     """Block of grey plastic in which the four long screws stand. Origin: table, middle."""
     grey = K.material('coffee_grinder_red', (.62, .05, .04), .45)
@@ -540,7 +574,7 @@ def screw_stand(gap=.042):
     return [ob]
 
 
-@model
+@K.model
 def blue_bench():
     """Light grey work table with a blue mat, in a plain white room."""
     grey, blue = K.material('coffee_grinder_table', (.72, .72, .70), .5), K.material('coffee_grinder_mat', (.02, .10, .36), .55)
@@ -552,4 +586,4 @@ def blue_bench():
     legs = [K.box(f'leg_{i}', (x-.025, y-.025, low+.0005), (x+.025, y+.025, -.0305), leg) for i, (x, y) in enumerate(((-.6, -.4), (.6, -.4), (-.6, .4), (.6, .4)))]
     shell = [K.box('floor', (-2, -2, low-.05), (2, 2, low), floor), K.box('ceiling', (-2, -2, high), (2, 2, high+.05), white), K.box('wall_0', (-2.05, -2, low), (-2, 2, high), white), K.box('wall_1', (2, -2, low), (2.05, 2, high), white),
              K.box('wall_2', (-2, -2.05, low), (2, -2, high), white), K.box('wall_3', (-2, 2, low), (2, 2.05, high), white), *[K.box(f'lamp_{i}', (x-.5, y-.12, high-.03), (x+.5, y+.12, high-.001), lamp) for i, (x, y) in enumerate(((-.3, .6), (.3, -.7)))]]
-    return cut_up([top], .15)+cut_up([mat], .1)+legs+cut_up(shell, .4)
+    return K.cut_up([top], .15)+K.cut_up([mat], .1)+legs+K.cut_up(shell, .4)

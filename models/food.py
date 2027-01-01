@@ -2,13 +2,12 @@
 from math import atan2, cos, pi, sin
 
 from models import kit as K, textures as T
-from models.kit import TEX, model
 
 
-@model
+@K.model
 def apple(width=.0543):
     """Stands on z = 0; `width` across the equator."""
-    skin = K.material('apple_skin', rough=.22, image=T.apple(TEX/'apple.jpg'))
+    skin = K.material('apple_skin', rough=.22, image=T.apple(K.TEX/'apple.jpg'))
     n, pts = 44, []
     for k in range(n+1):                                 # from the bottom dimple to the stem dimple
         a = pi*k/n
@@ -19,7 +18,8 @@ def apple(width=.0543):
     low = min(z for _, z in pts)
     body = K.revolve('apple', [(r/top*width/2 if 0 < k < n else 0, (z-low)/top*width/2) for k, (r, z) in enumerate(pts)], skin, 96)
     z = (pts[-1][1]-low)/top*width/2
-    stem = K.sweep('stem', K.smooth([(0, 0, z-.002), (.0006, 0, z+.006), (.0022, .0008, z+.013)], 4), K.circle(.0011, 10), K.material('stem', (.30, .20, .10), .7))
+    stem = K.sweep('stem', K.smooth([(0, 0, z-.002), (.0006, 0, z+.006), (.0022, .0008, z+.013)], 4), K.circle(.0011, 10),
+                   K.material('stem', (.30, .20, .10), .7))
     return [K.join(body, stem)]
 
 
@@ -51,13 +51,14 @@ def _crust(path):
     return T._save(path, rgb*(.90+.20*(.6*noise(12, 60)+.4*noise(90, 400)))[..., None])
 
 
-@model
+@K.model
 def toast(width=.115, length=.130, t=.022, waist=.096, top=.102):
     """Slice of toast bread lying on z = 0, centred: its flat bottom crust towards -y, its domed top towards +y."""
-    crumb, crust = K.material('crumb', rough=.9, image=_crumb(TEX/'crumb.jpg')), K.material('crust', rough=.7, image=_crust(TEX/'crust.jpg'))
+    crumb, crust = K.material('crumb', rough=.9, image=_crumb(K.TEX/'crumb.jpg')), K.material('crust', rough=.7, image=_crust(K.TEX/'crust.jpg'))
     # Right half of the outline from the bottom centre to the top centre, as fractions of the length.
     b, w, q = width/2, waist/2, top/2
-    half = [(0, 0), (b*.5, 0), (b*.86, .002), (b*.97, .018), (b, .07), (b*.985, .25), (w+(b-w)*.35, .50), (w, .69), (w+.001, .735), (q-.001, .775), (q, .83), (q*.95, .895), (q*.80, .948), (q*.52, .982), (0, 1.)]
+    half = [(0, 0), (b*.5, 0), (b*.86, .002), (b*.97, .018), (b, .07), (b*.985, .25), (w+(b-w)*.35, .50), (w, .69),
+            (w+.001, .735), (q-.001, .775), (q, .83), (q*.95, .895), (q*.80, .948), (q*.52, .982), (0, 1.)]
     half = [(x, (s-.5)*length) for x, s in half]
     fine = K.smooth(half+[(-x, y) for x, y in half[-2:0:-1]], 40, closed=True)
     run, outline, total = 0., [], sum((q-p).length for p, q in zip(fine, fine[1:]+fine[:1]))
@@ -105,12 +106,13 @@ def _aubergine(path):
     return T._save(path, rgb*(.96+.08*T._noise(h, w, (60, 60), 2))[..., None])
 
 
-@model
+@K.model
 def aubergine(length=.150, width=.043):
     """Eggplant lying along x on z = 0, its stem towards -x; a little wider than tall, so it lies still."""
-    skin = K.material('aubergine', rough=.24, image=_aubergine(TEX/'aubergine.jpg'))
+    skin = K.material('aubergine', rough=.24, image=_aubergine(K.TEX/'aubergine.jpg'))
     r = width/2
-    shape = [(0, .0), (.002, .16), (.05, .18), (.085, .20), (.10, .36), (.13, .50), (.20, .60), (.32, .70), (.48, .84), (.62, .94), (.75, 1.), (.85, .965), (.92, .84), (.965, .62), (.99, .33), (1, .0)]
+    shape = [(0, .0), (.002, .16), (.05, .18), (.085, .20), (.10, .36), (.13, .50), (.20, .60), (.32, .70), (.48, .84),
+             (.62, .94), (.75, 1.), (.85, .965), (.92, .84), (.965, .62), (.99, .33), (1, .0)]
     line = K.smooth([(s, q, 0) for s, q in shape[1:-1]], 4)
     n, loops = 48, []
     bend = lambda s: .0045*(1-(2*s-1)**2)-.004*max(0, .12-s)/.12
@@ -142,10 +144,10 @@ def _tuber(path):
     return T._save(path, rgb)
 
 
-@model
+@K.model
 def potato(length=.080, width=.0589, height=.052, flat=.001):
     """Lumpy yellow potato lying along x on z = 0, on a small flat spot where `flat` is taken off its underside; `width` across y."""
-    skin = K.material('potato_skin', rough=.38, image=_tuber(TEX/'potato.jpg'))
+    skin = K.material('potato_skin', rough=.38, image=_tuber(K.TEX/'potato.jpg'))
     n, m, pts = 56, 40, []
     for i in range(1, m):
         a = pi*i/m
@@ -195,15 +197,18 @@ def _berry(path):
     return T._save(path, rgb)
 
 
-@model
+@K.model
 def strawberry(width=.0236, length=.0275):
     """Strawberry lying along y on z = 0, its green calyx towards +y; `width` across the thickest part."""
-    red, green = K.material('berry', rough=.18, image=_berry(TEX/'berry.jpg')), K.material('calyx', (.20, .42, .10), .55)
+    red, green = K.material('berry', rough=.18, image=_berry(K.TEX/'berry.jpg')), K.material('calyx', (.20, .42, .10), .55)
     r = width/2
     h = .86                                              # flatter than wide, with a flat spot below: it lies still
-    line = K.smooth([(s, q, 0) for s, q in ((0, .0), (.004, .32), (.03, .62), (.10, .88), (.22, .99), (.34, 1.), (.50, .90), (.66, .70), (.82, .44), (.93, .24), (.985, .10), (1, 0))][1:-1], 4)
+    line = K.smooth([(s, q, 0) for s, q in ((0, .0), (.004, .32), (.03, .62), (.10, .88), (.22, .99), (.34, 1.), (.50, .90),
+                      (.66, .70), (.82, .44), (.93, .24), (.985, .10), (1, 0))][1:-1], 4)
     n = 48
-    ob = K.loft('strawberry', [[(p.y*r*cos(2*pi*k/n), length/2-p.x*length, max(h*(p.y*r*sin(2*pi*k/n)+r), .0009)-.0009) for k in range(n)] for p in line], red)
+    ob = K.loft('strawberry',
+                [[(p.y*r*cos(2*pi*k/n), length/2-p.x*length, max(h*(p.y*r*sin(2*pi*k/n)+r), .0009)-.0009) for k in range(n)] for p in line],
+                red)
     uv = (ob.data.uv_layers.get('UVMap') or ob.data.uv_layers.new(name='UVMap')).data
     for f in ob.data.polygons:
         q = [ob.data.vertices[ob.data.loops[i].vertex_index].co for i in f.loop_indices]
@@ -221,7 +226,9 @@ def strawberry(width=.0236, length=.0275):
             row.append((e*cos(a), length/2+.0009+z-.0028*(e/r)**2*1.3+.0012, h*(e*sin(a)+r)-.0009))
         loops.append(row)
     leaf = K.loft('calyx', loops, green)
-    stalk = K.sweep('stalk', K.smooth([(0, length/2-.0028, h*r-.0009), (.0004, length/2+.003, h*r-.0006), (.0014, length/2+.0065, h*r+.0001)], 4), K.circle(.0010, 10), green)
+    stalk = K.sweep('stalk',
+                    K.smooth([(0, length/2-.0028, h*r-.0009), (.0004, length/2+.003, h*r-.0006), (.0014, length/2+.0065, h*r+.0001)], 4),
+                    K.circle(.0010, 10), green)
     return [K.join(K.join(ob, leaf), stalk)]
 
 
@@ -242,11 +249,12 @@ def _kernels(path):
     return T._save(path, rgb+glint[..., None])
 
 
-@model
+@K.model
 def corn(width=.0592, length=.160, flat=.0003):
     """Husked ear of corn lying along y on z = 0, `flat` taken off its underside, its tip towards +y; `width` holds over its middle half."""
-    skin, r = K.material('corn', rough=.30, image=_kernels(TEX/'corn.jpg')), width/2
-    line = K.smooth([(s, q, 0) for s, q in ((0, .0), (.003, .40), (.022, .70), (.06, .87), (.12, .955), (.20, 1.), (.40, 1.), (.62, 1.), (.76, .93), (.87, .79), (.945, .60), (.985, .34), (1, 0))][1:-1], 3)
+    skin, r = K.material('corn', rough=.30, image=_kernels(K.TEX/'corn.jpg')), width/2
+    line = K.smooth([(s, q, 0) for s, q in ((0, .0), (.003, .40), (.022, .70), (.06, .87), (.12, .955), (.20, 1.),
+                      (.40, 1.), (.62, 1.), (.76, .93), (.87, .79), (.945, .60), (.985, .34), (1, 0))][1:-1], 3)
     line = [(p.x, min(p.y, 1.)) for p in line]
     n = 64
     ob = K.loft('corn', [[(q*r*cos(2*pi*k/n), (s-.5)*length, max(q*r*sin(2*pi*k/n)+r, flat)-flat) for k in range(n)] for s, q in line], skin)
@@ -271,10 +279,10 @@ def _raw_meat(path):
     return T._save(path, T._mix(rgb, np.broadcast_to([.90, .55, .46], rgb.shape), .75*vein))
 
 
-@model
+@K.model
 def meat_slab(width=.058, length=.062, t=.0235):
     """Square cut of raw beef lying on z = 0, `t` thick between two flat faces, its corners and edges a little uneven."""
-    meat = K.material('raw_meat', rough=.28, image=_raw_meat(TEX/'raw_meat.jpg'))
+    meat = K.material('raw_meat', rough=.28, image=_raw_meat(K.TEX/'raw_meat.jpg'))
     line = K.subdivide(K.rounded_rect((-width/2, -length/2), (width/2, length/2), .007, 6), .004)
     wavy = lambda x, y, z: 1+.018*sin(95*x+60*z+.5)*cos(80*y-70*z)-.012*(z/t-.5)**2*4
     steps = [(.45, 0), (.90, 0), (.955, .0011), (.985, .0034), (1, .0065), (1, t/2), (1, t-.0065), (.985, t-.0034), (.955, t-.0011), (.90, t), (.45, t)]
@@ -282,7 +290,7 @@ def meat_slab(width=.058, length=.062, t=.0235):
     return [K.box_uv(ob, .075)]
 
 
-@model
+@K.model
 def cut_bun(width=.0724, length=.066, height=.055):
     """Knife-cut steamed bun on z = 0: a square, plump loaf with a flat underside; `width` across x, widest at a third of its height."""
     dough = K.material('steamed_dough', (.945, .925, .87), .55)
@@ -314,10 +322,10 @@ def _leaf(path):
     return T._save(path, T._mix(rgb, np.broadcast_to([.91, .95, .74], rgb.shape), np.clip(.8*rib+vein, 0, .85)))
 
 
-@model
+@K.model
 def lettuce(r=.050, height=.047):
     """Halved head of lettuce, its cut face down on z = 0; the leaves lie over each other in low folds."""
-    leaf = K.material('lettuce', rough=.38, image=_leaf(TEX/'lettuce.jpg'))
+    leaf = K.material('lettuce', rough=.38, image=_leaf(K.TEX/'lettuce.jpg'))
     side = [(.60, 0), (.93, 0), (.975, .03), (1, .10), (.995, .24), (.955, .42), (.87, .60), (.74, .76), (.56, .89), (.35, .97), (.14, 1.)]
     n, line = 90, [(p.x, p.y) for p in K.smooth([(f, z, 0) for f, z in side], 4)]
 
@@ -343,10 +351,10 @@ def _shrimp_skin(path):
     return T._save(path, T._mix(rgb, np.broadcast_to([.80, .20, .11], rgb.shape), np.clip((u-.74)/.10, 0, 1)*.9))
 
 
-@model
+@K.model
 def shrimp(t=.016, bend=.0135, arc=235.):
     """Peeled cooked shrimp with its tail, curled up around the origin and lying on z = 0, `t` thick; the head end is at +x."""
-    skin, n, m = K.material('shrimp', rough=.25, image=_shrimp_skin(TEX/'shrimp.jpg')), 60, 40
+    skin, n, m = K.material('shrimp', rough=.25, image=_shrimp_skin(K.TEX/'shrimp.jpg')), 60, 40
     line = K.smooth([(s, a, b) for s, a, b in ((0, .30, .30), (.012, .70, .74), (.04, .93, .95), (.12, 1., 1.), (.45, .97, 1.), (.62, .80, .88), (.74, .56, .62), (.80, .48, .46), (.88, .80, .30), (.96, 1., .22), (1., .80, .16))], 5)
     rings = []
     for p in line:                                       # p: how far along, half width in the plane of the curl and half thickness, both as a share
@@ -366,7 +374,7 @@ def shrimp(t=.016, bend=.0135, arc=235.):
     return [ob]
 
 
-@model
+@K.model
 def hen_egg(width=.044, length=.057, flat=.0012, rgb=(.80, .56, .43)):
     """Egg lying along x on z = 0, its blunt end towards -x, with a small `flat` spot below so that it does not roll."""
     n, r = 40, width/2

@@ -10,8 +10,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K, stool_and_tools, coffee_and_tools, memory_slot
-from models.kit import model
-from models.coffee_and_tools import mm
 
 
 def mat(name, rgb, rough=.5, metal=0):
@@ -144,7 +142,7 @@ def face(ob, material, low, high, axes=(0, 1)):
     return K.fit_uv(ob, np.array(low)*.001, np.array(high)*.001, axes)
 
 
-@model
+@K.model
 def memory():
     """Same DDR4 bar and edge contacts, with lettering on the sticker and individual gold fingers."""
     ob = memory_slot.green_memory_module()[0]
@@ -173,7 +171,7 @@ def memory():
     return [ob]
 
 
-@model
+@K.model
 def desktop_cell():
     parts = coffee_and_tools.coffee_cell()
     im = Image.new('RGB', (360, 360), '#c3c2bb')
@@ -190,7 +188,7 @@ def desktop_cell():
     return parts
 
 
-@model
+@K.model
 def black_cover():
     """Black powder coat with a pale rectangular wear patch, as on the loose panel in frame 44."""
     panel, tub = stool_and_tools.tower_cover()
@@ -210,21 +208,21 @@ def black_cover():
 
 
 def box(name, lo, hi, m, r=0):
-    a, b = mm([lo, hi])
+    a, b = K.mm([lo, hi])
     return K.box(name, a, b, m, r*.001, 1)
 
 
 def round_box(name, lo, hi, r, m):
     profile = K.rounded_rect(lo[:2], hi[:2], r, 3)
-    return K.extrude(name, mm(profile), lo[2]*.001, hi[2]*.001, m)
+    return K.extrude(name, K.mm(profile), lo[2]*.001, hi[2]*.001, m)
 
 
 def spin(name, x, y, profile, m, n=16):
-    return K.move(K.revolve(name, mm(profile), m, n), (x*.001, y*.001, 0))
+    return K.move(K.revolve(name, K.mm(profile), m, n), (x*.001, y*.001, 0))
 
 
 def wire(name, path, radius, m, steps=2):
-    return K.sweep(name, K.smooth(mm(path), steps), K.circle(radius*.001, 7), m, (.22, .32, 1))
+    return K.sweep(name, K.smooth(K.mm(path), steps), K.circle(radius*.001, 7), m, (.22, .32, 1))
 
 
 def screw(x, y, z, r=3):
@@ -263,7 +261,7 @@ def fan(parts, black, zinc, frame, ring, hub):
             for u, dz in [(-1, 0), (0, 1), (1, 0), (1, .9), (0, 1.9), (-1, .9)]:
                 a = 2*pi*i/7+.43*t*t+(.37-.11*t)*u
                 ring.append((x+radius*cos(a), y+radius*sin(a), 54.5+u*(4+1.7*t)+dz))
-            rings.append(mm(ring))
+            rings.append(K.mm(ring))
         vanes.append(K.loft('vane', rings, black))
     parts.append(K.group('impeller', vanes))
     parts.append(K.group('stator', [K.move(box('strut', (13, -1.5, 46.05), (33, 1.5, 47.5), black),
@@ -526,7 +524,7 @@ def stampings(parts, zinc, black):
                   box('tie', (56, y, 16.04), (68.3, y+7, 17.45), black, .46)]
 
 
-@model
+@K.model
 def desktop():
     original, joints = coffee_and_tools.open_computer()
     zinc = rolled_steel()
@@ -566,7 +564,7 @@ def desktop():
     return parts, joints
 
 
-@model
+@K.model
 def desktop_bin():
     import bmesh
     tray = coffee_and_tools.red_bin()[0]
@@ -619,7 +617,7 @@ def glove(parts):
     seam = mat('binding', (.14, .13, .15), .82)
 
     def ring(x, y, z, w, h, a=0):
-        return mm([(x-w*cos(t)*sin(a), y+w*cos(t)*cos(a), z+h*sin(t)) for t in np.arange(12)*pi/6])
+        return K.mm([(x-w*cos(t)*sin(a), y+w*cos(t)*cos(a), z+h*sin(t)) for t in np.arange(12)*pi/6])
 
     def layer(name, rows, material):
         ob = K.loft(name, [ring(*row) for row in rows], material)
@@ -685,7 +683,7 @@ def peripherals(parts, dark):
                                            (618+i*6, 536, -180), (604+i*6, 540, -652)], 2.9, dark, 4))
 
     def mouse_ring(z, width, length, cy):
-        return mm([(x, y, z) for x, y in K.oval(0, cy, width, length, length*.93, 2.35, 24)])
+        return K.mm([(x, y, z) for x, y in K.oval(0, cy, width, length, length*.93, 2.35, 24)])
     base = (.385, -.055, 0)
     for name, m, seq in [('mouse_bottom', dark, [(.08, 26, 46, 0), (5, 31, 54, 0), (13, 31.4, 55, 0)]),
                          ('mouse_shell', satin, [(13.4, 31, 55, 0), (20, 30, 53, -1), (29, 26, 43, -6),
@@ -703,7 +701,7 @@ def peripherals(parts, dark):
         parts.append(K.move(box('usb', (x, -w, .08), (end, w, .08+h), m, .55), (.238, .112, 0), (0, 0, 19)))
 
 
-@model
+@K.model
 def desktop_bench():
     parts = stool_and_tools.stool_assembly_table((1.6, .9), .72)
     im = Image.new('RGB', (1600, 900), '#c5c6cc')
@@ -721,7 +719,7 @@ def desktop_bench():
     return parts+[K.move(ob, (.12, -.05, 0)) for ob in other]
 
 
-@model
+@K.model
 def desktop_lab():
     from models.doors import loft
     parts = loft(x0=-2.2, x1=2., y0=-2.4, y1=.75, floor='grey', back='white', left='white')

@@ -3,11 +3,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from models import kit as K
-from models.kit import TEX, model
 
 
 def _map(name, im, rough, metal=0.):
-    path = TEX/f'audio_{name}.png'
+    path = K.TEX/f'audio_{name}.png'
     im.save(path)
     return K.material('audio_'+name, image=path, rough=rough, metal=metal)
 
@@ -310,7 +309,7 @@ def _laminate():
     for x, y in rng.integers((0, 0), (w, h), (270, 2)):
         colour = rng.choice(['#baae97', '#e1d4bb', '#c3b9a5', '#a99f8c'])
         d.line((x, y, x+rng.normal(0, 5), y+rng.normal(0, 3)), fill=colour)
-    path = TEX/'audio_worktop.jpg'
+    path = K.TEX/'audio_worktop.jpg'
     im.save(path, quality=94)
     return K.material('audio_worktop', rough=.61, image=path)
 
@@ -386,7 +385,7 @@ def _pack():
     return parts+[cover]
 
 
-@model
+@K.model
 def audio_bench():
     """Same bench and datum as washer_bench. Equipment at the two rear corners."""
     from models.mug_rack_and_hardware import washer_bench, _wire
@@ -408,7 +407,7 @@ def audio_bench():
     return parts
 
 
-@model
+@K.model
 def audio_room():
     """Pale lab walls, grey divider and cool overhead lighting. Floor at z=0."""
     paint = K.material('audio_paint', (.795, .82, .87), .84)

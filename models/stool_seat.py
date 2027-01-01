@@ -1,9 +1,8 @@
 """Unitree pine stool. The frame of a fitted leg has its origin at the shoulder."""
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def stool_seat():
     m = K.material('pine',(.68,.41,.19))
     seat = K.box('seat',(-.09,-.15,-.024),(.09,.15,0),m,.001)
@@ -13,7 +12,7 @@ def stool_seat():
     return [seat]
 
 
-@model
+@K.model
 def stool_leg():
     m = K.material('spruce',(.76,.49,.23))
     # Splayed member, end sawn level. Preserve grip samples on the broad faces.
@@ -26,7 +25,7 @@ def stool_leg():
     return [leg,foot]
 
 
-@model
+@K.model
 def stool_rail():
     m = K.material('fir',(.72,.43,.21))
     rail = K.box('rail',(-.09,-.006,-.012),(.09,.006,.012),m)

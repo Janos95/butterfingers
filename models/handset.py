@@ -1,6 +1,5 @@
 """Two halves of a paperboard box and a loose handset. Dimensions in mm."""
 from models import kit as K
-from models.kit import model
 
 
 def carton(x, y, h, a, b, floor):
@@ -12,7 +11,7 @@ def carton(x, y, h, a, b, floor):
             rect(-x,-b,-a,b,floor,h),rect(a,-b,x,b,floor,h)]
 
 
-@model
+@K.model
 def phone_cover():
     ink=K.material('roadster_ink',(.036,.041,.055),.5)
     art=K.material('roadster_art',(.12,.14,.19),.55)
@@ -21,12 +20,12 @@ def phone_cover():
     return carton(83,43,29,81.5,41.5,1.5)+[print_area(-.077,.077,ink,.009),print_area(.009,.077,art,.009)]
 
 
-@model
+@K.model
 def phone_tray():
     return carton(81,41,27.4,78,38.5,16)
 
 
-@model
+@K.model
 def handset():
     m=K.material('roadster_titanium',(.56,.61,.59),.33,.42)
     glass=K.material('roadster_lenses',(.018,.023,.026),.15,.35)

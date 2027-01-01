@@ -6,14 +6,10 @@ Counter local frame (used by candy_kitchen_counter and episode clutter):
   x = -0.575: front edge of the 64 cm deep white quartz countertop
   y: runs right -> left along the counter (sink opening at y in [-0.44, +0.016]).
 """
-from math import cos, pi, radians, sin
+from math import cos, radians, sin
 
-import bpy
-import numpy as np
 
 from models import kit as K
-from models.lab_tableware import cut_up
-from models.kit import model
 
 
 def _wall_tiles(x0, y0, y1, z0, z1, tile, grout, h=.100, w=.440):
@@ -33,7 +29,7 @@ def _wall_tiles(x0, y0, y1, z0, z1, tile, grout, h=.100, w=.440):
     return parts
 
 
-@model
+@K.model
 def candy_kitchen_counter(length=3.0, depth=.64, wall_x=.065, sink_x=(-.421, -.055), sink_y=(-.44, .016), counter_h=.91, cab_z=.54):
     """TRI+52ca9b6a office kitchen counter: white quartz top, undermount steel sink, chrome faucets, grey subway tiles, cabinets, floor."""
     quartz = K.material('counter_quartz', (.89, .89, .87), .22)
@@ -77,7 +73,8 @@ def candy_kitchen_counter(length=3.0, depth=.64, wall_x=.065, sink_x=(-.421, -.0
         ('faucet_lg', -.22, .29, .17, .026, .011),
     ):
         fx = sx1+.038
-        parts.append(K.move(K.revolve(f'{nm}_base', [(0, 0), (r_base, 0), (r_base, .006), (r_pipe*1.4, .010), (r_pipe*1.4, .055), (0, .055)], chrome, 28), (fx, fy, 0.)))
+        parts.append(K.move(K.revolve(f'{nm}_base', [(0, 0), (r_base, 0), (r_base, .006), (r_pipe*1.4, .010), (r_pipe*1.4, .055), (0, .055)], chrome, 28),
+                            (fx, fy, 0.)))
         arc = [(fx, fy, .050), (fx, fy, h_stem*.75), (fx-reach*.30, fy, h_stem), (fx-reach*.75, fy, h_stem*.98), (fx-reach, fy, h_stem*.72)]
         parts.append(K.sweep(f'{nm}_neck', K.smooth(arc, 6), K.circle(r_pipe, 16), chrome, (0, 1, 0)))
 
@@ -98,10 +95,10 @@ def candy_kitchen_counter(length=3.0, depth=.64, wall_x=.065, sink_x=(-.421, -.0
         K.box('left_wall', (-2.4, y1+.4, -counter_h), (wall_x+.08, y1+.5, 1.8), wall_m),
         K.box('left_window', (-1.8, y1+.38, -.05), (-.3, y1+.41, 1.35), win_m),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def steel_jar_lid(r=.0575, skirt=.014, plug_r=.0425, plug_d=.012, knob_r=.0218, knob_h=.025):
     """Mirror-chrome round jar lid with underside rubber gasket collar and central cylindrical knob.
 
@@ -132,7 +129,7 @@ def steel_jar_lid(r=.0575, skirt=.014, plug_r=.0425, plug_d=.012, knob_r=.0218, 
     return [ob]
 
 
-@model
+@K.model
 def penny_candy_jar(mouth_tilt=41.7, r_in=.0490, r_out=.0570, mz=.1685):
     """Slanted-mouth glass penny candy jar filled with dark coffee beans.
 
@@ -178,7 +175,7 @@ def penny_candy_jar(mouth_tilt=41.7, r_in=.0490, r_out=.0570, mz=.1685):
     return [ob]
 
 
-@model
+@K.model
 def open_wood_box(w=.126, d=.126, h=.086, wall=.009):
     """Open-top square wooden box (holding small wooden blocks at the bottom) that the steel lid starts on."""
     wood = K.material('wood_box', (.80, .72, .56), .55)
@@ -195,7 +192,7 @@ def open_wood_box(w=.126, d=.126, h=.086, wall=.009):
     return [K.join(box, b1), b2, b3]
 
 
-@model
+@K.model
 def jar_lid_clutter():
     """Background fixed props on the counter for jar_lid_on, in counter frame (all clear of the arm)."""
     white_p = K.material('paper_towel', (.92, .91, .89), .85)
@@ -234,7 +231,7 @@ def jar_lid_clutter():
     return parts
 
 
-@model
+@K.model
 def coffee_pod(r_bot=.0178, r_top=.0228, rim=.0242, h=.046, top_rgb=(.88, .32, .08), rings=0):
     """K-cup coffee pod: white tapered plastic cup with colored foil top lid. Origin at center of flat base (z = 0).
     rings: rows of points on the wall, so that jaws do not sink into it."""
@@ -256,7 +253,7 @@ def coffee_pod(r_bot=.0178, r_top=.0228, rim=.0242, h=.046, top_rgb=(.88, .32, .
     return [ob]
 
 
-@model
+@K.model
 def patterned_bowl(r_bot=.052, r_top=.084, h=.042, wall=.0035, beans=True):
     """White paper bowl with blue geometric patterned rim, optionally filled with coffee beans (solid)."""
     white = K.material('pbowl_white', (.92, .92, .91), .6)
@@ -277,7 +274,7 @@ def patterned_bowl(r_bot=.052, r_top=.084, h=.042, wall=.0035, beans=True):
     return [ob]
 
 
-@model
+@K.model
 def cream_spoon(length=.145):
     """Lightweight cream plastic spoon resting flat on z = 0; handle end at x = 0, bowl at +x."""
     m = K.material('cream_plastic', (.88, .86, .74), .4)
@@ -289,7 +286,7 @@ def cream_spoon(length=.145):
     return [K.join(handle, bowl)]
 
 
-@model
+@K.model
 def pod_up_clutter():
     """Background fixed props on the counter for pod_up (in counter frame, clear of arm path)."""
     orange_m = K.material('tang_orange', (.92, .48, .04), .45)
@@ -305,15 +302,18 @@ def pod_up_clutter():
     parts = [
         # Tangerine on napkin behind bowl (counter x ~ -0.10, y ~ -0.15)
         K.box('nap', (-.20, -.22, 0.), (-.03, -.06, .001), nap),
-        K.move(K.revolve('tangerine', [(0., 0.), (.018, .002), (.031, .016), (.032, .030), (.024, .045), (.010, .052), (0., .053)], orange_m, 28), (-.10, -.16, .001)),
+        K.move(K.revolve('tangerine', [(0., 0.), (.018, .002), (.031, .016), (.032, .030), (.024, .045), (.010, .052), (0., .053)], orange_m, 28),
+               (-.10, -.16, .001)),
         # Apple right of bowl (counter x ~ -0.31, y ~ -0.33)
-        K.move(K.revolve('apple', [(0., 0.), (.022, .003), (.039, .022), (.040, .042), (.032, .064), (.014, .074), (0., .075)], apple_m, 28), (-.31, -.33, 0.)),
+        K.move(K.revolve('apple', [(0., 0.), (.022, .003), (.039, .022), (.040, .042), (.032, .064), (.014, .074), (0., .075)], apple_m, 28),
+               (-.31, -.33, 0.)),
         # White paper plate right of apple (counter x ~ -0.20, y ~ -0.43)
         K.move(K.revolve('plate', [(0., 0.), (.065, 0.), (.095, .014), (.095, .016), (.062, .003), (0., .003)], plate_m, 36), (-.20, -.43, 0.)),
         # Pear & glass coffee jar left of standing pod (matches real c2.jpg position, clear of robot wrist!)
         K.move(K.revolve('pear', [(0., 0.), (.022, .005), (.029, .025), (.020, .055), (.013, .080), (0., .086)], pear_m, 24), (-.09, .09, 0.)),
         K.box('bg_jar_body', (-.22, .17, 0.), (-.06, .33, .175), jar_m, .035, 2),
-        K.move(K.revolve('bg_jar_lid', [(0., 0.), (.054, 0.), (.054, .014), (.020, .016), (.020, .035), (0., .035)], chrome, 24), (-.18, .25, .155), rot=(0, -40, 0)),
+        K.move(K.revolve('bg_jar_lid', [(0., 0.), (.054, 0.), (.054, .014), (.020, .016), (.020, .035), (0., .035)], chrome, 24),
+               (-.18, .25, .155), rot=(0, -40, 0)),
         # Inverted paper cup in front of jar (counter x ~ -0.34, y ~ +0.28)
         K.move(K.revolve('inv_cup', [(0., 0.), (.041, 0.), (.030, .105), (0., .105)], cup_m, 28), (-.34, .28, 0.)),
         # Black coffee grinder far left
@@ -322,7 +322,7 @@ def pod_up_clutter():
     return parts
 
 
-@model
+@K.model
 def candy_white_bowl(r_bot=.046, r_top=.070, h=.048, wall=.0045):
     """Smooth white hollow bowl (origin at center of flat bottom on z = 0)."""
     m = K.material('wbowl_white', (.93, .93, .92), .22)
@@ -333,7 +333,7 @@ def candy_white_bowl(r_bot=.046, r_top=.070, h=.048, wall=.0045):
     return [K.revolve('white_bowl', prof, m, 24)]
 
 
-@model
+@K.model
 def cracker_piece(r=.0105, rgb=(.68, .48, .24)):
     """Chunky rounded-octagonal baked snack/cracker nugget (>= 19 mm dia per D3 pour rule; origin at bottom z = 0)."""
     m = K.material('cracker', rgb, .75)
@@ -345,7 +345,7 @@ def cracker_piece(r=.0105, rgb=(.68, .48, .24)):
     return [ob]
 
 
-@model
+@K.model
 def pour_crackers_clutter():
     """Background fixed props for pour_crackers in counter frame (all clear of arm path)."""
     dark = K.material('keurig_black', (.06, .06, .07), .3)
@@ -381,7 +381,8 @@ def pour_crackers_clutter():
         K.move(K.box('carrot_b', (-.025, .005, .005), (.03, .022, .020), carrot, .004, 1), (-.41, .14, 0.)),
         # Glass coffee jar + black tray + paper cup further right
         K.box('jar_bg', (-.26, -.10, 0.), (-.10, .06, .185), jar_m, .025, 2),
-        K.move(K.revolve('jar_lid_bg', [(0, 0), (.055, 0), (.055, .014), (.020, .016), (.020, .035), (0, .035)], chrome, 24), (-.21, -.02, .16), rot=(0, -40, 0)),
+        K.move(K.revolve('jar_lid_bg', [(0, 0), (.055, 0), (.055, .014), (.020, .016), (.020, .035), (0, .035)], chrome, 24),
+               (-.21, -.02, .16), rot=(0, -40, 0)),
         K.box('btray', (-.46, -.28, 0.), (-.28, -.08, .042), tray_m, .005, 1),
         K.move(K.revolve('bcup', [(0, .042), (.030, .042), (.041, .145), (0, .145)], cup_m, 24), (-.37, -.18, 0.)),
     ]

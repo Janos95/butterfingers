@@ -6,29 +6,9 @@ All meshes are closed watertight solids with dense rings/vertices on gripped fac
 from math import cos, pi, radians, sin
 
 import numpy as np
-from PIL import Image
 
 from models import kit as K, textures as T
-from models.lab_tableware import cut_up
-from models.kitchen_island import gather
-from models.kit import TEX, model
 
-
-def _pine_tex(path):
-    """Warm honey-pine lacquered wood grain with occasional knots."""
-    n = 1024
-    warp = T._noise(n, n, (5, 2), 4)
-    v = np.linspace(0, 1, n, endpoint=False)[:, None] + .05 * warp
-    ring = .5 + .5 * np.sin(2 * pi * 17 * v + 5 * T._noise(n, n, (4, 1), 3))
-    t = .5 * ring + .3 * T._noise(n, n, (80, 3), 4) + .2 * T._noise(n, n, (240, 6), 2)
-    rgb = T._mix([.72, .47, .19], [.56, .34, .12], np.clip(t, 0, 1)) * (.93 + .12 * T._noise(n, n, (3, 3), 3))[..., None]
-    y, x = np.mgrid[0:n, 0:n]
-    rng = np.random.default_rng(31)
-    for _ in range(9):
-        a, b, s = rng.uniform(0, n, 2).tolist() + [rng.uniform(5, 10)]
-        d = np.exp(-(((x - a) / (1.7 * s)) ** 2 + ((y - b) / s) ** 2))[..., None]
-        rgb = rgb * (1 - .72 * d) + np.array([.20, .09, .035]) * .72 * d
-    return T._save(path, rgb)
 
 
 def _herbs_tex(path, dark=False):
@@ -45,7 +25,7 @@ def _ring(name, r, z, wire, mat, n=64, m=8):
     return K.revolve(name, [(r + wire * cos(2 * pi * k / m), z + wire * sin(2 * pi * k / m)) for k in range(m)], mat, n)
 
 
-@model
+@K.model
 def spice_rack_jar(r=.0225, height=.088, dark=False, body=.0208, segs=64):
     """Cylindrical glass spice jar (41.6 mm body, 45 mm black screw cap; z = 0 bottom; glass drawn solid)."""
     cap = K.material('wardrobe_spice_cap', (.028, .028, .030), .38)
@@ -65,12 +45,12 @@ def spice_rack_jar(r=.0225, height=.088, dark=False, body=.0208, segs=64):
     jar = K.revolve('spice_rack_jar', line + top, glass, segs)
     K.paint(jar, cap, lambda c, n: c.z > z - .0002)
     side = K.material('wardrobe_herbs_dark' if dark else 'wardrobe_herbs', (.85, .85, .85), .18,
-                      image=_herbs_tex(TEX / f'wardrobe_spice_{"dark" if dark else "herbs"}.png', dark))
+                      image=_herbs_tex(K.TEX / f'wardrobe_spice_{"dark" if dark else "herbs"}.png', dark))
     K.paint(jar, side, lambda c, n: .0046 < c.z < z - .0072)
     return [jar]
 
 
-@model
+@K.model
 def chrome_spice_rack(jars=(0, 45, 90, 135, 180, 225, 270, 315), low=tuple(range(8)), first=-20., upper=.1445, at=.074, hoop_deg=-109., spin=False):
     """Two-tier chrome wire rotating carousel spice rack with seated spice jars.
 
@@ -98,18 +78,21 @@ def chrome_spice_rack(jars=(0, 45, 90, 135, 180, 225, 270, 315), low=tuple(range
         for i in range(8):
             a = radians(first + 22.5 + 45 * i)
             # Radial bar under rings (z - 2.3*w) and vertical post outside guard ring (no self-intersection)
-            car.append(K.move(K.box(f'{s}_rad_{i}', (.031, -w, z - 3.3 * w), (guard + .0015, w, z - 1.3 * w), steel), (0., 0., 0.), (0., 0., first + 22.5 + 45 * i)))
-            car.append(K.move(K.box(f'{s}_post_{i}', (guard + .0017, -w, z - 2.3 * w), (guard + .0017 + 2 * w, w, up + .002), steel), (0., 0., 0.), (0., 0., first + 22.5 + 45 * i)))
+            car.append(K.move(K.box(f'{s}_rad_{i}', (.031, -w, z - 3.3 * w), (guard + .0015, w, z - 1.3 * w), steel),
+                              (0., 0., 0.), (0., 0., first + 22.5 + 45 * i)))
+            car.append(K.move(K.box(f'{s}_post_{i}', (guard + .0017, -w, z - 2.3 * w), (guard + .0017 + 2 * w, w, up + .002), steel),
+                              (0., 0., 0.), (0., 0., first + 22.5 + 45 * i)))
     # Two vertical handle hoops near center (r <= 0.028 < inner ring 0.033)
     for i, off in enumerate((-.012, .012)):
         for sx in (-.026, .026):
-            car.append(K.move(K.box(f'hoop_p_{i}_{sx > 0}', (sx - .0015, off - .0015, .0098), (sx + .0015, off + .0015, .250), steel), (0., 0., 0.), (0., 0., hoop_deg)))
+            car.append(K.move(K.box(f'hoop_p_{i}_{sx > 0}', (sx - .0015, off - .0015, .0098), (sx + .0015, off + .0015, .250), steel),
+                              (0., 0., 0.), (0., 0., hoop_deg)))
         car.append(K.move(K.box(f'hoop_t_{i}', (-.0275, off - .0015, .2504), (.0275, off + .0015, .254), steel), (0., 0., 0.), (0., 0., hoop_deg)))
 
     cap = K.material('wardrobe_spice_cap', (.028, .028, .030), .38)
     glass = K.material('wardrobe_spice_glass', (.52, .54, .52), .12)
-    herb_l = K.material('wardrobe_herbs', (.85, .85, .85), .18, image=_herbs_tex(TEX / 'wardrobe_spice_herbs.png', False))
-    herb_d = K.material('wardrobe_herbs_dark', (.85, .85, .85), .18, image=_herbs_tex(TEX / 'wardrobe_spice_dark.png', True))
+    herb_l = K.material('wardrobe_herbs', (.85, .85, .85), .18, image=_herbs_tex(K.TEX / 'wardrobe_spice_herbs.png', False))
+    herb_d = K.material('wardrobe_herbs_dark', (.85, .85, .85), .18, image=_herbs_tex(K.TEX / 'wardrobe_spice_dark.png', True))
     r_j, h_j, b_j = .0225, .088, .0208
     z_j = h_j - .0165
     j_prof = [(0, 0), (b_j, 0), (b_j, .005), (b_j, z_j - .006), (b_j - .002, z_j),
@@ -127,14 +110,14 @@ def chrome_spice_rack(jars=(0, 45, 90, 135, 180, 225, 270, 315), low=tuple(range
         car.append(_add_jar(f'jar_up_{i}', a_deg, upper + .0004, i % 2 == 0))
 
     if not spin:
-        return [gather(base_parts + car, 'chrome_spice_rack')]
+        return [K.gather('chrome_spice_rack', base_parts + car)]
 
-    base_ob = gather(base_parts, 'base')
-    car_ob = gather(car, 'carousel')
+    base_ob = K.gather('base', base_parts)
+    car_ob = K.gather('carousel', car)
     return [base_ob, car_ob], {'carousel': dict(joint='hinge', axis=[0., 0., 1.], limits=[-6.28, 6.28], q0=0.)}
 
 
-@model
+@K.model
 def dark_ironing_board(length=1.18, width=.34, ground=-.80):
     """Dark-blue cloth-covered ironing board (z = 0 top, tapered nose toward +x, centered in y)."""
     blue = K.material('wardrobe_board_blue', (.10, .24, .44), .78)
@@ -151,10 +134,10 @@ def dark_ironing_board(length=1.18, width=.34, ground=-.80):
         K.box('leg_c', (.24, -.10, ground), (.27, -.07, -.0264), metal),
         K.box('leg_d', (.24, .07, ground), (.27, .10, -.0264), metal),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def spice_bedroom(ground=-.80, light=18.):
     """Bright TRI bedroom around the ironing board (warm beige walls, sunlit blinds, wooden nightstand & bed)."""
     g, h = ground, 1.70
@@ -178,10 +161,10 @@ def spice_bedroom(ground=-.80, light=18.):
         K.box('lamp_0', (-.3, -.3, h - .03), (.3, .3, h - .0005), lamp),
         K.box('lamp_1', (.4, .4, h - .03), (1.0, 1.0, h - .0005), lamp),
     ]
-    return cut_up(parts)
+    return K.cut_up(parts)
 
 
-@model
+@K.model
 def wardrobe(tray_w=.59, tray_d=.44, tray_h=.095, shelf_z=.136, tray_q0=.260):
     """Narrow beige wardrobe closet with slotted metal rails, wooden top shelf, adjacent right tray, and sliding left wire tray.
 
@@ -240,7 +223,7 @@ def wardrobe(tray_w=.59, tray_d=.44, tray_h=.095, shelf_z=.136, tray_q0=.260):
     for i, y in enumerate(np.linspace(-hw + .045, hw - .045, 7)):
         t_parts.append(K.box(f'gw_x{i}', (.0204, float(y) - .0016, -tray_h + .0056), (tray_d - .0144, float(y) + .0016, -tray_h + .0088), wire))
 
-    tray_ob = gather(t_parts, 'tray')
-    parts = cut_up(parts)
+    tray_ob = K.gather('tray', t_parts)
+    parts = K.cut_up(parts)
     parts.append(tray_ob)
     return parts, {'tray': dict(joint='slide', axis=[-1., 0., 0.], limits=[0., .34], q0=tray_q0)}

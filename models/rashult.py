@@ -5,7 +5,6 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from models import kit as K
-from models.kit import material as M, model
 import bmesh
 
 
@@ -63,7 +62,7 @@ def basket(k, z, paint):
         for i in range(len(a)):
             bm.faces.new((a[i-1], a[i], b[i], b[i-1]))
     skirt = K._object(f'pressing_{k}', bm, paint)
-    parts = [skirt, _lattice(k, z+.080, M('expanded_steel', (.102, .099, .095), .38, .18))]
+    parts = [skirt, _lattice(k, z+.080, K.material('expanded_steel', (.102, .099, .095), .38, .18))]
     # The posts meet the rounded ends by short pressed straps, with domed heads on the inside.
     for x in (-1, 1):
         for y in (-1, 1):
@@ -77,7 +76,7 @@ def basket(k, z, paint):
 
 def collars(x, y):
     """Sleeve seam and welds on the other foot bar, away from the working corner."""
-    bead = M('seam', (.092, .088, .084), .42, .15)
+    bead = K.material('seam', (.092, .088, .084), .42, .15)
     parts = []
     for s in (-1, 1):
         profile = [(.0095, -.001), (.0103, -.0006), (.0105, 0), (.0097, .0008)]
@@ -96,9 +95,9 @@ def collars(x, y):
 
 def _tools():
     """The stamped spanner and blue/black driver lying beyond the legs on the white top."""
-    blue = M('overmould', (.035, .405, .73), .31)
-    rubber = M('grip', (.059, .064, .072), .58)
-    steel = M('tool_steel', (.79, .8, .82), .27, .78)
+    blue = K.material('overmould', (.035, .405, .73), .31)
+    rubber = K.material('grip', (.059, .064, .072), .58)
+    steel = K.material('tool_steel', (.79, .8, .82), .27, .78)
     outline = [(-.007, .0066), (.005, .0066), (.008, 0), (.005, -.0066), (-.007, -.0066),
                (-.007, -.009), (0, -.012), (.009, -.011), (.017, -.005), (.065, -.005),
                (.069, -.007), (.075, -.006), (.078, -.003), (.078, .003), (.075, .006),
@@ -120,7 +119,7 @@ def _tools():
     return [driver, key]
 
 
-@model
+@K.model
 def rashult_table():
     """The white pedestal worktable, retaining the original flat 447 mm radius contact surface."""
     rng = np.random.default_rng(621)
@@ -132,9 +131,9 @@ def rashult_table():
         pen.line((x, y, x+rng.integers(-10, 10), y+rng.integers(1, 21)), (91, 85, 78, 18))
     path = K.TEX/'rashult_top.jpg'
     image.save(path, quality=94)
-    laminate = M('ivory', rough=.39, image=path)
-    edge = M('edge_band', (.79, .774, .74), .41)
-    steel = M('pedestal', (.57, .58, .57), .39, .52)
+    laminate = K.material('ivory', rough=.39, image=path)
+    edge = K.material('edge_band', (.79, .774, .74), .41)
+    steel = K.material('pedestal', (.57, .58, .57), .39, .52)
     top = K.revolve('top', [(0, -.028), (.445, -.028), (.448, -.027), (.450, -.024),
                             (.450, -.003), (.4492, -.0012), (.447, 0), (0, 0)], edge, 96)
     K.fit_uv(K.paint(top, laminate, lambda c, n: n.z > .99), (-.45, -.45), (.45, .45))
@@ -145,14 +144,14 @@ def rashult_table():
 
 def _chair():
     """Office chair with pale five-star base and dark upholstered seat."""
-    alloy = M('chair_frame', (.75, .75, .72), .39, .32)
-    dark = M('castor_shell', (.21, .22, .218), .47)
+    alloy = K.material('chair_frame', (.75, .75, .72), .39, .32)
+    dark = K.material('castor_shell', (.21, .22, .218), .47)
     rng = np.random.default_rng(81)
     texture = K.TEX/'rashult_weave.jpg'
     y, x = np.indices((384, 384))
     weave = 4*((x+y) % 3)+rng.normal(0, 5, x.shape)
     Image.fromarray(np.clip([44, 51, 54]+weave[..., None], 0, 255).astype('uint8')).save(texture, quality=92)
-    cloth = M('upholstery', image=texture, rough=.84)
+    cloth = K.material('upholstery', image=texture, rough=.84)
     parts = [K.revolve('lift', [(0, .069), (.044, .069), (.044, .13), (.027, .15), (.027, .31),
                                (.018, .31), (.018, .415), (0, .415)], alloy, 16)]
     for i in range(5):
@@ -175,11 +174,11 @@ def _chair():
 
 def _packing():
     """Open shipping carton with folded flaps, a packing slip, and a yellow latch case."""
-    board = M('kraft', (.68, .505, .326), .82)
-    tape = M('packing_tape', (.56, .418, .268), .36)
-    yellow = M('tool_yellow', (.98, .68, .055), .38)
-    black = M('tool_case', (.08, .077, .068), .5)
-    paper = M('paper', (.88, .86, .79), .82)
+    board = K.material('kraft', (.68, .505, .326), .82)
+    tape = K.material('packing_tape', (.56, .418, .268), .36)
+    yellow = K.material('tool_yellow', (.98, .68, .055), .38)
+    black = K.material('tool_case', (.08, .077, .068), .5)
+    paper = K.material('paper', (.88, .86, .79), .82)
     carton = [K.box('box_bottom', (-.197, -.145, 0), (.197, .145, .005), board)]
     for s in (-1, 1):
         side = K.box('side', (-.195, -.002, 0), (.195, .002, .154), board)
@@ -205,7 +204,7 @@ def _packing():
         pen.line((x, 98, x, 212), fill='#202023', width=int(rng.integers(1, 5)))
     path = K.TEX/'rashult_ticket.png'
     label.save(path)
-    case[-1].data.materials[0] = M('case_ticket', image=path, rough=.65)
+    case[-1].data.materials[0] = K.material('case_ticket', image=path, rough=.65)
     K.fit_uv(case[-1], (-.136, -.079), (-.028, -.016))
     for x in (-.14, .14):
         case.append(K.box('catch', (x-.022, -.146, .064), (x+.022, -.13, .113), yellow, .004, 1))
@@ -218,7 +217,7 @@ def _packing():
             [K.move(ob, (.28, -1.47, 0), (0, 0, 167)) for ob in case])
 
 
-@model
+@K.model
 def rashult_room():
     """Dark flecked carpet, gathered drape and equipment around the assembly area."""
     rng = np.random.default_rng(161)
@@ -227,10 +226,10 @@ def rashult_room():
     rgb = np.clip(np.array([.265, .268, .244])+flecks[..., None], 0, 1)
     path = K.TEX/'rashult_carpet.jpg'
     Image.fromarray((rgb*255).astype('uint8')).save(path, quality=94)
-    carpet = M('loop_pile', rough=.95, image=path)
-    white = M('walls', (.813, .804, .765), .83)
-    linen = M('drape', (.615, .513, .456), .88)
-    trim = M('skirting', (.245, .233, .222), .58)
+    carpet = K.material('loop_pile', rough=.95, image=path)
+    white = K.material('walls', (.813, .804, .765), .83)
+    linen = K.material('drape', (.615, .513, .456), .88)
+    trim = K.material('skirting', (.245, .233, .222), .58)
     parts = [K.box_uv(K.box('floor', (-2.5, -2.5, -.1), (2.3, 2.1, 0), carpet), .93),
              K.box('ceiling', (-2.5, -2.5, 3.), (2.3, 2.1, 3.1), white)]
     for a, b in [((-2.5, -2.5), (2.3, -2.4)), ((-2.5, 2.), (2.3, 2.1)),
@@ -241,7 +240,7 @@ def rashult_room():
     drape = K.extrude('curtain', front+[(u, v+.006) for u, v in reversed(front)], .025, 2.77, linen)
     parts.append(K.move(drape, (.49, -2.196, 0)))
     # Broad twin diffusers, like the long white reflections in the castor.
-    panel = M('diffuser', (1., .991, .975), .45, emit=17.)
+    panel = K.material('diffuser', (1., .991, .975), .45, emit=17.)
     for x, y in [(-.61, -.67), (.58, .47)]:
         parts += [K.box('fitting', (x-.23, y-.63, 2.91), (x+.23, y+.63, 3.), white, .012, 1),
                   K.box('panel', (x-.21, y-.61, 2.9), (x+.21, y+.61, 2.91), panel, .004, 1)]

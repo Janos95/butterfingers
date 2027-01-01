@@ -1,22 +1,20 @@
 """Open pellet firebox and slotted baffle. Coordinates in the baffle plane."""
 import numpy as np
 from models import kit as K
-from models.furniture import _dense
-from models.kit import model
 
 
-@model
+@K.model
 def stove_baffle():
     stone=K.material('baffle',(.38,.31,.245),.79)
     outline=[(0,-.11),(.086,-.11),(.16,-.075),(.16,.075),(.086,.11),(0,.11)]
     plate=K.extrude('plate',outline,0,.008,stone,.0006,2)
     for y in [-.046,0,.046]:
         K.cut(plate,K.extrude('vent',K.rounded_rect((.137,y-.014),(.142,y+.014),.002,4),-.002,.012,stone))
-    _dense(plate,(0,-.110,0),(.16,.110,.008),(.009,.012,.010))
+    K.bisect(plate,(0,-.110,0),(.16,.110,.008),(.009,.012,.010))
     return [plate]
 
 
-@model
+@K.model
 def pellet_firebox():
     steel=K.material('frame',(.072,.066,.06),.44,.36)
     ash=K.material('ash',(.51,.43,.38),.85)
@@ -40,7 +38,7 @@ def pellet_firebox():
     return parts
 
 
-@model
+@K.model
 def firebox_base():
     x=np.array([-.092,.156])
     h=.317-.262/np.cos(np.radians(10))-x*np.tan(np.radians(10))

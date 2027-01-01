@@ -2,9 +2,6 @@
 from models import kit as K
 
 
-def mm(name, lo, hi, mat):
-    return K.box(name, [a*.001 for a in lo], [a*.001 for a in hi], mat)
-
 
 @K.model
 def pencil_bench():
@@ -36,10 +33,10 @@ def sharpener():
     bore = K.revolve('bore',[(0,-.002),(.00405,-.002),(.00405,.001),(.00405,.012),
                              (.0006,.029),(0,.029)],white,32)
     K.cut(body,K.move(bore,(0,0,.029),(-90,0,0)))
-    parts = [body,mm('spine',(-170,79,0),(45,101,22),black),
-             mm('anvil',(21,5,0),(45,79,40),black),
-             mm('heel',(-170,10,0),(-145,79,29),black),
-             mm('back',(-21,37,1),(21,72,56),black)]
+    parts = [body,K.box('spine', K.mm((-170,79,0)), K.mm((45,101,22)), black),
+             K.box('anvil', K.mm((21,5,0)), K.mm((45,79,40)), black),
+             K.box('heel', K.mm((-170,10,0)), K.mm((-145,79,29)), black),
+             K.box('back', K.mm((-21,37,1)), K.mm((21,72,56)), black)]
     for name,x0,x1,r in [('rod',-206,-25,5),('shoe',-25,-21,12)]:
         parts.append(K.move(K.revolve(name,[(0,x0*.001),(r*.001,x0*.001),(r*.001,x1*.001),(0,x1*.001)],steel,24),
                             (0,.021,.018),(0,90,0)))
@@ -50,4 +47,4 @@ def sharpener():
 
 @K.model
 def pencil_cube():
-    return [mm('cube',(-9,-9,0),(9,9,18),K.material('maple',(.72,.55,.39)))]
+    return [K.box('cube', K.mm((-9,-9,0)), K.mm((9,9,18)), K.material('maple',(.72,.55,.39)))]

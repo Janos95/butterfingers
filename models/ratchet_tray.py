@@ -3,7 +3,6 @@ import numpy as np
 from PIL import Image
 
 from models import kit as K
-from models.kit import TEX, model
 
 
 def _specks(path, rgb, spread=16, n=512, seed=1, grain=1):
@@ -34,10 +33,10 @@ def _pocket(name, wide, slot, y, x=0., mat=None):
     return K.extrude(name, o[::-1], -.01, .06, mat)
 
 
-@model
+@K.model
 def ratchet_foam(lo=(-.60, -.068), hi=(.050, .450)):
     """Grey-brown foam sheet on the trolley, with the cut-outs of the ratchets, the flash light, the driver, wrenches, pliers and sockets."""
-    mat = K.material('ratchet_foam', rough=.95, image=_specks(TEX/'ratchet_foam.png', (128, 119, 98), 13))
+    mat = K.material('ratchet_foam', rough=.95, image=_specks(K.TEX/'ratchet_foam.png', (128, 119, 98), 13))
     foam = K.extrude('foam', K.subdivide([(lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1])], .12), 0, FOAM, mat)
     cut = lambda n, *o: K.cut(foam, K.extrude(n, list(o), -.01, .06, mat))
     K.cut(foam, _pocket('a', WIDE, NARROW, 0, mat=mat))
@@ -56,28 +55,33 @@ def ratchet_foam(lo=(-.60, -.068), hi=(.050, .450)):
     return [K.box_uv(foam, .12)]
 
 
-@model
+@K.model
 def red_trolley(lo=(-.63, -.084), hi=(.125, .465), height=.86):
     """Red tool trolley with drawers, a rim round its top and a dark rubber mat on it. z = 0 is the mat."""
-    red, steel, dark = K.material('printer_red', (.62, .035, .045), .28), K.material('printer_alu', (.78, .79, .80), .3, .6), K.material('printer_black', (.03, .03, .032), .5)
+    red, steel = K.material('printer_red', (.62, .035, .045), .28), K.material('printer_alu', (.78, .79, .80), .3, .6)
+    dark = K.material('printer_black', (.03, .03, .032), .5)
     body = K.box('trolley', (lo[0], lo[1], -height+.13), (hi[0], hi[1], -.003), red, .006, 2)
     parts = [body]
     for n, a, b in (('front', (lo[0], lo[1], -.0031), (hi[0], lo[1]+.012, .009)), ('back', (lo[0], hi[1]-.010, -.0031), (hi[0], hi[1], .012)),
-                    ('left', (lo[0], lo[1]+.0121, -.0031), (lo[0]+.010, hi[1]-.0101, .012)), ('right', (hi[0]-.010, lo[1]+.0121, -.0031), (hi[0], hi[1]-.0101, .012))):
+                    ('left', (lo[0], lo[1]+.0121, -.0031), (lo[0]+.010, hi[1]-.0101, .012)),
+                    ('right', (hi[0]-.010, lo[1]+.0121, -.0031), (hi[0], hi[1]-.0101, .012))):
         parts.append(K.box('rim_'+n, a, b, red, .002, 2))
-    parts.append(K.box_uv(K.box('rubber', (lo[0]+.0102, lo[1]+.0122, -.0030), (hi[0]-.0102, hi[1]-.0102, 0), K.material('printer_ribs', rough=.7, image=_ribs(TEX/'printer_ribs.png'))), .10))
+    parts.append(K.box_uv(K.box('rubber', (lo[0]+.0102, lo[1]+.0122, -.0030), (hi[0]-.0102, hi[1]-.0102, 0),
+                                K.material('printer_ribs', rough=.7, image=_ribs(K.TEX/'printer_ribs.png'))), .10))
     for k in range(5):
         z = -.075-k*.115
         parts.append(K.box(f'drawer_{k}', (lo[0]+.03, lo[1]-.008, z-.05), (hi[0]-.05, lo[1]-.0001, z+.040), red, .003, 2))
         parts.append(K.box(f'grip_{k}', (lo[0]+.03, lo[1]-.018, z+.022), (hi[0]-.05, lo[1]-.0081, z+.040), steel, .003, 2))
-    bar = K.sweep('bar', [(hi[0]+.001, lo[1]+.05, -.05), (hi[0]+.05, lo[1]+.06, -.03), (hi[0]+.055, lo[1]+.10, -.02), (hi[0]+.055, hi[1]-.10, -.02), (hi[0]+.05, hi[1]-.06, -.03), (hi[0]+.001, hi[1]-.05, -.05)], K.circle(.011, 12), red, up=(0, 0, 1))
+    bar = K.sweep('bar', [(hi[0]+.001, lo[1]+.05, -.05), (hi[0]+.05, lo[1]+.06, -.03), (hi[0]+.055, lo[1]+.10, -.02),
+                          (hi[0]+.055, hi[1]-.10, -.02), (hi[0]+.05, hi[1]-.06, -.03),
+                          (hi[0]+.001, hi[1]-.05, -.05)], K.circle(.011, 12), red, up=(0, 0, 1))
     parts.append(bar)
     for i, (x, y) in enumerate(((lo[0]+.07, lo[1]+.07), (hi[0]-.07, lo[1]+.07), (lo[0]+.07, hi[1]-.07), (hi[0]-.07, hi[1]-.07))):
         parts.append(K.box(f'wheel_{i}', (x-.02, y-.05, -height), (x+.02, y+.05, -height+.129), dark, .01, 2))
     return parts
 
 
-@model
+@K.model
 def ratchet(long=LONG, thick=THICK, socket=(.0090, .030)):
     """Polished 3/8 inch ratchet with a socket on it, lying on its back: z = 0 is the flat of the head, the socket points up. The tip of the head at x = 0, the handle towards -x."""
     chrome, dark = K.material('printer_chrome', (.80, .81, .83), .16, .95), K.material('printer_plate', (.12, .125, .13), .3, .6)
@@ -92,19 +96,23 @@ def ratchet(long=LONG, thick=THICK, socket=(.0090, .030)):
         a, b = (NECK+(TAIL-NECK)*s)/2, (.0090+(.0110-.0090)*s)/2
         e = np.sqrt(max(.02, 1-max(0, (-x-long+.006)/.006)**2))
         a, b = a*e, b*e
-        loops.append([(float(x), y, thick/2+z) for y, z in ((a*abs(np.cos(t))**.75*np.sign(np.cos(t)), b*abs(np.sin(t))**.75*np.sign(np.sin(t))) for t in np.arange(16)*np.pi/8+.0001)])
+        loops.append([(float(x), y, thick/2+z) for y, z in ((a*abs(np.cos(t))**.75*np.sign(np.cos(t)),
+                b*abs(np.sin(t))**.75*np.sign(np.sin(t))) for t in np.arange(16)*np.pi/8+.0001)])
     body = K.join(head, K.loft('handle', loops, chrome))
     r, h = socket
-    sock = K.revolve('socket', [(0, thick-.001), (r-.001, thick-.001), (r-.0010, thick+.004), (r, thick+.0045), (r, thick+.013), (r, thick+h-.001), (r-.001, thick+h), (r-.0022, thick+h), (r-.0022, thick+h-.012), (0, thick+h-.012)], chrome, 24)
+    sock = K.revolve('socket', [(0, thick-.001), (r-.001, thick-.001), (r-.0010, thick+.004), (r, thick+.0045),
+                                (r, thick+.013), (r, thick+h-.001), (r-.001, thick+h), (r-.0022, thick+h),
+                                (r-.0022, thick+h-.012), (0, thick+h-.012)], chrome, 24)
     K.join(body, K.move(sock, (-.021, 0, 0)))
     K.paint(body, dark, lambda c, n: n[2] > .9 and abs(c[2]-thick) < 1e-4 and -.040 < c[0] < -.007)
     return [body]
 
 
-@model
+@K.model
 def red_driver():
     """Red and black impact driver lying on its side, bit towards +x. Origin on the foam under the middle of its body."""
-    red, black, grey = K.material('printer_drv_red', (.75, .05, .05), .4), K.material('printer_drv_black', (.035, .035, .04), .5), K.material('printer_drv_grey', (.62, .62, .61), .35, .3)
+    red, black = K.material('printer_drv_red', (.75, .05, .05), .4), K.material('printer_drv_black', (.035, .035, .04), .5)
+    grey = K.material('printer_drv_grey', (.62, .62, .61), .35, .3)
     turn = lambda ob, x: K.move(ob, (x, 0, .034), (0, 90, 0))
     parts = [turn(K.revolve('driver', [(0, 0), (.024, 0), (.030, .006), (.032, .02), (.032, .085), (.030, .088), (0, .088)], black, 32), -.085),
              turn(K.revolve('nose', [(0, 0), (.0305, 0), (.027, .020), (.018, .042), (.012, .046), (0, .046)], grey, 32), .0032),
@@ -116,20 +124,22 @@ def red_driver():
     return parts
 
 
-@model
+@K.model
 def flat_flashlight():
     """Flat black flash light."""
     black = K.material('printer_drv_black', (.035, .035, .04), .5)
     return [K.box('light', (-.052, -.018, 0), (.030, .018, .022), black, .008, 3), K.box('clip', (.0302, -.014, .002), (.052, .014, .018), black, .003, 2)]
 
 
-@model
+@K.model
 def wrench(long=.19, open_=.012):
     """Combination spanner lying flat, ring end towards -x. Origin under its middle."""
     chrome = K.material('printer_chrome', (.80, .81, .83), .16, .95)
     h, r = .005, open_
     w = K.box('wrench', (-long/2+r*.6, -.004, .0008), (long/2-r*.6, .004, h-.0008), chrome, .001, 2)
-    K.join(w, K.revolve('ring', [(r*.62, 0), (r, 0), (r, h*1.2), (r*.62, h*1.2)], chrome, 32) if False else K.move(K.revolve('ring', [(r*.62, 0), (r, 0), (r, h*1.2), (r*.62, h*1.2)], chrome, 32), (-long/2+r, 0, 0)))
+    K.join(w, K.revolve('ring', [(r*.62, 0), (r, 0), (r, h*1.2), (r*.62, h*1.2)], chrome,
+                        32) if False else K.move(K.revolve('ring', [(r*.62, 0), (r, 0), (r, h*1.2), (r*.62, h*1.2)], chrome, 32),
+                        (-long/2+r, 0, 0)))
     j = K.extrude('jaw', K.circle(r*1.05, 28), 0, h, chrome)
     K.cut(j, K.box('mouth', (0, -r*.5, -.01), (r*2, r*.5, .02), chrome))
     return [K.join(w, K.move(j, (long/2-r, 0, 0), (0, 0, 15)))]

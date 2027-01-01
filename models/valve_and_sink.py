@@ -6,10 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K, textures as T
-from models.doors import hinged
-from models.kitchen_robot_stand import slab
-from models.lab_tableware import _weave, cut_up
-from models.kit import TEX, model
+from models.lab_tableware import _weave
 
 
 def _grid_box(name, lo, hi, mat, step=.008):
@@ -73,7 +70,7 @@ def _valve_door_tex(path):
     return path
 
 
-@model
+@K.model
 def valve_box(width=.650, height=.650, depth=.220, thick=.014):
     """Recessed white metal wall box for a fire department valve with a right-hinged door.
     Origin at bottom of piano hinge (0, 0, 0); +y into wall recess, -y into room, closed door along -x to -width."""
@@ -84,7 +81,7 @@ def valve_box(width=.650, height=.650, depth=.220, thick=.014):
     brass = K.material('valve_valve_brass', (.54, .44, .16), .35, .75)
     red = K.material('valve_valve_red', (.56, .08, .06), .45)
     steel = K.material('valve_valve_steel', (.48, .49, .50), .35, .80)
-    face_tex = K.material('valve_valve_face', rough=.38, image=_valve_door_tex(TEX / 'valve_valve_door.png'))
+    face_tex = K.material('valve_valve_face', rough=.38, image=_valve_door_tex(K.TEX / 'valve_valve_door.png'))
 
     flange, ft = .046, .010
     parts = [
@@ -106,7 +103,8 @@ def valve_box(width=.650, height=.650, depth=.220, thick=.014):
     vx, vy = -width * 0.56, .125
     parts += [
         K.move(K.revolve('valve_flange', [(0, .002), (.042, .002), (.042, .016), (.024, .018), (.024, .090), (0, .090)], red, 28), (vx, vy, .002)),
-        K.move(K.revolve('valve_body', [(0, .090), (.026, .090), (.036, .115), (.036, .205), (.022, .225), (.014, .225), (.014, .290), (0, .290)], brass, 28), (vx, vy, .002)),
+        K.move(K.revolve('valve_body', [(0, .090), (.026, .090), (.036, .115), (.036, .205), (.022, .225), (.014, .225), (.014, .290), (0, .290)], brass, 28),
+               (vx, vy, .002)),
         K.move(K.revolve('valve_cap', [(0, 0), (.036, 0), (.038, .012), (.034, .022), (0, .022)], steel, 24), (vx + .035, vy - .015, .165), (90, 0, -25)),
         K.move(K.revolve('valve_wheel', [(.038, -.007), (.054, -.007), (.054, .007), (.038, .007)], red, 32), (vx, vy, .295)),
         K.move(K.box('wheel_spoke_a', (-.044, -.005, -.004), (.044, .005, .004), red), (vx, vy, .295)),
@@ -133,17 +131,17 @@ def valve_box(width=.650, height=.650, depth=.220, thick=.014):
     door = K.join(K.join(door, stem), lever)
     door.name = 'door'
 
-    return parts + [door], {'door': hinged(door, (0., 0., 0.), (0., radians(96.)), 0., (0., 0., 1.))}
+    return parts + [door], {'door': K.hinged(door, (0., 0., 0.), (0., radians(96.)), 0., (0., 0., 1.))}
 
 
-@model
+@K.model
 def valve_hall(width=.650, height=.650, ground=-.88):
     """Hallway wall with recessed opening for valve_box, corner opening into a carpeted corridor on +x,
     electrical outlet below, and low bench with teal cushions on the left (-x). Origin matches valve_box."""
     wall = K.material('valve_hall_wall', (.66, .66, .61), .82)
     wall_bright = K.material('valve_hall_far', (.80, .81, .78), .80)
     trim = K.material('valve_baseboard', (.14, .13, .12), .55)
-    carpet = K.material('valve_hall_carpet', rough=.96, image=_weave(TEX / 'valve_hall_carpet.jpg', [.14, .15, .17], [.08, .085, .095], 12))
+    carpet = K.material('valve_hall_carpet', rough=.96, image=_weave(K.TEX / 'valve_hall_carpet.jpg', [.14, .15, .17], [.08, .085, .095], 12))
     bench_mat = K.material('valve_bench', (.68, .69, .66), .85)
     teal = K.material('valve_pillow_teal', (.04, .34, .42), .90)
     outlet = K.material('valve_outlet', (.78, .79, .76), .45)
@@ -173,7 +171,7 @@ def valve_hall(width=.650, height=.650, ground=-.88):
         K.box('wall_side_l', (xl - .12, -2.6, ground), (xl, .26, h), wall),
         K.box('wall_back_arm', (xl - .12, -2.72, ground), (2.65, -2.60, h), wall),
         # Floor and ceiling
-        slab('floor', (xl - .12, -2.72, ground - .08), (2.65, 2.70, ground), carpet, .9, 0),
+        K.slab('floor', (xl - .12, -2.72, ground - .08), (2.65, 2.70, ground), carpet, .9, 0),
         K.box('ceiling', (xl - .12, -2.72, h), (2.65, 2.70, h + .08), wall_bright),
         # Dark baseboards
         K.box('base_front', (xl, -.004, ground + .001), (xr + .002, .003, ground + .10), trim),
@@ -190,7 +188,7 @@ def valve_hall(width=.650, height=.650, ground=-.88):
         K.box('light_1', (0.6, 1.0, h - .02), (1.8, 2.0, h - .001), lamp, .004, 1),
         K.box('light_2', (-1.0, -2.2, h - .02), (0.4, -1.6, h - .001), lamp, .004, 1),
     ]
-    cut_up(parts)
+    K.cut_up(parts)
     return parts
 
 
@@ -210,14 +208,14 @@ def _bar_handle(name, x0, x1, y_face, z, mat, r=.0055, stand=.030):
     return K.sweep(name, path, K.circle(r, 12), mat, up=(0, 0, 1))
 
 
-@model
+@K.model
 def valve_green_kitchen(door_w=.294, door_h=.598, thick=.018, ground=-.92, again=False):
     """IRIS office kitchen with sage-green side wall, stainless-steel counter, wooden lower cupboards,
     microwave, toaster, and paper towel roll. Origin at top-left hinge corner of the leftmost door (0, 0, 0);
     +x runs right along the counter, +y goes into the cabinet, -y toward the room/arm.
     again: measured a second time, with both cameras fitted together: a front 60 cm wide after the second door, the appliances where they stand, the first door turning about its
     outer edge as these hinges do."""
-    wood = K.material('valve_cupboard_wood', rough=.38, image=_birch_wood(TEX / 'valve_cupboard_wood.jpg'))
+    wood = K.material('valve_cupboard_wood', rough=.38, image=_birch_wood(K.TEX / 'valve_cupboard_wood.jpg'))
     steel = K.material('valve_counter_steel', (.58, .59, .60), .28, .85)
     chrome = K.material('valve_chrome', (.76, .77, .78), .22, .92)
     green = K.material('valve_wall_green', (.26, .35, .26), .85)
@@ -256,7 +254,8 @@ def valve_green_kitchen(door_w=.294, door_h=.598, thick=.018, ground=-.92, again
     for i in range(1, 6):
         x0, x1 = i * pitch, i * pitch + door_w
         if again:
-            x0, x1 = [(pitch, pitch + door_w), (2 * pitch, 2 * pitch + .597), (2 * pitch + .6, 3 * pitch + .597), (3 * pitch + .6, 4 * pitch + .597), (4 * pitch + .6, 2.20)][i - 1]
+            x0, x1 = [(pitch, pitch + door_w), (2 * pitch, 2 * pitch + .597), (2 * pitch + .6, 3 * pitch + .597),
+                      (3 * pitch + .6, 4 * pitch + .597), (4 * pitch + .6, 2.20)][i - 1]
         parts.append(K.box_uv(K.box(f'door_{i+1}', (x0, -thick, -door_h), (x1, -.001, -.001), wood, .0015, 1), .6))
         hx0, hx1 = (x0 + .035, x0 + .195) if i % 2 == 1 else (x1 - .195, x1 - .035)
         if again:
@@ -278,10 +277,13 @@ def valve_green_kitchen(door_w=.294, door_h=.598, thick=.018, ground=-.92, again
         del parts[first:first + 4]
         parts += [K.move(ob, (.037, .133, .0365), (0, 0, 6.2)) for ob in (
             K.box('mw_body', (0, .012, 0), (.478, .39, .285), black, .005, 2), K.box('mw_trim', (0, 0, .005), (.385, .0115, .058), steel, .002, 1),
-            K.box('mw_glass', (.007, .002, .060), (.382, .0115, .275), gloss, .002, 1), K.box('mw_panel', (.387, .002, .005), (.475, .0115, .275), black, .002, 1),
+            K.box('mw_glass', (.007, .002, .060), (.382, .0115, .275), gloss, .002, 1),
+            K.box('mw_panel', (.387, .002, .005), (.475, .0115, .275), black, .002, 1),
             K.box('mw_label_0', (.399, .0008, .187), (.465, .0021, .222), white), K.box('mw_label_1', (.399, .0008, .095), (.465, .0021, .123), white))]
-        K.move(parts[first], (.035, .02, 0)); K.move(parts[first + 1], (.035, .02, 0))
-        parts[first + 2] = K.move(K.revolve('paper_towel', [(0, 0), (.063, 0), (.063, .20), (.022, .20), (.022, .005), (0, .005)], white, 32), (.94, .355, .0365))
+        K.move(parts[first], (.035, .02, 0))
+        K.move(parts[first + 1], (.035, .02, 0))
+        parts[first + 2] = K.move(K.revolve('paper_towel', [(0, 0), (.063, 0), (.063, .20), (.022, .20), (.022, .005), (0, .005)], white, 32),
+                                  (.94, .355, .0365))
     # Room walls, floor, ceiling, lights
     h = 1.95
     parts += [
@@ -290,12 +292,12 @@ def valve_green_kitchen(door_w=.294, door_h=.598, thick=.018, ground=-.92, again
         K.box('wall_right', (2.21, -2.5, ground), (2.40, .66, h), white),
         K.box('wall_behind', (-.14, -2.62, ground), (2.40, -2.50, h), green),
         K.box('base_left', (-.0158, -2.5, ground + .001), (-.008, -.016, ground + .10), dark),
-        slab('floor', (-.14, -2.62, ground - .08), (2.40, .78, ground), tile, .9, 0),
+        K.slab('floor', (-.14, -2.62, ground - .08), (2.40, .78, ground), tile, .9, 0),
         K.box('ceiling', (-.14, -2.62, h), (2.40, .78, h + .08), white),
         K.box('light_0', (.2, -.8, h - .02), (1.0, -.2, h - .001), lamp, .004, 1),
         K.box('light_1', (1.2, -.8, h - .02), (2.0, -.2, h - .001), lamp, .004, 1),
     ]
-    cut_up(parts)
+    K.cut_up(parts)
 
     # Hinged Door 1 in its local frame around hinge at (0, 0, 0):
     # Closed at q=0 along +x; axis=[0, 0, -1] swings door outward into -y (toward arm) for q > 0.
@@ -307,10 +309,10 @@ def valve_green_kitchen(door_w=.294, door_h=.598, thick=.018, ground=-.92, again
     door.name = 'door'
     pin = (0., -.016, 0.) if again else (0., 0., 0.)
     K.move(door, tuple(-x for x in pin))
-    return parts + [door], {'door': hinged(door, pin, (0., radians(105.)), 0., (0., 0., -1.))}
+    return parts + [door], {'door': K.hinged(door, pin, (0., radians(105.)), 0., (0., 0., -1.))}
 
 
-@model
+@K.model
 def white_sink_kitchen(drawer_open=0., plate=True, rack_box=False, ground=-.96):
     """IRIS white office kitchen with stainless steel sink, swivel chrome faucet, white wire dish drying rack,
     plates, and top-left sliding drawer. Origin on the white countertop under the faucet base (0, 0, 0);
@@ -319,7 +321,7 @@ def white_sink_kitchen(drawer_open=0., plate=True, rack_box=False, ground=-.96):
     wall = K.material('valve_sink_wall', (.74, .75, .72), .82)
     steel = K.material('valve_sink_steel', (.58, .59, .60), .24, .88)
     chrome = K.material('valve_sink_chrome', (.78, .79, .80), .18, .94)
-    wood_in = K.material('valve_drw_wood', rough=.45, image=_birch_wood(TEX / 'valve_cupboard_wood.jpg'))
+    wood_in = K.material('valve_drw_wood', rough=.45, image=_birch_wood(K.TEX / 'valve_cupboard_wood.jpg'))
     rack_w = K.material('valve_rack_white', (.86, .87, .86), .35)
     blue_lbl = K.material('valve_rack_blue', (.42, .68, .82), .55)
     plate_w = K.material('valve_plate_white', (.86, .86, .84), .18)
@@ -361,10 +363,12 @@ def white_sink_kitchen(drawer_open=0., plate=True, rack_box=False, ground=-.96):
         K.box('soap_disp', (.18, .01, .25), (.32, .095, .52), black, .01, 2),
     ]
     if plate:
-        parts.append(K.move(K.revolve('sink_plate', [(0, .004), (.075, .004), (.115, .018), (.115, .022), (.075, .008), (0, .008)], plate_w, 36), (.10, -.25, sd + .001)))
+        parts.append(K.move(K.revolve('sink_plate', [(0, .004), (.075, .004), (.115, .018), (.115, .022), (.075, .008), (0, .008)], plate_w, 36),
+                            (.10, -.25, sd + .001)))
     if rack_box:
         # Clear container resting in left sink during tap recording
-        parts.append(K.move(K.box('sink_box', (-.07, -.05, 0), (.07, .05, .09), K.material('valve_clear_pale', (.80, .82, .83), .35), .005, 1), (-.16, -.26, sd + .001), (0, 0, 22)))
+        parts.append(K.move(K.box('sink_box', (-.07, -.05, 0), (.07, .05, .09), K.material('valve_clear_pale', (.80, .82, .83), .35), .005, 1),
+                            (-.16, -.26, sd + .001), (0, 0, 22)))
 
     # White wire dish drying rack on left counter: x in [-0.95, -0.49], y in [-0.335, -0.05]
     rx0, rx1, ry0, ry1 = -.95, -.49, -.335, -.05
@@ -415,12 +419,12 @@ def white_sink_kitchen(drawer_open=0., plate=True, rack_box=False, ground=-.96):
         K.box('wall_behind', (-1.8, -2.62, ground), (1.8, -2.50, h), wall),
         K.box('upper_cab_l', (-1.15, -.22, .56), (-.62, cy1, 1.35), white, .002, 1),
         K.box('upper_cab_r', (.38, -.22, .56), (1.05, cy1, 1.35), white, .002, 1),
-        slab('floor', (-1.8, -2.62, ground - .08), (1.8, cy1 + .12, ground), tile, .9, 0),
+        K.slab('floor', (-1.8, -2.62, ground - .08), (1.8, cy1 + .12, ground), tile, .9, 0),
         K.box('ceiling', (-1.8, -2.62, h), (1.8, cy1 + .12, h + .08), white),
         K.box('light_0', (-.8, -1.0, h - .02), (.0, -.3, h - .001), lamp, .004, 1),
         K.box('light_1', (.2, -1.0, h - .02), (1.0, -.3, h - .001), lamp, .004, 1),
     ]
-    cut_up(parts)
+    K.cut_up(parts)
 
     # Joint 1: Swivel chrome spout (hinge around +z at (0, 0, 0); q=0 points straight toward -y; +q turns RIGHT toward +x)
     spout_path = K.smooth([
@@ -446,13 +450,13 @@ def white_sink_kitchen(drawer_open=0., plate=True, rack_box=False, ground=-.96):
     drawer.name = 'drawer'
 
     joints = {
-        'tap': hinged(spout, (0., 0., 0.), (radians(-80.), radians(80.)), 0., (0., 0., 1.)),
+        'tap': K.hinged(spout, (0., 0., 0.), (radians(-80.), radians(80.)), 0., (0., 0., 1.)),
         'drawer': dict(joint='slide', axis=[0., -1., 0.], limits=[0., .25], q0=float(drawer_open)),
     }
     return parts + [spout, drawer], joints
 
 
-@model
+@K.model
 def valve_tongs():
     """Black rigid plastic kitchen tongs, 215 mm long along +x; narrow 9 mm rear stem at x in [-0.075, +0.015]
     splitting into two angled arms to x = +0.140. Origin at grip point, z = 0 on table."""
@@ -467,7 +471,7 @@ def valve_tongs():
     return [tongs]
 
 
-@model
+@K.model
 def clear_pitcher():
     """Translucent frosted plastic container/pitcher (~160x105x100 mm) lying on its side with open mouth toward +x.
     Solid pale-grey material (no transparency in renderer). Top rim has 5.5 mm wall with 4.5 mm vertex spacing."""
@@ -491,7 +495,7 @@ def clear_pitcher():
 # ---------------------------------------------------------------------------
 # Room D (2023-05-18): White kitchen unit with top-right drawer & mint lid
 # ---------------------------------------------------------------------------
-@model
+@K.model
 def valve_white_unit(drawer_open=.0, cup_on_right=False, ground=-.88, bar_h=.004, rows=0):
     """White office kitchen counter unit (IRIS 2023-05-18).
     Origin on countertop directly above closed top drawer center; +y into counter/wall, -y out toward arm,
@@ -500,8 +504,8 @@ def valve_white_unit(drawer_open=.0, cup_on_right=False, ground=-.88, bar_h=.004
     white = K.material('valve_wu_white', (.84, .84, .82), .48)
     ctr_w = K.material('valve_wu_ctr', (.87, .87, .85), .36)
     wall = K.material('valve_wu_wall', (.74, .75, .72), .82)
-    wood_in = K.material('valve_wu_wood_in', rough=.65, image=TEX / 'oak_ply.jpg')
-    floor_m = K.material('valve_wu_floor', rough=.72, image=TEX / 'epoxy_grey.jpg')
+    wood_in = K.material('valve_wu_wood_in', rough=.65, image=K.TEX / 'oak_ply.jpg')
+    floor_m = K.material('valve_wu_floor', rough=.72, image=K.TEX / 'epoxy_grey.jpg')
     chrome = K.material('valve_wu_chrome', (.76, .78, .80), .20, .88)
     steel = K.material('valve_wu_steel', (.58, .60, .62), .30, .80)
     teal = K.material('valve_wu_teal', (.20, .52, .56), .38)
@@ -550,15 +554,16 @@ def valve_white_unit(drawer_open=.0, cup_on_right=False, ground=-.88, bar_h=.004
         K.box('poster', (.244, -.45, .15), (.250, .40, .82), poster_m),
         K.box('wall_left', (-1.8, -2.0, ground), (-1.42, cy1 + .12, 1.95), wall),
         K.box('wall_behind', (-1.8, -2.12, ground), (1.4, -2.00, 1.95), wall),
-        slab('floor', (-1.8, -2.12, ground - .08), (1.4, cy1 + .12, ground), floor_m, .9, 0),
+        K.slab('floor', (-1.8, -2.12, ground - .08), (1.4, cy1 + .12, ground), floor_m, .9, 0),
         K.box('ceiling', (-1.8, -2.12, 1.95), (1.4, cy1 + .12, 2.03), white),
         K.box('light_0', (-.9, -.9, 1.93), (-.1, -.2, 1.949), lamp, .004, 1),
         K.box('light_1', (.1, -.9, 1.93), (.8, -.2, 1.949), lamp, .004, 1),
     ]
     # Bright cyan plastic cup (different spot in open vs lid recordings)
     cup_xy = (-.14, .18) if cup_on_right else (-.50, .32)
-    parts.append(K.move(K.revolve('cyan_cup', [(0, 0), (.030, 0), (.042, .115), (.039, .115), (.028, .005), (0, .005)], cyan, 24), (cup_xy[0], cup_xy[1], .0002)))
-    cut_up(parts)
+    parts.append(K.move(K.revolve('cyan_cup', [(0, 0), (.030, 0), (.042, .115), (.039, .115), (.028, .005), (0, .005)], cyan, 24),
+                        (cup_xy[0], cup_xy[1], .0002)))
+    K.cut_up(parts)
 
     # Top sliding drawer (axis=[0, -1, 0], q=0 flush at y=-0.008, q>0 pulled out toward -y)
     dy_f = -.008
@@ -567,7 +572,8 @@ def valve_white_unit(drawer_open=.0, cup_on_right=False, ground=-.88, bar_h=.004
     bh = float(bar_h) / 2.
     d_hbar = K.box('wu_drw_hbar', (-.085, dy_f - .025, -.128 - bh), (.085, dy_f - .019, -.128 + bh), chrome)
     if rows:
-        ring = [(u, v) for u, v in ((-.025, -bh+.0006), (-.0244, -bh), (-.0196, -bh), (-.019, -bh+.0006), (-.019, bh-.0006), (-.0196, bh), (-.0244, bh), (-.025, bh-.0006))]
+        ring = [(u, v) for u, v in ((-.025, -bh+.0006), (-.0244, -bh), (-.0196, -bh), (-.019, -bh+.0006), (-.019, bh-.0006),
+                 (-.0196, bh), (-.0244, bh), (-.025, bh-.0006))]
         d_hbar = K.loft('wu_drw_hbar', [[(-.085+.170*i/rows, dy_f+u, -.128+v) for u, v in ring] for i in range(rows+1)], chrome)
     d_hst_l = K.box('wu_drw_hstl', (-.085, dy_f - .019, -.128 - bh), (-.076, dy_f + .0002, -.128 + bh), chrome)
     d_hst_r = K.box('wu_drw_hstr', (.076, dy_f - .019, -.128 - bh), (.085, dy_f + .0002, -.128 + bh), chrome)
@@ -587,7 +593,7 @@ def valve_white_unit(drawer_open=.0, cup_on_right=False, ground=-.88, bar_h=.004
     return parts + [drawer], joints
 
 
-@model
+@K.model
 def mint_lid():
     """Pale mint-white round lid/juicer cover (~90 mm base diameter, 70 mm tall) with central dome/knob
     ~44.6 mm diameter at grip height (matches 44.9 mm measured DROID jaw width)."""
@@ -605,7 +611,7 @@ def mint_lid():
 # ---------------------------------------------------------------------------
 # Room E (2023-05-25): White lab bench with recessed outlet slots, wooden drawer
 # ---------------------------------------------------------------------------
-@model
+@K.model
 def white_lab_bench(drawer_open=.275, book=True, teal_box=True, stapler=True, ground=-.96, drw_bot=-.158):
     """White laboratory bench with two recessed dark outlet slots, wooden top drawer, and white cabinets (IRIS 2023-05-25).
     Origin on countertop front edge centered above the drawer; +y into bench (closing), -y out toward arm,
@@ -613,8 +619,8 @@ def white_lab_bench(drawer_open=.275, book=True, teal_box=True, stapler=True, gr
     white = K.material('valve_lb_white', (.84, .85, .84), .46)
     ctr_w = K.material('valve_lb_ctr', (.86, .87, .86), .36)
     wall = K.material('valve_lb_wall', (.74, .76, .71), .82)
-    wood_in = K.material('valve_lb_wood_in', rough=.65, image=TEX / 'oak_ply.jpg')
-    floor_m = K.material('valve_lb_floor', rough=.74, image=TEX / 'epoxy_grey.jpg')
+    wood_in = K.material('valve_lb_wood_in', rough=.65, image=K.TEX / 'oak_ply.jpg')
+    floor_m = K.material('valve_lb_floor', rough=.74, image=K.TEX / 'epoxy_grey.jpg')
     chrome = K.material('valve_lb_chrome', (.72, .74, .76), .24, .85)
     dark = K.material('valve_lb_dark', (.08, .08, .09), .55)
     slot_rim = K.material('valve_lb_srim', (.46, .48, .50), .35, .65)
@@ -648,7 +654,7 @@ def white_lab_bench(drawer_open=.275, book=True, teal_box=True, stapler=True, gr
         K.box('wall_left', (-1.5, -2.0, ground), (-1.38, cy1 + .12, 1.95), wall),
         K.box('wall_right', (1.88, -2.0, ground), (2.0, cy1 + .12, 1.95), wall),
         K.box('wall_behind', (-1.5, -2.12, ground), (2.0, -2.00, 1.95), wall),
-        slab('floor', (-1.5, -2.12, ground - .08), (2.0, cy1 + .12, ground), floor_m, .9, 0),
+        K.slab('floor', (-1.5, -2.12, ground - .08), (2.0, cy1 + .12, ground), floor_m, .9, 0),
         K.box('ceiling', (-1.5, -2.12, 1.95), (2.0, cy1 + .12, 2.03), white),
         K.box('light_0', (-.6, -.9, 1.93), (.2, -.2, 1.949), lamp, .004, 1),
         K.box('light_1', (.4, -.9, 1.93), (1.2, -.2, 1.949), lamp, .004, 1),
@@ -669,7 +675,7 @@ def white_lab_bench(drawer_open=.275, book=True, teal_box=True, stapler=True, gr
         ]
     if stapler:
         parts.append(K.move(K.box('stapler', (-.065, -.018, .0002), (.065, .018, .042), beige, .003, 1), (-.06, .34, 0.), (0, 0, -25)))
-    cut_up(parts)
+    K.cut_up(parts)
 
     # Sliding wooden drawer with white front face (axis=[0, -1, 0], q=0 closed at y=-0.012, q>0 pulled out toward -y)
     dy_f = -.012
@@ -691,7 +697,7 @@ def white_lab_bench(drawer_open=.275, book=True, teal_box=True, stapler=True, gr
     return parts + [drawer], joints
 
 
-@model
+@K.model
 def red_pen():
     """Metallic dark-red ballpoint pen (~126 mm long along +x, 12.6 mm gripped diameter matching 12.6-15.0 mm
     measured DROID jaw width; flat bottom so it rests steadily in the drawer). Origin at grip center, z = 0 on surface."""
@@ -708,7 +714,7 @@ def red_pen():
     return [ob]
 
 
-@model
+@K.model
 def staples_box():
     """Black Bostitch staples box (~105 mm long along +x, 37.6 mm gripped width along y matching 37.9 mm measured DROID gap,
     24 mm tall). Grid-subdivided sides so jaws never sink in."""

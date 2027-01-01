@@ -1,14 +1,10 @@
 """(DROID TRI+52ca9b6a: dining room bins, bedroom basket & iron, kitchen brush)."""
-from math import cos, pi, radians, sin
+from math import cos, pi, sin
 
 import bmesh
-from mathutils import Vector
 import numpy as np
 
 from models import kit as K, textures as T
-from models.kitchen_robot_stand import slab
-from models.lab_tableware import cut_up
-from models.kit import TEX, model
 
 
 def _wood_dark(path):
@@ -37,7 +33,7 @@ def _brick_tan(path):
     return T._save(path, np.clip(img*(.88+.22*grain[..., None]), 0, 1))
 
 
-@model
+@K.model
 def black_bin(r_bot=.094, r_top=.146, height=.270, wall=.0040, lip=.0115):
     """Matte black tapered round plastic wastebasket with rolled outer rim (~4-5 mm mesh spacing near rim). Origin at center of bottom (z=0)."""
     black = K.material('black_bin', (.028, .030, .033), .38)
@@ -65,7 +61,7 @@ def black_bin(r_bot=.094, r_top=.146, height=.270, wall=.0040, lip=.0115):
     return [K.revolve('bin', prof, black, 144)]
 
 
-@model
+@K.model
 def dining_white_bin(a_bot=.086, b_bot=.066, a_top=.118, b_top=.095, height=.308, dip=.013, wall=.0045, lip=.0060):
     """Frosted-white oval tapered Rubbermaid wastebasket with gentle saddle rim (~4-5 mm mesh spacing near rim).
     Origin at center of bottom (z=0), major axis along x."""
@@ -132,20 +128,20 @@ def dining_white_bin(a_bot=.086, b_bot=.066, a_top=.118, b_top=.095, height=.308
     return [ob]
 
 
-@model
+@K.model
 def dark_dining_table(x0=.30, x1=1.62, y0=-.46, y1=.58, top_t=.040, ground=-.736):
     """Dark matte espresso wooden dining table of TRI 2023-12-13. Origin at z=0 = tabletop surface."""
-    wood = K.material('dining_bins_dining_wood', rough=.42, image=_wood_dark(TEX/'dining_bins_dining_wood.jpg'))
+    wood = K.material('dining_bins_dining_wood', rough=.42, image=_wood_dark(K.TEX/'dining_bins_dining_wood.jpg'))
     cloth = K.material('dining_bins_white_cloth', (.84, .84, .82), .88)
     blue_box = K.material('dining_bins_blue_box', (.09, .24, .54), .48)
     parts = [
-        slab('top', (x0, y0, -top_t), (x1, y1, 0.), wood, .45, .002, 1),
+        K.slab('top', (x0, y0, -top_t), (x1, y1, 0.), wood, .45, .002, 1),
         K.box('leg_0', (x0+.05, y0+.05, ground), (x0+.12, y0+.12, -top_t-.0002), wood),
         K.box('leg_1', (x1-.12, y0+.05, ground), (x1-.05, y0+.12, -top_t-.0002), wood),
         K.box('leg_2', (x0+.05, y1-.12, ground), (x0+.12, y1-.05, -top_t-.0002), wood),
         K.box('leg_3', (x1-.12, y1-.12, ground), (x1-.05, y1-.05, -top_t-.0002), wood),
     ]
-    cut_up(parts)
+    K.cut_up(parts)
     parts += [
         # Folded white cloth napkins on table near front (well clear of grasp, not cut_up)
         K.box('napkin_front', (.36, .14, .001), (.56, .34, .008), cloth, .002, 1),
@@ -156,28 +152,28 @@ def dark_dining_table(x0=.30, x1=1.62, y0=-.46, y1=.58, top_t=.040, ground=-.736
     return parts
 
 
-@model
+@K.model
 def dining_bins_room(ground=-.75):
     """Brick-walled dining room of TRI 2023-12-13: oak floor, tan brick fireplace wall, olive walls, bamboo blinds, cream sofa, warm ceiling lights."""
     floor = K.material('dining_bins_oak_floor', (.38, .24, .11), .45)
-    brick = K.material('dining_bins_brick', rough=.82, image=_brick_tan(TEX/'dining_bins_brick.jpg'))
+    brick = K.material('dining_bins_brick', rough=.82, image=_brick_tan(K.TEX/'dining_bins_brick.jpg'))
     wall = K.material('dining_bins_dr_wall', (.28, .25, .18), .82)
     ceil = K.material('dining_bins_dr_ceil', (.72, .70, .64), .85)
     sofa = K.material('dining_bins_sofa', (.78, .75, .68), .88)
     blind = K.material('dining_bins_bamboo', (.65, .58, .44), .70, emit=3.5)
     lamp = K.material('dining_bins_dr_lamp', (1.0, .92, .76), .4, emit=22.)
     parts = [
-        slab('floor', (-1.5, -2.4, ground-.05), (3.2, 2.2, ground), floor, .8),
-        slab('ceiling', (-1.5, -2.4, 2.08), (3.2, 2.2, 2.15), ceil, .8),
-        slab('wall_brick', (2.6, -2.4, ground), (2.7, 2.2, 2.1), brick, .8),
-        slab('wall_left', (-1.5, 1.55, ground), (2.7, 1.65, 2.1), wall, .8),
-        slab('wall_right', (-1.5, -2.35, ground), (2.7, -2.25, 2.1), wall, .8),
-        slab('wall_back', (-1.5, -2.4, ground), (-1.4, 2.2, 2.1), wall, .8),
+        K.slab('floor', (-1.5, -2.4, ground-.05), (3.2, 2.2, ground), floor, .8),
+        K.slab('ceiling', (-1.5, -2.4, 2.08), (3.2, 2.2, 2.15), ceil, .8),
+        K.slab('wall_brick', (2.6, -2.4, ground), (2.7, 2.2, 2.1), brick, .8),
+        K.slab('wall_left', (-1.5, 1.55, ground), (2.7, 1.65, 2.1), wall, .8),
+        K.slab('wall_right', (-1.5, -2.35, ground), (2.7, -2.25, 2.1), wall, .8),
+        K.slab('wall_back', (-1.5, -2.4, ground), (-1.4, 2.2, 2.1), wall, .8),
         K.box('window_blind', (-.2, 1.50, .15), (1.8, 1.54, 1.55), blind),
         K.box('lamp_0', (.55, -.25, 1.98), (.95, .15, 2.04), lamp),
         K.box('lamp_1', (.40, -1.20, 1.98), (.80, -.80, 2.04), lamp),
         K.box('sofa', (.65, -2.15, ground), (2.25, -1.25, .12), sofa, .04, 2),
         K.box('sofa_back', (.65, -2.15, .12), (2.25, -1.90, .48), sofa, .04, 2),
     ]
-    cut_up(parts)
+    K.cut_up(parts)
     return parts

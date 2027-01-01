@@ -5,9 +5,7 @@ from math import cos, pi, sin
 import numpy as np
 
 from models import kit as K, filter_textures as finish
-from models.kit import model
 from models.processor_and_chess import rows
-from models.metric_thread import hexagon
 from models.threads import ridge
 
 FOOT, SHOULDER, LOW, UP = 46., 34., 108., 106.         # height of the foot, of the shoulder on the lower tank, of the two tanks
@@ -49,10 +47,11 @@ def slab(name, inset, z0, z1, mat, r=0.):
 
 
 def _mats():
-    return K.material('water_filter_white', (.978, .966, .945), .23), K.material('water_filter_clear', (.925, .885, .999), .075, clear=.965), K.material('water_filter_cream', (.956, .918, .846), .28)
+    return K.material('water_filter_white', (.978, .966, .945), .23), K.material('water_filter_clear', (.925, .885, .999),
+                      .075, clear=.965), K.material('water_filter_cream', (.956, .918, .846), .28)
 
 
-@model
+@K.model
 def filter_foot():
     white, _, _ = _mats()
     ob = vessel('foot', [(-3, 0), (-3, 2), (-2.5, 14), (-1, 24), (-1, 40), (-2, FOOT-1.5), (-1, FOOT), (3.5, FOOT), (5, FOOT-1.5), (5, 40), (5, 22), (5, 5), (6, 4)], white)
@@ -67,12 +66,12 @@ def stud(name, mat, start=0.):
 
 def nut(name, mat, start=0.):
     pitch, low, near, far = THREAD[name]
-    ob = K.extrude('nut', hexagon(.024), far/1e3, near/1e3, mat, .0006, 1)
+    ob = K.extrude('nut', K.hexagon(.024), far/1e3, near/1e3, mat, .0006, 1)
     K.cut(ob, K.extrude('bore', K.circle(.0094, 48), (far-2)/1e3, (near+2)/1e3, mat))
     return [ob, ridge('thread', .0094, -.001, .0022, pitch/1e3, 1.5, start, low/1e3, mat, down=True, face=near/1e3)]
 
 
-@model
+@K.model
 def filter_low():
     """Lower tank: its narrow part goes into the foot, its shoulder rests on it. Origin on the shoulder. The hole for the tap is in its front."""
     _, clear, _ = _mats()
@@ -96,7 +95,7 @@ def _spout_section():
     return [p for pair in zip(old, between) for p in pair]
 
 
-@model
+@K.model
 def filter_tap():
     """Tap. Its stub points down (-z) and goes through the wall, the face at z = 0 lies on it; the spout points to +x."""
     steel = K.material('filter_tap', (.86, .865, .87), .175, .91)
@@ -110,17 +109,17 @@ def filter_tap():
             finish.lever(K.box('lever', (-.026, -.004, .0245), (.008, .004, .029), steel, .001, 1))]
 
 
-@model
+@K.model
 def filter_tap_nut():
     return nut('tap', K.material('water_filter_nut', (.92, .92, .90), .45))
 
 
-@model
+@K.model
 def filter_dome_nut():
     return nut('dome', K.material('water_filter_greynut', (.40, .43, .47), .45))
 
 
-@model
+@K.model
 def filter_collar():
     """Frame between the tanks. Origin on the underside of its plate, which rests on the lower tank's edge."""
     _, _, cream = _mats()
@@ -132,7 +131,7 @@ def filter_collar():
     return [finish.moulding(ob, -SKIRT, PLATE+LIP, [-9.5, 12], '#f5ebd9'), K.move(ring, (0, 0, PLATE/1e3))]
 
 
-@model
+@K.model
 def filter_cartridge():
     """Black filter cartridge with its flange (origin on its underside) and the knob on top."""
     white, _, _ = _mats()
@@ -142,7 +141,7 @@ def filter_cartridge():
     return finish.cartridge(ob, band)
 
 
-@model
+@K.model
 def filter_up():
     """Upper tank: rests on its lower edge (origin), its floor lies FLOOR higher and has a hole in the middle with a low ring around it."""
     _, clear, _ = _mats()
@@ -151,7 +150,7 @@ def filter_up():
     return [finish.tank(ob, UP/1e3), K.revolve('seat', mm([(34, FLOOR+3.5), (36, FLOOR+3.5), (36, FLOOR+6.5), (34, FLOOR+6.5)]), clear, 64)]
 
 
-@model
+@K.model
 def filter_dome():
     """White ceramic dome filter on its grey base, whose stub goes through the hole. Origin on the underside of the base."""
     ceramic, grey = finish.ceramic(), K.material('water_filter_grey', (.58, .57, .61), .36)
@@ -159,7 +158,7 @@ def filter_dome():
             K.revolve('dome', mm([(0, 3.8), (26, 3.8), *[(27, z) for z in rows(5, 48, 6)], *[(27*cos(a), 48+15*sin(a)) for a in np.linspace(.2, pi/2-.15, 7)], (0, 63)]), ceramic, 64)]
 
 
-@model
+@K.model
 def filter_dish():
     """Round white dish with a grid lid, full of mineral stones. Origin underneath."""
     white, _, _ = _mats()
@@ -172,25 +171,28 @@ def filter_dish():
     return parts
 
 
-@model
+@K.model
 def filter_lid():
     """Lid. Origin on the underside of its plate, which rests on the upper tank's edge; its skirt hangs 11 below, a square knob stands on it."""
     white, _, _ = _mats()
     ob = slab('lid', -4.6, -11, 4, white, 2.)
     K.cut(ob, slab('below', -1.6, -16, 0, white))
-    return [finish.moulding(ob, -11, 4, [-8.5]), finish.lid(K.extrude('step', [(.74*x, .74*y) for x, y in outline(0)], .0035, .007, white, .001, 2)), K.box('knob', (-.019, -.019, .0065), (.019, .019, .021), white, .003, 2)]
+    return [finish.moulding(ob, -11, 4, [-8.5]),
+            finish.lid(K.extrude('step', [(.74*x, .74*y) for x, y in outline(0)], .0035, .007, white, .001, 2)),
+            K.box('knob', (-.019, -.019, .0065), (.019, .019, .021), white, .003, 2)]
 
 
-@model
+@K.model
 def filter_table():
     """Low brown wooden table, z = 0 is its top."""
     wood = finish.veneer()
-    legs = [K.box(f'leg_{i}{j}', (x-.03, y-.03, -.60), (x+.03, y+.03, -.0302), wood, .003, 1) for i, x in enumerate((-.35, .38)) for j, y in enumerate((-.31, .20))]
+    legs = [K.box(f'leg_{i}{j}', (x-.03, y-.03, -.60), (x+.03, y+.03, -.0302), wood, .003,
+                  1) for i, x in enumerate((-.35, .38)) for j, y in enumerate((-.31, .20))]
     top = K.box('top', (-.41, -.37, -.03), (.44, .26, 0), wood, .006, 3)
     return [K.fit_uv(top, (-.412, -.372), (.442, .262)), *[K.box_uv(o, .63) for o in legs]]
 
 
-@model
+@K.model
 def filter_box():
     """The red carton that lies on the table in the film; here the upper tank lies on it, so that a hand can turn beside it."""
     return finish.carton()

@@ -2,22 +2,18 @@
 from math import cos, pi, sin, sqrt
 
 from models import kit as K
-from models.kit import model
 
-
-def spin(name, profile, mat):
-    return K.revolve(name, [(r/1000, z/1000) for r,z in profile], mat, 64)
 
 
 def drive(name, width, lo, hi, mat):
     return K.extrude(name, K.circle(width/(1000*sqrt(3)), 6), lo/1000, hi/1000, mat)
 
 
-@model
+@K.model
 def citrus_reamer():
     dark = K.material('citrus_reamer', (.040,.038,.052), .23)
-    body = spin('cone', [(0,23),(24,23),(24,0),(30,0),(30,19),(29,26),(25,38),
-                         (17,52),(8,60),(4,62),(0,62)], dark)
+    body = K.revolve('cone', K.mm([(0,23),(24,23),(24,0),(30,0),(30,19),(29,26),(25,38),
+                         (17,52),(8,60),(4,62),(0,62)]), dark, 64)
     K.cut(body, drive('socket',18,20,39,dark))
     parts = [body]
     for k in range(10):
@@ -31,14 +27,14 @@ def citrus_reamer():
     return parts
 
 
-@model
+@K.model
 def citrus_press():
     dark = K.material('roadster_black', (.026,.027,.036), .28)
     clear = K.material('roadster_jug', (.70,.78,.82), .22, clear=.91)
     base = K.box('motor',(-.105,-.100,0),(.105,.100,.090),dark,.022,4)
-    parts = [base, spin('jug',[(0,90),(76,90),(89,207),(85,207),(73,95),(0,95)],clear),
-             spin('basket',[(76,198),(85,198),(91,242),(94,243),(94,246),(88,246),(81,202),(76,202)],dark),
-             spin('hub',[(0,198),(29,198),(29,202),(23,202),(23,224),(0,224)],dark),
+    parts = [base, K.revolve('jug', K.mm([(0,90),(76,90),(89,207),(85,207),(73,95),(0,95)]), clear, 64),
+             K.revolve('basket', K.mm([(76,198),(85,198),(91,242),(94,243),(94,246),(88,246),(81,202),(76,202)]), dark, 64),
+             K.revolve('hub', K.mm([(0,198),(29,198),(29,202),(23,202),(23,224),(0,224)]), dark, 64),
              drive('drive',17,224,238,dark)]
     for i in range(40):
         a = i*pi/20

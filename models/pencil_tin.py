@@ -4,7 +4,6 @@ from math import cos, pi, sin
 import numpy as np
 
 from models import kit as K
-from models.kit import model
 
 # --- two pulleys on a steel breadboard and a rubber belt (belt_on_pulley) ------------------------------------------------
 # Frame of the pulleys: the middle of the plate, z = 0 the board's top. The board: a hole at (0, 0), the front pulley at (0, .05). SPOOL: from the lower flange's top to the upper flange's underside.
@@ -12,7 +11,7 @@ SPOOL = dict(front=(.022, .048), rear=(.037, .0635))
 FLANGE, HUBR = .0297, .0250
 
 
-@model
+@K.model
 def black_spool(which='front'):
     """A printed black pulley with two flanges on a square foot, held by two bolts. The rear one stands 15 mm higher, on a neck."""
     black, bolt = K.material('knife_print', (.055, .055, .06), .55), K.material('knife_bolt', (.62, .62, .63), .3, .9)
@@ -26,7 +25,7 @@ def black_spool(which='front'):
     return parts
 
 
-@model
+@K.model
 def steel_breadboard():
     """Steel optical table with a green sheet of the screen's light on it: holes for M6 every 25 mm, 5 mm deep here. Its near edge lies 14 cm before the front pulley."""
     steel, green, dark = K.material('knife_table', (.56, .58, .58), .35, .6), K.material('knife_table_green', (.13, .36, .26), .4, .2), K.material('knife_hole', (.10, .11, .11), .5, .5)
@@ -74,10 +73,11 @@ def groove(i):
     return (i-11.5)*PITCH
 
 
-@model
+@K.model
 def drawing_pencil(length=.15, rgb=(.5, .1, .5), r=.0036, hexagonal=False, ring=True):
     """A coloured pencil lying along +y, its middle at 0, the tip at +length/2. Round (r: its radius) or hexagonal with soft edges (r: half its width)."""
-    paint, wood, silver = K.material('knife_p'+'%02x%02x%02x' % tuple(round(255*c) for c in rgb), rgb, .35), K.material('knife_pwood', (.86, .66, .48), .6), K.material('knife_pring', (.85, .85, .85), .3, .8)
+    paint = K.material('knife_p'+'%02x%02x%02x' % tuple(round(255*c) for c in rgb), rgb, .35)
+    wood, silver = K.material('knife_pwood', (.86, .66, .48), .6), K.material('knife_pring', (.85, .85, .85), .3, .8)
     lead = K.material('knife_l'+'%02x%02x%02x' % tuple(round(255*c) for c in rgb), tuple(.9*c for c in rgb), .5)
     if hexagonal:
         out = []
@@ -98,10 +98,11 @@ def drawing_pencil(length=.15, rgb=(.5, .1, .5), r=.0036, hexagonal=False, ring=
     return [ob]
 
 
-@model
+@K.model
 def open_pencil_tin(lower=False):
     """Flat tin box, open, with a black moulded tray: a comb for the tips at the top, 24 grooves, finger hollows left and right. lower: the one underneath, of which only the edge shows, with pencil ends in it."""
-    tin, black, blank = K.material('knife_tin', (.55, .54, .52), .35, .8), K.material('knife_tray', (.030, .031, .034), .32), K.material('knife_tin_in', (.05, .05, .055), .4)
+    tin, black = K.material('knife_tin', (.55, .54, .52), .35, .8), K.material('knife_tray', (.030, .031, .034), .32)
+    blank = K.material('knife_tin_in', (.05, .05, .055), .4)
     w, d, h = TIN
     parts = []
     outer = K.extrude('shell', K.rounded_rect((-w/2, -d/2), (w/2, d/2), .014, 6), 0, h, tin)
@@ -109,7 +110,8 @@ def open_pencil_tin(lower=False):
     parts.append(outer)
     if lower:
         parts.append(K.extrude('tray', K.rounded_rect((-w/2+.0010, -d/2+.0010), (w/2-.0010, d/2-.0010), .013, 6), .0009, VALLEY, black))
-        for i, c in enumerate(((.60, .08, .10), (.88, .40, .06), (.70, .08, .08), (.80, .12, .10), (.80, .16, .10), (.86, .22, .08), (.90, .40, .05), (.93, .66, .10), (.90, .74, .10))):
+        for i, c in enumerate(((.60, .08, .10), (.88, .40, .06), (.70, .08, .08), (.80, .12, .10), (.80, .16, .10),
+                               (.86, .22, .08), (.90, .40, .05), (.93, .66, .10), (.90, .74, .10))):
             p = K.revolve(f'stub_{i}', [(0, 0), (.0033, 0), (.0036, .0006), (.0036, .150), (0, .150)], K.material(f'knife_stub_{i}', c, .4), 20)
             parts.append(K.move(p, (groove(1.5+i*1.02), -.080, VALLEY+.0040), (-90, 0, 0)))
         return parts
@@ -134,7 +136,7 @@ def open_pencil_tin(lower=False):
     return parts
 
 
-@model
+@K.model
 def white_tiles(n=5, size=.300, joint=.0045):
     """White glazed floor tiles with dark dirty joints, flush. The corner of four tiles at (0, 0)."""
     white, dark = K.material('knife_tile', (.80, .80, .79), .18), K.material('knife_joint', (.16, .15, .14), .8)
@@ -146,7 +148,8 @@ def white_tiles(n=5, size=.300, joint=.0045):
     m = len(c)-1
     for i in range(m):
         for j in range(m):
-            bm.faces.new((v[i][j], v[i+1][j], v[i+1][j+1], v[i][j+1])); bm.faces.new((low[i][j+1], low[i+1][j+1], low[i+1][j], low[i][j]))
+            bm.faces.new((v[i][j], v[i+1][j], v[i+1][j+1], v[i][j+1]))
+            bm.faces.new((low[i][j+1], low[i+1][j+1], low[i+1][j], low[i][j]))
     for i in range(m):
         for a, b in (((i, 0), (i+1, 0)), ((m, i), (m, i+1)), ((i+1, m), (i, m)), ((0, i+1), (0, i))):
             bm.faces.new((v[b[0]][b[1]], v[a[0]][a[1]], low[a[0]][a[1]], low[b[0]][b[1]]))
@@ -155,7 +158,7 @@ def white_tiles(n=5, size=.300, joint=.0045):
     return [ob]
 
 
-@model
+@K.model
 def floor_things():
     """What else lies on the floor there: a torn trading card and the blue box."""
     card = K.extrude('card', K.rounded_rect((-.023, -.027), (.023, .027), .003, 4), .0002, .0006, K.material('knife_card', (.62, .12, .12), .4))

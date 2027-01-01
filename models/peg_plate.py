@@ -1,9 +1,8 @@
 """RH20T 53/4 cfg5. Width across a handle from 9702. Spring and rim inferred."""
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def peg_rim_plate(rgb, rise=0.):
     # At the teeth, slope inferred from the closing direction of the recorded jaws.
     mat = K.material('dish', rgb, .26)
@@ -14,7 +13,7 @@ def peg_rim_plate(rgb, rise=0.):
                                 (.065, .006), (.056, .005), (0, .005)], mat, 96)]
 
 
-@model
+@K.model
 def spring_peg():
     red = K.material('red', (.82, .068, .115), .42)
     steel = K.material('wire', (.53, .5, .46), .39, .67)
@@ -34,6 +33,6 @@ def spring_peg():
     return [*halves, pin], dict(top=dict(joint='hinge', axis=[0., 1., 0.], limits=[0., .395], q0=.111))
 
 
-@model
+@K.model
 def peg_table():
     return [K.box('cloth', (-.35, -.39, -.032), (.49, .39, 0), K.material('linen', (.72, .68, .61)), .003)]

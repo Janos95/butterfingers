@@ -2,10 +2,9 @@
 from math import radians
 
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def cistern():
     """Origin at the chrome spindle. +Y out of the tank, +X towards the paddle."""
     white = K.material('porcelain114', (.94, .94, .92), .21)
@@ -45,7 +44,7 @@ def cistern():
                                          limits=[0., radians(27)], q0=0.)}
 
 
-@model
+@K.model
 def packet_drawer():
     """WEIRD stove kitchen. Replace the solid right cabinet with a drawer bay."""
     from models.sponge_and_sink import sponge_stove_kitchen
@@ -88,7 +87,7 @@ def packet_drawer():
                                             limits=[0., .40], q0=.215)}
 
 
-@model
+@K.model
 def charms():
     """Four small plush toys on the play counter, fixed as in the recording."""
     from math import cos, pi, sin
@@ -117,10 +116,9 @@ def charms():
     return parts
 
 
-@model
+@K.model
 def walnut():
     """Stone counter and four fronts. Origin on shut second front at pull height."""
-    from models.lab_tableware import cut_up
     from models.stone_counter import _olive_granite
 
     oak = K.material('walnut114', (.32, .15, .082), .4)
@@ -175,11 +173,11 @@ def walnut():
                                      (.282, -.009, (.77, .68, .54)))):
         K.join(drawer, K.box('fold', (x, y, -.049), (x+.151, y+.15, .025),
                              K.material(f'mitt114{i}', rgb, .94), .012))
-    return cut_up(parts)+[drawer], {'drawer': dict(joint='slide', axis=[-1., 0., 0.],
+    return K.cut_up(parts)+[drawer], {'drawer': dict(joint='slide', axis=[-1., 0., 0.],
                                                   limits=[0., .405], q0=.344)}
 
 
-@model
+@K.model
 def cistern_sink():
     """IRIS sink with the flared aerator at 247 mm radius."""
     import bpy

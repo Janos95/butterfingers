@@ -4,7 +4,6 @@ from math import cos, degrees, pi, radians, sin, tan
 import numpy as np
 
 from models import kit as K
-from models.kit import TEX, model
 
 FONT = '/usr/share/fonts/opentype/urw-base35/Z003-MediumItalic.otf'
 
@@ -60,10 +59,10 @@ def _grass(path, w, h):
     return path
 
 
-@model
+@K.model
 def clear_card(w=.084, h=.124, t=.0045):
     """Two panes of clear acrylic with a printed sheet between them, which fills them to the edge: one stiff slab. Origin: middle of its lower edge, width along x, thickness along y."""
-    pane = K.material('cooker_card_print', rough=.12, image=_grass(TEX/'clear_card.jpg', w, h))
+    pane = K.material('cooker_card_print', rough=.12, image=_grass(K.TEX/'clear_card.jpg', w, h))
     rim, seam = K.material('cooker_card_rim', (.83, .85, .85), .18), K.material('cooker_card_seam', (.33, .33, .34), .4)
     ob = K.box('card', (-w/2, -t/2, 0), (w/2, t/2, h), pane, .0003, 1)
     _slices(ob, 0, [-.036+.006*i for i in range(13)])
@@ -75,7 +74,7 @@ def clear_card(w=.084, h=.124, t=.0045):
     return [ob]
 
 
-@model
+@K.model
 def card_foot(L=.091, top=(.011, .031), depth=.041, high=.0545, base=.0095, post=.0075, wall=.0027, slot=.0054, at=.0088, sink=.005, lean=13.):
     """Wooden foot for the card: a low bar with a slot, a post on either end with a groove on its inner side, slot and grooves in one plane that leans back by `lean` degrees.
     Origin: under the slot's middle at the height of the bar's top, on the table; the slot runs along x, the front is towards +y, the card leans to -y."""
@@ -95,7 +94,9 @@ def card_foot(L=.091, top=(.011, .031), depth=.041, high=.0545, base=.0095, post
         K.join(foot, side(f'post{i}', x0, x1, high))
     c = cos(radians(lean))
     b, e = L/2-wall, base-sink
-    cutter = K.extrude('slot', [(slot/2/c-k*(e-base), e), (slot/2/c-k*.08, base+.08), (-slot/2/c-k*.08, base+.08), (-slot/2/c-k*(e-base), e)][::-1], -b, b, pine)
+    cutter = K.extrude('slot',
+                       [(slot/2/c-k*(e-base), e), (slot/2/c-k*.08, base+.08), (-slot/2/c-k*.08, base+.08), (-slot/2/c-k*(e-base), e)][::-1],
+                       -b, b, pine)
     from mathutils import Matrix
     cutter.data.transform(Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
     K.cut(foot, cutter)
@@ -152,11 +153,11 @@ def _daisy_runner(path, a, b, drop, middle):
     return path
 
 
-@model
+@K.model
 def runner_table(size=(.70, .63), drop=.16, middle=-.044, ground=-.74):
     """Small table under a checked cloth with a peach runner along y. Origin: middle of its top."""
     a, b = size[0]/2, size[1]/2
-    cloth = K.material('cooker_runner_cloth', rough=.9, image=_daisy_runner(TEX/'cooker_runner.jpg', a, b, drop, middle))
+    cloth = K.material('cooker_runner_cloth', rough=.9, image=_daisy_runner(K.TEX/'cooker_runner.jpg', a, b, drop, middle))
     base = K.subdivide(K.rounded_rect((-a, -b), (a, b), .030, 6), .02)
     n, run, normal, along = len(base), 0., [], []
     for i, p in enumerate(base):
@@ -186,13 +187,15 @@ def runner_table(size=(.70, .63), drop=.16, middle=-.044, ground=-.74):
         uv[loop.index].uv = (x+a+drop)/(2*(a+drop)), (y+b+drop)/(2*(b+drop))
     white = K.material('table_white', (.82, .82, .81), .5)
     parts = [ob, K.box('board', (-a+.004, -b+.004, -.026), (a-.004, b-.004, -.0019), white, .002, 2)]
-    return parts+[K.box(f'leg_{i}{j}', (i*(a-.05)-.018, j*(b-.05)-.018, ground), (i*(a-.05)+.018, j*(b-.05)+.018, -.0261), white, .003, 2) for i in (-1, 1) for j in (-1, 1)]
+    return parts+[K.box(f'leg_{i}{j}', (i*(a-.05)-.018, j*(b-.05)-.018, ground),
+                        (i*(a-.05)+.018, j*(b-.05)+.018, -.0261), white, .003, 2) for i in (-1, 1) for j in (-1, 1)]
 
 
-@model
+@K.model
 def rice_pot(n=96):
     """Inner pot of the rice cooker: coated aluminium, 2 mm, black inside, bronze outside. A rim 9 mm wide with a step in it: the tray lies on the inner, lower ledge. Origin: middle of its foot."""
-    black, bronze, rim = K.material('cooker_pot_black', (.075, .075, .08), .38, .3), K.material('cooker_pot_bronze', (.66, .57, .50), .42, .35), K.material('cooker_pot_rim', (.36, .36, .37), .35, .4)
+    black, bronze, rim = K.material('cooker_pot_black', (.075, .075, .08), .38, .3), K.material('cooker_pot_bronze',
+                                    (.66, .57, .50), .42, .35), K.material('cooker_pot_rim', (.36, .36, .37), .35, .4)
     side = [(.0985+.0075*(z-.035)/.0945, z) for z in (.035, .050, .065, .075, .080, .085, .090, .095, .100, .105, .110, .115, .120, .125, .1295)]
     out = [(0, 0), (.0800, 0), (.0865, .0014), (.0915, .0050), (.0946, .0110), (.0966, .0200)]+side
     lip = [(.1128, .1295), (.1134, .1301), (.1134, .1362), (.1126, .1370), (.1086, .1370), (.1079, .1363), (.1076, .1316), (.1046, .1315)]
@@ -203,11 +206,13 @@ def rice_pot(n=96):
     return [ob]
 
 
-@model
+@K.model
 def white_tray(n=120, floor=.003):
     """White steamer tray of plastic: a flat floor with round holes, 3 mm thick, and round it a rim 6 mm wide and 5 mm high, raised by 9 mm, that lies on the ledge of the pot. Origin: middle of its foot."""
     white = K.material('cooker_tray_white', (.90, .91, .90), .32)
-    ob = K.revolve('tray', [(0, 0), (.0560, 0), (.0975, 0), (.0985, .0010), (.1020, .0080), (.1030, .0090), (.1063, .0090), (.1068, .0095), (.1068, .0135), (.1063, .0140), (.1015, .0140), (.1010, .0135), (.1010, .0092), (.1000, .0078),
+    ob = K.revolve('tray', [(0, 0), (.0560, 0), (.0975, 0), (.0985, .0010), (.1020, .0080), (.1030, .0090),
+                            (.1063, .0090), (.1068, .0095), (.1068, .0135), (.1063, .0140), (.1015, .0140),
+                            (.1010, .0135), (.1010, .0092), (.1000, .0078),
                             (.0972, .0040), (.0958, floor), (.0560, floor), (0, floor)], white, n)
     k = 0
     for i in range(-4, 5):
@@ -240,20 +245,23 @@ def _panel(path):
     return path
 
 
-@model
+@K.model
 def rice_cooker():
     """Maroon rice cooker with its lid open. Origin: on the table, below the middle of its bowl; the front with the panel towards -y. Joint 'lid', hinged at the back: 0 shut, 90 degrees open, a stop there."""
-    from models.doors import hinged
-    maroon, black, inner = K.material('cooker_maroon', (.27, .085, .105), .30), K.material('cooker_black', (.045, .046, .050), .38), K.material('cooker_well', (.17, .19, .20), .5, .2)
-    steel, seal, plate = K.material('cooker_steel', (.62, .63, .64), .30, .85), K.material('cooker_seal', (.56, .63, .66), .5), K.material('cooker_plate', (.70, .71, .72), .24, .85)
+    maroon, black, inner = K.material('cooker_maroon', (.27, .085, .105), .30), K.material('cooker_black',
+                                      (.045, .046, .050), .38), K.material('cooker_well', (.17, .19, .20), .5, .2)
+    steel, seal, plate = K.material('cooker_steel', (.62, .63, .64), .30, .85), K.material('cooker_seal',
+                                    (.56, .63, .66), .5), K.material('cooker_plate', (.70, .71, .72), .24, .85)
     MOUTH, FLOOR = .1835, .0525
     ring = lambda s, z: [(x, y, z) for x, y in K.oval(0, 0, .139*s, .176*s, .143*s, 2.35, 72)]
-    body = K.loft('body', [ring(s, z) for s, z in ((.90, 0), (.925, .004), (.96, .020), (.99, .055), (1., .100), (1., .150), (.985, .172), (.955, .1822), (.945, MOUTH))], maroon)
+    body = K.loft('body', [ring(s, z) for s, z in ((.90, 0), (.925, .004), (.96, .020), (.99, .055), (1., .100),
+                                (1., .150), (.985, .172), (.955, .1822), (.945, MOUTH))], maroon)
     K.paint(body, black, lambda c, n: c.z > .160 or c.z < .018)
-    glass = K.material('cooker_panel', rough=.18, image=_panel(TEX/'cooker_panel.png'))
+    glass = K.material('cooker_panel', rough=.18, image=_panel(K.TEX/'cooker_panel.png'))
     a = radians(50)                                      # the panel's slope
     K.cut(body, K.move(K.box('slope', (-.3, -.3, 0), (.3, .3, .2), glass), (0, -.1500, .1510), (degrees(a), 0, 0)))
-    well = K.revolve('well', [(0, FLOOR), (.0980, FLOOR), (.1030, FLOOR+.012), (.1078, .110), (.1092, MOUTH-.004), (.1100, MOUTH-.0012), (.1112, MOUTH), (.1112, .3), (0, .3)], inner, 96)
+    well = K.revolve('well', [(0, FLOOR), (.0980, FLOOR), (.1030, FLOOR+.012), (.1078, .110), (.1092, MOUTH-.004),
+                              (.1100, MOUTH-.0012), (.1112, MOUTH), (.1112, .3), (0, .3)], inner, 96)
     K.cut(body, well)
     _slope_uv(body, a)
     parts = [body, K.revolve('hotplate', [(0, FLOOR+.0002), (.080, FLOOR+.0002), (.082, FLOOR+.0008), (.080, FLOOR+.0012), (0, FLOOR+.0012)], steel, 64)]
@@ -267,20 +275,23 @@ def rice_cooker():
     lid = K.extrude('lid', outline[::-1], Y, Y+.050, maroon, .012, 4, axes='xzy')
     K.paint(lid, black, lambda c, n: c.y < Y+.020)
     turn = lambda ob: K.move(ob, (0, Y, C), (90, 0, 0))   # revolved about z: now its top looks to -y
-    K.join(lid, turn(K.revolve('seal', [(0, -.004), (.1270, -.004), (.1270, .003), (.1235, .008), (.1180, .0085), (.1140, .004), (.1090, .0035), (.1070, .0010), (0, .0010)], seal, 96)))
+    K.join(lid, turn(K.revolve('seal', [(0, -.004), (.1270, -.004), (.1270, .003), (.1235, .008), (.1180, .0085),
+                                        (.1140, .004), (.1090, .0035), (.1070, .0010), (0, .0010)], seal, 96)))
     K.paint(lid, plate, lambda c, n: c.y < Y+.001 and np.hypot(c.x, c.z-C) < .1068 and n.y < -.9)
     k = 0
     for j, (r, m) in enumerate(((.032, 8), (.052, 14), (.072, 20), (.092, 26))):
         for i in range(m):
             q = 2*pi*(i+.5*(j % 2))/m
             if np.hypot(r*cos(q)-.030, r*sin(q)+.070) > .026:
-                K.join(lid, K.move(K.revolve('bump', [(0, 0), (.0042, 0), (.0036, .0026), (.0018, .0038), (0, .0040)], plate, 10), (r*cos(q), Y, C+r*sin(q)), (90, 0, 0)))
+                K.join(lid, K.move(K.revolve('bump', [(0, 0), (.0042, 0), (.0036, .0026), (.0018, .0038), (0, .0040)], plate, 10),
+                                   (r*cos(q), Y, C+r*sin(q)), (90, 0, 0)))
                 k += 1
-    K.join(lid, K.move(K.revolve('knob', [(0, 0), (.0185, 0), (.0185, .010), (.0165, .013), (.0145, .0132), (.0135, .009), (0, .009)], black, 32), (.030, Y, C-.070), (90, 0, 0)))
+    K.join(lid, K.move(K.revolve('knob', [(0, 0), (.0185, 0), (.0185, .010), (.0165, .013), (.0145, .0132), (.0135, .009), (0, .009)], black, 32),
+                       (.030, Y, C-.070), (90, 0, 0)))
     K.join(lid, K.box('neck', (-.042, Y+.004, MOUTH+.0045), (.042, Y+.040, .215), black, .003, 2))
     hinge = (0, Y+.022, MOUTH+.012)
     K.move(lid, (-hinge[0], -hinge[1], -hinge[2]))
-    return parts+[lid], {'lid': hinged(lid, hinge, (0, pi/2), pi/2, (-1., 0., 0.))}
+    return parts+[lid], {'lid': K.hinged(lid, hinge, (0, pi/2), pi/2, (-1., 0., 0.))}
 
 
 def _slope_uv(ob, a, w=.150, h=.075):
@@ -296,23 +307,29 @@ def _slope_uv(ob, a, w=.150, h=.075):
     return ob
 
 
-@model
+@K.model
 def oil():
     """Flat bottle of yellow oil with a green label and a big black cap."""
     from PIL import Image, ImageDraw
-    oil, green, black = K.material('oil', (.78, .58, .07), .12), K.material('cooker_oil_label', (.10, .24, .15), .45), K.material('cooker_oil_cap', (.035, .033, .032), .3)
+    oil, green, black = K.material('oil', (.78, .58, .07), .12), K.material('cooker_oil_label', (.10, .24, .15),
+                                   .45), K.material('cooker_oil_cap', (.035, .033, .032), .3)
     ring = lambda a, b, z: [(x, y, z) for x, y in K.oval(0, 0, a, b, b, 2.8, 40)]
-    ob = K.loft('oil', [ring(*q) for q in ((.0265, .0175, 0), (.0285, .0195, .0025), (.0300, .0205, .010), (.0300, .0205, .018), (.0325, .0215, .060), (.0345, .0225, .0850), (.0350, .0225, .098), (.0325, .0215, .112), (.0240, .0180, .122), (.0165, .0160, .128))], oil)
+    ob = K.loft('oil', [ring(*q) for q in ((.0265, .0175, 0), (.0285, .0195, .0025), (.0300, .0205, .010),
+            (.0300, .0205, .018), (.0325, .0215, .060), (.0345, .0225, .0850), (.0350, .0225, .098),
+            (.0325, .0215, .112), (.0240, .0180, .122), (.0165, .0160, .128))], oil)
     K.paint(ob, green, lambda c, n: .0180 < c.z < .0851 and n.y < -.75)
-    cap = K.loft('oil_cap', [ring(*q) for q in ((.0170, .0165, .1282), (.0185, .0180, .1300), (.0200, .0190, .1520), (.0190, .0180, .1560), (.0215, .0205, .1575), (.0220, .0210, .1720), (.0205, .0195, .1745))], black)
+    cap = K.loft('oil_cap', [ring(*q) for q in ((.0170, .0165, .1282), (.0185, .0180, .1300), (.0200, .0190, .1520),
+            (.0190, .0180, .1560), (.0215, .0205, .1575), (.0220, .0210, .1720), (.0205, .0195, .1745))], black)
     return [ob, cap]
 
 
-@model
+@K.model
 def cake():
     """Slice of yellow cake on a white plate."""
-    white, crumb, crust = K.material('cooker_plate_white', (.90, .90, .89), .25), K.material('cooker_crumb', (.93, .76, .42), .8), K.material('cooker_crust', (.72, .45, .20), .8)
-    dish = K.revolve('dish', [(0, .0014), (.045, .0014), (.047, 0), (.052, 0), (.054, .0030), (.083, .0110), (.0835, .0125), (.0825, .0135), (.054, .0062), (.048, .0052), (0, .0052)], white, 64)
+    white, crumb, crust = K.material('cooker_plate_white', (.90, .90, .89), .25), K.material('cooker_crumb',
+                                     (.93, .76, .42), .8), K.material('cooker_crust', (.72, .45, .20), .8)
+    dish = K.revolve('dish', [(0, .0014), (.045, .0014), (.047, 0), (.052, 0), (.054, .0030), (.083, .0110),
+                              (.0835, .0125), (.0825, .0135), (.054, .0062), (.048, .0052), (0, .0052)], white, 64)
     wedge = [(.060*cos(t), .060*sin(t)) for t in np.radians(np.linspace(-26, 26, 8))]+[(-.045, 0)]
     cake = K.extrude('cake', wedge, .0054, .0400, crumb, .003, 2)
     K.paint(cake, crust, lambda c, n: c.z < .010 or (n.x > .7 and abs(n.z) < .5))

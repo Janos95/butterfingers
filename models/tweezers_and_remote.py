@@ -1,13 +1,15 @@
 """Tweezers, washers and their box (washers_tweezers), a remote control and its batteries (remote_batteries). Sizes and sources: the sims."""
-from math import cos, pi, radians, sin
+from math import cos, pi
 
 from models import kit as K
 
 # ---- tweezers: x = the way the jaws close, z along the tool, tips at the lowest z, y across the legs. Drawn with the tips 5 mm apart, outer faces of the legs parallel where they are held.
 HINGE, TIP, TOP = .040, -.088, .052                      # m from the place where they are held
 LEG = [  # z, inner x, outer x, width; mm
-    (52, -.05, 1.1, 7.0), (46, -.05, 1.2, 8.0), (40, -.05, 1.25, 8.0), (34, .75, 2.0, 8.4), (27, 2.2, 3.5, 8.8), (20, 3.6, 4.85, 9.2), (14, 4.3, 5.5, 9.5), (9.5, 4.3, 5.5, 9.5), (5, 4.3, 5.5, 9.5), (0, 4.3, 5.5, 9.5),
-    (-5, 4.3, 5.5, 9.5), (-9.5, 4.3, 5.5, 9.4), (-14, 4.3, 5.5, 9.2), (-26, 4.15, 5.35, 8.0), (-42, 3.7, 4.9, 6.0), (-58, 3.2, 4.35, 4.2), (-72, 2.8, 3.85, 2.8), (-82, 2.55, 3.55, 2.0), (-88, 2.5, 3.4, 1.8)]
+    (52, -.05, 1.1, 7.0), (46, -.05, 1.2, 8.0), (40, -.05, 1.25, 8.0), (34, .75, 2.0, 8.4), (27, 2.2, 3.5, 8.8),
+    (20, 3.6, 4.85, 9.2), (14, 4.3, 5.5, 9.5), (9.5, 4.3, 5.5, 9.5), (5, 4.3, 5.5, 9.5), (0, 4.3, 5.5, 9.5),
+    (-5, 4.3, 5.5, 9.5), (-9.5, 4.3, 5.5, 9.4), (-14, 4.3, 5.5, 9.2), (-26, 4.15, 5.35, 8.0), (-42, 3.7, 4.9, 6.0),
+    (-58, 3.2, 4.35, 4.2), (-72, 2.8, 3.85, 2.8), (-82, 2.55, 3.55, 2.0), (-88, 2.5, 3.4, 1.8)]
 
 
 def leg(name, side, mat, rows):
@@ -32,7 +34,8 @@ def washer_tweezers():
 def steel_washer(outer=.016, hole=.0084, thick=.0016, n=24):
     """A plain steel washer, M8 (DIN 125: 16 x 8.4 x 1.6 mm), lying on z = 0."""
     a, b, c, t = hole/2, outer/2, .0002, thick
-    return [K.revolve('washer', [(a+c, 0), (b-c, 0), (b, c), (b, t-c), (b-c, t), (a+c, t), (a, t-c), (a, c)], K.material('washer_zinc', (.80, .81, .82), .30, .85), n)]
+    return [K.revolve('washer', [(a+c, 0), (b-c, 0), (b, c), (b, t-c), (b-c, t), (a+c, t), (a, t-c), (a, c)],
+                      K.material('washer_zinc', (.80, .81, .82), .30, .85), n)]
 
 
 @K.model
@@ -41,7 +44,8 @@ def washer_box(l=.185, w=.122, h=.060, wall=.002):
     blue = K.material('washer_blue', (.10, .33, .80), .35)
     loop = lambda x, y, r, z: [(p, q, z) for p, q in K.rounded_rect((-x/2, -y/2), (x/2, y/2), r, 5)]
     foot = .82
-    outer = K.loft('box', [loop(l*foot, w*foot, .012, 0), loop(l*.93, w*.93, .014, h-.012), loop(l*.935, w*.935, .014, h-.010), loop(l, w, .016, h-.010), loop(l, w, .016, h)], blue)
+    outer = K.loft('box', [loop(l*foot, w*foot, .012, 0), loop(l*.93, w*.93, .014, h-.012),
+                           loop(l*.935, w*.935, .014, h-.010), loop(l, w, .016, h-.010), loop(l, w, .016, h)], blue)
     inner = K.loft('inner', [loop(l*foot-2*wall, w*foot-2*wall, .010, wall), loop(l*.935-2*wall, w*.935-2*wall, .013, h+.001)], blue)
     return [K.cut(outer, inner)]
 
@@ -55,7 +59,9 @@ def battery(length=.0444, d=.0104):
     """AAA (IEC R03: at most 44.5 x 10.5 mm). Along x, plus end at +x, origin in the middle."""
     from PIL import Image, ImageDraw, ImageFont
     r, can = d/2, length-.001
-    prof = [(0, 0), (.0046, 0), (r, .0004)]+[(r, z) for z in (.0045, .009, .0135, .018, .0222, .0264, .0309, .0354, .0399)]+[(r, can-.0004), (.0046, can), (.0019, can), (.0019, length-.0003), (.0016, length), (0, length)]
+    prof = [(0, 0), (.0046, 0),
+            (r, .0004)]+[(r, z) for z in (.0045, .009, .0135, .018, .0222, .0264, .0309, .0354, .0399)]+[(r, can-.0004),
+            (.0046, can), (.0019, can), (.0019, length-.0003), (.0016, length), (0, length)]
     s = [0.]
     for a, b in zip(prof, prof[1:]):
         s.append(s[-1]+((a[0]-b[0])**2+(a[1]-b[1])**2)**.5)
@@ -102,7 +108,8 @@ def coil(name, z0, z1, r0, r1, turns, mat, wire=.0006):
 @K.model
 def battery_remote():
     """Remote control of an air conditioner, on its face, cover off: 140 x 52 x 18 mm, the bay for two AAA across its end. x along it, bay at -x; slot 1 is the outer one, its plus contact at -y; slot 2 the other way round."""
-    white, dark, metal = K.material('battery_white', (.90, .90, .89), .45), K.material('battery_print', (.06, .06, .07), .6), K.material('battery_contact', (.72, .72, .70), .3, .9)
+    white, dark = K.material('battery_white', (.90, .90, .89), .45), K.material('battery_print', (.06, .06, .07), .6)
+    metal = K.material('battery_contact', (.72, .72, .70), .3, .9)
     body = K.extrude('remote', K.rounded_rect((-.070, -.026), (.070, .026), .009, 6), 0, .018, white, .0012, 2)
     body = K.cut(body, K.box('step', (-.080, -.03, .015), (-.026, .03, .03), white))
     x0, x1, z0 = SLOT1-.00535, SLOT2+.00535, SEAT-.0052
@@ -149,7 +156,8 @@ def brown_table(x0=-.45, x1=.65, y0=-.45, y1=.45):
     top = K.box('top', (x0, y0, -.03), (x1, y1, 0), K.material('battery_walnut', rough=.35, image=T._save(K.TEX/'battery_walnut.jpg', walnut())), .003, 2)
     K.box_uv(top, 1.3)
     steel = K.material('battery_leg', (.10, .10, .11), .5)
-    return [top]+[K.box(f'leg_{i}{j}', (x-.02, y-.02, -.7398), (x+.02, y+.02, -.0302), steel) for i, x in enumerate((x0+.06, x1-.06)) for j, y in enumerate((y0+.06, y1-.06))]
+    return [top]+[K.box(f'leg_{i}{j}', (x-.02, y-.02, -.7398), (x+.02, y+.02, -.0302),
+                        steel) for i, x in enumerate((x0+.06, x1-.06)) for j, y in enumerate((y0+.06, y1-.06))]
 
 
 def walnut():

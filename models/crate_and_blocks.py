@@ -5,7 +5,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from models import kit as K
-from models.kit import TEX, model
 from models.scenes.press_and_knife import FOOT, KEY_IN, KEY_UP, KEYS, SLOPE
 
 
@@ -19,14 +18,17 @@ def _dense(name, lo, hi, mat, step=.0048, r=.0008):
 def _pine(path, seed=108, base=(226, 200, 158)):
     r = np.random.default_rng(seed)
     h, w = 512, 512
-    g = np.cumsum(r.normal(0, 1, h)); g = np.convolve(g-np.linspace(g[0], g[-1], h), np.ones(5)/5, 'same'); g = (g-g.mean())/(g.std()+1e-9)
+    g = np.cumsum(r.normal(0, 1, h))
+    g = np.convolve(g-np.linspace(g[0], g[-1], h), np.ones(5)/5, 'same')
+    g = (g-g.mean())/(g.std()+1e-9)
     im = np.array(base)+np.repeat(g[:, None, None], w, 1)*np.array([5, 6, 7])+r.normal(0, 1.6, (h, w, 1))
     Image.fromarray(np.uint8(np.clip(im, 0, 255))).filter(ImageFilter.GaussianBlur(.8)).save(path)
     return path
 
 
 def _crate_front(path, w=640, h=316):
-    im = Image.open(_pine(TEX/'crate_pine.jpg')).convert('RGB').resize((w, h)); d = ImageDraw.Draw(im)
+    im = Image.open(_pine(K.TEX/'crate_pine.jpg')).convert('RGB').resize((w, h))
+    d = ImageDraw.Draw(im)
     d.ellipse([w*.29, h*.36, w*.71, h*.61], fill=(176, 26, 30))
     d.ellipse([w*.31, h*.385, w*.69, h*.585], outline=(222, 150, 150), width=3)
     for k in range(9):
@@ -35,12 +37,12 @@ def _crate_front(path, w=640, h=316):
     return path
 
 
-@model
+@K.model
 def crate(size=(.1275, .1240, .0630), wall=.0060, floor=.0050):
     """Open box of pale wood, a red oval label on its +y side. Triangular strips in its corners."""
     X, Y, H = size[0]/2, size[1]/2, size[2]
-    wood = K.material('crate_pine', rough=.6, image=_pine(TEX/'crate_pine.jpg'))
-    front = K.material('crate_crate_front', rough=.6, image=_crate_front(TEX/'crate_crate_front.jpg'))
+    wood = K.material('crate_pine', rough=.6, image=_pine(K.TEX/'crate_pine.jpg'))
+    front = K.material('crate_crate_front', rough=.6, image=_crate_front(K.TEX/'crate_crate_front.jpg'))
     c = K.box('crate', (-X, -Y, 0), (X, Y, H), wood, .0010, 1)
     x, y, q = X-wall, Y-wall, .010
     K.cut(c, K.extrude('room', [(x, -y+q), (x, y-q), (x-q, y), (-x+q, y), (-x, y-q), (-x, -y+q), (-x+q, -y), (x-q, -y)], floor, H+.05, wood))
@@ -55,14 +57,14 @@ def crate(size=(.1275, .1240, .0630), wall=.0060, floor=.0050):
     return [c]
 
 
-@model
+@K.model
 def crate_block(size=(.0270, .0590, .0290), rgb=(.80, .76, .03)):
     """Painted wooden block with points for the jaws, its length along y."""
     m = K.material('crate_paint_'+'_'.join(f'{100*c:.0f}' for c in rgb), rgb, .45)
     return [_dense('block', (-size[0]/2, -size[1]/2, 0), (size[0]/2, size[1]/2, size[2]), m)]
 
 
-@model
+@K.model
 def painted_peg(r=.0130, height=.0640, rgb=(.80, .76, .03)):
     """Painted wooden cylinder that stands."""
     m = K.material('crate_paint_'+'_'.join(f'{100*c:.0f}' for c in rgb), rgb, .45)
@@ -71,7 +73,8 @@ def painted_peg(r=.0130, height=.0640, rgb=(.80, .76, .03)):
 
 def _letter(path, letter='B', ink=(38, 78, 56)):
     from PIL import ImageFont
-    im = Image.open(_pine(TEX/'crate_pine.jpg')).convert('RGB').resize((512, 512)); d = ImageDraw.Draw(im)
+    im = Image.open(_pine(K.TEX/'crate_pine.jpg')).convert('RGB').resize((512, 512))
+    d = ImageDraw.Draw(im)
     d.rectangle([26, 26, 486, 486], outline=ink, width=34)
     d.rectangle([84, 84, 428, 428], fill=tuple((2*c+190)//3 for c in ink))
     try:
@@ -83,10 +86,10 @@ def _letter(path, letter='B', ink=(38, 78, 56)):
     return path
 
 
-@model
+@K.model
 def pale_letter_cube(a=.0285, letter='B'):
     """Toy cube of pale wood, a green letter on every side."""
-    m = K.material(f'crate_letter_{letter}', rough=.6, image=_letter(TEX/f'crate_letter_{letter}.png', letter))
+    m = K.material(f'crate_letter_{letter}', rough=.6, image=_letter(K.TEX/f'crate_letter_{letter}.png', letter))
     c = _dense('letter_cube', (-a/2, -a/2, 0), (a/2, a/2, a), m)
     uv = c.data.uv_layers.new(name='UVMap').data
     for f in c.data.polygons:
@@ -101,7 +104,8 @@ def pale_letter_cube(a=.0285, letter='B'):
 def _swirls(path, w=1400, h=560):
     """Print of the paper cup: brown swirls and dots, a green mug, a blue band at the foot."""
     r = np.random.default_rng(3)
-    im = Image.new('RGB', (w, h), (232, 231, 226)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (232, 231, 226))
+    d = ImageDraw.Draw(im)
     for k in range(7):
         x0 = k*w/7+60
         for j in range(3):
@@ -119,12 +123,14 @@ def _swirls(path, w=1400, h=560):
     return path
 
 
-@model
+@K.model
 def swirl_cup(r=.0418, foot=.0290, height=.1090, wall=.0016):
     """Large paper cup with brown swirls. It stands empty."""
     paper = K.material('crate_cup_in', (.90, .90, .88), .6)
-    out = K.material('crate_cup_out', rough=.55, image=_swirls(TEX/'crate_swirls.png'))
-    c = K.revolve('swirl_cup', [(0, .006), (foot-.002, .006), (foot-.002, 0), (foot, 0), (r-.002, height-.0035), (r, height-.0028), (r, height-.0006), (r-.0008, height), (r-.0028, height), (r-.0036, height-.0035), (foot-.002-wall*0, .0075), (0, .0075)], paper, 48)
+    out = K.material('crate_cup_out', rough=.55, image=_swirls(K.TEX/'crate_swirls.png'))
+    c = K.revolve('swirl_cup', [(0, .006), (foot-.002, .006), (foot-.002, 0), (foot, 0), (r-.002, height-.0035),
+                                (r, height-.0028), (r, height-.0006), (r-.0008, height), (r-.0028, height),
+                                (r-.0036, height-.0035), (foot-.002-wall*0, .0075), (0, .0075)], paper, 48)
     K.paint(c, out, lambda p, n: n.x*p.x+n.y*p.y > 0 and abs(n.z) < .5 and .004 < p.z < height-.004)
     uv = c.data.uv_layers['UVMap'].data
     for f in c.data.polygons:
@@ -138,14 +144,15 @@ def swirl_cup(r=.0418, foot=.0290, height=.1090, wall=.0016):
     return [c]
 
 
-@model
+@K.model
 def crate_orange_bowl(r=.0880, foot=.0480, height=.0720, wall=.0025, seed=5):
     """Orange plastic bowl with coloured gravel in it (one solid heap)."""
     skin = K.material('crate_orange', (.86, .19, .03), .35)
     g = np.random.default_rng(seed)
     side = [(foot+(r-foot)*t, height*t) for t in np.linspace(0, 1, 8)]
     parts = [K.revolve('orange_bowl', [(0, 0), *side, (r-wall, height), *[(x-wall, max(z, .003)) for x, z in side[::-1][1:]], (0, .003)], skin, 56)]
-    heap = K.revolve('gravel_heap', [(0, .0032), (foot-.0040, .0032), (foot+.006, .0150), (foot*.6, .0220), (0, .0240)], K.material('crate_gravel', (.10, .12, .22), .5), 32)
+    heap = K.revolve('gravel_heap', [(0, .0032), (foot-.0040, .0032), (foot+.006, .0150), (foot*.6, .0220), (0, .0240)],
+                     K.material('crate_gravel', (.10, .12, .22), .5), 32)
     parts.append(heap)
     inks = [K.material(f'crate_gravel_{i}', c, .4) for i, c in enumerate(((.07, .10, .30), (.04, .30, .20), (.72, .10, .22), (.10, .14, .20)))]
     lumps = [[] for _ in inks]
@@ -168,19 +175,22 @@ def crate_orange_bowl(r=.0880, foot=.0480, height=.0720, wall=.0025, seed=5):
     return parts
 
 
-@model
+@K.model
 def bean_plate(r=.0760, height=.0140, seed=2):
     """White paper plate with coffee beans on it, all one fixed thing."""
     white, bean = K.material('crate_plate', (.92, .92, .91), .5), K.material('crate_bean', (.10, .045, .025), .5)
     g = np.random.default_rng(seed)
-    parts = [K.revolve('bean_plate', [(0, 0), (r*.70, 0), (r*.80, .004), (r, height-.0012), (r-.0004, height), (r*.80-.001, .0062), (r*.70, .0022), (0, .0022)], white, 48)]
+    parts = [K.revolve('bean_plate',
+                       [(0, 0), (r*.70, 0), (r*.80, .004), (r, height-.0012), (r-.0004, height), (r*.80-.001, .0062), (r*.70, .0022), (0, .0022)],
+                       white, 48)]
     for k in range(40):
         a, q = g.uniform(0, 2*pi), r*.62*g.uniform(.15, 1)**.5
-        parts.append(K.move(K.revolve(f'bean_{k}', [(0, 0), (.0028, .0006), (.0040, .0024), (.0028, .0042), (0, .0050)], bean, 8), (q*cos(a), q*sin(a), .0023)))
+        parts.append(K.move(K.revolve(f'bean_{k}', [(0, 0), (.0028, .0006), (.0040, .0024), (.0028, .0042), (0, .0050)], bean, 8),
+                            (q*cos(a), q*sin(a), .0023)))
     return parts
 
 
-@model
+@K.model
 def heart(a=.018):
     """Small black shiny heart-shaped box."""
     m = K.material('crate_black', (.02, .02, .025), .2)
@@ -189,23 +199,25 @@ def heart(a=.018):
     return [K.extrude('heart', line, 0, .013, m)]
 
 
-@model
+@K.model
 def crate_sheet(size=(.080, .080), thick=.0004, rgb=(.86, .90, .70)):
     """A pad or card lying on the table."""
-    return [K.box('sheet', (-size[0]/2, -size[1]/2, 0), (size[0]/2, size[1]/2, thick), K.material('crate_sheet_'+'_'.join(f'{100*c:.0f}' for c in rgb), rgb, .7))]
+    return [K.box('sheet', (-size[0]/2, -size[1]/2, 0), (size[0]/2, size[1]/2, thick),
+                  K.material('crate_sheet_'+'_'.join(f'{100*c:.0f}' for c in rgb), rgb, .7))]
 
 
-@model
+@K.model
 def crate_small_pot(r=.0230, foot=.0190, height=.0520, cube=.0275):
     """Small white pot filled with coffee, a wooden toy cube on top. One fixed thing."""
     white, coffee = K.material('crate_pot', (.88, .88, .86), .4), K.material('crate_ground', (.16, .08, .04), .9)
-    wood = K.material('crate_pine', rough=.6, image=_pine(TEX/'crate_pine.jpg'))
+    wood = K.material('crate_pine', rough=.6, image=_pine(K.TEX/'crate_pine.jpg'))
     pot = K.revolve('small_pot', [(0, 0), (foot, 0), (r, height), (r-.0015, height), (r-.0022, height-.004), (0, height-.004)], white, 36)
     fill = K.revolve('coffee', [(0, height-.0039), (r-.0026, height-.0039), (r-.0026, height-.002), (0, height-.001)], coffee, 24)
-    return [pot, fill, K.move(K.box_uv(K.box('top_cube', (-cube/2, -cube/2, height+.0003), (cube/2, cube/2, height+cube), wood, .001, 1), .1), (.002, .001, 0), (0, 0, 10))]
+    return [pot, fill, K.move(K.box_uv(K.box('top_cube', (-cube/2, -cube/2, height+.0003), (cube/2, cube/2, height+cube), wood, .001, 1), .1),
+                              (.002, .001, 0), (0, 0, 10))]
 
 
-@model
+@K.model
 def crate_desk_things(items=()):
     """Several fixed things of one table as one body: (model, options, (x, y, up), turn) each. Fewer pairs of bodies for the engine."""
     from mathutils import Matrix
@@ -214,7 +226,8 @@ def crate_desk_things(items=()):
         made = K.MODELS[name](**dict(kw))
         m = Matrix.Translation(at) @ Matrix.Rotation(radians(yaw), 4, 'Z')
         for ob in made:
-            ob.data.transform(ob.matrix_basis); ob.matrix_basis = Matrix()
+            ob.data.transform(ob.matrix_basis)
+            ob.matrix_basis = Matrix()
             ob.data.transform(m)
             ob.name = f'{name[5:]}_{i}_{ob.name}'
             out.append(ob)
@@ -235,18 +248,20 @@ def _hexagon(u, v, flat, lo=-9., hi=9.):
             if a >= -1e-9:
                 out.append(p)
             if a*b < -1e-14:
-                t = a/(a-b); out.append((p[0]+t*(q[0]-p[0]), p[1]+t*(q[1]-p[1])))
+                t = a/(a-b)
+                out.append((p[0]+t*(q[0]-p[0]), p[1]+t*(q[1]-p[1])))
         line = out
     return line
 
 
-@model
+@K.model
 def green_pen_holder(wall=.0020, heights=(.0840, .0600, .0480), floor=.0020):
     """Green printed pen holder: a honeycomb of two large tubes in front, one and two halves behind them, four small ones behind those, each row lower. The jaws hold it in the two notches between the
     large tubes. Origin on the table between the two large tubes, y towards the small ones."""
     green, F, t = K.material('crate_green', (.01, .40, .29), .45), HEX, wall/2
     s = F/3**.5
-    cells = [(u, 0., F, heights[0]) for u in (-F/2, F/2)]+[(u, 1.5*s, F, heights[1]) for u in (-F, 0., F)]+[(u, 1.5*s+s+s*.17, F/2, heights[2]) for u in (-.75*F, -.25*F, .25*F, .75*F)]
+    cells = [(u, 0., F, heights[0]) for u in (-F/2, F/2)]+[(u, 1.5*s, F, heights[1]) for u in (-F, 0., F)]+[(u,
+              1.5*s+s+s*.17, F/2, heights[2]) for u in (-.75*F, -.25*F, .25*F, .75*F)]
     whole = None
     for i, (u, v, f, h) in enumerate(cells):
         c = K.extrude(f'c{i}', _hexagon(u, v, f+2*t, -F-t, F+t), 0, h, green)
@@ -257,12 +272,14 @@ def green_pen_holder(wall=.0020, heights=(.0840, .0600, .0480), floor=.0020):
     return [whole]
 
 
-@model
+@K.model
 def orange_crayon(length=.118, r=.0078):
     """Thick orange crayon lying along x, its point at +x; rings of points for the jaws."""
-    paper, wax, line = K.material('orange_crayon', (.93, .42, .05), .6), K.material('crate_wax', (.90, .33, .03), .4), K.material('crate_crayon_line', (.25, .12, .03), .6)
+    paper, wax = K.material('orange_crayon', (.93, .42, .05), .6), K.material('crate_wax', (.90, .33, .03), .4)
+    line = K.material('crate_crayon_line', (.25, .12, .03), .6)
     a = length/2
-    prof = [(0, -a), (r*.93, -a), (r*.93, -a+.006)]+[(r, x) for x in np.linspace(-a+.0064, a-.022, 18)]+[(r*.93, a-.0215), (r*.93, a-.013), (r*.62, a-.0125), (r*.36, a), (0, a)]
+    prof = [(0, -a), (r*.93, -a), (r*.93, -a+.006)]+[(r, x) for x in np.linspace(-a+.0064, a-.022, 18)]+[(r*.93, a-.0215),
+            (r*.93, a-.013), (r*.62, a-.0125), (r*.36, a), (0, a)]
     c = K.revolve('crayon', prof, paper, 24)
     K.paint(c, wax, lambda p, n: p.z > a-.0218 or p.z < -a+.0062)
     K.paint(c, line, lambda p, n: abs(abs(p.z)-a*.62) < .0032)
@@ -270,7 +287,8 @@ def orange_crayon(length=.118, r=.0078):
 
 
 def _keys(path, w=1400, h=560):
-    im = Image.new('RGB', (w, h), (24, 24, 27)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (24, 24, 27))
+    d = ImageDraw.Draw(im)
     r = np.random.default_rng(1)
     for i in range(6):
         for j in range(22):
@@ -285,19 +303,22 @@ def _keys(path, w=1400, h=560):
     return path
 
 
-@model
+@K.model
 def meeting_desk(front=0., back=.80, right=-.62, left=1.62, ground=-.7475):
     """Long desk of light brown wood, the front edge along y at x = 0, with what never moves on it: a large black screen, a curved keyboard, a camera ball on a stalk, a grey laptop shut, a mouse, a cloth."""
     from models import textures as T
-    wood = K.material('crate_desk', rough=.4, image=_desk_wood(TEX/'crate_desk.jpg'))
-    dark, black, glass = K.material('crate_grey_leg', (.45, .46, .47), .5), K.material('crate_black_plastic', (.030, .030, .033), .45), K.material('crate_screen', (.008, .009, .010), .12)
-    alu, cloth, white = K.material('crate_laptop', (.66, .67, .69), .35, .5), K.material('crate_cloth', (.76, .76, .77), .95), K.material('crate_white', (.88, .88, .87), .6)
+    wood = K.material('crate_desk', rough=.4, image=_desk_wood(K.TEX/'crate_desk.jpg'))
+    dark, black = K.material('crate_grey_leg', (.45, .46, .47), .5), K.material('crate_black_plastic', (.030, .030, .033), .45)
+    glass = K.material('crate_screen', (.008, .009, .010), .12)
+    alu, cloth = K.material('crate_laptop', (.66, .67, .69), .35, .5), K.material('crate_cloth', (.76, .76, .77), .95)
+    white = K.material('crate_white', (.88, .88, .87), .6)
     top = K.box_uv(K.extrude('desk', K.rounded_rect((front, right), (back, left), .035, 6), -.026, 0, wood, .003, 2), .9)
     parts = [top]
     for i, y in enumerate((right+.18, left-.30)):
-        parts += [K.box(f'post_{i}', (.36, y, ground+.03), (.44, y+.08, -.0262), dark, .004, 1), K.box(f'foot_{i}', (.06, y, ground+.0002), (.74, y+.08, ground+.0298), dark, .006, 1)]
+        parts += [K.box(f'post_{i}', (.36, y, ground+.03), (.44, y+.08, -.0262), dark, .004, 1),
+                  K.box(f'foot_{i}', (.06, y, ground+.0002), (.74, y+.08, ground+.0298), dark, .006, 1)]
     parts.append(K.box('drawers', (.12, left-.62, ground+.02), (.60, left-.34, -.16), white, .006, 1))
-    key = K.material('crate_keys', rough=.55, image=_keys(TEX/'crate_keys.png'))
+    key = K.material('crate_keys', rough=.55, image=_keys(K.TEX/'crate_keys.png'))
     # the keyboard: its front edge bulges towards the person, higher at the back
     y0, y1, n = -.158, .292, 24
     row = []
@@ -317,16 +338,22 @@ def meeting_desk(front=0., back=.80, right=-.62, left=1.62, ground=-.7475):
             uv[li].uv = (y1-p.y)/(y1-y0), np.clip((p.x-.260)/(.400-.260), 0, 1)
     parts.append(bm)
     parts += [K.box('screen', (.520, -.375, .062), (.556, .345, .490), black, .005, 2), K.box('panel', (.5190, -.365, .076), (.5198, .335, .481), glass),
-              K.box('neck', (.5562, -.05, .05), (.590, .03, .30), black, .004, 1), K.extrude('screen_foot', K.rounded_rect((.480, -.14), (.660, .12), .03, 5), .0002, .010, black, .002, 1), K.box('neck_low', (.562, -.04, .0102), (.588, .02, .0498), black)]
-    parts += [K.move(K.revolve('cam_foot', [(0, 0), (.072, 0), (.070, .020), (.040, .036), (0, .040)], black, 40), (.470, .470, .0002)), K.move(K.revolve('cam_stalk', [(0, .0402), (.006, .0402), (.005, .285), (0, .285)], black, 16), (.470, .470, 0)),
-              K.move(K.revolve('cam_ball', [(0, .2852), (.018, .291), (.030, .313), (.018, .336), (0, .342)], K.material('crate_shiny', (.03, .03, .035), .1), 28), (.470, .470, 0))]
+              K.box('neck', (.5562, -.05, .05), (.590, .03, .30), black, .004, 1),
+              K.extrude('screen_foot', K.rounded_rect((.480, -.14), (.660, .12), .03, 5), .0002, .010, black, .002, 1),
+              K.box('neck_low', (.562, -.04, .0102), (.588, .02, .0498), black)]
+    parts += [K.move(K.revolve('cam_foot', [(0, 0), (.072, 0), (.070, .020), (.040, .036), (0, .040)], black, 40), (.470, .470, .0002)),
+              K.move(K.revolve('cam_stalk', [(0, .0402), (.006, .0402), (.005, .285), (0, .285)], black, 16), (.470, .470, 0)),
+              K.move(K.revolve('cam_ball', [(0, .2852), (.018, .291), (.030, .313), (.018, .336), (0, .342)],
+                               K.material('crate_shiny', (.03, .03, .035), .1), 28), (.470, .470, 0))]
     parts.append(K.box('laptop', (.290, .565, .0002), (.530, .905, .016), alu, .004, 2))
-    mouse = K.loft('mouse', [[(a*cos(q), b*sin(q), z) for q in np.linspace(0, 2*pi, 20, endpoint=False)] for a, b, z in ((.030, .048, 0), (.034, .054, .008), (.030, .048, .022), (.017, .028, .033))], black)
+    mouse = K.loft('mouse', [[(a*cos(q), b*sin(q), z) for q in np.linspace(0, 2*pi, 20, endpoint=False)] for a, b, z in ((.030, .048, 0),
+            (.034, .054, .008), (.030, .048, .022), (.017, .028, .033))], black)
     parts.append(K.move(mouse, (.205, -.300, .0002), (0, 0, 70)))
     g = np.random.default_rng(4)
     line = K.subdivide([(.145, -.262), (.155, -.170), (.245, -.150), (.262, -.232)], .012)
     mid = np.mean(line, 0)
-    parts.append(K.loft('cloth', [[(x, y, .0002) for x, y in line], [(x, y, .0035+.0025*g.random()) for x, y in line], [(mid[0]+.45*(x-mid[0]), mid[1]+.45*(y-mid[1]), .010+.003*g.random()) for x, y in line]], cloth))
+    parts.append(K.loft('cloth', [[(x, y, .0002) for x, y in line], [(x, y, .0035+.0025*g.random()) for x, y in line],
+                                  [(mid[0]+.45*(x-mid[0]), mid[1]+.45*(y-mid[1]), .010+.003*g.random()) for x, y in line]], cloth))
     return parts
 
 
@@ -334,7 +361,8 @@ def _desk_wood(path, seed=41):
     """Light brown laminate with long grain along v."""
     r = np.random.default_rng(seed)
     n = 1024
-    a = np.cumsum(r.normal(0, 1, n)); a -= np.linspace(a[0], a[-1], n)
+    a = np.cumsum(r.normal(0, 1, n))
+    a -= np.linspace(a[0], a[-1], n)
     fine = r.normal(0, 1, n)
     x = np.arange(n)[None, :]+18*np.sin(np.linspace(0, 2*pi, n))[:, None]+8*np.sin(np.linspace(0, 6*pi, n))[:, None]
     g = np.interp(x % n, np.arange(n), (a-a.mean())/a.std()*.8+fine*.35)
@@ -343,15 +371,23 @@ def _desk_wood(path, seed=41):
     return path
 
 
-@model
+@K.model
 def crate_meeting_room(ground=-.80, h=1.75, x0=-1.5, x1=1.36, y0=-1.05, y1=2.3):
     """Small meeting room at night: white wall ahead, a dark window at the right, a glass wall and a grey door at the left, grey carpet."""
-    carpet, white, dark = K.material('crate_carpet', (.24, .25, .25), .95), K.material('crate_wall', (.86, .87, .87), .85), K.material('crate_night', (.022, .024, .032), .12)
-    frame, pale, door = K.material('crate_frame', (.36, .37, .38), .5), K.material('crate_glass_wall', (.52, .56, .57), .2), K.material('crate_door', (.42, .42, .41), .6)
+    carpet, white = K.material('crate_carpet', (.24, .25, .25), .95), K.material('crate_wall', (.86, .87, .87), .85)
+    dark = K.material('crate_night', (.022, .024, .032), .12)
+    frame, pale = K.material('crate_frame', (.36, .37, .38), .5), K.material('crate_glass_wall', (.52, .56, .57), .2)
+    door = K.material('crate_door', (.42, .42, .41), .6)
     lamp = K.material('crate_lamp', (1., .98, .95), .5, emit=11.)
-    parts = [K.box('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), carpet), K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.08), white), K.box('wall_far', (x1, y0-.1, ground), (x1+.1, y1+.1, h), white),
-             K.box('wall_back', (x0-.1, y0-.1, ground), (x0, y1+.1, h), white), K.box('window', (x0, y0-.1, ground), (x1, y0, h), dark), K.box('glass_wall', (x0, y1, ground), (x1, y1+.1, h), pale),
-             K.box('rail', (x0, y0+.0002, .28), (x1, y0+.03, .31), frame), K.box('door', (x1-.95, y1-.05, ground+.002), (x1-.15, y1-.0002, 1.25), door, .004, 1), K.box('jamb', (x1-1.05, y1-.06, ground+.002), (x1-.952, y1-.0002, h-.0002), frame)]
+    parts = [K.box('floor', (x0-.1, y0-.1, ground-.08), (x1+.1, y1+.1, ground), carpet),
+             K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.08), white),
+             K.box('wall_far', (x1, y0-.1, ground), (x1+.1, y1+.1, h), white),
+             K.box('wall_back', (x0-.1, y0-.1, ground), (x0, y1+.1, h), white),
+             K.box('window', (x0, y0-.1, ground), (x1, y0, h), dark),
+             K.box('glass_wall', (x0, y1, ground), (x1, y1+.1, h), pale),
+             K.box('rail', (x0, y0+.0002, .28), (x1, y0+.03, .31), frame),
+             K.box('door', (x1-.95, y1-.05, ground+.002), (x1-.15, y1-.0002, 1.25), door, .004, 1),
+             K.box('jamb', (x1-1.05, y1-.06, ground+.002), (x1-.952, y1-.0002, h-.0002), frame)]
     for i, x in enumerate((.2, 1.2)):
         parts.append(K.box(f'post_{i}', (x-.04, y0+.0302, ground), (x+.04, y0+.06, h-.0002), frame))
     for i, (x, y) in enumerate(((-.6, .4), (.5, -.4), (.5, 1.1))):
@@ -359,33 +395,38 @@ def crate_meeting_room(ground=-.80, h=1.75, x0=-1.5, x1=1.36, y0=-1.05, y1=2.3):
     return parts
 
 
-@model
+@K.model
 def green_marker(r=.0088, height=.1160, rgb=(.01, .30, .20)):
     """Green whiteboard marker that stands on its foot, cap up."""
     cap, white = K.material('crate_marker_cap', rgb, .35), K.material('expo_white', (.86, .86, .85), .30)
     c = height-.034
-    pen = K.revolve('marker', [(0, 0), (r*.80, 0), (r*.96, .0010), (r, .0030), (r, .0170), (r*.975, .0180), (r*.975, c-.0100), (r, c-.0090), (r, c), (r, c+.018), (r*.97, height-.0085), (r*.80, height-.0070), (r*.64, height), (0, height)], white, 32)
+    pen = K.revolve('marker', [(0, 0), (r*.80, 0), (r*.96, .0010), (r, .0030), (r, .0170), (r*.975, .0180),
+                               (r*.975, c-.0100), (r, c-.0090), (r, c), (r, c+.018), (r*.97, height-.0085),
+                               (r*.80, height-.0070), (r*.64, height), (0, height)], white, 32)
     K.paint(pen, cap, lambda q, n: q.z > c-.0001 or .0180 < q.z < c-.0100 and abs(n.z) < .3 and q.x > -.004)
     return [pen]
 
 
-@model
+@K.model
 def crate_toy_cup(foot=.0185, rim=.0233, height=.0655, wall=.0020, rgb=(.24, .46, .82), handle=False):
     """Plastic toy cup, a little wider at the top; with rings of points for the jaws. handle: a small ear towards +x."""
     m = K.material('crate_toy_'+'_'.join(f'{100*c:.0f}' for c in rgb), rgb, .38)
     at = lambda z: foot+(rim-foot)*z/height
     zs = np.linspace(.0040, height-.0012, max(5, round(height/.0048)))
-    cup = K.revolve('cup', [(0, .0006), (foot-.0030, .0006), (foot-.0025, 0), (foot-.0008, 0), (at(.0012), .0012), *[(at(z), float(z)) for z in zs], (rim-.0006, height), (rim-wall+.0005, height),
+    cup = K.revolve('cup', [(0, .0006), (foot-.0030, .0006), (foot-.0025, 0), (foot-.0008, 0), (at(.0012), .0012),
+                            *[(at(z), float(z)) for z in zs], (rim-.0006, height), (rim-wall+.0005, height),
                             *[(at(z)-wall, float(z)) for z in zs[::-1]], (foot-wall-.0012, .0025), (0, .0025)], m, 48)
     if handle:
         z = height*.55
-        ear = K.sweep('ear', K.smooth([(at(z)-wall*.5, 0, z+.012), (rim+.010, 0, z+.013), (rim+.015, 0, z+.002), (rim+.009, 0, z-.012), (at(z)-wall*.5, 0, z-.013)], 5), [(.0048*cos(t), .0026*sin(t)) for t in np.linspace(0, 2*pi, 12, endpoint=False)], m, (0, 1, 0))
+        ear = K.sweep('ear', K.smooth([(at(z)-wall*.5, 0, z+.012), (rim+.010, 0, z+.013), (rim+.015, 0, z+.002),
+                                       (rim+.009, 0, z-.012), (at(z)-wall*.5, 0, z-.013)], 5), [(.0048*cos(t),
+                                       .0026*sin(t)) for t in np.linspace(0, 2*pi, 12, endpoint=False)], m, (0, 1, 0))
         cup = K.join(cup, ear)
         cup.name = 'cup'
     return [cup]
 
 
-@model
+@K.model
 def toy_tomato(r=.0180):
     """Small red ball-shaped toy vegetable, a little flat below."""
     m = K.material('crate_tomato', (.78, .06, .03), .3)
@@ -404,7 +445,8 @@ def _console_top(y, w=.665):
 
 def _panel(path, w=.665, h=.190, s=4000, washer=False):
     """What is printed on a console: a grey leaf with a brown rim, the ring round the dial, rows of keys and lamps."""
-    im = Image.new('RGB', (round(w*s), round(h*s)), (226, 222, 204)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (round(w*s), round(h*s)), (226, 222, 204))
+    d = ImageDraw.Draw(im)
     at = lambda y, z: ((w-y)*s, (h-z*_K)*s)
     up = [(.619, .064), (.590, .092), (.555, .118), (.510, .138), (.455, .148), (.400, .143), (.350, .128), (.305, .106), (.275, .085), (.2636, .070)]
     low = [(.272, .058), (.310, .046), (.360, .038), (.420, .035), (.480, .036), (.540, .041), (.590, .050)]
@@ -412,33 +454,57 @@ def _panel(path, w=.665, h=.190, s=4000, washer=False):
     d.polygon([at(p[0], p[1]) for p in leaf], fill=(212, 212, 218), outline=(112, 98, 66), width=round(.0035*s))
     disc = lambda y, z, r, c, a=0, b=360: d.pieslice([at(y, z)[0]-r*s, at(y, z)[1]-r*s, at(y, z)[0]+r*s, at(y, z)[1]+r*s], a, b, fill=c)
     ink, grey = (62, 62, 96), (160, 160, 172)
-    disc(.4407, .101, .0365, grey, 15, 165); disc(.4407, .101, .0270, (226, 226, 228)); disc(.4407, .101, .0170, (240, 240, 238)); disc(.4407, .101, .0110, (16, 16, 18))
+    disc(.4407, .101, .0365, grey, 15, 165)
+    disc(.4407, .101, .0270, (226, 226, 228))
+    disc(.4407, .101, .0170,
+         (240, 240, 238))
+    disc(.4407, .101, .0110, (16, 16, 18))
     word = lambda y, z, a, c=ink, t=.0022: d.rounded_rectangle([at(y+a/2, z)[0], at(y, z)[1]-t*s/2, at(y-a/2, z)[0], at(y, z)[1]+t*s/2], .0009*s, fill=c)
     for a in (-38, -19, 0, 19, 38):
         disc(.4407-.031*sin(radians(a)), .101-.031*cos(radians(a))/_K, .0018, (30, 30, 34))
     word(.4407, .0615, .016)
     d.line([at(.5004, .068), at(.5004, .112)], fill=ink, width=round(.0016*s))
     for z in (.068, .079, .090, .101, .112):
-        disc(.5004, z, .0022, (30, 30, 34)); word(.4870, z, .011)
+        disc(.5004, z, .0022, (30, 30, 34))
+        word(.4870, z, .011)
     word(.5040, .1225, .030)
     for y, z, r in ((.5425, .1035, .0110), (.5654, .0916, .0095)):
-        disc(y, z, r, grey); word(y, z, .012)
-    d.ellipse([at(.590, .078)[0], at(.590, .078)[1], at(.547, .062)[0], at(.547, .062)[1]], fill=grey); word(.568, .070, .014); word(.5425, .054, .026)
+        disc(y, z, r, grey)
+        word(y, z, .012)
+    d.ellipse([at(.590, .078)[0], at(.590, .078)[1], at(.547, .062)[0], at(.547, .062)[1]], fill=grey)
+    word(.568, .070, .014)
+    word(.5425, .054, .026)
     for z in (.1237, .1005, .0765):
-        word(.3715, z, .024); disc(.3715, z+.0075, .0019, (30, 30, 34))
+        word(.3715, z, .024)
+        disc(.3715, z+.0075, .0019, (30, 30, 34))
     word(.3650, .0530, .034)
-    disc(.3221, .0930, .0165, (196, 196, 210)); disc(.3221, .0974, .0080, (238, 238, 240)); word(.3221, .0830, .020); disc(.3000, .0790, .0110, grey)
+    disc(.3221, .0930, .0165, (196, 196, 210))
+    disc(.3221, .0974, .0080, (238, 238, 240))
+    word(.3221, .0830, .020)
+    disc(.3000, .0790, .0110, grey)
     disc(.5004, .0560, .0075, grey)
-    d.ellipse([at(.346, .066)[0], at(.346, .066)[1], at(.309, .053)[0], at(.309, .053)[1]], fill=(196, 196, 208)); word(.328, .0595, .010, (120, 40, 40)); word(.312, .0595, .005, (150, 50, 50)); word(.342, .0595, .005, (150, 50, 50))
+    d.ellipse([at(.346, .066)[0], at(.346, .066)[1], at(.309, .053)[0], at(.309, .053)[1]],
+              fill=(196, 196, 208))
+    word(.328, .0595, .010, (120, 40, 40))
+    word(.312, .0595, .005,
+              (150, 50, 50))
+    word(.342, .0595, .005, (150, 50, 50))
     im.filter(ImageFilter.GaussianBlur(1.2)).save(path)
     return path
 
 
 def _key_face(path, name, r, s=16000):
     """A round key: grey ring, white middle, its sign."""
-    n = round(2*r*s); im = Image.new('RGB', (n, n), (150, 150, 164)); d = ImageDraw.Draw(im); c = n/2; q = .26*n; ink = (44, 44, 84)
+    n = round(2*r*s)
+    im = Image.new('RGB', (n, n), (150, 150, 164))
+    d = ImageDraw.Draw(im)
+    c = n/2
+    q = .26*n
+    ink = (44, 44, 84)
     if name in ('off', 'start'):
-        d.ellipse([.16*n, .16*n, .84*n, .84*n], fill=(238, 238, 240)); d.rounded_rectangle([.28*n, .44*n, .72*n, .56*n], .04*n, fill=(150, 40, 36) if name == 'off' else (30, 110, 60))
+        d.ellipse([.16*n, .16*n, .84*n, .84*n], fill=(238, 238, 240))
+        d.rounded_rectangle([.28*n, .44*n, .72*n, .56*n],
+                  .04*n, fill=(150, 40, 36) if name == 'off' else (30, 110, 60))
     else:
         x, y = dict(right=(1, 0), left=(-1, 0))[name]
         d.line([(c-x*q*.5-y*q, c-y*q*.5-x*q), (c+x*q*.6, c+y*q*.6), (c-x*q*.5+y*q, c-y*q*.5+x*q)], fill=ink, width=round(.11*n), joint='curve')
@@ -454,13 +520,13 @@ def _slant(ob, y0=0.):
     return ob
 
 
-@model
+@K.model
 def laundry_machines(ground=-.92, keys=True):
     """White dryer and washer side by side (665 mm each, 16 mm between them), each with a console whose slanted front carries a grey leaf-shaped panel. On the dryer three round keys move, each a part
     of its own on a short spring: right and left (arrows at the dial's ring), off; + is out, limits -KEY_IN to 0; keys=False: they stand still."""
     white, cream = K.material('crate_enamel', (.80, .80, .77), .16), K.material('crate_console', (.76, .74, .66), .22)
     dark, steel, seam = K.material('crate_gap', (.03, .03, .03), .8), K.material('crate_lock', (.55, .55, .55), .2, .9), K.material('crate_seam', (.50, .50, .48), .5)
-    faces = [K.material(f'crate_panel_{i}', rough=.28, image=_panel(TEX/f'crate_panel_{i}.png')) for i in range(2)]
+    faces = [K.material(f'crate_panel_{i}', rough=.28, image=_panel(K.TEX/f'crate_panel_{i}.png')) for i in range(2)]
     w, gap, parts, joints = .665, .016, [], {}
     side = [(.180, ground+.02), (.862, ground+.02), (.862, 0), (.300, 0), (.285, -.006), (.190, -.078), (.180, -.088)]
     for i, y0 in enumerate((0., -gap-w)):
@@ -479,7 +545,7 @@ def laundry_machines(ground=-.92, keys=True):
             for k, (y, z, r) in KEYS.items():
                 K.cut(c, K.move(K.extrude('hole', K.circle(r+.0005, 32), -.012, .01, dark), (-y, z*_K, 0)))
                 b = K.revolve(k, [(0, -.0040), (r, -.0040), (r, KEY_UP-.0004), (r-.0004, KEY_UP), (0, KEY_UP)], K.material(f'crate_key_side', (.60, .60, .65), .4), 32)
-                K.fit_uv(b, (-r, -r), (r, r)); K.paint(b, K.material(f'crate_key_{k}', rough=.3, image=_key_face(TEX/f'crate_key_{k}.png', k, r)), lambda p, q: q.z > .9)
+                K.fit_uv(b, (-r, -r), (r, r)); K.paint(b, K.material(f'crate_key_{k}', rough=.3, image=_key_face(K.TEX/f'crate_key_{k}.png', k, r)), lambda p, q: q.z > .9)
                 b.data.transform(_turn_only()); b.location = _on_front(y, z)
                 parts.append(b)
                 if keys:
@@ -509,7 +575,7 @@ def _on_front(y, z):
     return (FOOT+SLOPE*z, y, z)
 
 
-@model
+@K.model
 def white_wire_shelf(x0=.745, x1=1.047, y0=-1.30, y1=.665, top=.297, step=.0254):
     """White wire shelf over the machines: wires from front to back every inch, bent down in front, on five long rods, with its brackets. In the laundry's frame."""
     white = K.material('crate_wire', (.80, .80, .79), .35)
@@ -525,7 +591,7 @@ def white_wire_shelf(x0=.745, x1=1.047, y0=-1.30, y1=.665, top=.297, step=.0254)
     return parts
 
 
-@model
+@K.model
 def narrow_laundry_room(ground=-.92, h=1.55, x0=-1.7, x1=1.048, y0=-2.6, y1=1.45):
     """Narrow laundry in a garage at night: pale wall behind the machines, a dark door at the left, at the right a grey water heater, a white plastic sink and pipes; things that stand on the washer."""
     floor, wall, dim = K.material('crate_concrete', (.30, .28, .25), .9), K.material('crate_pale', (.72, .71, .67), .85), K.material('crate_dim', (.16, .15, .14), .85)
@@ -548,7 +614,8 @@ def narrow_laundry_room(ground=-.92, h=1.55, x0=-1.7, x1=1.048, y0=-2.6, y1=1.45
 
 def _label(path, base, bands, w=256, h=256):
     """Plain coloured wrapping with bands: (top, bottom, left, right as shares, colour)."""
-    im = Image.new('RGB', (w, h), base); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), base)
+    d = ImageDraw.Draw(im)
     for a, b, c, e, rgb in bands:
         d.rectangle([c*w, a*h, e*w, b*h], fill=rgb)
     im.filter(ImageFilter.GaussianBlur(.7)).save(path)
@@ -559,7 +626,8 @@ def _wrap_uv(ob, h):
     """Round the upright axis once, from foot to top."""
     uv = (ob.data.uv_layers.get('UVMap') or ob.data.uv_layers.new(name='UVMap')).data
     for f in ob.data.polygons:
-        a = [np.arctan2(ob.data.vertices[ob.data.loops[i].vertex_index].co.y, ob.data.vertices[ob.data.loops[i].vertex_index].co.x)/(2*pi) % 1 for i in f.loop_indices]
+        a = [np.arctan2(ob.data.vertices[ob.data.loops[i].vertex_index].co.y,
+                        ob.data.vertices[ob.data.loops[i].vertex_index].co.x)/(2*pi) % 1 for i in f.loop_indices]
         if max(a)-min(a) > .5:
             a = [q+1 if q < .5 else q for q in a]
         for i, q in zip(f.loop_indices, a):
@@ -567,7 +635,7 @@ def _wrap_uv(ob, h):
     return ob
 
 
-@model
+@K.model
 def crate_round_tin(kind='salt', r=.0420, height=.134):
     """Round carton or tube with a printed wrapping: salt (dark blue), shaker (white), black, folex (white bottle), jar (white with a violet lid)."""
     base, bands, top = dict(salt=((22, 24, 48), [(.30, .52, .10, .22, (210, 190, 90)), (.58, .68, .04, .30, (220, 220, 225)), (.30, .52, .60, .72, (210, 190, 90)), (.58, .68, .54, .80, (220, 220, 225))], (.55, .55, .57)),
@@ -575,7 +643,7 @@ def crate_round_tin(kind='salt', r=.0420, height=.134):
                             black=((20, 20, 20), [(.35, .55, .1, .25, (110, 110, 80)), (.35, .55, .6, .75, (110, 110, 80))], (.60, .60, .60)),
                             folex=((222, 222, 222), [(.12, .26, .05, .40, (44, 34, 90)), (.12, .26, .55, .90, (44, 34, 90)), (.32, .60, .10, .34, (120, 120, 130)), (.32, .60, .60, .84, (120, 120, 130))], (.86, .86, .86)),
                             jar=((226, 226, 226), [(.55, .60, .1, .3, (70, 70, 70)), (.55, .60, .6, .8, (70, 70, 70))], (.14, .08, .30)))[kind]
-    wrap = K.material(f'crate_tin_{kind}', rough=.4, image=_label(TEX/f'crate_tin_{kind}.png', base, bands)); cap = K.material(f'crate_tin_top_{kind}', top, .35)
+    wrap = K.material(f'crate_tin_{kind}', rough=.4, image=_label(K.TEX/f'crate_tin_{kind}.png', base, bands)); cap = K.material(f'crate_tin_top_{kind}', top, .35)
     n = max(4, int(np.ceil(height/.006)))
     if kind == 'folex':
         side = [(r, height*.80*i/n) for i in range(n+1)]+[(r*.80, height*.86), (r*.36, height*.90), (r*.36, height), (0, height)]
@@ -586,10 +654,11 @@ def crate_round_tin(kind='salt', r=.0420, height=.134):
     return [ob]
 
 
-@model
+@K.model
 def vinegar(r=.0345, height=.190):
     """Bottle of brown vinegar with a yellow label and a black cap."""
-    glass, label, cap = K.material('vinegar', (.42, .17, .03), .08, clear=.0), K.material('crate_vinegar_label', (.72, .55, .10), .5), K.material('crate_black_cap', (.02, .02, .02), .4)
+    glass, label = K.material('vinegar', (.42, .17, .03), .08, clear=.0), K.material('crate_vinegar_label', (.72, .55, .10), .5)
+    cap = K.material('crate_black_cap', (.02, .02, .02), .4)
     side = [(r, z) for z in np.linspace(.002, height*.62, 22)]+[(r*.93, height*.70), (r*.70, height*.79), (r*.42, height*.86), (r*.42, height*.875)]
     b = K.revolve('vinegar', [(0, 0), (r-.002, 0)]+[(float(a), float(z)) for a, z in side]+[(0, height*.875)], glass, 40)
     K.paint(b, label, lambda c, q: .12*height < c.z < .52*height and abs(q.z) < .2 and int((np.arctan2(c.y, c.x)/(2*pi) % 1)*8) in (1, 2, 5, 6))
@@ -598,7 +667,9 @@ def vinegar(r=.0345, height=.190):
 
 
 def _slats(path):
-    im = Image.new('RGB', (1024, 256), (52, 36, 24)); d = ImageDraw.Draw(im); r = np.random.default_rng(4)
+    im = Image.new('RGB', (1024, 256), (52, 36, 24))
+    d = ImageDraw.Draw(im)
+    r = np.random.default_rng(4)
     for i in range(36):
         x, t = i*1024/36, r.integers(-14, 14)
         d.rectangle([x+3, 0, x+23, 256], fill=(170+t, 122+t, 74+t))
@@ -608,10 +679,10 @@ def _slats(path):
     return path
 
 
-@model
+@K.model
 def bottle_basket(top=(.310, .225), foot=(.255, .165), height=.127, wall=.005):
     """Tapered basket of flat bamboo slats with a wire rim; in it, as one piece with it: a red jar, a syrup bottle with a yellow cap, a bottle with a white cap, a brown cup. x along its long side."""
-    slat, wire = K.material('crate_slats', rough=.7, image=_slats(TEX/'crate_slats.png')), K.material('crate_rim_wire', (.40, .38, .36), .35, .7)
+    slat, wire = K.material('crate_slats', rough=.7, image=_slats(K.TEX/'crate_slats.png')), K.material('crate_rim_wire', (.40, .38, .36), .35, .7)
     ring = lambda a, b, z: [(x, y, z) for x, y in K.rounded_rect((-a/2, -b/2), (a/2, b/2), .010, 3)]
     o, i = K.loft('basket', [ring(*foot, 0), ring(*top, height)], slat), None
     f, t = wall/height, 2*wall
@@ -632,13 +703,13 @@ def bottle_basket(top=(.310, .225), foot=(.255, .165), height=.127, wall=.005):
     return [o, rim]+[K.move(b, (x, y, z)) for b, x, y in ((jar, -.070, .020), (jar_lid, -.070, .020), (syrup, .015, .028), (cap, .015, .028), (small, .088, .010), (small_cap, .088, .010), (cup, .020, -.034))]
 
 
-@model
+@K.model
 def print_box(size=(.095, .045, .130), rgb=(196, 24, 92), kind='sweet'):
     """Shut carton with a print: sweet (pink), powder (orange with rings), filter (orange and white), blue."""
     x, y, z = size
     bands = dict(sweet=[(.30, .44, .15, .85, (235, 235, 240)), (.55, .75, .30, .70, (60, 60, 140)), (.82, .90, .1, .5, (235, 235, 235))], powder=[(0, .16, 0, 1, (60, 40, 120)), (.34, .66, .15, .85, (240, 200, 40)), (.42, .58, .22, .78, (30, 50, 130))],
                  filter=[(0, .10, 0, 1, (120, 70, 30)), (.25, .40, .15, .85, (240, 230, 220)), (.5, .95, .3, .7, (50, 40, 30))], blue=[(0, .14, 0, 1, (30, 20, 50)), (.35, .75, .2, .5, (235, 235, 240))])[kind]
-    m = K.material(f'crate_box_{kind}', rough=.45, image=_label(TEX/f'crate_box_{kind}.png', rgb, bands))
+    m = K.material(f'crate_box_{kind}', rough=.45, image=_label(K.TEX/f'crate_box_{kind}.png', rgb, bands))
     b = K.box('carton', (-x/2, -y/2, 0), (x/2, y/2, z), m, .0012, 1)
     uv = (b.data.uv_layers.get('UVMap') or b.data.uv_layers.new(name='UVMap')).data
     for f in b.data.polygons:
@@ -649,7 +720,7 @@ def print_box(size=(.095, .045, .130), rgb=(196, 24, 92), kind='sweet'):
     return [b]
 
 
-@model
+@K.model
 def toy_knife(rgb=(.16, .55, .05), thick=.0100):
     """Plastic knife for children, 18 cm: a ball at the end of its handle, a slightly bent handle, a flat blade. x from the ball to the tip, the ball's middle at the origin, lying on its side."""
     m = K.material('crate_knife_'+'_'.join(f'{100*c:.0f}' for c in rgb), rgb, .35)
@@ -666,14 +737,14 @@ def toy_knife(rgb=(.16, .55, .05), thick=.0100):
     return [K.loft('knife', loops, m)]
 
 
-@model
+@K.model
 def dark_pot_holder(size=.163, thick=.0085):
     """Dark blue quilted pot holder, stiff here, with its loop at one corner (-x, -y)."""
     im = Image.new('RGB', (512, 512), (13, 14, 26)); d = ImageDraw.Draw(im)
     for i in range(-8, 17):
         d.line([(i*64, 0), (i*64+512, 512)], fill=(8, 9, 18), width=5); d.line([(i*64, 512), (i*64+512, 0)], fill=(8, 9, 18), width=5)
-    im.filter(ImageFilter.GaussianBlur(1.5)).save(TEX/'crate_quilt.png')
-    m, a = K.material('crate_quilt', rough=.95, image=TEX/'crate_quilt.png'), size/2
+    im.filter(ImageFilter.GaussianBlur(1.5)).save(K.TEX/'crate_quilt.png')
+    m, a = K.material('crate_quilt', rough=.95, image=K.TEX/'crate_quilt.png'), size/2
     b = K.extrude('holder', K.rounded_rect((-a, -a), (a, a), .022, 6), 0, thick, m, .0022, 2)
     K.fit_uv(b, (-a, -a), (a, a))
     loop = K.extrude('loop', K.rounded_rect((-.017, -.007), (.017, .007), .006, 4), .0008, thick-.0008, K.material('crate_quilt_edge', (.03, .03, .05), .95), .001, 1)

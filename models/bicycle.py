@@ -7,11 +7,18 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from models import kit as K
-from models.kit import model
-from models.pressure_cooker import rod
 
 
-CYCLE = dict(tyre=.200, half=.024, rim=.1480, axle=.0100, hub=.0450, inner=.0460, outer=.0510, slot=.0106, end=.0680, face=.0540, high=.0100, flats=.0150, flange=.0110,       # the wheel: outer radius, half width, inner radius of the rim; axle; hub's end faces, fork plates' faces, all from the middle; the axle's end; where the nut's face is while it is loose; the nut
+def rod(name, a, b, r, mat, n=12, rings=1):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = (b-a)/np.linalg.norm(b-a)
+    up = (0, 0, 1) if abs(d[2]) < .9 else (1, 0, 0)
+    return K.sweep(name, [tuple(a+(b-a)*t) for t in np.linspace(0, 1, rings+1)], K.circle(r, n), mat, up=up)
+
+
+# the wheel: outer radius, half width, inner radius of the rim; axle; hub's end faces, fork plates' faces, all from the middle; the axle's end; where the nut's face is while it is loose; the nut
+CYCLE = dict(tyre=.200, half=.024, rim=.1480, axle=.0100, hub=.0450, inner=.0460, outer=.0510, slot=.0106, end=.0680,
+             face=.0540, high=.0100, flats=.0150, flange=.0110,
              up=.560, back=.050, tube=.0130, lean=20.)                                                                                                                       # axle above the ground, the fork's tubes behind it, their radius, their lean
 
 
@@ -134,20 +141,6 @@ def enamel():
     return worn('enamel', (16, 61, 185), .28, .25, (147, 116, 93), 2.14)
 
 
-def axle_metal():
-    """One dark, oily helical line per mm, fading out on the end chamfers."""
-    w, h = 256, 2048
-    rng = np.random.default_rng(71)
-    v, u = np.mgrid[0:h, 0:w]
-    z = (v/h-.5)*145.36
-    wave = 2*pi*(z-u/w)
-    line = 33*np.cos(wave)+12*np.sin(2*wave)
-    a = np.zeros((h, w, 3))+[144, 124, 102]
-    a += np.where(abs(z) < 67.1, line, -18+14*np.cos(z*17))[:, :, None]
-    a += (noise(rng, w, h, 16)*19+noise(rng, w, h, 1)*13)[:, :, None]
-    return finish('thread', color(a), .38, .68)
-
-
 def dress_fork(ob, x, d):
     """Open tubes. Rolled edges worn to bare metal, rust down inside each one."""
     K.box_uv(ob, .08)
@@ -165,7 +158,8 @@ def dress_fork(ob, x, d):
 
 def _cycle_wheel(parts, spokes=20, turn=0.):
     """Tyre, rim, spokes; axis z, middle at the origin."""
-    m = CYCLE; R, w, r = m['tyre'], m['half'], m['rim']
+    m = CYCLE
+    R, w, r = m['tyre'], m['half'], m['rim']
     rubber, blue = tyre_material(), rim_material()
     wire = K.material('cycle_wire', (.105, .097, .093), .32, .58)
     c, h = R-.0225, .0225
@@ -173,7 +167,9 @@ def _cycle_wheel(parts, spokes=20, turn=0.):
     tyre = K.revolve('tyre', [(r+.0125, -.0100), *[(float(x), float(z)) for x, z in ring], (r+.0125, .0100)], rubber, 96)
     for uv in tyre.data.uv_layers.active.data:
         uv.uv.x = 2*uv.uv.x+.085
-    rim = K.revolve('rim', [(r, -.0085), (r+.0015, -.0110), (r+.0150, -.0125), (r+.0165, -.0115), (r+.0165, .0115), (r+.0150, .0125), (r+.0015, .0110), (r, .0085)], blue, 96)
+    rim = K.revolve('rim',
+                    [(r, -.0085), (r+.0015, -.0110), (r+.0150, -.0125), (r+.0165, -.0115), (r+.0165, .0115), (r+.0150, .0125), (r+.0015, .0110), (r, .0085)],
+                    blue, 96)
     # Put the UV seam of the cross section under the tyre.
     for loop in rim.data.loops:
         p = rim.data.vertices[loop.vertex_index].co
@@ -208,12 +204,14 @@ def round_hub(hub):
     bm.free()
 
 
-@model
+@K.model
 def cycle_wheel():
     """Front wheel of a child's bicycle, hub and axle in one piece with it. Axis z, middle at the origin; a gap between two spokes towards +x."""
     from math import sqrt
     from models.metric_thread import auto_sectors, tooth
-    m = CYCLE; H = m['hub']; d_nom, pitch = m['axle'], .001
+    m = CYCLE
+    H = m['hub']
+    d_nom, pitch = m['axle'], .001
     r_pitch = d_nom/2 - 3*sqrt(3)*pitch/16
     root = r_pitch - .25*pitch
     black = worn('hub', (34, 33, 32), .32, .53, (132, 86, 58))
@@ -241,12 +239,13 @@ def cycle_wheel():
     return _cycle_wheel([hub, ax, th])
 
 
-@model
+@K.model
 def cycle_nut():
     """Flanged nut of a wheel axle, M10 x 1, 15 mm across flats. Origin: middle of the face that presses on the fork; the nut stands up from it."""
     from math import sqrt
     from models.metric_thread import auto_sectors, tooth
-    m = CYCLE; d_nom, pitch, play = m['axle'], .001, .00016
+    m = CYCLE
+    d_nom, pitch, play = m['axle'], .001, .00016
     r_pitch = d_nom/2 - 3*sqrt(3)*pitch/16 + play
     b = r_pitch + .25*pitch
     h, f = m['high'], m['flats']
@@ -254,7 +253,9 @@ def cycle_nut():
     steel = worn('nut', (167, 144, 120), .36, .72, (108, 53, 18), .83)
     o = [(f/3**.5*cos(k*pi/3+pi/6), f/3**.5*sin(k*pi/3+pi/6)) for k in range(6)]
     p = K.extrude('nut', o, .0015, h, steel, .0004, 1)
-    K.join(p, K.revolve('flange', [(0, 0), (m['flange']-.0003, 0), (m['flange'], .0003), (m['flange'], .0014), (m['flange']-.0016, .0022), (0, .0022)], steel, 36))
+    K.join(p, K.revolve('flange',
+                        [(0, 0), (m['flange']-.0003, 0), (m['flange'], .0003), (m['flange'], .0014), (m['flange']-.0016, .0022), (0, .0022)],
+                        steel, 36))
     K.cut(p, K.revolve('bore', [(0, -.01), (b, -.01), (b, .03), (0, .03)], steel, n_sec))
     K.paint(p, worn('flange', (90, 77, 65), .45, .64, (128, 58, 19), .64), lambda c, n: c.z < .00221)
     K.paint(p, worn('polished', (205, 197, 179), .29, .72, (140, 97, 60)), lambda c, n: .00955 < c.z < .00999)
@@ -394,10 +395,11 @@ def round_back(leg, p, q, radius):
     bm.free()
 
 
-@model
+@K.model
 def upturned_bicycle():
     """Child's bicycle upside down on its two grips and its saddle, without its front wheel. Origin on the ground below the front axle; the front is -y. Rear wheel, cranks and handlebar are one piece with it."""
-    m = CYCLE; U, B, t = m['up'], m['back'], radians(m['lean'])
+    m = CYCLE
+    U, B, t = m['up'], m['back'], radians(m['lean'])
     blue = enamel()
     black = K.material('cycle_black', (.085, .084, .095), .42, .17)
     rubber = K.material('cycle_grip', (.10, .096, .098), .72)
@@ -405,7 +407,8 @@ def upturned_bicycle():
     amber = K.material('cycle_amber', (.97, .65, .086), .32)
     d = lambda s, x=0.: np.array([x, B+sin(t)*s, U-cos(t)*s])                     # a point of the fork's middle line, s below the axle's height
     parts = []
-    x0, x1 = m['inner'], m['outer']; X = (x0+x1)/2+.0060
+    x0, x1 = m['inner'], m['outer']
+    X = (x0+x1)/2+.0060
     frame = [rod('crown', d(.235, -.070), d(.235, .070), .0170, blue, 16), rod('steerer', d(.225), d(.430), .0200, blue, 20)]
     for s in (-1, 1):                                    # tubes, open above
         p, q = d(-.022, s*X), d(.235, s*X)
@@ -415,13 +418,17 @@ def upturned_bicycle():
         frame.append(leg)
     parts.append(dress_fork(K.group('fork', frame), X, d))
     w, c = m['slot']/2, []                               # the plate with its slot, open upwards; outline in (y, z) from the axle's place
-    c += [(-w-.0095, .0130), (-w-.0110, .0060), (-w-.0110, -.0060), (-.0090, -.0150), (.0040, -.0190), (B-.004, -.0420), (B+.012, -.0420), (B+.004, -.0040), (w+.0170, .0010), (w+.0110, .0100), (w+.0080, .0150)]
-    c += [(w+.0035, .0140), (w+.0010, .0120), (w, .0090), (w, 0)]+[(w*cos(a), w*sin(a)) for a in np.linspace(0, -pi, 13)[1:-1]]+[(-w, 0), (-w, .0090), (-w-.0010, .0120), (-w-.0035, .0140)]
+    c += [(-w-.0095, .0130), (-w-.0110, .0060), (-w-.0110, -.0060), (-.0090, -.0150), (.0040, -.0190), (B-.004, -.0420),
+          (B+.012, -.0420), (B+.004, -.0040), (w+.0170, .0010), (w+.0110, .0100), (w+.0080, .0150)]
+    c += [(w+.0035, .0140), (w+.0010, .0120), (w, .0090),
+          (w, 0)]+[(w*cos(a), w*sin(a)) for a in np.linspace(0, -pi, 13)[1:-1]]+[(-w, 0), (-w, .0090), (-w-.0010, .0120),
+          (-w-.0035, .0140)]
     c = [(float(y), float(z)+U+w-m['axle']/2) for y, z in c]
     plates = []
     for s in (-1, 1):
         a, b = sorted((s*x0, s*x1))
-        o = K.move(K.extrude('plate', c, a, b, black, .0008, 2, axes='yzx'), (0, 0, 0)); plates.append(o)
+        o = K.move(K.extrude('plate', c, a, b, black, .0008, 2, axes='yzx'), (0, 0, 0))
+        plates.append(o)
     plate = K.group('plates', plates)
     plate.data.materials[0] = worn('dropout', (21, 54, 150), .35, .36, (127, 74, 39), 1.15)
     K.paint(plate, worn('slot', (118, 102, 87), .55, .56, (112, 57, 24), .52),
@@ -429,32 +436,44 @@ def upturned_bicycle():
     parts.append(K.box_uv(plate, .045))
     G = .0165                                # handlebar
     bar = [rod('stem', d(.425), d(.545), .0130, black, 16), rod('clamp', d(.545, -.025), d(.545, .025), .0200, black, 16)]
-    q = K.smooth([(-.265, .335, G), (-.170, .305, G+.004), (-.090, .262, .036), (0, float(d(.545)[1]), float(d(.545)[2])), (.090, .262, .036), (.170, .305, G+.004), (.265, .335, G)], 5)
+    q = K.smooth([(-.265, .335, G), (-.170, .305, G+.004), (-.090, .262, .036), (0, float(d(.545)[1]), float(d(.545)[2])),
+                  (.090, .262, .036), (.170, .305, G+.004), (.265, .335, G)], 5)
     bar.append(K.sweep('bar', [tuple(x) for x in q], K.circle(.0105, 12), black, up=(0, 0, 1)))
     parts.append(K.group('handlebar', bar))
     grips, levers = [], []
     for s in (-1, 1):
-        a, b = np.array([s*.265, .335, G]), np.array([s*.170, .305, G+.0035]); u = (b-a)/np.linalg.norm(b-a)
+        a, b = np.array([s*.265, .335, G]), np.array([s*.170, .305, G+.0035])
+        u = (b-a)/np.linalg.norm(b-a)
         grips.append(rod('grip', a-u*.006, a+u*.095, G, rubber, 20))
         e = b+u*.022
-        levers += [rod('holder', e+[0, -.006, .0], e+[0, -.028, .012], .0080, black, 10), rod('lever', e+[0, -.026, .012], a+[0, -.045, .014], .0045, steel, 8)]
+        levers += [rod('holder', e+[0, -.006, .0], e+[0, -.028, .012], .0080, black, 10),
+                   rod('lever', e+[0, -.026, .012], a+[0, -.045, .014], .0045, steel, 8)]
     parts += [K.group('grips', grips), K.group('levers', levers)]
     bb, ra = np.array([0, .450, .520]), np.array([0, .770, U])                    # bottom bracket, rear axle
-    tubes = [rod('down', d(.285), bb, .0190, blue, 20), rod('down2', d(.390), bb+[0, .045, -.150], .0140, blue, 16), rod('seat', bb, (0, .585, .100), .0165, blue, 16), rod('shell', bb+[-.036, 0, 0], bb+[.036, 0, 0], .0220, blue, 20)]
+    tubes = [rod('down', d(.285), bb, .0190, blue, 20), rod('down2', d(.390), bb+[0, .045, -.150], .0140, blue, 16),
+             rod('seat', bb, (0, .585, .100), .0165, blue, 16),
+             rod('shell', bb+[-.036, 0, 0], bb+[.036, 0, 0], .0220, blue, 20)]
     for s in (-1, 1):
-        tubes += [rod('stay', bb+[s*.022, .010, 0], ra+[s*.055, 0, 0], .0085, blue, 12), rod('stay2', (s*.014, .560, .180), ra+[s*.055, 0, 0], .0075, blue, 12)]
+        tubes += [rod('stay', bb+[s*.022, .010, 0], ra+[s*.055, 0, 0], .0085, blue, 12),
+                  rod('stay2', (s*.014, .560, .180), ra+[s*.055, 0, 0], .0075, blue, 12)]
     parts.append(K.box_uv(K.group('frame', tubes), .16))
-    post = rod('post', (0, .580, .115), (0, .606, .034), .0125, steel, 16); parts.append(post)
-    L = lambda z, k: [(k*x, .665+k*(y-.665), z) for x, y in ((0, .520), (.020, .526), (.026, .560), (.034, .610), (.060, .670), (.076, .725), (.066, .772), (.030, .782), (0, .780), (-.030, .782), (-.066, .772), (-.076, .725), (-.060, .670), (-.034, .610), (-.026, .560), (-.020, .526))]
+    post = rod('post', (0, .580, .115), (0, .606, .034), .0125, steel, 16)
+    parts.append(post)
+    L = lambda z, k: [(k*x, .665+k*(y-.665), z) for x, y in ((0, .520), (.020, .526), (.026, .560), (.034, .610),
+                       (.060, .670), (.076, .725), (.066, .772), (.030, .782), (0, .780), (-.030, .782), (-.066, .772),
+                       (-.076, .725), (-.060, .670), (-.034, .610), (-.026, .560), (-.020, .526))]
     saddle = K.loft('saddle', [L(0, .86), L(.004, .96), L(.012, 1.), L(.028, .97), L(.038, .80)], black)
     K.paint(saddle, worn('vinyl', (30, 31, 34), .61, .03, (61, 59, 55)), lambda p, n: p.z < .023)
     parts.append(K.box_uv(saddle, .17))
     parts.extend(drive(bb, ra, black, steel, amber))
     parts.extend(fittings(d, blue, black, steel))
     parts.append(rag())
-    rear = _cycle_wheel([K.revolve('rear_hub', [(0, -.0750), (.0050, -.0750), (.0050, -.0560), (.0150, -.0450), (.0150, -.0290), (.0230, -.0280), (.0230, -.0230), (.0150, -.0215), (.0150, .0215), (.0230, .0230), (.0230, .0280), (.0150, .0290), (.0150, .0450), (.0050, .0560), (.0050, .0750), (0, .0750)], steel, 24)])
+    rear = _cycle_wheel([K.revolve('rear_hub', [(0, -.0750), (.0050, -.0750), (.0050, -.0560), (.0150, -.0450),
+            (.0150, -.0290), (.0230, -.0280), (.0230, -.0230), (.0150, -.0215), (.0150, .0215), (.0230, .0230),
+            (.0230, .0280), (.0150, .0290), (.0150, .0450), (.0050, .0560), (.0050, .0750), (0, .0750)], steel, 24)])
     for o in rear:
-        K.move(o, rot=(0, 90, 0)); K.move(o, tuple(ra))
+        K.move(o, rot=(0, 90, 0))
+        K.move(o, tuple(ra))
     return parts+rear
 
 
@@ -659,7 +678,7 @@ def plaster():
     return finish('plaster', color(a*(1-scab[:, :, None])+scab[:, :, None]*[98, 102, 101]), .87)
 
 
-@model
+@K.model
 def cycle_yard():
     """Covered court. The unseen wall returns and the far side of the yard are estimated."""
     wall = plaster()

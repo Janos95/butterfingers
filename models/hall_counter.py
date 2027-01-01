@@ -1,11 +1,8 @@
 """WEIRD hallway dark-grey counter (1290 drawer shut, 1432 yellow cup upright)."""
-from math import cos, pi, radians, sin
 
 import bmesh
-from mathutils import Vector
 
 from models import kit as K
-from models.kit import model
 
 
 def _subdiv_box(name, lo, hi, mat, step=.005, r=0., segments=2):
@@ -24,7 +21,7 @@ def _subdiv_box(name, lo, hi, mat, step=.005, r=0., segments=2):
     return ob
 
 
-@model
+@K.model
 def hall_counter(with_drawer=True, y0=-1.60, y1=1.60, depth=.86, ground=-.92, daylight=False):
     """Long glossy dark-grey stone counter with warm-wood lower drawers in WEIRD open hallway lounge.
     Origin (0, 0, 0) at closed target drawer front center horizontally, and at COUNTERTOP TOP SURFACE (z=0).
@@ -130,7 +127,7 @@ def hall_counter(with_drawer=True, y0=-1.60, y1=1.60, depth=.86, ground=-.92, da
     return parts, joints
 
 
-@model
+@K.model
 def hall_yellow_cup(r=.0370, foot=.0265, height=.084, wall=.0022, rgb=(.76, .84, .18)):
     """Tapered yellow-green plastic tumbler cup (IKEA Kalas size: 7.4 cm mouth, 5.3 cm foot, 8.4 cm tall) with dense rim mesh (<=4 mm vertices) for clean rim pinch."""
     mat = K.material('wyc_mat', rgb, .24)
@@ -149,7 +146,7 @@ def hall_yellow_cup(r=.0370, foot=.0265, height=.084, wall=.0022, rgb=(.76, .84,
     return [K.revolve('cup', prof, mat, 64)]
 
 
-@model
+@K.model
 def orange_btn():
     """Black square push-button box with orange dome button (11 x 11 x 11.5 cm, common WEIRD lab prop)."""
     blk = K.material('wob_blk', (.09, .09, .10), .30)
@@ -161,7 +158,7 @@ def orange_btn():
     return [K.join(base, dome)]
 
 
-@model
+@K.model
 def tan_basket(r=.090, foot=.064, height=.062, narrow=1.):
     """Woven tan wicker basket. narrow < 1: oval, that much narrower along y."""
     tan = K.material('wbk_tan', (.66, .52, .30), .75)

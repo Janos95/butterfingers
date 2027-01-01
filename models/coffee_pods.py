@@ -1,10 +1,9 @@
 """Wire holder, K-style cups and kitchen counter from DROID TRI 2023-11-13."""
 from math import sin, cos, pi
 from models import kit as K
-from models.kit import model
 
 
-@model
+@K.model
 def pod(red=True):
     white=K.material('shell',(.87,.85,.78),.47)
     foil=K.material('foil',(.41,.035,.065) if red else (.035,.26,.105),.34,.21)
@@ -13,7 +12,7 @@ def pod(red=True):
     return [cup]
 
 
-@model
+@K.model
 def coffee_carousel():
     m=K.material('black wire',(.038,.039,.043),.38,.4)
     base=K.revolve('base',[(0,0),(.082,0),(.082,.010),(.078,.014),(0,.014)],m,40)
@@ -32,7 +31,7 @@ def coffee_carousel():
     return [base,K.group('rack',cage)],dict(rack=dict(joint='hinge',axis=[0,0,1],q0=-.47,limits=[-6.28,6.28]))
 
 
-@model
+@K.model
 def pod_counter():
     white=K.material('stone',(.65,.66,.67),.46)
     black=K.material('machine',(.025,.027,.028))

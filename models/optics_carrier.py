@@ -1,13 +1,12 @@
 """Optical bench cross sections in mm."""
 from models import kit as K
-from models.kit import model
 
 
 def section(name, points, half, mat):
     return K.extrude(name,[(y*.001,z*.001) for y,z in points],-half,half,mat,axes='yzx')
 
 
-@model
+@K.model
 def optic_carrier():
     black=K.material('roadster_anodised',(.042,.043,.055),.32)
     grey=K.material('roadster_screw',(.12,.135,.15),.32)
@@ -20,7 +19,7 @@ def optic_carrier():
     return [body,screw,head]
 
 
-@model
+@K.model
 def optic_bench():
     black=K.material('roadster_rail',(.045,.049,.052),.32)
     steel=K.material('roadster_bench',(.48,.46,.42),.35)

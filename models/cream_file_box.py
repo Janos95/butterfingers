@@ -1,10 +1,8 @@
 """Boxes, folders and toy blocks."""
 from math import radians
 
-import numpy as np
 
 from models import kit as K
-from models.kit import TEX, model
 
 
 def _label(path):
@@ -19,7 +17,7 @@ def _label(path):
     return path
 
 
-@model
+@K.model
 def cream_box_file(length=.325, deep=.2675, height=.070, board=.0018, q0=90.):
     """Cream plastic box file that opens like a book. Origin on the crease between bottom and spine, z = 0 the table; the case lies on +x, `length` along y. The moving part 'cover' is the spine
     and the cover in one piece, at a right angle: at 0 degrees the file is shut, at 90 the spine lies flat on the table and the cover stands upright behind it. The case has a wide flat rim round
@@ -35,8 +33,10 @@ def cream_box_file(length=.325, deep=.2675, height=.070, board=.0018, q0=90.):
     spine = K.box('spine', (-b, -y, .0002), (-.0002, y, height-c), cream, .0006, 1)
     top = K.box('top', (-b, -y, height-c-b), (deep-b, y, height-c), cream, .0006, 1)
     cover = K.join(spine, top)
-    K.cut(cover, K.move(K.revolve('hole', [(0, -.012), (.0110, -.012), (.0110, .012), (0, .012)], K.material('file_hole', (.70, .71, .62), .5), 40), (0, -y+.092, height/2-c), (0, 90, 0)))
-    plate = K.box('label', (deep-.030, -.018, height-c-.0004), (deep-.018, .024, height-c+.0002), K.material('file_tag', rough=.5, image=_label(TEX/'file_tag.png')))
+    K.cut(cover, K.move(K.revolve('hole', [(0, -.012), (.0110, -.012), (.0110, .012), (0, .012)], K.material('file_hole', (.70, .71, .62), .5), 40),
+                        (0, -y+.092, height/2-c), (0, 90, 0)))
+    plate = K.box('label', (deep-.030, -.018, height-c-.0004), (deep-.018, .024, height-c+.0002),
+                  K.material('file_tag', rough=.5, image=_label(K.TEX/'file_tag.png')))
     K.fit_uv(plate, (-.018, deep-.030), (.024, deep-.018), (1, 0))
     cover = K.join(cover, plate)
     cover.name = 'cover'

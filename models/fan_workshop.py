@@ -9,7 +9,6 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from models import kit as K
-from models.kit import model
 
 
 def _print(name, image, rough, metal=0):
@@ -340,7 +339,7 @@ def _rag():
     return p
 
 
-@model
+@K.model
 def fan_bench():
     cloth = _covering()
     top = K.box('table', (-.5, -.78, -.03), (.95, .36, 0), cloth)
@@ -363,7 +362,7 @@ def fan_bench():
     return p + _power() + _rag() + _guard()
 
 
-@model
+@K.model
 def fan_room():
     rng = np.random.default_rng(11)
     wall = _print('plaster', _rgb([230, 214, 192] + (

@@ -6,15 +6,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K
-from models.furniture import _dense
-from models.kit import model
 from models.slot_board import slot_white_table
 
 DOG, PIN_H, LIFT = .0008, .0043, .0065                 # feed dogs above the plate, pin above the sole, way of the holder
 PIN_Y, SEAT = .007, DOG+PIN_H+LIFT                     # the groove's middle, holder raised
 PIVOT = (.022, .062)                                   # of the lever, y and z
-BED = .085                                             # height of the plate above the table
-
 
 def box(name, lo, hi, mat, r=0., seg=2):
     return K.box(name, [v/1000 for v in lo], [v/1000 for v in hi], mat, r/1000, seg)
@@ -259,7 +255,7 @@ def _hardware(back, white, trim, dark, steel):
     return parts
 
 
-@model
+@K.model
 def sewing_machine():
     white = K.material('workshop_shell', np.array(IVORY)/255, .28)
     trim = K.material('workshop_mist', (.65, .69, .71), .35)
@@ -274,18 +270,21 @@ def sewing_machine():
     s, y = 1000*SEAT, 1000*PIN_Y
     arc = [(y-1.1*cos(pi*k/8), s+1.1*sin(pi*k/8)) for k in range(9)]
     # y and z, once around: front of the ankle up to the shank, down its back, along the bottom with the groove
-    ankle = side('ankle', [(y-2.2, s-1.9), (y-1.1, s-.5), *arc, (y+1.1, s-.5), (y+2.2, s-1.9), (y+3.6, s-1.9), (y+4.6, s+1.6), (14, s+8), (14, s+24), (11, s+24), (11, s+9.4), (y-1.5, s+2.8), (y-3.4, s+1.2), (y-3.4, s-1.9)],
+    ankle = side('ankle', [(y-2.2, s-1.9), (y-1.1, s-.5), *arc, (y+1.1, s-.5), (y+2.2, s-1.9), (y+3.6, s-1.9),
+                           (y+4.6, s+1.6), (14, s+8), (14, s+24), (11, s+24), (11, s+9.4), (y-1.5, s+2.8), (y-3.4, s+1.2),
+                           (y-3.4, s-1.9)],
                  -3.75, 3.75, steel, .25)
     K.cut(ankle, box('slot', (-2.7, y-.0, s-6), (2.7, 20, s-1.0), steel))
     bar = K.group('bar', [ankle, rod('rod', (-1, 17, s+14), (-1, 17, 95), 3, steel), box('thumb', (-7, 13, s+15), (4, 20.5, s+24), steel, .5),
-                          rod('screw', (-19, 17, s+19), (-7, 17, s+19), 4, steel), box('lug', (-4, 13, 1e3*PIVOT[1]+11), (12.5, 31, 1e3*PIVOT[1]+16), steel, .3)])
+                          rod('screw', (-19, 17, s+19), (-7, 17, s+19), 4, steel),
+                          box('lug', (-4, 13, 1e3*PIVOT[1]+11), (12.5, 31, 1e3*PIVOT[1]+16), steel, .3)])
     # what closes the groove under the pin: a sprung nose with a slanted underside, pushed back by the pin and by the button behind
     latch = side('latch', [(y-.4, s-1.05), (y-.4, s-1.35), (y+1.9, s-3.6), (y+2.8, s-3.6), (y+4.4, s-1.9), (16, s-1.9), (16, s-1.05)], -2.4, 2.4, steel)
     return [*parts, bar, latch], dict(bar=dict(joint='slide', axis=[0., 0., 1.], limits=[-.0092, .0008]),
                                       latch=dict(joint='slide', axis=[0., 1., 0.], limits=[0., .003], on='bar'))
 
 
-@model
+@K.model
 def presser_lifter():
     """Presser lever: it turns about x, its cam carries the lug of the bar on a flat 5 mm wide. Origin as sewing_machine; drawn raised."""
     steel, grey = K.material('workshop_chrome', (.68, .68, .69), .22, .8), K.material('workshop_knob', (.80, .80, .80), .4)
@@ -293,13 +292,13 @@ def presser_lifter():
     cam = side('cam', [*a, (2.9, 10.3), (2.5, 11), (0, 11), (-2.5, 11), (-2.9, 10.3)], 4, 12, steel)
     arm = K.move(box('arm', (5.5, 1, -1.25), (10.5, 46, 1.25), steel, .3), rot=(20, 0, 0))
     knob = box('knob', (1, 40, -3), (15, 58, 3), grey, 1.2)
-    _dense(knob, (.001, .040, -.003), (.015, .058, .003), (.005, .005, .006))
+    K.bisect(knob, (.001, .040, -.003), (.015, .058, .003), (.005, .005, .006))
     lever = K.group('lever', [cam, arm, K.move(knob, rot=(20, 0, 0))])
     lever.location = (0, *PIVOT)
     return [box('bracket', (12.4, 18, 58), (17, 26, 72), steel, .4), lever], dict(lever=dict(joint='hinge', axis=[-1., 0., 0.], limits=[-.04, 1.5]))
 
 
-@model
+@K.model
 def presser_foot():
     """Metal presser foot, 19 x 35 mm. Origin on the sole below the middle of the pin (between the left cheek and the inner ear), toes towards -y."""
     steel = K.material('workshop_foot', (.76, .755, .77), .16, .91)
@@ -309,7 +308,7 @@ def presser_foot():
     cheek = [(-7, .2), (15.5, .2), (15.5, 6), (14, 7), (-3.5, 8.3), (-5.2, 7.8)]
     left, right = side('left', cheek, -6.2, -4.95, steel, .15), side('right', cheek, 11.55, 12.8, steel, .15)
     for ob, x in ((left, -.0062), (right, .01155)):
-        _dense(ob, (x, -.007, 0), (x+.00125, .0155, .0083), (.002, .003, .003))
+        K.bisect(ob, (x, -.007, 0), (x+.00125, .0155, .0083), (.002, .003, .003))
     ear = side('ear', [(-2.6, .2), (2.6, .2), (1.6, p+1.6), (-1.6, p+1.6)], 4.25, 5.6, steel, .3)
     toes = []
     for x0, x1 in ((-6.2, 1.2), (4.2, 12.8)):
@@ -334,7 +333,7 @@ def _weave(name, color, depth):
     return _print(name, image, .78)
 
 
-@model
+@K.model
 def sewing_table():
     """Same pedestal and worktop with the woven covering seen in the sewing lesson."""
     top, leg = slot_white_table()
@@ -343,7 +342,7 @@ def sewing_table():
     return [top, leg]
 
 
-@model
+@K.model
 def sewing_studio():
     """Furniture is positioned relative to the centre of the worktop. The storage opposite the shelf is inferred."""
     oak = K.material('workshop_beech', (.83, .66, .49), .52)
