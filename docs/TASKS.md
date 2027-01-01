@@ -12,7 +12,6 @@ HoloAssist links lead to the project page, where the recordings can be downloade
 
 ### Hard · Bolts and moving parts
 
-- **Red table leg** — Fit the barrel nut, screw the stud into it, turn the leg over and slide the stud through the corner bracket. The loose nut can turn away from the stud. [b6270be4…, 168–242 s](https://huggingface.co/datasets/RekaAI/RekaDaily-10k-raw/blob/main/data/egocentric_household_tasks_imu/shard-00790.tar) · Reka AI · Apache 2.0
 - **Projector film** — Fit the film onto the upper sprocket, close the gate and lead it around the sound drum to the lower sprocket. The loops must survive each change of grip. [44–150 s](https://archive.org/details/Threadin1950?start=44) · Iowa State University · Public domain
 - **Mask filters** — Fit the round filters and grilles on the sides, then lay the long filter under the curved front grille. Turning the mask can spill a loose filter. [241–284 s](https://www.youtube.com/watch?v=nDzhGjbvVGc&t=241s) · Naomi Wu · CC BY 3.0
 - **Throttle cable** — Slide the grip onto the handlebar, hook the cable end into the cam and bring the housing halves together. Cable tension turns the cam away. [266–310 s](https://archive.org/details/youtube-Bm8P_ZxscXU?start=266) · Aaron Greenway · CC BY 3.0
