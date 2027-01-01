@@ -1,6 +1,6 @@
 """The dark kitchen of DROID's IPRL recordings 41a1536a (October and November 2023). The arm and both room cameras stand on one cart that was moved about in it.
 
-    K = Kitchen('NAME', (x, y), top, turn)       the kitchen's origin (library/dark_kitchen.py), the counter's height and the direction of its wall, all in the arm's frame
+    K = Kitchen('NAME', (x, y), top, turn)       the kitchen's origin (models/dark_kitchen.py), the counter's height and the direction of its wall, all in the arm's frame
     K.at(x, y, z), yaw=K.turn+...                a place in the kitchen's frame, z above the counter
 """
 import numpy as np

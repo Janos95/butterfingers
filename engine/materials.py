@@ -38,8 +38,7 @@ def catch(force, width=1., at=0., **more):
     """What holds a lid or drawer shut until it is pulled with `force` (N) more, at `width` m from the hinge (a slide: leave it out). at: angle in radians or way in m where it
     holds, within `near` of it (.02, .002 m). key='box/button', keyed=.003: pressing that button in by so much lets it go. Give the lid a spring to make it jump up: stiffness (N m per
     radian, N per m), rest (where the spring is slack). To be added to a joint: {**hinge(.1, .08), **catch(3., .08), 'stiffness': .1, 'rest': 1.6}."""
-    # Push-push slide: force is inward follower drag below the seat, in N.
-    # The outward seat is a stop. See notes/snaps.md.
+    # Push-push slide: force is inward follower drag below the seat, in N; the outward seat is a stop.
     if more.get('toggle') and (width != 1. or 'bottom' not in more):
         raise ValueError('toggle needs bottom and unit width')
     return dict(hold=round(force*width, 4), at=at, **more)
@@ -54,7 +53,7 @@ def slide(mass, kind='runner', **more):
 # What bends (engine/soft.py). Weight kg/m2; stretch, shear N/m; bending N m; how it is pressed: `half` its free thickness (m), `core` what of that is fibre and does not give, `firm` (Pa) of van Wyk's law.
 # terry: fabric 1 of nine cotton towels, a thin one (353 g/m2, JTATM 9/3, 2015, jtatm.textiles.ncsu.edu/index.php/JTATM/article/view/7926/4091): weight and thickness (5.01 mm at 100 Pa, 3.18 mm at 1 kPa: with
 #   the core, 353 g/m2 of cotton at 1,520 kg/m3, that gives firm and half); friction there .33 to .5 at rest, cloth on what is .5 or so. How firmly the pile holds sideways is a guess.
-#   Threads rub on each other (engine/cuda/soft.h, rubs). What a towel does not give back is measured there too; the values come from computing those tests again (notes/sheets.md):
+#   Threads rub on each other (engine/cuda/soft.h, rubs). What a towel does not give back is measured there too; the values come from reproducing those tests:
 #   shear, lock: a strip cut at 45 degrees gets 12.4 % longer from .1 to 1 N/cm and keeps 57 % of that; with these two 12.4 and 53 %. NOT the table's "stiffness at shear, 9.9 N/m": its formula is for a load of
 #   4.9 N/m, theirs was 100. What holds the threads there, rub[2], is the friction of the cotton below (2HG 5.38 gf/cm, both ways together); it is no value to be fitted: with 6.8 the strip comes out nearly as well,
 #   but a towel then stands like a board (towel_over_bar, unlike its film).
@@ -86,7 +85,7 @@ SHEETS = dict(
               half=.000075, core=.00005, firm=60., press=1e12, side=1e9, mu=MU['plastic'], crease=210., pieces=True),
 )
 # Thin cotton cloths, each measured whole with Kawabata's instruments (KES-F): jersey (vest, underwear), tshirt (outer jersey), shirt (plain weave), trousers (plain weave, 246 g/m2) from table 3 of
-#   static.fibre2fashion.com/articleresources/PdfFiles/60/5963.pdf; denim (353 g/m2) from table 3 of li05.tci-thaijo.org/index.php/Textile/article/view/1056. How the values follow from the tables: notes/sheets.md.
+#   static.fibre2fashion.com/articleresources/PdfFiles/60/5963.pdf; denim (353 g/m2) from table 3 of li05.tci-thaijo.org/index.php/Textile/article/view/1056.
 #   How tshirt stretches is from elsewhere: cotton single jersey, 9.0 % along the wales and 10.3 along the courses at 490 N/m, LT .26 and .40, RT 45 and 48 % (Fig. 1, mean of four; or.niscpr.res.in/index.php/IJFTR/article/view/9540).
 #   The outer jersey of the first table has 5 % elastane and yet gives 3.2 %, half of the woven shirt: not a T-shirt.
 #   Guesses: lock and stuck as terry's, mu, and that both ways of the cloth are alike (the tables give their mean); of denim also grow (2HG5 is not given: as for trousers).

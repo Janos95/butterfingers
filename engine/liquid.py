@@ -141,7 +141,7 @@ class Drops(list):
     """Where every particle was, tick by tick: what a try remembers of a liquid. 100 ml are 44 KB a tick, so of all but the last FULL_FOR ticks only every tenth is kept, and stands for the nine after it.
     For rules it is as an array (ticks, particles, 3) of which one asks for one tick or a few: x[i], x[i:j]."""
     FULL_FOR, EVERY = 300, 10
-    size = 0                                             # nothing for motion.broken to look at again: Group.run does at every tick
+    size = 0                                             # nothing for engine.limits.broken to look at again: Group.run does at every tick
 
     def extend(self, rows):
         new = [a.copy() for a in rows]                   # not views: one of them would hold on to all of its block
