@@ -62,7 +62,6 @@ HoloAssist links lead to the project page, where the recordings can be downloade
 - **Binder rings** — Lift the top sheet and fit its holes over the two open rings. The page bows as the second hole goes on. [recording 251, 123–135.5 s](https://huggingface.co/datasets/toloka/homer-v2/viewer/default/train?row=250) · Toloka, HomER · CC BY 4.0
 - **Cup sleeve** — Open one flat cardboard sleeve and fit the paper cup into it. The sleeve closes when released. [R087-27July-Coffee, 84.5–98 s](https://holoassist.github.io/) · Wang et al., HoloAssist · CDLA-Permissive-2.0
 - **Loaf tin liner** — Fit baking paper into the tin and clip it to three corners. Each new fold pulls on the previous clip. [P02_121, clips 42 and 47–50, 131–160.5 s](https://huggingface.co/datasets/lightly-ai/epic-kitchens-100-clips) · Damen et al., EPIC-KITCHENS · CC BY-NC 4.0
-- **Coffee filter** — Open the brown paper filter and seat it against the sides of the dripper. Pressing one side can fold the other shut. [place_the_coffee_filter_in_the_dripper, d1a409ed…, 7–23 s](https://huggingface.co/datasets/Voxel51/ABC-130k) · XDOF, ABC-130k · Apache 2.0
 - **Pillowcase** — Work the pillow out of the checked case. Each new grip can catch both layers. [ep. 541, file time, 10846.28–10911.56 s](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/blob/main/chunk-0386/part-0000/videos/observation.images.head_main/chunk-000/file-000.mp4) · Simple World Lab · CC BY 4.0
 
 ### Hard · Packing and stacking
