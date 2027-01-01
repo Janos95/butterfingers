@@ -49,8 +49,6 @@ struct Kin { V x, v, w, axis; M3 I; float invm, invg; };
 struct Servo { V goalv, goalw, ex, ew; float gapgoal, gapspeed, m; M3 I; };
 struct Log { char *states, *rows; size_t one; int first, every; };
 
-struct Red { u64 wfar[4][8]; int wpick[4][8]; };
-
 // Persistent state and solver scratch for one environment.
 struct CrowdEnv : Crowd {
     V axial[MAX_BODY];
@@ -115,13 +113,12 @@ struct Shared {
     Whole *whole;
     WholeExtTable *ext; ContactOwner *owner;
     float (*owe)[6];
-    float tell[THREADS/32][6];
+    float tell[THREADS/32][6], said[2][THREADS/32][4];
     // Per-block EnvView in SMEM (broadcast to all threads, never on local stack).
     EnvView ev;
     WholeCtx ctx;
     bool mechanisms;
     union {
-        Red red;
         struct {
             Servo servo[MAX_HAND];
             float met[MAX_HAND], arm_iv[MAX_HAND][7];

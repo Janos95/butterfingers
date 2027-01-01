@@ -29,7 +29,11 @@ struct SoftHere {                                        // this copy's share of
 
 #ifdef __CUDACC__
 // All 128 threads wait for each other. Keeps CUDA 12.8 from eliding __syncwarp() before barriers.
-D void whole() { if (threadIdx.x < blockDim.x) __syncwarp(); }
+D void whole() {
+#ifdef __CUDA_ARCH__
+    if (threadIdx.x < blockDim.x) __syncwarp();
+#endif
+}
 D void meet() { whole(); __syncthreads(); }
 D bool meet_or(bool p) { whole(); return __syncthreads_or(p); }
 #endif

@@ -302,17 +302,20 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     sync128();
     if (large) { large_restart(ctx, retry); sync128(); }
     if (small) { small_restart(ctx, retry); sync128(); }
-    auto over_all = [&](float *x, auto join) {           // over all threads, always in the same order
-        for (int o = 16; o; o >>= 1) for (int i = 0; i < 4; i++) x[i] = join(x[i], __shfl_down_sync(~0u, x[i], o));
-        if (!lane) for (int i = 0; i < 4; i++) s.tell[warp][i] = x[i];
+    bool turn = false;                                   // two places to write, so that nobody waits for those still reading the last one
+    auto over_all = [&](auto &x, auto join) {            // over all threads, always in the same order
+        constexpr int n = sizeof(x)/sizeof(*x);
+        auto &said = s.said[turn];
+        for (int o = 16; o; o >>= 1) for (int i = 0; i < n; i++) x[i] = join(x[i], __shfl_down_sync(~0u, x[i], o));
+        if (!lane) for (int i = 0; i < n; i++) said[warp][i] = x[i];
         sync128();
-        for (int i = 0; i < 4; i++) { x[i] = s.tell[0][i]; for (int w = 1; w < THREADS/32; w++) x[i] = join(x[i], s.tell[w][i]); }
-        sync128();
+        for (int i = 0; i < n; i++) { x[i] = said[0][i]; for (int w = 1; w < THREADS/32; w++) x[i] = join(x[i], said[w][i]); }
+        turn = !turn;
     };
-    auto total = [&](float *x) { over_all(x, [](float a, float b) { return a+b; }); };
-    auto peak = [&](float *x) { over_all(x, [](float a, float b) { return fmaxf(a, b); }); };
+    auto total = [&](auto &x) { over_all(x, [](float a, float b) { return a+b; }); };
+    auto peak = [&](auto &x) { over_all(x, [](float a, float b) { return fmaxf(a, b); }); };
     // Per contact: how it gives way, and its velocity now.
-    float share = gradual ? SOFT_MISS : MISS, first[4] = {}, &most = first[0];
+    float share = gradual ? SOFT_MISS : MISS, first[1] = {}, &most = first[0];
     for (int c = tid; c < nc; c += THREADS) {
         const int i = W.mine[c]; const Row &r = s.row[i]; Touching &t = W.touch[c];
         if (biased && !again && !retry) contact_owner_claim(s.owner, CDOM_RIGID, i);
@@ -742,7 +745,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         if (small || large) soft_checkpoint_dev(ctx, restore);
         sync128();
     };
-    float light[4] = {}; for (int k = tid; k < W.n; k += THREADS) if (W.free[W.who[k]] == 6) light[0] = fmaxf(light[0], 1/W.mass[W.who[k]][0]);
+    float light[1] = {}; for (int k = tid; k < W.n; k += THREADS) if (W.free[W.who[k]] == 6) light[0] = fmaxf(light[0], 1/W.mass[W.who[k]][0]);
     peak(light); const float little = sq(EVEN)/fmaxf(light[0], 1e-3f);     // so much energy is a speed of EVEN of the lightest
     auto linearize = [&](bool slopes, bool start) {
         gather(slopes);
@@ -768,7 +771,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     for (int step = 0; step < budget && !good; step++) {
         linearize(true, step == 0);
         if (large) for (int q = tid; q < 36*W.nblock; q += THREADS) W.pcgA[q/36][q%36] = W.block[q/36][q%36];
-        float sums[4] = {}, &dd = sums[0], &dx = sums[1], &fall = sums[2];
+        float sums[3] = {}, &dd = sums[0], &dx = sums[1], &fall = sums[2];
         for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; for (int i = 0; i < 6; i++) W.d[m][i] = W.r[m][i]; }
         sync128();
         // Cholesky, level by level: every block takes what the columns before it leave of it, then the things of the level are solved for. The right side goes along; what stands on the diagonal is stored as 1/x.
@@ -851,7 +854,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         if (coupled) fall += ext.fall;
         // How steep the function still is at a share a of the step: 0 at its lowest place along it.
         auto steep = [&](float a) {
-            float q_[4] = {}, &x = q_[0];
+            float q_[1] = {}, &x = q_[0];
             for (int c = tid; c < nc; c += THREADS) {
                 const Touching &t = W.touch[c];
                 const Answer p = law(t, t.u+t.du*a, t.w+t.dw*a, share);
@@ -898,7 +901,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; for (int i = 0; i < 6; i++) W.x[m][i] += a*W.d[m][i]; }
         for (int b = tid; b < nb; b += THREADS) { W.gone[b].v += W.goes[b].v*a; W.gone[b].w += W.goes[b].w*a; }
         // How far the pushes are from what the step took them for (off), and the speeds from what the law asks (miss).
-        float rough[4] = {}, worst[4] = {}, &off = worst[0], &miss = worst[1], &left = worst[2], &fast = worst[3];
+        float rough[2] = {}, worst[4] = {}, &off = worst[0], &miss = worst[1], &left = worst[2], &fast = worst[3];
         for (int c = tid; c < nc; c += THREADS) {
             Touching &t = W.touch[c];
             const Answer o = law(t, t.u, t.w, share); t.u += t.du*a; t.w += t.dw*a;
@@ -1083,7 +1086,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         }
         sync128();
     }
-    float failed[4] = {}, ids[4] = {};
+    float failed[3] = {}, ids[2] = {};
     for (int k = tid; k < W.n; k += THREADS) {
         const int m = W.who[k];
         const float2 d = residual(s, body, m);

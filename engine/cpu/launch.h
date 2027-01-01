@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <functional>
 
 struct dim3 {
@@ -7,14 +8,26 @@ struct dim3 {
     int size() const { return x*y*z; }
     dim3 index(int i) const { return {i%x, i/x%y, i/x/y}; }
 };
-inline thread_local dim3 blockIdx, gridDim, blockDim;
 
 namespace cpu {
-// Keep the active lane and its stack table together. One TLS lookup
-// suffices for both, even when the engine is loaded dynamically.
-struct Worker { dim3 index; void *lanes; unsigned scan[32]; };
+// Keep the active lane, its stack table, launch dimensions and exchange buffers
+// together so one TLS lookup suffices for every barrier, vote and shuffle.
+struct Worker {
+    dim3 index;
+    void *lanes;
+    dim3 block, block_idx, grid_dim;
+    unsigned votes[2], result[2];
+    unsigned scan[32];
+    uint64_t down[32];
+    float up[32][64];
+    uint64_t shfl[2][256];
+    bool turn[256];
+};
 inline thread_local Worker worker{};
 #define threadIdx cpu::worker.index
+#define blockDim cpu::worker.block
+#define blockIdx cpu::worker.block_idx
+#define gridDim cpu::worker.grid_dim
 
 struct Grid { dim3 grid, block; size_t bytes = 0; };
 inline thread_local char *dynamic;

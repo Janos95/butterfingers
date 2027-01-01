@@ -92,10 +92,18 @@ void start() {
 }
 }
 
-void switch_lane(void *table, int from, int to) {
+#if defined(__x86_64__) && defined(__linux__)
+__attribute__((visibility("hidden"), naked, noinline)) void switch_lane(void *, size_t, size_t) {
+    asm("push %rbp; push %rbx; push %r12; push %r13; push %r14; push %r15;"
+        "mov %rsp, (%rdi,%rsi,8); mov (%rdi,%rdx,8), %rsp;"
+        "pop %r15; pop %r14; pop %r13; pop %r12; pop %rbx; pop %rbp; ret");
+}
+#else
+__attribute__((visibility("hidden"))) void switch_lane(void *table, size_t from, size_t to) {
     auto *contexts = static_cast<Context *>(table);
     resume(&contexts[from], &contexts[to]);
 }
+#endif
 
 void fibers(int count, size_t bytes, const std::function<void()> &run) {
     static thread_local std::unique_ptr<char[]> stacks(new char[stride*256]);

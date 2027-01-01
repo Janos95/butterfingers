@@ -11,63 +11,70 @@ inline void atomicMax(int *p, int x) {
 }
 
 namespace cpu {
-__attribute__((visibility("hidden"))) void switch_lane(void *table, int from, int to);
-inline void barrier(int width) {
-    const int i = threadIdx.x;
-    threadIdx.x = ((i+1)&(width-1)) ? i+1 : i+1-width;
-    switch_lane(worker.lanes, i, threadIdx.x);
+__attribute__((visibility("hidden"))) void switch_lane(void *table, size_t from, size_t to);
+inline void barrier(Worker &w, int width) {
+    const unsigned i = w.index.x;
+    const unsigned next = ((i+1)&(width-1)) ? i+1 : i+1-width;
+    w.index.x = next;
+    switch_lane(w.lanes, i, next);
 }
+inline void barrier(int width) { barrier(worker, width); }
 
 // A warp may ballot while the other warps are still leaving a block vote.
 template<bool block> unsigned vote(bool p) {
-    static thread_local unsigned votes, result;
-    int width = block ? blockDim.x : 32;
-    int i = threadIdx.x % width;
-    if (!i) votes = 0;
-    if (p) votes |= 1u << (i&31);
-    if (i == width-1) result = votes;
-    barrier(width);
-    return result;
+    Worker &w = worker;
+    const int width = block ? int(w.block.x) : 32;
+    const int i = w.index.x & (width-1);
+    if (!i) w.votes[block] = 0;
+    if (p) w.votes[block] |= 1u << (i&31);
+    if (i == width-1) w.result[block] = w.votes[block];
+    barrier(w, width);
+    return w.result[block];
 }
 
 // Lanes resume in order. Keep two generations so a fast writer cannot
 // overwrite the previous exchange before its neighbours have read it.
 template<class T> T shuffle(T x, int source, int width) {
-    static thread_local T data[2][256];
-    static thread_local bool turn[256];
-    const int i = threadIdx.x, first = i & -width;
-    const bool slot = turn[first];
-    data[slot][i] = x;
-    if (i == first+width-1) turn[first] = !slot;
-    barrier(width);
-    return data[slot][source];
+    static_assert(sizeof(T) <= sizeof(uint64_t));
+    Worker &w = worker;
+    const int i = w.index.x, first = i & -width;
+    const bool slot = w.turn[first];
+    memcpy(&w.shfl[slot][i], &x, sizeof(T));
+    if (i == first+width-1) w.turn[first] = !slot;
+    barrier(w, width);
+    T out;
+    memcpy(&out, &w.shfl[slot][source], sizeof(T));
+    return out;
 }
 }
 extern "C" inline void __nvvm_barrier_sync_cnt(unsigned, unsigned count) { cpu::barrier(count); }
-inline void __syncthreads() { cpu::barrier(blockDim.x); }
+inline void __syncthreads() { cpu::Worker &w = cpu::worker; cpu::barrier(w, w.block.x); }
 inline bool __syncthreads_or(bool p) { return cpu::vote<true>(p); }
 // Warp barriers use aligned groups of lanes (a pair for screw contacts).
 inline void __syncwarp(unsigned mask = ~0u) { cpu::barrier(__builtin_popcount(mask)); }
 inline unsigned __ballot_sync(unsigned, bool p) { return cpu::vote<false>(p); }
 template<class T> T __shfl_down_sync(unsigned, T x, int d) {
-    int i = threadIdx.x;
+    static_assert(sizeof(T) <= sizeof(uint64_t));
+    cpu::Worker &w = cpu::worker;
     // A higher lane cannot overwrite its value before this one reads it.
-    static thread_local T values[32];
-    const int lane = i&31;
-    values[lane] = x;
-    cpu::barrier(32);
-    return lane+d < 32 ? values[lane+d] : x;
+    const int lane = w.index.x & 31;
+    memcpy(&w.down[lane], &x, sizeof(T));
+    cpu::barrier(w, 32);
+    if (lane+d >= 32) return x;
+    T out;
+    memcpy(&out, &w.down[lane+d], sizeof(T));
+    return out;
 }
 // The segmented scan reads only lower lanes. They have already run, so
 // keep their last 64 inputs and wait only before reusing the buffer.
 // No other warp executes until the last lane reaches the block barrier.
 inline float __shfl_up_sync(unsigned, float x, int d) {
-    static thread_local float input[32][64];
-    const int lane = threadIdx.x & 31;
-    const int slot = cpu::worker.scan[lane]++ & 63;
-    if (!slot) cpu::barrier(32);
-    input[lane][slot] = x;
-    return lane >= d ? input[lane-d][slot] : x;
+    cpu::Worker &w = cpu::worker;
+    const int lane = w.index.x & 31;
+    const int slot = w.scan[lane]++ & 63;
+    if (!slot) cpu::barrier(w, 32);
+    w.up[lane][slot] = x;
+    return lane >= d ? w.up[lane-d][slot] : x;
 }
 template<class T> T __shfl_sync(unsigned, T x, int lane) { return cpu::shuffle(x, (threadIdx.x&~31)+lane, 32); }
 template<class T> T __shfl_xor_sync(unsigned, T x, int d, int width) { return cpu::shuffle(x, threadIdx.x^d, width); }

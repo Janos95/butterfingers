@@ -348,9 +348,11 @@ D void mesh_linearize(WholeCtx &ctx, bool slopes, float share, bool first) {
         if (m <= PINNED) mass[0] += slopes ? m : m*len2(look[i]);
     }
     meet();
-    if (ctx.p->reel) reel_cross(ctx,H,look,r,false);
-    if (mixed_mesh(ctx)) mixed_residual_dev(ctx, r, slopes, share, first);
-    meet();
+    if (ctx.p->reel || mixed_mesh(ctx)) {
+        if (ctx.p->reel) reel_cross(ctx,H,look,r,false);
+        if (mixed_mesh(ctx)) mixed_residual_dev(ctx, r, slopes, share, first);
+        meet();
+    }
     const int slices = (n+31)/32, lane = tid&31;
     if (slopes) for (int g = tid/32; g < slices; g += THREADS/32) {  // see `pushed`
         const int i = 32*g+lane, count = i < n ? busy[i] : 0, from = i < n ? link[i] : 0; int at = link[32*g];
@@ -563,14 +565,14 @@ D void mesh_pcg(WholeCtx &ctx) {
         for (int j = tid; j < active; j += THREADS)
             felt[j] = f4(touch(look, c.speed, press+j, rows, row, v3(mesh_slip(H)[j])));
         if (o.nhinge) bend<false>(c, H, ctx.h);
-        meet();
+        else meet();
         for (int g = tid/32; g < (n+31)/32; g += THREADS/32) {
             const int i = 32*g+(tid&31);
             V f = i < n ? material_product(H, look, i, ctx.h, own) : v3(0);
             f = pushed(packed+link[32*g], felt, i < n ? busy[i] : 0, f);
             if (i < n) q[i] = f4(f);
         }
-        meet();
+        if (ctx.p->reel || mixed_mesh(ctx) || nr) meet();
         if (ctx.p->reel) reel_cross(ctx,H,look,q,true);
         if (mixed_mesh(ctx)) { mixed_product_dev(ctx, look, q); meet(); }
         if (nr) mesh_reactions(ctx, H, q, qr, false);
