@@ -91,7 +91,7 @@ class Soft:
                 of = np.unique(np.broadcast_to(x['thick'], len(tri)), return_inverse=True)[1] if wall else np.zeros(len(tri), int)
                 for k, own in enumerate(x.get('patches', {}).values()):
                     of[own] = k+1
-                node, t, h, spot, skin = net(p, tri, [self.sheets[k] for k in kinds(x)[:of.max()+1]], of, *flat)
+                node, t, h, spot, rim = net(p, tri, [self.sheets[k] for k in kinds(x)[:of.max()+1]], of, *flat)
                 if wall:
                     self.walls.append((count[0], count[0]+len(p), count[2], count[2]+len(t), count[1], count[1]+len(h)))
             if 'bricks' not in x and self.sheets.get(x['stuff'], {}).get('pieces'):
@@ -118,32 +118,19 @@ class Soft:
                 node['mass'][x.get('pins', [])] = 1e6
             for f in (node, t, h):
                 f['stuff'] = np.array([self.stuffs.index(k) for k in kinds(x)])[f['stuff']]
-            if x['stuff']+' hem' in self.stuffs:
-                node['stuff'][skin['node'][abs(skin['side']) > 1]] = self.stuffs.index(x['stuff']+' hem')
-            half = 0 if 'bricks' in x else max(self.sheets[k]['half'] for k in kinds(x))
-            use_minkowski = half > 0
+            if 'bricks' not in x and x['stuff']+' hem' in self.stuffs:
+                node['stuff'][rim] = self.stuffs.index(x['stuff']+' hem')
             owner_tri = None
-            if use_minkowski:
+            if 'bricks' not in x:
+                half = max(self.sheets[k]['half'] for k in kinds(x))
                 p3 = at if 'strip' in x else (np.c_[p, np.zeros(len(p))] if p.shape[1] == 2 else np.asarray(p, float))
                 skin, pos, part_ids, owner_tri = minkowski_skin(p3, tri, h, half, part_cursor)
                 part_cursor = int(part_ids.max()) + 1
             node['flat'][:, 2] += q
             t['v'] += count[0]; h['v'] += count[0]; spot['v'][spot['v'] >= 0] += count[0]; h['near'][h['near'] >= 0] += count[1]; t['hinge'][t['hinge'] >= 0] += count[1]; h['tri'] += 4*count[2]
-            if not use_minkowski:
-                half0 = 0 if 'bricks' in x else self.sheets[kinds(x)[0]]['half']
-                up = np.array([0, 0, half0], np.float32)
-                if 'net' in x and p.shape[1] == 3:           # a wall is thick across itself, wherever that is
-                    up = np.zeros((len(p), 3))
-                    np.add.at(up, tri.ravel(), np.repeat(np.cross(p[tri[:, 1]]-p[tri[:, 0]], p[tri[:, 2]]-p[tri[:, 0]]), 3, 0))
-                    up = (half0*up/np.maximum(np.linalg.norm(up, axis=1), 1e-30)[:, None]).astype(np.float32)[skin['node']]        # 0 on the seam of a garment that lies flat
-                pos = node['flat'][skin['node']].astype(np.float32)+np.sign(skin['side'])[..., None]*up
+            if 'bricks' in x:
+                pos = node['flat'][skin['node']].astype(np.float32)
                 pos[..., 2] -= q
-                if 'strip' in x:
-                    a0, a1, a2 = at[tri].transpose(1, 0, 2)
-                    normals = np.zeros_like(at)
-                    np.add.at(normals, tri, np.cross(a1-a0, a2-a0)[:, None])
-                    normals /= np.linalg.norm(normals, axis=1)[:, None]
-                    pos = at[skin['node']]+normals[skin['node']]*np.sign(skin['side'])[..., None]*half0
                 part_ids = np.full(len(skin), part_cursor, np.int32)
                 part_cursor += 1
             normal = np.cross(pos[:, 1]-pos[:, 0], pos[:, 2]-pos[:, 0])
@@ -174,7 +161,7 @@ class Soft:
                         skins['mat'][-1][:2*len(which)] += np.tile(which.ravel(), 2)
                 mats = np.concatenate([mats, np.array([[*c/mean, x.get('rough', .95), -x.get('clear', 0), 0, 0, 0, i] for c in colour], np.float32)])
             skin['node'] += count[0]
-            if use_minkowski:
+            if 'bricks' not in x:
                 knd = skin['kind']
                 skin['aux'][knd == 1] += count[2]
                 skin['aux'][knd == 2] += 4 * count[2]

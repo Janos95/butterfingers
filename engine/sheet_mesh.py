@@ -2,7 +2,6 @@
 import numpy as np
 
 from .mesh_geometry import quat_mat
-from .sheet_skin import SKIN
 
 
 NODE = np.dtype([('mass', 'f4'), ('area', 'f4'), ('stuff', 'i4'), ('flat', 'f4', 3)])
@@ -99,15 +98,8 @@ def net(p, tri, stuffs, of, flat=None):
     spot = np.zeros(len(p)+len(edges), SPOT)
     spot['v'][:len(p), 0], spot['v'][:len(p), 1], spot['area'][:len(p)] = np.arange(len(p)), -1, area
     spot['v'][len(p):], spot['area'][len(p):] = edges, lies
-    rim = np.array([x for x in side if (x[1], x[0]) not in side], int).reshape(-1, 2)
-    s = np.zeros((2*len(tri)+2*len(rim), 3), SKIN)       # both sides, and a strip around
-    n = len(tri)
-    s['node'][:n], s['side'][:n] = tri, 1
-    s['node'][n:2*n], s['side'][n:2*n] = tri[:, ::-1], -1
-    a, b = rim.T
-    s['node'][2*n::2], s['side'][2*n::2] = np.stack([b, a, a], 1), [2, 2, -2]
-    s['node'][2*n+1::2], s['side'][2*n+1::2] = np.stack([b, a, b], 1), [2, -2, -2]
-    return node, t, h, spot, s
+    rim = np.unique([x for x in side if (x[1], x[0]) not in side]).astype(int)
+    return node, t, h, spot, rim
 
 
 def crossed(x, tri):
