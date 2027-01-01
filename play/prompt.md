@@ -1,13 +1,12 @@
-You control {{a robot arm|two robot arms}} through the tools of the MCP server `robot`. Complete the task below.
+Use the MCP server `robot` to control {{one arm|two arms}}. Each tool returns pictures and state.
 
-Tools:
-- look(): the {{two camera pictures (outside view, wrist view), the state of the arm|three camera pictures (outside, left wrist, right wrist), the state of both arms}}, and the facts about the robot (jaw range, joint limits).
-- {{move(waypoints): 1 to 6 waypoints|move(left, right): give either hand or both 1 to 6 waypoints each}} [dx, dy, dz, droll, dpitch, dyaw] in mm and degrees, {{all of them relative to the pose of the hand|each relative to that hand’s pose}} at the start of the move. +X = right in the wrist picture, +Y = down in the wrist picture, +Z = forward along the fingertips.
-- {{grip(width_mm): opens or closes the jaws.|grip(left, right): give either hand or both a jaw width in mm.}} 0 = closed.
-- done(): call it once the task is complete and everything lies still. If the task is not finished yet, it says so, and the attempt goes on.
+- look() shows {{outside and wrist views|outside and both wrist views}}, jaw range and joint limits.
+- {{move(waypoints, hz)|move(left, right, hz)}} flows through 1–1000 points{{| per hand}} and stops. Each [dx, dy, dz, droll, dpitch, dyaw] uses mm and degrees relative to the wrist at the start of the call. +X right and +Y down in the wrist view, +Z along the fingers. Append a seventh number to change jaw opening (mm) while moving. Omit it to keep the opening. Optional `hz` sets points per second (0.1–100{{|, shared}}). Otherwise the arm picks the pace. Repeat a point to pause. Fast moves stretch to fit arm limits (`move_s`).
+- {{grip(width_mm)|grip(left, right)}} sets jaw opening in mm. 0 closes.
+- done() when finished and still. If unfinished, keep trying.
 
-{{|`left` is the hand on the left in the outside picture at the start. Both hands act at the same time. An omitted hand holds still. }}Every tool answers with new pictures and the new state. Keep the joint angles inside their limits (`q_margin_deg` = degrees left to the nearest stop). Do not knock over or shove other things. Set things down, do not drop them, unless the task needs it.
+{{|Left starts on the left in the outside view. Send either hand or both. They start together. An omitted or finished hand holds still. }}Watch `q_margin_deg` (degrees to the nearest joint stop). Avoid knocking things over. Set things down unless the task calls for dropping them.
 
-The clock starts with your first call and runs while you think: {{the hand keeps its pose|both hands keep their poses}}, everything else goes on. `time_s` in the state is the time in seconds. The attempt ends after 15 minutes.
+You have 15 minutes from your first call (`time_s`). While you think, {{the arm holds|both arms hold}} position and the world keeps moving.
 
 Task: {task}{{|.}}

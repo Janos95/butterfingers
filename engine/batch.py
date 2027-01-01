@@ -1,4 +1,5 @@
 """Control copies of a scene in batches and read their camera images."""
+from copy import copy
 import os
 
 import numpy as np
@@ -9,7 +10,8 @@ from engine import DIAG, WAIT, Engine
 from engine.limits import FATAL, RUNAWAY, SOLVE_LIMIT, SPEED
 from engine.franka import base_pose
 from engine.liquid import Drops
-from engine.pose import UMI_TO_CANON, apply_rel_delta_tcp, quat_to_rot, rot_to_euler_xyz_deg, slerp
+from engine.motion import ANGULAR, JAW, LINEAR, SECONDS, move, timed
+from engine.pose import UMI_TO_CANON, rot_to_euler_xyz_deg
 from tools.run import Replay, arm_demo, demo, judge
 from tools.view import lens, whole
 
@@ -37,29 +39,13 @@ def _check_action(action, arms):
     return action
 
 SIDES = 'right', 'left'                                  # hand 0 and hand 1 of a two-handed sim
-LIN, ANG, JAW = .003, np.radians(1.6), .001              # fastest motion per 10 ms tick: 0.3 m/s, 160 deg/s, 0.1 m/s
-# A policy's moves begin and end softly (minimum jerk) and are on average as fast as Polymetis moves a Franka if nobody says otherwise: an eighth of the joints' limits, that is
-# 0.13 m/s half a metre from the shoulder and 18.7 deg/s for the wrist, at most 1.9 times that on the way. At 160 deg/s with a sudden stop long things swung loose in the jaws.
-WAY, TURN = .0013, np.radians(.187)
-SHORT, GRIP, DONE, SETTLE = 50, 20, 150, 6               # ticks: least per waypoint, least per grip, after `done`, after any action
+GRIP, DONE, SETTLE = 20, 150, 6                          # ticks: least per grip, after done, after any action
 STILL, PATIENCE = 20, 150                                # ticks: so long must what the hand holds have stayed where it is, seen from the hand, before pictures are taken; no longer than that
 JAW_MAX = .095
 CALM, CREEP = 30, .001                                   # ticks; m: what has rested so long that it would not move farther than this in all the time ahead is left as it is (Group.wait)
 SWING, SWAY = 120, .005                                  # ticks; m: the same for what bends, which may swing by so much, and creep by so much in all the time ahead
 POOL = 300                                               # ticks: the same for a liquid and all around it (Group.lies)
 JUMP = SPEED*.01                                          # m per tick, 10 m/s: nothing moves like that unless the physics broke down
-
-
-def half(a, b):
-    """The middle of the long way round from the hand pose a to b."""
-    q = a[3:7]-b[3:7]*np.sign(a[3:7] @ b[3:7] or 1)
-    return q/np.linalg.norm(q)
-
-
-def other_way(a, b, said):
-    """Is a turn by nearly 180 degrees shorter against the sense in which it was asked for (said: roll, pitch, yaw in degrees)? The hand never stands exactly on its goal, so the short way of "179.99" was a matter of tenths, and a nut was turned off instead of on."""
-    M = (quat_to_rot(a) @ UMI_TO_CANON).T @ quat_to_rot(b) @ UMI_TO_CANON
-    return M.trace() < -.93 and np.abs(said).max() <= 180 and np.array([M[2, 1]-M[1, 2], M[0, 2]-M[2, 0], M[1, 0]-M[0, 1]]) @ said < 0
 
 
 class Press:
@@ -219,7 +205,7 @@ class Group:
     def reset(self, at_reset=None):
         """Start every copy at the first pose of the committed path."""
         e, goal = self.e, self.first_goal
-        e.tune(max_lin=1.2*LIN*100, max_ang=1.2*ANG*100, max_jaw=1.2*JAW*100)
+        e.tune(max_lin=LINEAR, max_ang=ANGULAR, max_jaw=JAW)
         e.reset(goal)
         if at_reset:
             at_reset()
@@ -230,7 +216,7 @@ class Group:
         self.press = [Press() for _ in range(self.n)]
         self.lost = [0]*self.n                           # errors that invalidate this try
         self.solve_limits = [0]*self.n                   # ticks with a small residual at the Newton limit
-        self.ahead = [np.zeros((0, self.arms, 8))]*self.n    # hand goals still to come, of turns that have begun
+        self.ahead = [[] for _ in range(self.n)]          # one 100 Hz timeline per hand
         self.watched, self.patience = [set() for _ in range(self.n)], [0]*self.n         # what the hand held when its turn began or ended; ticks that the pictures may still wait for it
         self.time = [0]*self.n
         self.run([np.repeat(self.goal[k][None], 51, 0) for k in range(self.n)])
@@ -276,52 +262,41 @@ class Group:
     def plan(self, k, action):
         """Hand goals of one action. Waypoints count from where the hands are now; a grip keeps pushing where they were sent."""
         s, goal = self.states[k][-1], self.goal[k]
-        names = SIDES if self.arms == 2 else ('waypoints',)
         kind = action['kind']
-        steps, said = [goal.copy()], {}                  # said: the turn a waypoint asks for, seen from the one before
-        least = DONE if kind == 'done' else GRIP if kind == 'grip' else SHORT
-        if kind == 'grip':
-            widths = [action.get(n) for n in SIDES] if self.arms == 2 else [action['width_mm']]
-            end = goal.copy()
-            for h, w in enumerate(widths):
-                if w is not None:
-                    end[h, 7] = np.clip(w/1e3, 0, self.jaw_max)
-            steps.append(end)
-        elif kind == 'move':
-            ways = [action.get(n) or [] for n in names]
-            here = [np.asarray(s[h, :7], float) for h in self.e.hands]
-            for j in range(max(map(len, ways))):
-                end = steps[-1].copy()
-                for h, w in enumerate(ways):
-                    if j < len(w):
-                        delta = np.clip(w[j], [-400]*3+[-179.99]*3, [400]*3+[179.99]*3)     # 180 has no sense
-                        end[h, :7] = apply_rel_delta_tcp(here[h], delta)
-                        said[len(steps), h] = delta[3:]-(np.clip(w[j-1][3:], -179.99, 179.99) if j else 0)
-                steps.append(end)
+        if kind == 'move':
+            paths, arms = [], []
+            for h, key in enumerate(SIDES if self.arms == 2 else ('waypoints',)):
+                arm = self.e.arm
+                if arm and self.arms == 2:
+                    arm = arm.arms[h]
+                if arm:
+                    arm = copy(arm)
+                    arm.q = arm.q[k:k+1]
+                    if hasattr(arm, 'k'):
+                        arm.k = arm.k[k:k+1]
+                arms.append(arm)
+                ways = action.get(key)
+                paths.append(move(goal[h], s[self.e.hands[h], :7], ways, self.jaw_max, action.get('hz')) if ways else (np.array([0]), goal[h:h+1], 0))
+            paths = timed(paths, arms, self.e.lib)
         else:
-            steps.append(goal.copy())
-        out = []
-        for i, (a, b) in enumerate(zip(steps, steps[1:]), 1):
-            n = least
-            far = [(i, h) in said and other_way(a[h, 3:7], b[h, 3:7], said[i, h]) for h in range(self.arms)]
-            for h in range(self.arms):
-                angle = 2*np.arccos(min(1, abs(a[h, 3:7] @ b[h, 3:7])))
-                n = max(n, int(np.ceil(max(np.linalg.norm(b[h, :3]-a[h, :3])/WAY, angle/TURN, abs(b[h, 7]-a[h, 7])/JAW))))
-            for u in np.arange(1, n+1)/n:
-                if kind == 'move':
-                    u = u**3*(10-15*u+6*u*u)
-                p = a+u*(b-a)
-                for h in range(self.arms):
-                    p[h, 3:7] = slerp(a[h, 3:7], b[h, 3:7], u) if not far[h] else slerp(half(a[h], b[h]), b[h, 3:7], 2*u-1) if u > .5 else slerp(a[h, 3:7], half(a[h], b[h]), 2*u)
-                out.append(p)
-        self.goal[k] = steps[-1]
-        return np.array(out+[steps[-1]]*SETTLE)
+            end = goal.copy()
+            n = DONE
+            if kind == 'grip':
+                for h, key in enumerate(SIDES if self.arms == 2 else ('width_mm',)):
+                    if action.get(key) is not None:
+                        end[h, 7] = np.clip(action[key]/1000, 0, self.jaw_max)
+                n = max(GRIP, int(np.ceil(abs(end[:, 7]-goal[:, 7]).max()*100/JAW)))
+            paths = np.linspace(goal, end, n+1)[1:].transpose(1, 0, 2)
+        left = 100*SECONDS-self.time[k] if self.clock and kind == 'move' else None
+        paths = [np.concatenate([p, np.repeat(p[-1:], SETTLE, axis=0)])[:left] if len(p) else goal[h:h+1] for h, p in enumerate(paths)]
+        self.goal[k] = [p[-1] for p in paths]
+        return paths
 
     def step(self, actions):
         """One action dict per copy (or None to freeze). Returns observations (None for copies that waited or are done) and infos (None for those that waited)."""
         turn = self.begin_turn(actions)
         while not self.settled(turn):
-            self.advance()
+            self.advance(100)
         return self.end_turn(turn)
 
     def push(self, k, actions):
@@ -345,6 +320,8 @@ class Group:
             info[k], self.said[k] = {}, action['kind'] == 'done'
             self.over[k] = self.said[k] and not self.go_on
             self.ahead[k] = self.plan(k, action)
+            if action['kind'] == 'move':
+                info[k]['move_s'] = max(0, max(map(len, self.ahead[k]))-SETTLE)/100
             self.watched[k], self.patience[k] = self.touched(k), 0 if self.said[k] else PATIENCE
         return live, info
 
@@ -353,16 +330,26 @@ class Group:
 
     def advance(self, most=None):
         """Move every copy with ticks ahead of it until the first one arrives, or for `most` ticks; without `most` until all arrive."""
-        left = [len(p) for p in self.ahead if len(p)]
-        n = min(most, *left) if most else max(left)
-        self.time = [t+min(n, len(p)) for t, p in zip(self.time, self.ahead)]
-        self.run([p[:n] for p in self.ahead])
-        self.ahead = [p[:0] if self.broke[k] else p[n:] for k, p in enumerate(self.ahead)]
+        left = [max(map(len, hands), default=0) for hands in self.ahead]
+        n = min(most, min(i for i in left if i)) if most else max(left)
+        paths = []
+        for k, hands in enumerate(self.ahead):
+            size = min(n, left[k])
+            self.time[k] += size
+            path = np.repeat(self.goal[k][None], size, 0)
+            for h, p in enumerate(hands):
+                path[:len(p), h] = p[:size]
+            paths.append(path)
+        self.run(paths)
+        self.ahead = [[p[n:] for p in hands] if left[k] > n and not self.broke[k] else [] for k, hands in enumerate(self.ahead)]
         for k in range(self.n):                          # arrived: a little longer, as long as what the hand holds still swings, slides or falls
             if self.patience[k] and not len(self.ahead[k]) and not self.broke[k]:
                 self.watched[k] |= self.touched(k)
                 more = min(STILL//2, self.patience[k]) if self.swings(k) else 0
-                self.ahead[k], self.patience[k] = np.repeat(self.goal[k][None], more, 0), self.patience[k]-more if more else 0
+                if self.clock:
+                    more = min(more, max(0, 100*SECONDS-self.time[k]))
+                self.ahead[k] = [np.repeat(p[None], more, 0) for p in self.goal[k]] if more else []
+                self.patience[k] = self.patience[k]-more if more else 0
 
     def touched(self, k):
         """The loose things that the jaws of copy k press on."""
@@ -458,6 +445,8 @@ class Group:
             info[k].update(done=self.over[k], ticks=len(self.states[k]), time=self.time[k]/100, turns=self.turn[k], force=self.press[k].told(), lost=self.lost[k], solve_limits=self.solve_limits[k], crossed=self.crossed[k])
         seen = self.observe([k for k in live if not self.broke[k] and not info[k].get('refused')])      # a refused `done`: nobody looks again
         for k in live:
+            if seen[k] and 'move_s' in info[k]:
+                seen[k]['state']['move_s'] = info[k]['move_s']
             if self.over[k]:                             # nobody acts on it any more, but it shows how the episode ended
                 info[k]['last'], seen[k] = seen[k] and seen[k]['images'], None
             elif info[k].get('false_done'):

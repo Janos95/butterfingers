@@ -16,32 +16,38 @@ import time
 import numpy as np
 from PIL import Image
 
+from engine.motion import POINTS, SECONDS
 
-SECONDS = 900                                            # of the sim's clock: thinking and moving
 VIEWS = dict(ext='Outside view', wrist='Wrist view', left_wrist='Left wrist view', right_wrist='Right wrist view')
 took = collections.deque(maxlen=20000)                   # (when, how long) of the calls in the sims
 OVER = 'The attempt is over. Do not call the robot again.'
 SOLVED = 'The task is solved. '+OVER
 NUMBER = dict(type='number')
+MOVE = 'Flow through 1–1000 [dx,dy,dz,droll,dpitch,dyaw] per hand relative to starting wrist (mm, degrees, X right, Y down, Z forward). Append opening in mm to change grip. Optional hz sets points/s (0.1–100).'
+HZ = dict(type='number', minimum=.1, maximum=100)
+POINT = dict(type='array', minItems=6, maxItems=7, items=NUMBER)
 TOOLS = [
     dict(name='look', description='Both camera pictures, the state of the arm and the facts about the robot, as they are now. Does not move the arm.', inputSchema=dict(type='object', properties={}, additionalProperties=False)),
-    dict(name='move', description='Move the hand through 1 to 6 waypoints. Each is [dx, dy, dz, droll, dpitch, dyaw] in mm and degrees, relative to the pose of the hand at the start of this move: +X right and +Y down in the wrist picture, +Z forward along the fingertips.',
-         inputSchema=dict(type='object', properties=dict(waypoints=dict(type='array', minItems=1, maxItems=6, items=dict(type='array', minItems=6, maxItems=6, items=NUMBER))), required=['waypoints'], additionalProperties=False)),
+    dict(name='move', description=MOVE,
+         inputSchema=dict(type='object', properties=dict(waypoints=dict(type='array', minItems=1, maxItems=POINTS, items=POINT), hz=HZ), required=['waypoints'], additionalProperties=False)),
     dict(name='grip', description='Set the opening of the jaws in millimetres: 0 = closed, 80 = fully open.', inputSchema=dict(type='object', properties=dict(width_mm=NUMBER), required=['width_mm'], additionalProperties=False)),
     dict(name='done', description='Say that the task is complete and things are at rest. If the task is not finished yet, the answer says so, and the attempt goes on.', inputSchema=dict(type='object', properties={}, additionalProperties=False)),
 ]
 
 
 def bilateral(tool, description):
-    value, = tool['inputSchema']['properties'].values()
+    properties = tool['inputSchema']['properties']
+    value = properties.get('waypoints', NUMBER)
+    both = dict(left=value, right=value)
+    if 'hz' in properties:
+        both['hz'] = HZ
     return dict(name=tool['name'], description=description,
-                inputSchema=dict(type='object', properties=dict(left=value, right=value),
-                                 minProperties=1, additionalProperties=False))
+                inputSchema=dict(type='object', properties=both, minProperties=1, additionalProperties=False))
 
 
 PAIR_TOOLS = [
     dict(TOOLS[0], description='Show the outside view, both wrist views, both arm states and the robot limits.'),
-    bilateral(TOOLS[1], 'Move either hand or both together. Give each hand 1 to 6 waypoints [dx, dy, dz, droll, dpitch, dyaw] in mm and degrees relative to its starting pose. +X right and +Y down in its wrist view, +Z forward along its fingertips.'),
+    bilateral(TOOLS[1], MOVE),
     bilateral(TOOLS[2], 'Set either or both jaw openings together in millimetres. 0 = closed, 80 = fully open.'),
     TOOLS[3],
 ]
@@ -56,18 +62,25 @@ def clean(x):
 
 
 def number(x):
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and np.isfinite(x)
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and abs(x) < 1e308
 
 
 def action(tool, args, arms=1):
     """The action as the sim reads it (a plain dict); ValueError says what is wrong with the arguments."""
     if tool in ('look', 'done'):
         return dict(kind=tool)
+    pace = {}
+    if tool == 'move' and 'hz' in args:
+        args = args.copy()
+        hz = args.pop('hz')
+        if not number(hz) or not .1 <= hz <= 100:
+            raise ValueError('hz must be 0.1 to 100 waypoints per second')
+        pace['hz'] = hz
     if arms == 2 and tool in ('move', 'grip'):
         if not args or set(args)-{'left', 'right'}:
             raise ValueError('Provide left, right, or both.')
         key = 'waypoints' if tool == 'move' else 'width_mm'
-        out = dict(kind=tool)
+        out = dict(kind=tool, **pace)
         for side, value in args.items():
             try:
                 action(tool, {key: value})
@@ -82,9 +95,14 @@ def action(tool, args, arms=1):
         return dict(kind='grip', width_mm=w)
     if tool == 'move':
         w = args.get('waypoints')
-        if not isinstance(w, list) or not 1 <= len(w) <= 6 or not all(isinstance(p, list) and len(p) == 6 and all(map(number, p)) for p in w):
-            raise ValueError(f'waypoints must be a list of 1 to 6 waypoints, each a list of 6 numbers [dx, dy, dz, droll, dpitch, dyaw], for example [[10, -5, 40, 0, 2, 0]], not {json.dumps(w)[:300]}')
-        return dict(kind='move', waypoints=w)
+        if not isinstance(w, list) or not 1 <= len(w) <= POINTS:
+            raise ValueError(f'give 1 to {POINTS} waypoints')
+        for p in w:
+            if not isinstance(p, list) or not 6 <= len(p) <= 7 or not all(map(number, p[:6])):
+                raise ValueError(MOVE)
+            if len(p) == 7 and p[6] is not None and not (number(p[6]) and 0 <= p[6] <= 80):
+                raise ValueError('jaw_mm must be null or 0 to 80')
+        return dict(kind='move', waypoints=w, **pace)
     raise ValueError(f'there is no tool {tool}, only look, move, grip and done')
 
 
@@ -136,7 +154,13 @@ class Attempt:
             b = io.BytesIO()
             Image.fromarray(np.asarray(im)).save(b, 'PNG')
             out += [dict(type='text', text=f'{VIEWS[cam]}:'), dict(type='image', mimeType='image/png', data=base64.b64encode(b.getvalue()).decode())]
-        return out+[dict(type='text', text=self.verdict() if self.over else f'{no}State: {self.state()}'+f'\nRobot: {self.robot}'*(tool == 'look'))]
+        if self.over:
+            text = self.verdict()
+            if tool == 'move' and 'move_s' in self.last:
+                text += f" Move took {self.last['move_s']} s."
+        else:
+            text = f'{no}State: {self.state()}'+f'\nRobot: {self.robot}'*(tool == 'look')
+        return out+[dict(type='text', text=text)]
 
     def call(self, tool, args):
         """What a program gets for a call: (content, is it an error). Wrong arguments cost nothing but time."""

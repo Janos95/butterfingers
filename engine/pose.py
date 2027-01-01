@@ -76,14 +76,14 @@ def slerp(q0: np.ndarray, q1: np.ndarray, t: float) -> np.ndarray:
     return s0 * q0 + s1 * q1
 
 
-def rel_delta_tcp(pose0: np.ndarray, pose1: np.ndarray) -> list[float]:
+def rel_delta_tcp(pose0: np.ndarray, pose1: np.ndarray, digits=1) -> list[float]:
     """Compute relative [dx_mm, dy_mm, dz_mm, droll_deg, dpitch_deg, dyaw_deg] in pose0's CANONICAL image-aligned TCP frame (+X right, +Y down, +Z forward)."""
     R0 = quat_to_rot(pose0[3:7]) @ UMI_TO_CANON
     R1 = quat_to_rot(pose1[3:7]) @ UMI_TO_CANON
     dp_local_mm = 1000.0 * (R0.T @ (pose1[:3] - pose0[:3]))
     dR = R0.T @ R1
     drpy_deg = rot_to_euler_xyz_deg(dR)
-    return [round(float(v), 1) for v in (*dp_local_mm, *drpy_deg)]
+    return [round(float(v), digits) for v in (*dp_local_mm, *drpy_deg)]
 
 
 def apply_rel_delta_tcp(pose0: np.ndarray, delta: list[float]) -> np.ndarray:

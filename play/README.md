@@ -2,7 +2,7 @@
 
 Run `python -m play apple_out` from the repository root. Choose a different name from `python -m tools.tasks`, or one of the benchmark tasks listed under `hard` in [board.json](https://janosmeny.com/many-hands-clips/board.json). Keep this terminal open. Connect an image-capable MCP client on the same machine to the whole printed HTTP URL as `robot` (from another machine, forward the port with `ssh -N -L PORT:127.0.0.1:PORT HOST`), then send the printed prompt to the model. The server binds to loopback. Treat the URL as private. A remote model service may receive the images and prompt through your client.
 
-Start with `look`. Each tool returns pictures and state. A move takes one to six waypoints in millimetres and degrees, all relative to the wrist pose at the start of that call. Grip widths are in millimetres. With two arms, send left, right or both. The [prompt template](prompt.md) explains the axes.
+Start with `look`. A `move` flows through 1–1000 points per hand, relative to the starting wrist (mm, degrees). Append jaw opening in mm to a point to change it. Optional `hz` sets 0.1–100 points per second. The [prompt](prompt.md) explains the axes.
 
 The first call starts a 15-minute simulation clock. Time spent thinking counts. The rule ends a solved attempt automatically. An early `done` leaves it running. Press Ctrl-C to finish an attempt locally. Results, images and the prompt stay in the printed directory under `out/`.
 
