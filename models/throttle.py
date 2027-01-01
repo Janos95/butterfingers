@@ -31,8 +31,8 @@ def throttle_grip():
              turning('guard', [(14, 24), (29, 24), (30, 25), (30, 27), (22, 28), (16.5, 33), (14, 33)], rubber),
              turning('handgrip', [(14, 33), (16.5, 33), (16.5, 131), (18, 132), (18, 136),
                                   (16, 138), (0, 138), (0, 135), (14, 135)], rubber)]
-    # A paint witness on the flange makes the grip angle legible.
-    K.paint(parts[1], K.material('index', (.82, .75, .54)), lambda p, n: p.y < -.017 and 0 < p.x < .0046)
+    # Centre the index mark over the radial mouth of the cam.
+    K.paint(parts[1], K.material('index', (.82, .75, .54)), lambda p, n: p.x < -.017 and abs(p.y) < .0024)
     for z in [36, 41, 46, 116, 121, 126]:
         parts.append(turning('rib', [(16.5, z), (17.1, z+.3), (17.1, z+1.4), (16.5, z+1.7)], rubber, 32))
     # Two cheeks retain the ends of the nipple. The wire passes through
@@ -55,6 +55,7 @@ def cable_nipple():
 
 def housing(left):
     black, metal = casting(), alloy()
+
     def sector(name, ri, ro, lo, hi, a=90, b=-90):
         arc = K.arc(0, 0, ro, b, a, 26) + K.arc(0, 0, ri, a, b, 26)
         return K.extrude(name, mm(arc), lo*.001, hi*.001, black, .00035, 1)
@@ -69,7 +70,10 @@ def housing(left):
         for s in [-1, 1]:
             y = s*8
             parts.append(K.box('guide wall', mm((29, y-2, 3)), mm((39, y+2, 25)), black, .0008, 2))
-        parts += [K.box('cable entry', mm((36, -10, 0)), mm((60, 10, 26)), black, .002, 2),
+        # The cable adjuster supports the wire right up to the cam cavity.
+        parts += [K.tube('adjuster', .0013, .004, .0315, .036, metal, 16,
+                         at=mm((0, 0, 14.5)), rot=(0, 90, 0)),
+                  K.box('cable entry', mm((36, -10, 0)), mm((60, 10, 26)), black, .002, 2),
                   K.disc('ferrule', .007, .060, .066, metal, 16, at=mm((0, 0, 14.5)), rot=(0, 90, 0)),
                   K.sweep('boot', mm([(66, 0, 14.5), (71, 0, 14.5), (76, -1, 14.5), (80, -4, 14.5),
                                      (82, -9, 14.5), (82, -28, 14.5)]), K.circle(.005, 12), black, up=(0, 0, 1)),

@@ -4,7 +4,7 @@ Aaron Greenway, How To Fix A Sticky Throttle On A Dirt Bike. Scale estimated
 from a 22 mm handlebar. The exposed wire, slot profile, clearances, masses
 and stiffness are estimates. The bar stands upright in a bench for one arm.
 The bench supports the halves while the arm changes grip. The short exposed
-wire flexes between the guide and the loose brass nipple. The elbow and stub
+wire flexes between the adjuster and the loose brass nipple. The elbow and stub
 of outer sheath are rigid. The rest of the bike, including the return spring
 and lever, is omitted. The clip ends before the clamp bolts go in.
 """
@@ -19,8 +19,9 @@ def xyz(x, y, z):
 
 
 scene = dict(
-    title=('Slide the black grip onto the upright handlebar. Fit the brass cable end into the slot in the cream cam, '
-           'twist the grip counterclockwise as seen from above to hook it and close both housing halves around the cam. Let go.'),
+    title=('Slide the black grip onto the upright handlebar. Line up the pale index mark with the brass cable end. '
+           'Fit the brass end into the slot in the cream cam, then twist the grip counterclockwise as seen from above '
+           'to hook it. Close both housing halves around the cam and let go.'),
     task='throttle_cable', exposure=.95,
     objects=[
         dict(name='bar', model='throttle_bar', at=xyz(0, 0, 0)),
@@ -30,9 +31,9 @@ scene = dict(
         dict(name='cover', model='throttle_cover', at=xyz(84, 0, .05), **loose('metal', .046)),
         dict(name='table', model='table', at=[0, 0, 0]),
         dict(name='room', model='room', at=[0, 0, 0])],
-    cables=[dict(name='wire', radius=.00085, density=.012, EI=.00032, step=.003,
-                 friction=.3, rgb=(.65, .66, .68), points=[xyz(-113, 0, 14.55).tolist()],
-                 start=dict(to='elbow', at=[-.036, 0, .0145], dir=[1, 0, 0]),
+    cables=[dict(name='wire', radius=.00085, density=.012, EI=.00012, step=.0045,
+                 friction=.3, rgb=(.65, .66, .68), points=[xyz(-111, 0, 14.55).tolist()],
+                 start=dict(to='elbow', at=[-.0315, 0, .0145], dir=[1, 0, 0]),
                  end=dict(to='barrel', at=[-.003, 0, 0], dir=[-1, 0, 0]))],
     views=[dict(eye=(.105, -.10, .38), target=(0, .36, .066), fov=43)])
 
