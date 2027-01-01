@@ -31,7 +31,6 @@ def at(x, y, z):
 def scene_of(which):
     name = f'deluxe_toaster_{which}'
     return dict(title=f'Push the {which} lever of the toaster down', task=name, exposure=0., arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(full=True))), objects=OBJECTS, views=views(name), start_over='path start',
-                real={f'toaster/lever_{which}': .065},
                 work=np.load(SIMS/'deluxe_toaster_right/deluxe_toaster_right.npz')['work'].round(3).tolist(),         # both wait at the same place, seen by the same camera
                 marks={f'{k} lever': [at(.004, y+d, .124) for d in (-.018, 0, .018)] for k, y in (('left', .0885), ('right', -.0885))})
 

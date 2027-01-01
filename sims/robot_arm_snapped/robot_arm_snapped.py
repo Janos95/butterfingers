@@ -36,7 +36,7 @@ scene = dict(
     title='Build the robot arm on the white base. In the end there stand on it, from below to above, one ball joint, the long limb, the two other ball joints and the head. Every part is pushed on until it has '
           'clicked and no gap is left. The black side connectors of the ball joints below and above the limb and the black slot of the limb look to the side of the red mark. For somebody who looks at the red mark, the '
           'side connector of the topmost ball joint looks to the left and the screen of the head to the right',
-    task='robot_arm_snapped', physics=dict(iterations=8), objects=[
+    task='robot_arm_snapped', objects=[
         part('joint1', 'robot_joint', -.10, -.17, -35., .09), part('joint2', 'robot_joint', .04, -.20, -155., .09), part('joint3', 'robot_joint', -.13, .10, -140., .09),
         dict(name='limb', model='robot_limb', at=[-.05, .17, .0171], quat=lying(15.), joints=CATCHES, **loose('plastic', .06)),
         part('head', 'robot_head', .17, -.10, 50., .18),

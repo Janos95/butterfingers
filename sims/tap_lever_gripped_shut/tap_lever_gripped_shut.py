@@ -11,7 +11,7 @@ Loose: bottle, soap, scrubber, sponge. Not there: the running water, the camera 
 Outside camera chosen by hand (tools.view.keep): from the arm's side, where the lever stands before pale tiles; from the usual place it hid before the purple bottle."""
 from models.scenes.slate_kitchen import sink_scene
 
-scene = sink_scene('tap_lever_gripped_shut', 'Take hold of the raised lever of the tap and swing it down to shut the tap', real={'tap/lever': 28})
+scene = sink_scene('tap_lever_gripped_shut', 'Take hold of the raised lever of the tap and swing it down to shut the tap')
 
 
 def success(r):

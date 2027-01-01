@@ -15,7 +15,7 @@ from engine.materials import loose
 
 scene = dict(
     title='Fit the loose black track flat against the yellow excavator with both screw holes lined up over the red mounts. Leave the screws on the table and move the hand away.',
-    task='excavator_track', clearance=.55, start_over='path first', exposure=.7,
+    task='excavator_track', start_over='path first', exposure=.7,
     objects=[
         dict(name='track', model='excavator_track', at=[-.223,-.066,.00005],yaw=6,**loose('plastic',.042)),
         dict(name='toy', model='excavator', at=[0,0,0],yaw=-68),

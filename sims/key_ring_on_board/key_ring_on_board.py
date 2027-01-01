@@ -37,7 +37,7 @@ def bunch(name, ring, at, tag, r=R, dark=False):
 
 scene = dict(
     title='Hang the key ring with the green tag on a free hook of the wooden key board and let go of it',
-    task='key_ring_on_board', exposure=.3, holding=2*R, clearance=2.2,
+    task='key_ring_on_board', exposure=.3, holding=2*R,
     objects=[
         *bunch('green', 'metal_key_ring', START, 'green_tag'),
         *bunch('brown', 'metal_key_ring', (LEFT, FACE-.0055, HIGH-.0031-(.016-SEC)), 'brown_tag', .016, True),

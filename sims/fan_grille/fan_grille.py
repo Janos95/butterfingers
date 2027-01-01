@@ -14,7 +14,7 @@ SEAT, AXIS = np.array([0, 0, .235]), np.array([np.sin(np.radians(60)), 0, np.cos
 AT = [.02, -.40, .0002]
 scene = dict(
     title='Put the round white wire grille onto the front of the fan motor. At the end the shaft sticks out through its middle, the three small pins beside the shaft are in the three holes of its plate, and the plate lies flat against the motor and stays there by itself.',
-    task='fan_assembly', exposure=.8, clearance=.4,
+    task='fan_assembly', exposure=.8,
     objects=[
         dict(name='grille', model='fan_grille', at=AT, yaw=20, **loose('plastic', .28)),
         dict(name='fan', model='fan_motor', at=[0, 0, 0]),

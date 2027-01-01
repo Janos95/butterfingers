@@ -24,7 +24,7 @@ MAT = -.0170                                              # top of the mat in th
 PIG, YAW = (.6554, .1402), -80.
 
 scene = dict(
-    title='Put the metal ring through the slot in the back of the golden pig, so that it drops inside', task='ring_in_pig', start_over='path first', exposure=.4, clearance=2.,
+    title='Put the metal ring through the slot in the back of the golden pig, so that it drops inside', task='ring_in_pig', start_over='path first', exposure=.4,
     objects=[
         dict(name='ring', model='piggy_ring', at=[.6440, -.1080, MAT+.0001], **loose('metal', .0084)),
         dict(name='pig', model='golden_piggy_bank', at=[*PIG, MAT+.0001], yaw=YAW, **loose('lacquer', .35)),

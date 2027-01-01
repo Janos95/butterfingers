@@ -22,7 +22,7 @@ from engine.materials import loose, slide
 
 START = [.04515, .113, .055, 0, 0, 0, 1, .03979]
 scene = dict(
-    task='red_pad_rail', exposure=.65, holding=START[-1], clearance=.30,
+    task='red_pad_rail', exposure=.65, holding=START[-1],
     title='Slide the red controller all the way down the right rail of the black grip until it clicks in. Let go and move the hand away.',
     objects=[dict(name='red', model='red_pad', at=[.048, .103, .055], **loose('plastic', .051),
                   joints=dict(tooth=slide(.00025, kind="bearing", stiffness=1200., rest=-.00025))),

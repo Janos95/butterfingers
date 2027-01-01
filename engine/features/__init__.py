@@ -111,24 +111,35 @@ def registry():
 
 
 # Fields accepted by the scene compiler and the built-in mechanisms.
-OBJECT_KEYS = set('name model at yaw quat mass dense friction mu roll glide joints followers loose_in_life '
+SCENE_KEYS = set('title task objects views exposure arm hands head work floor holding back aside lean '
+                 'begins marks passing start_over metric_contacts physics cables sheets grains liquid '
+                 'reel pin_chain pinboard moves called'.split())
+PHYSICS_KEYS = set('rigid_margin fixed_steps dt substeps searches contact_hz contact_zeta pad_hz contact_k '
+                   'slop max_push servo_hz max_force max_torque gap_k invm_gap max_pinch max_gap max_lin '
+                   'max_ang max_jaw'.split())
+OBJECT_KEYS = set('name model at yaw quat mass dense friction mu roll glide joints followers '
                   'thread thread_fixed thread_mu seat bearing prevailing'.split())
 JOINT_KEYS = set('joint on axis limits q0 angle density mass friction mu damping stiffness rest spring '
                  'hold at near key keyed toggle bottom drive period endless motor gear pawl thread thread_mu'.split())
 
 
-def validate(objects):
+def validate(scene):
     object_keys, joint_keys = OBJECT_KEYS.copy(), JOINT_KEYS.copy()
     for _, spec, _ in registry():
         keys = joint_keys if isinstance(spec, JointForce) else object_keys
         keys.update(f.name for f in spec.fields)
 
     def check(name, values, allowed):
-        for key in values.keys() - allowed:
+        for key in sorted(values.keys() - allowed):
             near = get_close_matches(key, allowed, n=1)
             hint = f'. Did you mean {near[0]!r}?' if near else ''
             raise ValueError(f'{name}: unknown field {key!r}{hint}')
 
+    check('scene', scene, SCENE_KEYS)
+    if 'physics' in scene:
+        phys = PHYSICS_KEYS | ({'iterations'} if scene.get('grains') or scene.get('liquid') else set())
+        check('physics', scene['physics'], phys)
+    objects = scene['objects']
     for obj in objects:
         check(obj.get('name', 'object'), obj, object_keys)
         for name, joint in obj.get('joints', {}).items():

@@ -52,7 +52,7 @@ LOW, HIGH, HANGER = .1528, .3228, .589                    # a shoe on the lower 
 navy = lambda side: ('sneaker', dict(side=side, pair='navy'))
 scene = dict(
     title='Take the blue spray bottle and set it down at the other end of the dark chest, past the wooden hanger', task='stain_spray_past_hanger', exposure=1.0,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.033, full=True, points=.005))), then=dict(seconds=1.2, move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.033, full=True, points=.005))),
     objects=[
         dict(name='bottle', model='stain_spray', at=on(-.1098, .2501, .0002), quat=quat(-1.), **loose('plastic', .36)),
         dict(name='rack', model='black_shoe_rack', at=on(0, 0), quat=quat()),

@@ -262,7 +262,7 @@ def load(name, arm=False):
         from engine.success import find
         sim, stem = find(name), name
         stem += '-franka' if arm else '' if 'arm' in sim.scene or HAND == 'gripper' else f'-{HAND}'
-    features.validate(sim.scene['objects'])
+    features.validate(sim.scene)
     full = False
     while True:
         try:

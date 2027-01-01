@@ -48,7 +48,7 @@ def spring(s):
 
 START, R0 = np.array([.05, -.065, .115]), tilt(12.)
 scene = dict(
-    title='Put the black ink cartridge into the empty right-hand place of the carriage inside the printer, its label up, and push its front end up until it clicks in', task='ink_in_printer', exposure=.5, holding=.028, clearance=.9,
+    title='Put the black ink cartridge into the empty right-hand place of the carriage inside the printer, its label up, and push its front end up until it clicks in', task='ink_in_printer', exposure=.5, holding=.028,
     sheets=[spring(s) for s in (-1,1)],
     objects=[
         dict(name='cartridge', model='black_ink_cartridge', at=START.tolist(), quat=mat_quat(R0).tolist(), **loose('plastic', .045)),

@@ -28,7 +28,6 @@ scene = dict(
     title='Twist the standing beige bottle at least an eighth of a turn counterclockwise on the table',
     task='travel_mug_twist',
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.042, full=True))),
-    real={'mug': .03},
     objects=[
         dict(name='table', model=('oval_table_room', dict(things=THINGS, end=1)), at=[0, 0, TOP]),
         dict(name='mug', model='insulated_travel_mug', at=[*MUG, TOP+.0002], yaw=YAW, **loose('plastic', .45)),

@@ -17,7 +17,7 @@ def weird(x, y, z=0.):
 def cupboard_scene(name, title, *moves):
     width = dict(door_1=.42, door_2=.45, door_3=.27, door_4=.31)
     return dict(
-        title=title, task=name, exposure=.7, real={f'kitchen/{moves[0]}': 104.}, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0132, full=True, points=.005))),
+        title=title, task=name, exposure=.7, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0132, full=True, points=.005))),
         objects=[
             dict(name='kitchen', model=('brush_kitchen', dict(moves=moves)), at=weird(0, 0), yaw=WEIRD_YAW, joints={d: hinge(mass=round(width[d]*.778*.019*650, 2), width=width[d]) for d in moves}),
             dict(name='toaster', model='sponge_toaster', at=weird(-.175, .335, .0002), yaw=WEIRD_YAW-3),
@@ -46,7 +46,7 @@ AJAR = .0525
 
 def straw_scene(name, title, moves=(3,), at={3: AJAR}):
     return dict(
-        title=title, task=name, exposure=.5, real={'kitchen/drawer_3': .258}, arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0094, full=True, points=.005))),
+        title=title, task=name, exposure=.5, arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0094, full=True, points=.005))),
         objects=[
             dict(name='kitchen', model=('straw_kitchen', dict(moves=moves)), at=STRAW.tolist(), yaw=STRAW_YAW, joints={f'drawer_{i}': slide(3.2, 'bearing', **({'q0': at[i]} if i in at else {})) for i in moves}),
             dict(name='stand', model=('robot_stand', dict(ground=-.878)), at=[0, 0, 0]),
@@ -94,7 +94,7 @@ TOY_LID, TOY_POT, TOY_PAN = (.6390, -.2757), (.5181, -.1903), (.4291, -.2426)
 def tray_scene(name, title, lid=TOY_LID, pot=TOY_POT):
     z = TRAY+.0002
     return dict(
-        title=title, task=name, exposure=.6, clearance=2.3, arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0176, full=True, points=.005))),
+        title=title, task=name, exposure=.6, arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0176, full=True, points=.005))),
         objects=[
             dict(name='lid', model=('folding_knob_lid', dict(r=.0470, top=.0250)), at=[*lid, z], **loose('metal', .045)),
             dict(name='pot', model=('low_pot', dict(lip=.0506)), at=[*pot, z], yaw=158., **loose('metal', .11)),
@@ -122,7 +122,7 @@ def tray_scene(name, title, lid=TOY_LID, pot=TOY_POT):
             dict(name='stand', model=('cafe_stand', dict(ground=-.85, x_front=.200)), at=[0, 0, 0]),
             dict(name='room', model=('cafe_room', dict(ground=-.85)), at=[0, 0, 0]),
         ],
-        views=views(name), start_over='path start', then=dict(seconds=1.2, move=(0, 0, .06)))      # the recording ends as the jaws have opened
+        views=views(name), start_over='path start')
 
 
 def toy_seated(lid, pot, near=.009, apart=.10, pushed=.05):

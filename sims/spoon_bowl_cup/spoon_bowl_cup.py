@@ -33,7 +33,7 @@ def lying(yaw, pitch):
 
 scene = dict(
     title='Put the pink spoon in the cutlery tray, put the blue bowl on the green plate, then put the pink cup in the blue bowl', task='spoon_bowl_cup', exposure=.6,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0035, full=True, points=.005))), then=dict(seconds=1., move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0035, full=True, points=.005))),
     objects=[
         dict(name='spoon', model='pink_spoon', at=[.4590, -.2414, TOP+.0727], quat=lying(-3.1, 3.1), **loose('plastic', .011)),
         dict(name='cup', model=('tripod_tumbler', dict(height=.0815)), at=[.5550, -.2560, TOP+.0001], **loose('plastic', .028)),

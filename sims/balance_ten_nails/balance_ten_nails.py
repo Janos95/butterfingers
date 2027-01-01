@@ -42,7 +42,7 @@ for i in range(9):
 objects += [dict(name='post', model='nail', at=[*POST[:2].tolist(), .015]), dict(name='table', model='balance_table', at=[float(POST[0]-.118), float(POST[1]-.106), 0])]
 
 scene = dict(title='Lay the last nail along the top between the heads of the crossed nails, and balance the whole bundle, all eleven nails, on the head of the upright nail',
-             task='balance_ten_nails', holding=.0033, physics=dict(iterations=16), objects=objects, views=[dict(eye=(.20, -.42, .32), target=(.01, .04, .04), fov=42)])
+             task='balance_ten_nails', holding=.0033, objects=objects, views=[dict(eye=(.20, -.42, .32), target=(.01, .04, .04), fov=42)])
 
 
 def success(r):

@@ -18,7 +18,7 @@ _s, _c = np.sin(LEAN/2), np.cos(LEAN/2)
 _q = np.array([_s*np.sqrt(.5), -_s*np.sqrt(.5), _c*np.sqrt(.5), _c*np.sqrt(.5)])       # turn by 90 degrees about z, then lean about the room's x
 
 scene = dict(
-    title='Fit the loose green memory module into the free slot beside the other three. At the end it sits as deep as they do along its whole length, and the white latches at both ends of its slot are shut.', task='holo_ram', exposure=.8, clearance=.15,
+    title='Fit the loose green memory module into the free slot beside the other three. At the end it sits as deep as they do along its whole length, and the white latches at both ends of its slot are shut.', task='holo_ram', exposure=.8,
     objects=[
         dict(name='module', model='workstation_memory_module', at=[.02, -.3131, .0002], quat=_q.tolist(), **loose('plastic', .022)),
         dict(name='computer', model='memory_workstation', at=[0, 0, UP], joints={k: dict(mass=.004, friction=.009, damping=.0002, mu=.25) for k in ('latch_a', 'latch_b')}),

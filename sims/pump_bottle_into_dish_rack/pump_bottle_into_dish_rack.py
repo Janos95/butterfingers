@@ -21,7 +21,7 @@ TOP = .0008
 scene = dict(
     title='Take the clear pump bottle and stand it in the dish rack', task='pump_bottle_into_dish_rack', exposure=.6, start_over='path start',
     work=[[0.42, 0.17, TOP+.12], *np.load(Path(__file__).with_name('pump_bottle_into_dish_rack.npz'))['work'].round(3).tolist()],         # the first: where the arm waits, so that the wrist picture does not show the thing
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.034, full=True, points=.005))), then=dict(seconds=1., move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.034, full=True, points=.005))),
     objects=[
         dict(name='bottle', model='clear_pump_bottle', at=[.5932, -.4377, TOP+.0002], yaw=4., **loose('plastic', .06)),
         dict(name='rack', model='wire_dish_rack', at=[.5490, .0540, TOP+.0002], yaw=111.6),

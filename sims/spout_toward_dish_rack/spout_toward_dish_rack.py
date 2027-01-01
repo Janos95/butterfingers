@@ -18,7 +18,6 @@ scene = dict(
     title='Push the metal tap spout across the sink towards the white dish rack, by at least 50 degrees',
     task='spout_toward_dish_rack', exposure=-.45,
     arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.001, full=True, points=.005))),
-    real={'kitchen/tap': 61.},
     objects=[
         dict(name='kitchen', model='cistern_sink', at=[.957, -.309, -.018], yaw=-87.56,
              joints={'tap': hinge(.35, .247, 'stiff', angle=23.),

@@ -28,7 +28,7 @@ from engine.materials import GLIDE, loose, slide
 NAME = 'bow_handle_drawer_open'
 scene = dict(
     title='Pull the partly open wooden drawer at least 15 cm farther out by its silver handle and let go',
-    task=NAME, exposure=.25, real={'kitchen/drawer': .18},
+    task=NAME, exposure=.25,
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.008, full=True, points=.005))),
     objects=[
         dict(name='kitchen', model='oak_lab_corner', at=[.595,.247,.087], yaw=69.6,

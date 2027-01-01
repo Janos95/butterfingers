@@ -27,7 +27,6 @@ scene = dict(
     task='faucet_handle_up',
     exposure=.55,
     arm=HAND,
-    real={'counter/lever': 17.5},
     objects=[
         dict(name='counter', model=('wicker_counter', dict(has_faucet_joint=True)), at=[TAP[0], TAP[1], TOP],
              joints={'lever': hinge(mass=.12, width=.104, kind='stiff')}),

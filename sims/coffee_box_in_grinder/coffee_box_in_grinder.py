@@ -15,7 +15,7 @@ OUT, SKEW = .060, -9.
 
 scene = dict(
     title='Fit the brown grounds box all the way into the bottom of the black coffee grinder so the fronts are flush. Leave the grinder and the things beside it in place.',
-    task='coffee_box_in_grinder', exposure=.6, clearance=1.5, start_over='path first',
+    task='coffee_box_in_grinder', exposure=.6, start_over='path first',
     objects=[
         dict(name='box', model='coffee_box', at=[.004, -(.084+OUT), .0002], yaw=SKEW, **loose('plastic', .19)),
         dict(name='grinder', model='coffee_grinder', at=[GX, GY, .0002], yaw=GYAW, **loose('rubber', 1.5)),

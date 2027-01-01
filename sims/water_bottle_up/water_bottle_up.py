@@ -34,7 +34,7 @@ scene = dict(
         dict(name='counter', model='peninsula', at=[0, 0, TOP]),
         dict(name='stand', model=('robot_stand', dict(ground=round(TOP-.913, 4))), at=[0, 0, 0]),
     ],
-    views=views('water_bottle_up'), real={'bottle': 0.},          # its foot never leaves the counter: 0 to 1 mm in both room cameras
+    views=views('water_bottle_up'),
 )
 
 

@@ -31,7 +31,7 @@ SPRING = dict(mass=.003, friction=.2, damping=9., stiffness=2.7e4, rest=0., mu=M
 
 scene = dict(
     title='Plug the six small fuses that lie on the yellow mat into the six slots of the black fuse block, one in each slot and pressed all the way in, and take both hands away',
-    task='insert_six_fuses', hands=2, head=[0, -.5, .6], exposure=.5, clearance=.5,
+    task='insert_six_fuses', hands=2, head=[0, -.5, .6], exposure=.5,
     physics=dict(substeps=20),                              # at the usual 10 a tab .65 thin that is pushed past its spring now and then came 2 mm into the contact within one tick, and the block was thrown aside (one push in three)
     objects=[dict(name=n, model=('blade_fuse', dict(rgb=rgb)), at=[x, y, .0022], quat=flat(a), **loose('plastic', .0014)) for n, rgb, x, y, a in FUSES] + [
         dict(name='block', model='fuse_block', at=BLOCK.tolist(), yaw=YAW, joints={f'spring{i}': SPRING for i in range(6)}, **loose('plastic', .055)),

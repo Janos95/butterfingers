@@ -22,7 +22,7 @@ from engine.materials import loose
 
 LEDGE, BASE = .060, (-.06, .36)
 scene = dict(
-    title='The food processor stands ready to use: the clear bowl locked on the black motor block, the ring with the two blades locked onto the foot of the black tower, this knife all the way down on the shaft in the bowl, and the lid locked on the bowl', task='processor_together', exposure=.5, clearance=.4,
+    title='The food processor stands ready to use: the clear bowl locked on the black motor block, the ring with the two blades locked onto the foot of the black tower, this knife all the way down on the shaft in the bowl, and the lid locked on the bowl', task='processor_together', exposure=.5,
     objects=[
         dict(name='bowl', model='processor_bowl', at=[.200, .060, .0002], yaw=20., mass=.40, friction=.25, roll=.0005),
         dict(name='ring', model='processor_ring', at=[-.060, -.140, .0002], yaw=70., mass=.075, friction=.25, roll=.0005),

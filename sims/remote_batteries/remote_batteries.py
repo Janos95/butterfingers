@@ -26,7 +26,7 @@ SLOTS = {1: (-.06065, -1), 2: (-.04995, 1)}              # along the remote, sid
 SEAT = .0092
 
 scene = dict(
-    title='Put both batteries into the open remote control, each the right way round, and press them in until they lie flat', task='remote_batteries', exposure=.5, clearance=.5,
+    title='Put both batteries into the open remote control, each the right way round, and press them in until they lie flat', task='remote_batteries', exposure=.5,
     objects=[
         dict(name='remote', model='battery_remote', at=[0, 0, 0], yaw=YAW, joints={'spring1': SPRING, 'spring2': SPRING}),
         dict(name='battery1', model='battery', at=[.170, .150, .0053], yaw=68, **loose('metal', .0115)),

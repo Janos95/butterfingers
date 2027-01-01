@@ -16,7 +16,7 @@ from models.scenes.robot_views import arm, views
 from engine.materials import hinge
 
 scene = dict(
-    title='Open the wall cupboard door with the green and yellow sheet of paper on it at least 45 degrees', task='sign_cupboard_open', start_over='path', real={'kitchen/door': 63}, arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))),
+    title='Open the wall cupboard door with the green and yellow sheet of paper on it at least 45 degrees', task='sign_cupboard_open', start_over='path', arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))),
     objects=[
         dict(name='kitchen', model='sign_kitchen', at=[.9508, .1066, .4623], yaw=-36.17, joints={'door': hinge(5.0, .392)}),
         dict(name='stand', model=('candy_stand', dict(ground=-.8215)), at=[0, 0, 0]),

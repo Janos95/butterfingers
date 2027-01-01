@@ -33,7 +33,7 @@ def on(u, v, z):
 
 scene = dict(
     title='Put the small steel bowl into the big steel bowl, then put the spoon into the small steel bowl', task='steel_bowls_spoon', exposure=.4,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0095, full=True, points=.005))), then=dict(seconds=1., move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0095, full=True, points=.005))),
     objects=[
         dict(name='small', model=('tripod_steel_bowl', dict(rim=.0850, height=.0865, power=2.05)), at=[.7398, .0587, REST], **loose('metal', .20)),
         dict(name='big', model=('tripod_steel_bowl', dict(rim=.1040, height=.1175, foot=.0400, power=2.0)), at=[.8180, -.3245, REST], **loose('metal', .32)),

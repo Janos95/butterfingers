@@ -22,7 +22,6 @@ scene = dict(
     task='green_drawer_open',
     exposure=-0.25,
     arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))),
-    real={'kitchen/drawer': 0.11},
     objects=[
         dict(name='kitchen', model='faucet_green_kitchen', at=CAB_AT, yaw=CAB_YAW,
              joints={'drawer': slide(4.5, 'runner', q0=0.0)}),

@@ -33,7 +33,7 @@ def on(u, v, z=0.):
 
 scene = dict(
     title='Put the blue cup down in front of the green handle of the gas lighter', task='blue_cup_by_lighter', exposure=-.3,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0046, full=True, points=.005))), then=dict(seconds=1., move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0046, full=True, points=.005))),
     objects=[
         dict(name='cup', model='two_handle_cup', at=[.8450, .0770, TOP+.0002], yaw=0, **loose('plastic', .13)),
         dict(name='bowl', model='clay_bowl', at=[.7060, -.1510, TOP+.0002], **loose('glaze', .28)),

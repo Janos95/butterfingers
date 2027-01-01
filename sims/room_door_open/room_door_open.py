@@ -27,7 +27,6 @@ scene = dict(
     task='room_door_open',
     exposure=.25,
     arm=HAND,
-    real={'door/door': 22.},
     start_over='path start',
     objects=[
         dict(name='door', model=('white_door', dict(width=.85, height=2.08, thick=.038,

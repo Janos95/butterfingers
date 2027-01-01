@@ -30,7 +30,7 @@ scene = dict(
         dict(name='sponge', model='yellow_sponge', at=[.6680, -.0300, TOP+.0002], yaw=78, **loose('foam', .010)),
         dict(name='plate', model='frying_red_plate', at=[.6990, .1890, TOP+.0002], **loose('glaze', .75)),
     ],
-    views=views('wide_pan_pull'), then=dict(seconds=1., move=[0, 0, .05]),
+    views=views('wide_pan_pull'),
 )
 
 

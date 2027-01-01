@@ -19,7 +19,7 @@ LOCK, YAW = (.6909, -.0471, .2445), 12.2                 # middle of the lock on
 LENS = [.0316, -.0791, .1366, .00189, .9849, .17287, -.00876], 366.6, 0.   # this recording's wrist camera, fitted with the lock
 
 scene = dict(
-    title='Turn the lock above the round door knob counterclockwise by at least 80 degrees', task='door_lock_turn', exposure=.62, real={'door/latch': 108.},
+    title='Turn the lock above the round door knob counterclockwise by at least 80 degrees', task='door_lock_turn', exposure=.62,
     arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.0080, full=True, points=.005))),
     objects=[
         dict(name='door', model='lock_door', at=list(LOCK), yaw=YAW, joints={'latch': hinge(.05, .026, 'stiff')}),

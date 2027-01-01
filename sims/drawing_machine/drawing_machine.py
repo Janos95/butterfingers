@@ -23,7 +23,7 @@ LEAN = 14.                                                                      
 a = np.radians(LEAN)
 grip = dict(mass=.002, stiffness=3000., rest=-.0020, damping=4., friction=0., mu=.35)     # 6.5 N on the shaft, so about 4.5 N to push it through
 scene = dict(
-    title='Put the drawing machine together: the round disc sits on the orange holder with its thin shaft down through the deck, the plain yellow wheel is pushed onto that shaft from below so far that the disc has no play up or down, the yellow wheel with the pin sits all the way down on the motor, and the wooden arm lies on it, its hole over that pin and its slot over the thin pin at the edge', task='drawing_machine', hands=2, exposure=1.35, physics=dict(iterations=16),     # with fewer steps the 5 g arm rattles in the jaws and jumps out while the hand turns
+    title='Put the drawing machine together: the round disc sits on the orange holder with its thin shaft down through the deck, the plain yellow wheel is pushed onto that shaft from below so far that the disc has no play up or down, the yellow wheel with the pin sits all the way down on the motor, and the wooden arm lies on it, its hole over that pin and its slot over the thin pin at the edge', task='drawing_machine', hands=2, exposure=1.35,
     objects=[
         dict(name='machine', model='plot_deck', at=[0, 0, .0002], **loose('wood', .110)),
         dict(name='disc', model='plot_disc', at=[DISC, CARTON-.0625*np.sin(a)-.0100*np.cos(a)-.0002, .0625*np.cos(a)+.0100*np.sin(a)+.0002], quat=Q.from_euler('x', -90-LEAN, degrees=True).as_quat().tolist(), **loose('wood', .032)),

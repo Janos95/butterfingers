@@ -25,7 +25,7 @@ angle = -14
 leg = dict(model='stool_leg',**loose('wood',.175))
 rail = dict(model='stool_rail',**loose('wood',.033))
 scene = dict(title='Fit the leg in the gripper into the empty socket opposite the standing leg, with the crossbar fitted into both legs. Seat both legs fully and let go.',
-             task='stool_second_leg',holding=.01996,clearance=.35,
+             task='stool_second_leg',holding=.01996,
              objects=[
                  dict(name='seat',model='stool_seat',at=[.46,0,.02405],**loose('wood',.81)),
                  dict(name='first',at=[.52,-.09,.02412],**leg),

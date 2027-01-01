@@ -33,7 +33,7 @@ def lying(cap, foot, thick, thin, length):
 
 scene = dict(
     title='Stand the lying jar of herbs upright on the white cutting board', task='herb_jar_up', exposure=-.2,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0450, full=True, points=.005))), then=dict(seconds=1., move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0450, full=True, points=.005))),
     objects=[
         dict(name='jar', model='herb_jar', at=[*(float(x) for x in CAP-(CAP-FOOT)/np.linalg.norm(CAP-FOOT)*.100), BOARD+.0207], quat=lying(CAP, FOOT, .0225, .0205, .080), **loose('glass', .17)),
         dict(name='board', model='cutting_board', at=on(.0256, -.1735, DECK+.0318), yaw=YAW),

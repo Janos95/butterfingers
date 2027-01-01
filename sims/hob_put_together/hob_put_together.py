@@ -35,7 +35,7 @@ GRATE = np.array([-.516, .205, TOP+.0043]), turn([0, 0, 1], -2) @ turn([1, 0, 0]
 
 scene = dict(
     title='Put the left side of the gas hob together again: on both open burners a metal ring flat on its seat with the white ignition pin in its notch, a black cap flat in each ring, and over them the wire grate, its rear bar down in the groove of the left black block and its front bar flat on the steel; let go of everything',
-    task='epic_P22_109_653_679', exposure=1.3, clearance=1.,
+    task='epic_P22_109_653_679', exposure=1.3,
     objects=[
         dict(name='grate', model='grate', at=GRATE[0].tolist(), quat=mat_quat(GRATE[1]).tolist(), **loose('metal', .72)),
         *[dict(name=n, model='aluminium_ring', at=[x, y, LIE], yaw=a, **loose('metal', .060)) for n, (x, y, a) in RINGS.items()],

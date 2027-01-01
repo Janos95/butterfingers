@@ -31,7 +31,6 @@ def success(r):
 from engine.spring_contacts import contact_bank
 from engine.materials import MU
 
-scene['physics'] = dict(iterations=16)
 scene['sheets'] = contact_bank(
     'blade', [[x*.001, .003, .115+z*.001] for x in (-6,6) for z in (-11,-4,3,9)],
     [0,1,0], [0,0,1], gap=.0002, length=.005, width=.0018, thickness=.00015,

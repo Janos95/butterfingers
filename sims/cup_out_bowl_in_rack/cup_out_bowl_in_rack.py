@@ -25,7 +25,7 @@ RACK = (.6304, .0566)
 
 scene = dict(
     title='Take the pink cup out of the blue bowl and put it on the counter, then put the blue bowl in the dish rack', task='cup_out_bowl_in_rack', exposure=.6,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0035, full=True, points=.005))), then=dict(seconds=1., move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0035, full=True, points=.005))),
     objects=[
         dict(name='cup', model='tripod_tumbler', at=[.3880, -.4297, TOP+.0056], **loose('plastic', .028)),
         dict(name='bowl', model='wide_bowl', at=[.3977, -.4295, TOP+.0024], **loose('plastic', .042)),

@@ -16,7 +16,7 @@ from engine.materials import slide
 CHEST, YAW = [.8080, -.0603, .0037], -.162
 
 scene = dict(
-    title='Pull the second drawer from the top of the wooden chest wide open', task='second_drawer_open', exposure=.25, arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))), real={'chest/drawer': .280},
+    title='Pull the second drawer from the top of the wooden chest wide open', task='second_drawer_open', exposure=.25, arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))),
     objects=[
         dict(name='chest', model='oak_chest', at=CHEST, yaw=YAW, joints={'drawer': slide(6., 'runner', q0=.064)}),
         dict(name='room', model='closet_room', at=CHEST, yaw=YAW),

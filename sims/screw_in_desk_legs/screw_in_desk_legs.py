@@ -30,7 +30,7 @@ def lying(foot, yaw):
 
 
 scene = dict(
-    title='Screw the four white legs all the way into the four corners of the upside-down desk top, so that they stand upright, and let go', task='screw_in_desk_legs', exposure=1.5, clearance=.34,
+    title='Screw the four white legs all the way into the four corners of the upside-down desk top, so that they stand upright, and let go', task='screw_in_desk_legs', exposure=1.5,
     objects=[
         dict(name='bench', model='black_bench', at=[0, 0, 0]),
         dict(name='front_rail', model=('wide_rail', dict(length=.41)), at=[.6557, -.02, 0], yaw=90),

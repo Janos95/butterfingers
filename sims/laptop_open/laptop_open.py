@@ -19,7 +19,7 @@ THINGS = (('block', .356, .012, 133, (.058, .028, .014), 'yellow'), ('block', .4
           ('octagon', .4735, -.178, 0), ('block', .531, -.158, 45, (.052, .028, .028), 'blue'), ('tray', .681, -.110, 7), ('tissue', .855, -.315, 30), ('carton', 1.215, -.255, 65))
 
 scene = dict(
-    title='Open the laptop at least 65 degrees', task='laptop_open', exposure=.8, real={'laptop/lid': 89}, arm=arm(),
+    title='Open the laptop at least 65 degrees', task='laptop_open', exposure=.8, arm=arm(),
     objects=[
         dict(name='room', model=('white_grey_room', dict(things=THINGS, heaps=((.625, -.290, 60, .115, .075, .055), (1.075, .385, 0, .050, .035, .055)), sign=(.426, -.440, 107))), at=[0, 0, TOP]),
         dict(name='far', model='far_things', at=[0, 0, TOP]),

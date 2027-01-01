@@ -26,7 +26,7 @@ def clip(s):
 
 
 scene=dict(title='Seat the USB receiver fully in its slot beside the battery and snap the mouse cover shut. Move the gripper clear of the mouse.',
-           task='receiver_in_mouse', start_over='path first', exposure=.55, clearance=.30,
+           task='receiver_in_mouse', start_over='path first', exposure=.55,
            objects=[dict(name='mouse',model='wireless_mouse',at=[0,0,.00005],**loose('plastic',.073,glide=.8)),
                     dict(name='receiver',model='mouse_receiver',at=[-.108,-.015,.00005],**loose('plastic',.002)),
                     dict(name='cover',model='mouse_cover',at=[.127,.022,.00005],**loose('plastic',.022)),

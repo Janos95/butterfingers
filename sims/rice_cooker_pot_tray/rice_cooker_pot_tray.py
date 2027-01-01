@@ -19,7 +19,7 @@ POT, TRAY, COOKER = (-.233, .345), (-.419, .1445), (.210, .289)
 FLOOR = -.74
 
 scene = dict(
-    title='Put the black inner pot into the rice cooker, then lay the white steamer tray with the holes flat onto the ledge inside the rim of the pot', task='hifi4_put_the_inner_pot_and_the_steamer_tray_into_the_rice_cooker__0014_1131', exposure=.6, clearance=.8,
+    title='Put the black inner pot into the rice cooker, then lay the white steamer tray with the holes flat onto the ledge inside the rim of the pot', task='hifi4_put_the_inner_pot_and_the_steamer_tray_into_the_rice_cooker__0014_1131', exposure=.6,
     objects=[
         dict(name='pot', model='rice_pot', at=[*POT, 0], **loose('metal', .58)),
         dict(name='tray', model='white_tray', at=[*TRAY, 0], yaw=15, **loose('plastic', .115)),

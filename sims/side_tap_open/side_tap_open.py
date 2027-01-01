@@ -13,7 +13,7 @@ from engine.materials import hinge
 HALF = 14.                                               # degrees the blade stands at when it begins, half open
 AT, YAW = [.7477, .0942, .0765], -88.                    # the tap's foot
 scene = dict(
-    title='Open the tap all the way: push its handle outwards, away from the spout', task='side_tap_open', start_over='path start', real={'sink/lever': 33.-HALF},
+    title='Open the tap all the way: push its handle outwards, away from the spout', task='side_tap_open', start_over='path start',
     arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))),
     objects=[
         dict(name='sink', model='side_tap_sink', at=AT, yaw=YAW, joints=dict(lever=dict(hinge(.12, .06, 'stiff'), angle=HALF))),

@@ -27,7 +27,7 @@ thread = dict(d=.006, pitch=.001)
 
 scene = dict(
     title='The stool lies upside down, two of its four screws are already out. With the screwdriver in the hand undo the other two, at the bottom of their white sleeves, until both are free of their threads', task='stool_two_screws', exposure=1.2, holding=.0278,
-    metric_contacts=True, clearance=.1, physics=dict(substeps=20, iterations=16, relax=4),       # a screw of 4 g between the arm and the stool: with the usual rounds a knock of the driver at 10 cm/s drove it 1 to 3 mm through its thread, once right through
+    metric_contacts=True, physics=dict(substeps=20),
     objects=[
         dict(name='stool', model='stool', at=[0, 0, .0001], quat=Q, thread_fixed=True),
         dict(name='driver', model='stool_cross_driver', at=[START[0], START[1], START[2]-HOLD], quat=Q, **loose('rubber', .095)),

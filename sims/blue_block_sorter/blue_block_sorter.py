@@ -24,7 +24,6 @@ THINGS = (
 
 scene = dict(
     title='Put the blue wooden block from the table through the square hole of the wooden box',
-    clearance=1.75,
     task='blue_block_sorter',
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0305, full=True, points=.005))),
     objects=[

@@ -14,7 +14,7 @@ TOP = .037
 LENS = [.0291, -.0752, .1369, -.00347, .98606, .16632, .00311], 347.3, 0.   # wrist camera fitted to finger pins, drawer, bowl and counter in the first picture: 4 px, 6 mm from its place in April
 
 scene = dict(
-    title='Move the bowl at least 10 cm to the right along the counter', task='bowl_right_on_counter', exposure=.42, then=dict(seconds=1.5, move=(0, 0, 0)), arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.0045, full=True))),
+    title='Move the bowl at least 10 cm to the right along the counter', task='bowl_right_on_counter', exposure=.42, arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.0045, full=True))),
     objects=[
         dict(name='bowl', model='melamine_bowl', at=[.4917, .2840, TOP], mass=.16, friction=.3),
         dict(name='marker', model='fine_marker', at=[.7050, .1560, TOP+.0059], yaw=118, mass=.010, friction=.4),

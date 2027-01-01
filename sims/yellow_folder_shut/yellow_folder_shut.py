@@ -21,7 +21,7 @@ def on(u, v, z=0.):
 
 
 scene = dict(
-    title='Close the yellow folder', task='hifi4_close_the_folder__0143_1489', exposure=.7, real={'folder/cover': 113},
+    title='Close the yellow folder', task='hifi4_close_the_folder__0143_1489', exposure=.7,
     objects=[
         dict(name='folder', model='box_file', at=[-.0171, .0968, .0002], yaw=4.7, **loose('paper', .60), joints={'cover': hinge(.12, .236, 'plain', mu=.5)}),
         dict(name='desk', model='bowed_desk', at=on(0, .035), yaw=YAW),

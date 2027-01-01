@@ -36,7 +36,6 @@ scene = dict(
         dict(name='book', model=('colander_sheet', dict(size=(.200, .120, .0140), rgb=(.16, .20, .30))), at=[1.0100, -.3300, BAR+.0002], yaw=8.),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1., move=(0, 0, 0)),
     views=views('screwdriver_in_colander'),
 )
 

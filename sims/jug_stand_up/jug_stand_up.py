@@ -56,7 +56,6 @@ scene = dict(
         dict(name='stand', model=('robot_stand', dict(ground=-.76)), at=[0, 0, 0]),
         dict(name='room', model='microwave_table_room', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1.5, move=(0, 0, .10)),
     views=views('jug_stand_up'),
 )
 

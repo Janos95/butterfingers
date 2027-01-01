@@ -27,7 +27,7 @@ R, _ = base('drawer_beside_stove_open')
 UNIT, YAW = [float(x) for x in R @ [.8406, -.0088, .0092]], -37.74
 
 scene = dict(
-    title='Open the top drawer beside the stove at least 15 cm', task='drawer_beside_stove_open', exposure=0., arm=dict(arm(), hand=('robotiq_hand', dict(grip=.015, full=True))), real={'unit/drawer': .32},
+    title='Open the top drawer beside the stove at least 15 cm', task='drawer_beside_stove_open', exposure=0., arm=dict(arm(), hand=('robotiq_hand', dict(grip=.015, full=True))),
     objects=[
         dict(name='unit', model='kitchen_drawers', at=UNIT, yaw=YAW, joints={'drawer': slide(4., 'bearing')}),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),

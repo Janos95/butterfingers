@@ -23,7 +23,7 @@ LID = np.array([-.165, .000, -SEAM+.0019])
 X = PLATE_X
 
 scene = dict(title='Close the small computer in its case. Push the yellow plate onto the network and USB sockets at one end of the red board, and the black plate onto the sockets at the other end, each until it touches the edge of the board. Set the board with both plates into the black lower half, so that both plates stand in the grooves at its two ends all the way down. Put the lid on, so that it lies on the lower half without a gap all round. Then let go',
-    task='small_computer_cased', exposure=1.3, physics=dict(fixed_steps=1, substeps=20, searches=10, iterations=12, max_pinch=8), objects=[
+    task='small_computer_cased', exposure=1.3, physics=dict(fixed_steps=1, substeps=20, searches=10, max_pinch=8), objects=[
     dict(name='board', model='lime_board', at=(BLOCK+[0, 0, HIGH+.0001]).tolist(), **loose('metal', .055)),
     dict(name='yellow_plate', model=('lime_plate', dict(side='front')), at=(RACK+[APART/2-X, 0, UP+.0001]).tolist(), **loose('plastic', .003)),
     dict(name='black_plate', model=('lime_plate', dict(side='rear')), at=(RACK+[-APART/2+X, 0, UP+.0001]).tolist(), **loose('plastic', .003)),

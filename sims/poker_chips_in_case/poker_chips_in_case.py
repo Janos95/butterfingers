@@ -29,7 +29,7 @@ for c in ROW:
         y -= T+.00005; rows.append(dict(name=f'{c}_row_{i}', model=('poker_chip', dict(colour=c)), at=[p[0], y+T/2, p[1]], quat=EDGE, **loose('plastic', .0105)))
 
 scene = dict(title='Put the five loose poker chips back into the open case, each one standing on edge in the gap at the front end of a row: the orange and black chip in the orange row, both blue chips in the blue row, both red chips in the outer row on the right, next to the red ones there. Every chip must stand upright beside the others and all the way down in its row. Then let go',
-    task='poker_chips_in_case', hands=2, exposure=1.2, physics=dict(iterations=12), objects=[
+    task='poker_chips_in_case', hands=2, exposure=1.2, objects=[
     *[dict(name=n, model=('poker_chip', dict(colour=n.split('_')[0])), at=[*p, T/2+.0001], yaw=9, **loose('plastic', .0105)) for n, p in FLAT.items()],
     *rows,
     dict(name='case', model='poker_case', at=AT.tolist()),

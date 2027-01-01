@@ -14,7 +14,7 @@ k = Narrow(NAME)
 scene = k.scene('Take the lid off the pan and put it in the open top drawer', [
     dict(name='lid', model='glass_pan_lid', at=k.at(-.226, .7215, .1129), yaw=3., **loose('metal', .40)),
     dict(name='pan', model='steel_pan', at=k.at(-.226, .7215, .0004), yaw=180.3, **loose('metal', .85)),
-], .0124, unit=dict(first=.324, out=0., load=None), counter=dict(bowl=(-.398, .514), fruit=False, jug=None, pail=(-.460, .270, 14), pot=None, peeler=False, shaker=(-.292, .097)), then=dict(seconds=1.5, move=(0, 0, 0)))
+], .0124, unit=dict(first=.324, out=0., load=None), counter=dict(bowl=(-.398, .514), fruit=False, jug=None, pail=(-.460, .270, 14), pot=None, peeler=False, shaker=(-.292, .097)))
 
 
 def success(r):

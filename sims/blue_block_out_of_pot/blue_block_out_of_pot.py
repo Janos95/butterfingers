@@ -27,7 +27,6 @@ scene = dict(
         dict(name='stand', model=('rail_stand', dict(clamps=(-.120, .150))), at=[0, 0, 0]),
         dict(name='room', model='rail_lab', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1., move=(0, 0, 0)),
     views=views('blue_block_out_of_pot'),
 )
 

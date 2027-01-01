@@ -22,7 +22,7 @@ START = [.010,-.009,.249]
 
 scene = dict(
     title='Turn the black citrus reamer onto the drive in the middle of the strainer until it sits all the way down, then let go.',
-    task='citrus_reamer', holding=.070, clearance=.5, exposure=.8,
+    task='citrus_reamer', holding=.070, exposure=.8,
     objects=[
         dict(name='reamer',model='citrus_reamer',at=START,yaw=YAW,**loose('plastic',.058)),
         dict(name='processor',model='citrus_press',at=[0,0,.0001],**loose('plastic',2.9)),

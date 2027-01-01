@@ -30,7 +30,6 @@ scene = dict(
         dict(name='counter', model='colander_tile_counter', at=[.2518, .1003, TOP], yaw=21.7),
         dict(name='stand', model=('robot_stand', dict(ground=round(TOP-.905, 4))), at=[0, 0, 0]),
     ],
-    then=dict(seconds=1., move=(0, 0, 0)),
     views=views('cup_on_saucer'),
 )
 

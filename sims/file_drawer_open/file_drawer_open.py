@@ -28,7 +28,7 @@ scene = dict(
         dict(name='office', model='file_office', at=[0, 0, .006]),
         dict(name='stand', model=('robot_stand', dict(ground=-.764)), at=[0, 0, 0]),
     ],
-    views=views('file_drawer_open'), real={'cabinet/drawer': .396},
+    views=views('file_drawer_open'),
 )
 
 

@@ -24,7 +24,7 @@ BOX, TURN = (.36, -.10), -15.                             # the red box and how 
 c, s = np.cos(np.radians(TURN/2)), np.sin(np.radians(TURN/2))
 NEW = [BOX[0]-.02*np.cos(np.radians(TURN))-.012*np.sin(np.radians(TURN)), BOX[1]-.02*np.sin(np.radians(TURN))+.012*np.cos(np.radians(TURN)), .0923+.01075]
 scene = dict(
-    title='The burnt brown relay in the switch cabinet is changed for the clear one that lies on the red box: the clear one sits fully in the same socket, the brown one lies on the table, the door is shut and the main lever beside it is up again', task='relay_in_cabinet', exposure=1.5, clearance=.2,
+    title='The burnt brown relay in the switch cabinet is changed for the clear one that lies on the red box: the clear one sits fully in the same socket, the brown one lies on the table, the door is shut and the main lever beside it is up again', task='relay_in_cabinet', exposure=1.5,
     objects=[
         dict(name='cabinet', model='cabinet_cabinet', at=list(CAB), joints=dict(door={**hinge(1.3, .33), **catch(4., .33)}, lever={**hinge(.12, .09, 'stiff'), 'angle': 49.8}, spring_left=SPRING, spring_right=SPRING)),
         dict(name='old', model=('cabinet_relay', dict(burnt=1)), at=[CAB[0]-.020, CAB[1]+.1239, .200], **loose('plastic', .036)),

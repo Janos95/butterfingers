@@ -38,7 +38,7 @@ scene = dict(
         dict(name='basket', model='red_basket', at=[.575, .360, TOP], yaw=229),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    real={'lid': .112}, back=.005,                           # the strap is only 3 mm thick and 10 mm above the lid; the Franka's blunt tips would press on the lid
+    back=.005,                           # the strap is only 3 mm thick and 10 mm above the lid; the Franka's blunt tips would press on the lid
     views=views('blue_pan_lid_to_pot'),
 )
 

@@ -16,14 +16,12 @@ from engine.materials import slide
 TOP, YAW = -.023, 57.9
 HAND = dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.036, full=True)))
 scene = dict(
-    real={'table/rod': .157},                              # its collar in the second room camera, before and after
     title='Pull the outermost rod of the football table far out', task='foosball_pull', exposure=0., arm=HAND,
     objects=[
         dict(name='table', model=('foosball', dict(moves=1, joint='slide', near=.190, turn=-60, turns={2: -190}, limits=(-.03, .19))), at=[.3331, -.0712, TOP], yaw=YAW, joints={'rod': slide(1.3, 'wood')}),
         dict(name='stand', model=('foosball_stand', dict(ground=round(TOP-.88, 4))), at=[0, 0, 0]),
         dict(name='room', model='games_room', at=[.3331, -.0712, TOP], yaw=YAW),
     ],
-    then=dict(seconds=1., move=(0, 0, 0)),
     views=views('foosball_pull'),
 )
 

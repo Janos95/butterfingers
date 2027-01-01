@@ -24,7 +24,7 @@ def things(left=0., right=0.):
 
 
 scene = dict(
-    title='Shut the right cupboard door above the cooker hood, the one that stands open', task='hood_cupboard_right_shut', start_over='path first', real={'kitchen/door_right': -OPEN}, then=dict(seconds=2.2, move=PUSH),
+    title='Shut the right cupboard door above the cooker hood, the one that stands open', task='hood_cupboard_right_shut', start_over='path first',
     arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))), objects=things(right=OPEN), views=views('hood_cupboard_right_shut'),
 )
 

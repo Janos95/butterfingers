@@ -19,7 +19,7 @@ BOARD = .030                                             # the bamboo board's to
 SEATED = .1534                                           # the weight's lower end above the pot's foot when the pipe's tip meets the end of its hole
 
 scene = dict(
-    title='Seat the black weight upright on the steam pipe in the middle of the pressure cooker lid, with the pipe all the way inside the hole in the weight.', task='hdepic_P04-20240415-184003_986', exposure=.5, clearance=.7,
+    title='Seat the black weight upright on the steam pipe in the middle of the pressure cooker lid, with the pipe all the way inside the hole in the weight.', task='hdepic_P04-20240415-184003_986', exposure=.5,
     objects=[
         dict(name='weight', model='black_weight', at=[*WEIGHT, .0391], quat=[1., 0., 0., 0.], **loose('plastic', .085)),
         dict(name='cooker', model='aluminium_cooker', at=[*POT, BOARD+.0251], yaw=-5., **loose('metal', 1.25)),

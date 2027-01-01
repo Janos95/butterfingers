@@ -27,7 +27,7 @@ OBJECTS = [
     dict(name='stand', model='robot_stand', at=[0, 0, 0]),
 ]
 scene = dict(
-    title='Turn the top knob of the toaster oven counterclockwise by 30 to 100 degrees', task='oven_top_knob_left', exposure=0., start_over='path start', real={'oven/dial_top': 50.},
+    title='Turn the top knob of the toaster oven counterclockwise by 30 to 100 degrees', task='oven_top_knob_left', exposure=0., start_over='path start',
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0115, full=True, points=.005))), objects=OBJECTS, views=views('oven_top_knob_left'),
 )
 

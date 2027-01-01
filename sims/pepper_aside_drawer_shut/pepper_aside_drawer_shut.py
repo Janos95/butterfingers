@@ -40,7 +40,6 @@ scene = dict(
         dict(name='stand', model='rail_stand_low', at=[0, 0, 0]),
         dict(name='room', model='rail_lab', at=[0, 0, 0]),
     ],
-    real={'box/drawer': .090},
     views=views('pepper_aside_drawer_shut'),
 )
 

@@ -21,7 +21,7 @@ HIGH = .0371                                              # of the pot
 
 scene = dict(
     title='Put the small steel lid on the small steel pot',
-    task='knob_lid_on_pot', exposure=.5, clearance=2.3, arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.017, full=True, points=.005))),
+    task='knob_lid_on_pot', exposure=.5, arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.017, full=True, points=.005))),
     objects=[
         dict(name='lid', model=('folding_knob_lid', dict(r=.0470)), at=[*LID, TOP+.0002], **loose('metal', .045)),
         dict(name='pot', model=('low_pot', dict(lip=.0506)), at=[*POT, TOP+.0002], yaw=28, **loose('metal', .11)),

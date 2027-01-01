@@ -31,7 +31,6 @@ scene = dict(
         dict(name='stand', model=('rail_stand', dict(edge=.340, clamps=(-.110, .135))), at=[0, 0, 0], yaw=4),
         dict(name='room', model='rail_lab', at=[0, 0, 0]),
     ],
-    real={'marker': .097},
     views=views('marker_from_pot'),
 )
 

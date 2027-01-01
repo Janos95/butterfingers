@@ -32,7 +32,7 @@ def turned(a):
 
 
 scene = dict(
-    title='Make the open printer ready. In the end the drum unit you are holding lies level inside with the green drum at the bottom and both ends all the way down in the slots of the black side walls, the black toner cartridge from the table lies level in front of it with both ends all the way down in their grooves, and the lid of the printer is shut flat', task='drum_in_printer', start_over='path first', exposure=.9, clearance=1.,
+    title='Make the open printer ready. In the end the drum unit you are holding lies level inside with the green drum at the bottom and both ends all the way down in the slots of the black side walls, the black toner cartridge from the table lies level in front of it with both ends all the way down in their grooves, and the lid of the printer is shut flat', task='drum_in_printer', start_over='path first', exposure=.9,
     holding=.0060,
     objects=[
         dict(name='unit', model=('drum_unit', dict(tilt=90.)), at=START[0], quat=turned(START[1]), **loose('plastic', .40)),

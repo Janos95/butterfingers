@@ -28,7 +28,6 @@ scene = dict(
         dict(name='things', model='dining_things', at=[*CORNER, TOP], yaw=TURN),
         dict(name='stand', model=('robot_stand', dict(ground=FLOOR)), at=[0, 0, 0]),
     ],
-    real={'radio': 0.},                                      # it slides
     views=views('clock_radio_push'),
 )
 

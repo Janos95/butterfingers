@@ -18,7 +18,7 @@ def turn(yaw, lean):
     return Rotation.from_euler("ZX", [yaw, lean], degrees=True).as_matrix()
 
 
-scene=dict(task='mascara_wand',holding=.018,clearance=.35,start_over='path first',exposure=.67,
+scene=dict(task='mascara_wand',holding=.018,start_over='path first',exposure=.67,
     title='Close the silver mascara tube with the pink wand. The cap should sit straight and flush against the tube.',
     objects=[
         dict(name='wand',model='mascara_wand',at=[-.046,-.022,.158],quat=mat_quat(turn(100,14)).tolist(),**loose('plastic',.011)),

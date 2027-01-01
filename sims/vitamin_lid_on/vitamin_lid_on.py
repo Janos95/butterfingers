@@ -34,7 +34,7 @@ scene = dict(
         dict(name='spray', model='white_spray', at=at(.812, .297, .0002), yaw=YAW-90, **loose('plastic', .55)),
         dict(name='stand', model=('robot_stand', dict(ground=-.923)), at=[0, 0, 0]),
     ],
-    views=views('vitamin_lid_on'), clearance=2.8,
+    views=views('vitamin_lid_on'),
 )
 
 

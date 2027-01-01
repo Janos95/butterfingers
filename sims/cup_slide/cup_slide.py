@@ -24,7 +24,6 @@ scene = dict(
         dict(name='tea', model='dark_tea_box', at=[.700, -.402, TOP+.0002], yaw=24),
         dict(name='stand', model=('casserole_stand', dict(ground=-.836)), at=[0, 0, 0]),
     ],
-    then=dict(seconds=.5, move=(0, 0, 0)),
     views=views('cup_slide'),
 )
 

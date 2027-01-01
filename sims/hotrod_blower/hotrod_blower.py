@@ -9,7 +9,7 @@ hood, rigid wheels in lieu of steadying hand. Own motion.
 import numpy as np
 from engine.materials import loose
 
-scene=dict(task='hotrod_blower',clearance=.9,exposure=.78,
+scene=dict(task='hotrod_blower',exposure=.78,
     title='Set the silver engine flat on the blue car’s hood with the two tall pipes toward the headlights. Leave it straight and lined up for the screw through the center, then let go.',
     objects=[
         dict(name='car',model='hotrod',at=[-.04,.039,0],yaw=80,**loose('plastic',.28)),

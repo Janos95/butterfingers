@@ -30,7 +30,7 @@ def turn(axis, deg):
 EYE0, R0 = np.array([-.20, -.30, Z-.26]), turn([0, 0, 1], 35) @ turn([0, 1, 0], 25)       # how the ladle is held at the start
 
 scene = dict(
-    title='Hang the ladle by the wire eye at the end of its handle on the free brass hook, the right one of the three on the rail, and let go of it', task='hdepic_P05-20240425-173353_23', exposure=1.2, holding=.0124, clearance=2.,
+    title='Hang the ladle by the wire eye at the end of its handle on the free brass hook, the right one of the three on the rail, and let go of it', task='hdepic_P05-20240425-173353_23', exposure=1.2, holding=.0124,
     objects=[
         dict(name='ladle', model='ladle', at=EYE0.tolist(), quat=mat_quat(R0).tolist(), **loose('metal', .125)),
         *[dict(name=n, model='brass_hook', at=[x, 0, Z], **loose('metal', .012)) for n, x in HOOKS.items()],

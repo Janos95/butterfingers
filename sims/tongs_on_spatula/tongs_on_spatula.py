@@ -18,7 +18,6 @@ SPATULA, TURN = np.array([.5340, .2390]), -46.8
 
 scene = dict(
     title='Pick up the orange-tipped tongs and lay them across the wooden spatula', task='tongs_on_spatula', exposure=.8,
-    then=dict(seconds=1., move=(0, 0, 0)),
     arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0292, full=True, points=.005))),
     objects=[
         dict(name='tongs', model=('seasonings_tongs', dict(tips=(.88, .20, .045))), at=[.5134, .0104, TOP+.0003], yaw=8.2, **loose('metal', .13)),

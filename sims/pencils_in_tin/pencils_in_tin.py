@@ -47,7 +47,7 @@ things = [pencil(k, l, c, h, **(lying(p, a, l) if k != 'maroon' else lying(p, a,
 things += [pencil(LOOSE.get(i, f'fixed_{i}'), l, c, moves=i in LOOSE, at=[groove(i), max(tip-l/2, l/2-.0912), SEAT]) for i, tip, l, c in IN]
 file = SIMS/'pencils_in_tin/pencils_in_tin.npz'
 scene = dict(
-    title='Put all seven coloured pencils that lie on the floor into the free grooves of the open pencil tin, one in each groove', task='homer2_311_373', exposure=.6, physics=dict(iterations=12),
+    title='Put all seven coloured pencils that lie on the floor into the free grooves of the open pencil tin, one in each groove', task='homer2_311_373', exposure=.6,
     objects=things+[
         dict(name='tin', model=('open_pencil_tin', dict(lower=False)), at=[0, 0, UP]),
         dict(name='tin_below', model=('open_pencil_tin', dict(lower=True)), at=[-.018, -.024, .0001]),

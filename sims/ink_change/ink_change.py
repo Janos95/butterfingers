@@ -34,7 +34,7 @@ def at(x, y, yaw, lean=0., over=False):
 NEW = dict(colour=(-.215, -.130, 8.), black=(-.290, -.125, -6.))
 scene = dict(
     title='Fit the two new ink cartridges that stand on the desk left of the printer: the one with the magenta lid in the left place of the carriage, the all black one in the right place, both clicked in and level, and shut the white flap in front of them',
-    task='holo_z153_155_168', exposure=1.5, clearance=.6,
+    task='holo_z153_155_168', exposure=1.5,
     objects=[
         *[dict(name=n, model=('deskjet_ink', dict(colour=n == 'colour')), **at(*p, LEAN), **loose('plastic', .042)) for n, p in NEW.items()],
         dict(name='old_black', model='deskjet_ink', **at(.215, -.110, 20., over=True), **loose('plastic', .032)),

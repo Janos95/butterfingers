@@ -25,7 +25,6 @@ scene = dict(
     title='Push the front grey dining chair at least 25 cm in toward the white table',
     task='hifi4_push_the_dining_chair_under_the_dining_table__0301_692',
     exposure=1.0,
-    real={'chair': 0.0},
     objects=[
         dict(name='chair', model=('dining_chair_grey', dict(rim=.0128)),
              at=[*CHAIR_AT, FLOOR + .0002], yaw=YAW, **loose('cloth', 5.5, glide=GLIDE)),

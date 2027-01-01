@@ -27,7 +27,7 @@ def lying(yaw):
 
 
 scene = dict(
-    title='Move the yellow pencil next to the staple remover', task='pencil_to_staple_remover', exposure=.55, arm=HAND, then=dict(seconds=1., move=(0, 0, 0)),
+    title='Move the yellow pencil next to the staple remover', task='pencil_to_staple_remover', exposure=.55, arm=HAND,
     objects=[
         dict(name='pencil', model='yellow_hex_pencil', at=[*START, Z+.0001], yaw=139.9, **loose('wood', .006)),
         dict(name='blue', model=('rail_marker', dict(ink='blue')), at=[.7684, -.1354, Z+.0001], yaw=230, **loose('plastic', .018)),

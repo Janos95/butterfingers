@@ -11,7 +11,7 @@ import numpy as np
 from engine.materials import loose, hinge, catch
 
 card = ('block', dict(size=(.0021, .024, .032), r=.00015, rgb=(.16,.17,.21)))
-scene = dict(task='dslr_eject', exposure=.65, clearance=.1,
+scene = dict(task='dslr_eject', exposure=.65,
     title='Take the memory card out of the camera and set it down flat on the table without dropping it. Leave the camera standing on its lens.',
     objects=[
         dict(name='camera', model='camera', at=[0,0,0], **loose('plastic',1.2),

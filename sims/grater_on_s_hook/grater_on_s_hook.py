@@ -22,7 +22,7 @@ HOLE = [.030, -.260, Z-.130]                             # where the hole is at 
 
 scene = dict(
     title='Hang the grater by the hole at the end of its handle on the free black hook at the right end of the rail, next to the red oven gloves, and let go of it',
-    task='grater_on_s_hook', exposure=1.0, floor=-.90, holding=.0340, clearance=3.,
+    task='grater_on_s_hook', exposure=1.0, floor=-.90, holding=.0340,
     objects=[
         dict(name='grater', model='grater', at=HOLE, **loose('plastic', .19)),
         dict(name='hook', model='s_hook', at=[0, 0, Z], **loose('metal', .007)),

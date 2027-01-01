@@ -18,7 +18,7 @@ import numpy as np
 from engine.materials import loose
 
 scene = dict(
-    title='Slide both drawers all the way into the white box, one above the other, with their knobs facing out', task='fit_both_drawers', exposure=1.5, clearance=1.1,
+    title='Slide both drawers all the way into the white box, one above the other, with their knobs facing out', task='fit_both_drawers', exposure=1.5,
     objects=[
         dict(name='bench', model='black_bench', at=[0, 0, 0]),
         dict(name='front_rail', model=('wide_rail', dict(length=.41)), at=[.661, -.02, 0], yaw=90),

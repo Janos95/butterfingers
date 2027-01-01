@@ -37,7 +37,6 @@ scene = dict(
         dict(name='stand', model='rail_stand', at=[0, 0, 0]),
         dict(name='room', model='rail_lab', at=[0, 0, 0]),
     ],
-    real={'kitchen/spout': -56},                    # degrees the spout turns in the video, after it has sprung back by 5
     views=views('corn_on_tap_away'),
 )
 

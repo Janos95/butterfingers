@@ -18,7 +18,7 @@ BASE = np.array([.568, -.045, .0001])
 TURN = Rotation.from_euler('z', 35, degrees=True)
 LEAN = Rotation.from_euler('y', -20, degrees=True)
 START = BASE + TURN.apply([-.026, 0, .132])
-scene = dict(task='suv_rear_canopy', holding=.004, start_over='path first', exposure=.55, clearance=1.,
+scene = dict(task='suv_rear_canopy', holding=.004, start_over='path first', exposure=.55,
              title='Fit the black canopy over the spare wheel on the green SUV. Seat both lower rails flat with both roof holes aligned over the green screw posts, then let go.',
              objects=[
                  dict(name='canopy', model='canopy', at=START.tolist(), quat=(TURN*LEAN).as_quat().tolist(), **loose('plastic',.038)),

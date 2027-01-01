@@ -36,7 +36,7 @@ def rim(x):
 
 scene = dict(
     title='Of the three stove knobs that stand together, turn the one next to the display clockwise by 35 to 78 degrees', task='stove_knob_by_display', exposure=.45,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0171, full=True, points=.005))), real={'kitchen/knob': 57.},
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0171, full=True, points=.005))),
     objects=[
         dict(name='kitchen', model=('sponge_stove_kitchen', dict(moves='knobs')), at=at(0, 0), yaw=YAW, joints={k: hinge(.06, .05, 'stiff') for k in ('knob', 'middle')}),
         dict(name='red_bowl', model=('round_bowl', dict(r=.095, height=.075, rgb=(.80, .10, .06), foot=.05, spout=False)), at=at(.38, .47, .0685)),

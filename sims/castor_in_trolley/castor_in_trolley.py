@@ -26,7 +26,7 @@ turning = dict(friction=.001, damping=.0001)
 
 scene = dict(
     title='The trolley stands upside down and one castor is already fitted. Screw the castor in the gripper into the threaded hole at the other end of the same foot bar, until its base sits flat on the tube, and let go of it',
-    task='castor_in_trolley', exposure=.7, holding=.0240, clearance=.1, metric_contacts=True,
+    task='castor_in_trolley', exposure=.7, holding=.0240, metric_contacts=True,
     objects=[
         dict(name='castor', model=('castor', dict(turn=152)), at=(hand[:3]+H @ SPOT).tolist(), quat=mat_quat(H @ IN_HAND).tolist(), joints=dict(fork=dict(mass=.030, **turning), wheel=dict(mass=.027, **turning)), **loose('metal', .018), **seat(.0065, 1e7, .15)),
         dict(name='trolley', model='upturned_trolley', at=[-.164, .108, 0], **loose('metal', 3.5)),

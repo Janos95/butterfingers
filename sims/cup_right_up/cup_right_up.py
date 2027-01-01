@@ -54,7 +54,6 @@ scene = dict(
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
     views=views('cup_right_up'),
-    then=dict(seconds=1., move=(0, 0, 0)),
 )
 
 

@@ -16,7 +16,7 @@ pull. Hinge drag, bore depths, board details, masses and materials inferred.
 """
 import numpy as np
 
-scene = dict(task='seat_lilac_buds', exposure=.6, clearance=.6, start_over='path first',
+scene = dict(task='seat_lilac_buds', exposure=.6, start_over='path first',
     title='Seat both lilac earbuds stem first in their matching sockets in the charging case, close the lid and let go.',
     objects=[
         dict(name='right',model=('lilac_earbud',dict(side=1)),at=[.096,.040,-.0179],yaw=-27,mass=.005,friction=.38),

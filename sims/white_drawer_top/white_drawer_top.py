@@ -34,7 +34,7 @@ def at(X, D, z):
 def scene_of(which):
     name = f'white_drawer_{which}'
     return dict(title=f'Open the {which} drawer of the three drawers beside the microwave at least 14 cm', task=name, exposure=0., arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0215, full=True, points=.005))),
-                objects=OBJECTS, views=views(name), start_over='path start', real={f'kitchen/{which}': .20},
+                objects=OBJECTS, views=views(name), start_over='path start',
                 work=np.load(SIMS/'white_drawer_top/white_drawer_top.npz')['work'].round(3).tolist(),         # both wait at the same place, seen by the same camera
                 marks={f'{k} handle': [at(X, -.036, z) for X in (-.330, -.228, -.126)] for k, z in zip(DRAWERS, (-.058, -.225))})
 

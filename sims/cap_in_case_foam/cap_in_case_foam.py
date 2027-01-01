@@ -22,7 +22,7 @@ a = np.radians(LEAN)
 start = np.array([-.02, -.15, .34])                       # middle of the pads
 back = np.array([0, -np.sin(a), np.cos(a)])               # from the finger tips to the hand
 scene = dict(
-    title="Put the black lens cap into the free round hollow in the case's foam, so that it lies flat on the hollow's floor like the five others, and let go of it", task='cap_in_case_foam', exposure=1.0, holding=.076, clearance=.6,
+    title="Put the black lens cap into the free round hollow in the case's foam, so that it lies flat on the hollow's floor like the five others, and let go of it", task='cap_in_case_foam', exposure=1.0, holding=.076,
     objects=[
         dict(name='cap', model='black_cap', at=(start-LIFT*back).tolist(), quat=[float(np.sin(a/2)), 0, 0, float(np.cos(a/2))], **loose('plastic', .028)),
         dict(name='case', model='cap_case', at=[0, 0, 0]),

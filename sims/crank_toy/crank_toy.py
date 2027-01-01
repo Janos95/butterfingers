@@ -23,7 +23,7 @@ scene = dict(
     title='Finish the crank toy: one white slider lies in each of the two crossing grooves, a black disc lies on each slider, and the long beam lies level on both discs; a blue pin goes through beam and disc down into each slider '
           'until it is flush with the top of the beam. Exactly three holes of the beam stay free between the two pins. '
           'Then turn the beam half way round on the base, so that both sliders run through the middle of the cross, and let go. Everything is still together then.',
-    task='crank_toy', exposure=.8, clearance=.25,
+    task='crank_toy', exposure=.8,
     objects=[
         *[dict(name=f'slider_{i+1}', model='crank_slider', at=p, quat=yaw(a), mass=.030, friction=.25) for i, (p, a) in enumerate(SLIDER)],
         *[dict(name=f'disc_{i+1}', model='crank_disc', at=p, mass=.012, friction=.3) for i, (p, a) in enumerate(DISC)],

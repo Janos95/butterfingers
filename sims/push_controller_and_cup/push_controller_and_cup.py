@@ -27,8 +27,6 @@ scene = dict(
     task='push_controller_and_cup',
     exposure=.35,
     arm=HAND,
-    real={'controller': 0.0, 'red_cup': 0.0},
-    then=dict(seconds=1., move=(0, 0, 0)),
     objects=[
         dict(name='controller', model='blue_game_pad', at=[.540, .052, TOP + .0002], yaw=28., **loose('plastic', .21)),
         dict(name='red_cup', model='wicker_red_cup', at=[.496, -.136, TOP + .0002], yaw=15., **loose('plastic', .18)),

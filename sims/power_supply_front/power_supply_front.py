@@ -16,7 +16,7 @@ from engine.materials import loose
 HOME = (0., 0., .0673)                                   # middle of the panel's face when it is on; the housing looks to -y
 STAND = (-.29, -.17)
 scene = dict(
-    title='Put the front of the power supply together. At the end the green circuit board is clipped into the back of the front panel with its shaft through the round hole, the panel is closed onto the housing all round, and the grey knob is on the shaft.', task='power_supply_front', exposure=1., floor=-.74, clearance=1.,
+    title='Put the front of the power supply together. At the end the green circuit board is clipped into the back of the front panel with its shaft through the round hole, the panel is closed onto the housing all round, and the grey knob is on the shaft.', task='power_supply_front', exposure=1., floor=-.74,
     objects=[
         dict(name='housing', model='psu_housing', at=list(HOME)),
         dict(name='stand', model='psu_stand', at=[*STAND, 0]),

@@ -30,7 +30,7 @@ def lying(x, y, turn, droop=2.4, z=.0082):
     return dict(at=[x, y, z], quat=mat_quat(R).tolist())
 
 
-scene = dict(title='Put the two white earbuds into the open charging case, stems down, each into its own hole, and close the lid', task='earbuds_in_case', physics=dict(iterations=12), objects=[
+scene = dict(title='Put the two white earbuds into the open charging case, stems down, each into its own hole, and close the lid', task='earbuds_in_case', objects=[
     dict(name='left', model=('earbud', dict(side=-1)), **lying(-.055, -.045, -104), **loose('plastic', .00428)),
     dict(name='right', model=('earbud', dict(side=1)), **lying(.045, -.025, -72), **loose('plastic', .00428)),
     dict(name='case', model='bud_case', at=CASE.tolist(), joints={'lid': dict(hinge(.008, .0214), friction=.0001, damping=.00001)}),

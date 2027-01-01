@@ -34,7 +34,7 @@ def dresser(title, name):
             dict(name='room', model=('dresser_room', dict(ground=-.76)), at=[0, 0, TOP], yaw=YAW),
             dict(name='stand', model=('robot_stand', dict(ground=TOP-.76)), at=[0, 0, 0]),
         ],
-        then=dict(seconds=.5, move=(0, 0, .02)), views=views(name),
+        views=views(name),
         marks=dict(mirror=[at(MIRROR+.010, y, z) for y, z in ((-.28, .05), (-.28, .20), (.02, .20), (.02, .05))]),
         work=[[.512, -.181, TOP+.10], at(.634, -.245, .10), at(.440, -.080, .10)])          # where it stands and where it may go: the arm waits at the same place whatever the text
 

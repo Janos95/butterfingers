@@ -19,7 +19,6 @@ BOWL = (.5769, .2234)
 
 scene = dict(
     title='Take the salt grinder with the red label out of the steel bowl and stand it on the counter', task='bottle_out_of_steel_bowl', exposure=.3,
-    then=dict(seconds=1., move=(0, 0, 0)),
     arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0503, full=True, points=.005))),
     objects=[
         dict(name='room', model=('seasonings_counter', dict(ground=-.838-TOP)), at=[0, 0, TOP], yaw=YAW),

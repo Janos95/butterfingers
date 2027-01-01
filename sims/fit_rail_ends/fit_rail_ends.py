@@ -14,7 +14,7 @@ import numpy as np
 from engine.materials import loose
 
 scene = dict(task='fit_rail_ends', title='Fit the two black end plates into the opposite ends of the white rail. Slide both tongues fully down into their slots and let go.',
-             exposure=.8, clearance=.6, floor=-.74, objects=[
+             exposure=.8, floor=-.74, objects=[
                  dict(name='right', model='rail_end', at=[.137,.085,.0001], yaw=10, **loose('plastic', .013)),
                  dict(name='left', model='rail_end', at=[-.118,-.085,.0001], yaw=180, **loose('plastic', .013)),
                  dict(name='rack', model='breaker_rack', at=[0,0,.0001], **loose('plastic', .095)),

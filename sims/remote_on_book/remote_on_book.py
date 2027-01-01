@@ -24,7 +24,7 @@ FACE_UP = [np.cos(np.radians(-4.3)/2), np.sin(np.radians(-4.3)/2), 0, 0]        
 
 scene = dict(
     title='Lay the smaller remote on the white book with the buttons facing up', task='remote_on_book', exposure=.6,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0457, full=True, points=.005))), then=dict(seconds=.5, move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0457, full=True, points=.005))),
     objects=[
         dict(name='book', model='white_paperback', at=[.5680, -.0670, TOP+.0052], quat=FACE_UP, **loose('paper', .165)),
         dict(name='remote', model=('dark_remote', dict(size=(.172, .0452, .0215))), at=[.4623, .1245, TOP+.0002], yaw=18.5, **loose('plastic', .100)),

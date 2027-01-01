@@ -12,7 +12,7 @@ from engine.materials import loose
 
 jaws={f'tooth{i}':dict(mass=.012,friction=.18,damping=.65,mu=.4,
                       gear=dict(source='drill/sleeve',ratio=-.0007)) for i in range(3)}
-scene=dict(task='keyless_chuck',exposure=.47,physics=dict(iterations=12,relax=5),
+scene=dict(task='keyless_chuck',exposure=.47,
     title=('Change the drill bit. The thin gold bit must be seated all the way in and clamped tight, straight and centered between all three jaws. '
            'Leave the thick bit lying on the bench or in the yellow tray, the battery slid fully home on both rails with the red latch engaged, and let go.'),
     objects=[dict(name='drill',model='keyless_drill',at=[0,0,0],

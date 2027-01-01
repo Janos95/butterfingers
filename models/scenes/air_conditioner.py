@@ -32,7 +32,7 @@ def aircon_scene(name, title):
             dict(name='room', model='air_living_room', at=[0, 0, 0], yaw=ROOM_YAW),
             dict(name='stand', model=('robot_stand', dict(ground=GROUND)), at=[0, 0, 0]),
         ],
-        then=dict(seconds=.5, move=(0, 0, .02)), views=views(name),
+        views=views(name),
         work=[[*cap_at(b)[:2].round(4).tolist(), round(AC[2]+.01, 4)] for b in ('red', 'white', 'mode')])      # all wait at the same place, seen by the same camera
 
 
@@ -64,7 +64,7 @@ def coffee_scene(name, title, at):
             dict(name='room', model='stone_counter', at=[0, 0, COUNTER]),
             dict(name='stand', model=('robot_stand', dict(ground=COUNTER-.87)), at=[0, 0, 0]),
         ],
-        then=dict(seconds=.5, move=(0, 0, 0)), views=views(name),
+        views=views(name),
         work=[[*(np.array(at)+ALONG*x+OUT*.02).round(4).tolist(), COUNTER+CM_ROW] for x in CM_PUSH.values()])
 
 

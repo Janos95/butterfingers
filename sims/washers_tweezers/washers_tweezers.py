@@ -26,7 +26,7 @@ HAND = [.100, -.095, .150]                               # the hand's point at t
 WASHERS = [(-.051, -.114), (-.034, -.098), (-.031, -.079), (-.012, -.105), (.015, -.085)]
 
 scene = dict(
-    title='Use the tweezers in the gripper to put all five washers from the table into the blue box. Leave the box where it is.', task='washers_tweezers', exposure=.9, holding=.011, clearance=1.0,
+    title='Use the tweezers in the gripper to put all five washers from the table into the blue box. Leave the box where it is.', task='washers_tweezers', exposure=.9, holding=.011,
     objects=[
         dict(name='tweezers', model='washer_tweezers', at=HAND, yaw=90, mass=.010, friction=.4, joints={'spring': dict(mass=.008, friction=0., damping=.002, stiffness=1.15, rest=.0546, mu=.4, q0=0.)}),
         *[dict(name=f'washer{i+1}', model='steel_washer', at=[x, y, .0001], yaw=20*i, **loose('metal', .0018)) for i, (x, y) in enumerate(WASHERS)],

@@ -33,7 +33,7 @@ scene = dict(
         dict(name='room', model='workbench_room', at=[.16, 0, TOP]),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    views=views('bracket_in_drawer'), real={'bench/drawer': OPEN},
+    views=views('bracket_in_drawer'),
 )
 
 

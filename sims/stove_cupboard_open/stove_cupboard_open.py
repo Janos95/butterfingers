@@ -14,7 +14,7 @@ from models.scenes.robot_views import arm, views
 from engine.materials import hinge
 
 scene = dict(
-    title='Open the right one of the two closed cupboard doors at least 70 degrees', task='stove_cupboard_open', exposure=.8, start_over='path', real={'kitchen/door': 94},
+    title='Open the right one of the two closed cupboard doors at least 70 degrees', task='stove_cupboard_open', exposure=.8, start_over='path',
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.010, full=True, points=.005))),
     objects=[
         dict(name='kitchen', model='shoebox_black_kitchen', at=[.579, .0055, -.121], yaw=2.74, joints={'door': hinge(4.1, .386)}),

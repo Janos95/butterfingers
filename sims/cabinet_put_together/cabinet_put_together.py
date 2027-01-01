@@ -29,7 +29,7 @@ TO_FB, FB = UP @ BACK.T, np.array([0, 0, .0725])-UP @ BACK.T @ [0, 0, .02875]   
 SHOULDER = .135
 
 scene = dict(
-    title='Put the white cabinet together: both loose doors on its rods and shut, the cabinet standing upright, and its top board screwed all the way down on it', task='cabinet_put_together', exposure=1.5, clearance=1.9, metric_contacts=True,
+    title='Put the white cabinet together: both loose doors on its rods and shut, the cabinet standing upright, and its top board screwed all the way down on it', task='cabinet_put_together', exposure=1.5, metric_contacts=True,
     objects=[
         dict(name='bench', model='black_bench', at=[0, 0, 0]),
         dict(name='front_rail', model=('wide_rail', dict(length=.41)), at=[.661, -.02, 0], yaw=90),

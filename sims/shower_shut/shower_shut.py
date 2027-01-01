@@ -28,7 +28,7 @@ def at(x, y, z=0.):
 
 
 scene = dict(
-    title='Push the glass shower door shut', task='shower_shut', exposure=0., arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(full=True, points=.005))), real={'shower/door': OPEN}, start_over='path start',
+    title='Push the glass shower door shut', task='shower_shut', exposure=0., arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(full=True, points=.005))), start_over='path start',
     objects=[
         dict(name='shower', model='flask_shower', at=at(0, 0), yaw=YAW, joints={'door': {**hinge(28., .684, limits=[0., 1.168]), 'angle': OPEN}}),
         dict(name='chair', model='leather_chair', at=at(1.075, .445, FLOOR), yaw=YAW),

@@ -45,7 +45,7 @@ for s, color in ((1, (.06, .16, .43)), (-1, (.72, .10, .07))):
                            start=a, end=b, points=[f(u).tolist() for u in (.25, .5, .75)]))
 cables.append(dict(name='lead', radius=.0033, density=.06, EI=.0005, step=.012, rgb=(.05, .05, .05), start=end('case', -120, 0, 10, -1),
                    points=[[X-.150, 0, .010], [X-.19, .03, .0035], [X-.22, .16, .0035]]))
-scene = dict(title='Put the inside of the open power strip in its place: all four loose brass contacts on the wire pressed all the way down into their slots, level with the four that are already in, and the small green board flat in its lilac tray', task='contact_row', exposure=.8, physics=dict(substeps=5, searches=5, cable_loops=1), objects=objects, cables=cables,
+scene = dict(title='Put the inside of the open power strip in its place: all four loose brass contacts on the wire pressed all the way down into their slots, level with the four that are already in, and the small green board flat in its lilac tray', task='contact_row', exposure=.8, physics=dict(substeps=5, searches=5), objects=objects, cables=cables,
              views=[dict(eye=(.62, -.36, .36), target=(X+.03, 0, .01), fov=45), dict(eye=(.80, .22, .30), target=(X+.05, 0, .01), fov=48)])
 
 

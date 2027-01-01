@@ -29,7 +29,6 @@ scene = dict(
     task='shaker_lid_off',
     exposure=0.55,
     arm=arm(),
-    real={'lid': 0.068},
     objects=[
         dict(name='counter', model='brown_kitchen_counter', at=[CORNER[0], CORNER[1], TOP]),
         dict(name='bottle', model='shaker_bottle', at=[BOTTLE[0], BOTTLE[1], TOP + 0.0003],

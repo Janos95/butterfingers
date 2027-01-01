@@ -10,7 +10,7 @@ Fixed appliance replaces steadying hand, cloth beyond the path is rigid.
 """
 import numpy as np
 
-scene=dict(task='grounds_drawer',exposure=.65,clearance=.85,
+scene=dict(task='grounds_drawer',exposure=.65,
            title='Fit the smoked plastic drawer all the way into the black coffee grinder with its lid hole under the chute. Let go.',
            objects=[dict(name='drawer',model='grounds_bin',at=[.266,.016,.00005],yaw=-41,
                          mass=.118,friction=.38),

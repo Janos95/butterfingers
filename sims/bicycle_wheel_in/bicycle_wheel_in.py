@@ -43,7 +43,7 @@ NUT = {**loose('metal', .012), 'roll': 1e-9, 'thread_mu': .15}
 
 scene = dict(
     title='The bicycle stands upside down. Put its front wheel, which lies on the ground, back into the fork: the axle at the bottom of the open slots on both sides, each fork end between the hub and the nut of its side. Both nuts, loose on the axle now, '
-    'are turned in by hand until they lie against the fork. The bicycle still stands upside down on its saddle and handlebar', task='rekadaily_bicycle_wheel', exposure=1.4, metric_contacts=True, physics=dict(fixed_steps=1, iterations=8),
+    'are turned in by hand until they lie against the fork. The bicycle still stands upside down on its saddle and handlebar', task='rekadaily_bicycle_wheel', exposure=1.4, metric_contacts=True, physics=dict(fixed_steps=1),
     objects=[
         dict(name='bicycle', model='upturned_bicycle', at=[0, 0, .0001], **loose('rubber', 7.5)),
         dict(name='wheel', model='cycle_wheel', at=WHEEL.round(6).tolist(), quat=mat_quat(LYING).round(7).tolist(), **loose('rubber', 1.3), thread_mu=.15),

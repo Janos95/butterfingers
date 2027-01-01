@@ -17,7 +17,7 @@ ASKED = FIRST+PITCH*(WHICH-1)-STOP-np.degrees(np.arcsin((.0045+.0024)/RING))-np.
 
 scene = dict(
     title='Use the wooden stick to dial just the number 3 once on the old telephone. Leave the phone in place with the dial back at rest.',
-    task='dial_three_with_stick', exposure=1.1, clearance=.6,
+    task='dial_three_with_stick', exposure=1.1,
     objects=[
         dict(name='stick', model='beech_stick', at=[.555, .032, .0046], yaw=60., mass=.0052, friction=.45, roll=.0005),
         dict(name='phone', model='dark_phone', at=[*PHONE, .0002], yaw=FACE, mass=1.7, friction=.7, roll=.0005,

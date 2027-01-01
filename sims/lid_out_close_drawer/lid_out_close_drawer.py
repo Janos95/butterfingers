@@ -32,7 +32,6 @@ scene = dict(
     task='lid_out_close_drawer',
     exposure=.0,
     arm=HAND,
-    real={'unit/drawer': .30},
     objects=[
         dict(name='unit', model=('valve_white_unit', dict(drawer_open=.30, cup_on_right=False)), at=list(UNIT), yaw=YAW,
              joints={'drawer': slide(mass=2.5, kind='runner', q0=.30)}),

@@ -24,7 +24,7 @@ scene = dict(
         dict(name='stand', model=('frog_black_stand', dict(edge=.125)), at=[0, 0, 0]),
         dict(name='room', model='kaist_lab', at=[0, 0, 0]),
     ],
-    views=views('aerosol_cap_off'), then=dict(seconds=1., move=(0, 0, 0)),
+    views=views('aerosol_cap_off'),
 )
 
 

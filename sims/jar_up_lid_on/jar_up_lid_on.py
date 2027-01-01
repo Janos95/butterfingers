@@ -42,7 +42,6 @@ scene = dict(
         dict(name='stand', model=('robot_stand', dict(ground=FLOOR)), at=[0, 0, 0]),
     ],
     views=views('jar_up_lid_on'),
-    then=dict(seconds=1., move=(0, 0, 0)),
 )
 
 

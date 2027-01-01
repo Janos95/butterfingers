@@ -17,7 +17,7 @@ OBJECTS = [
     dict(name='stand', model='candy_stand', at=[0, 0, 0]),
 ]
 scene = dict(
-    title='Open the second wall cupboard door from the right at least 33 degrees', task='marble_cupboard_left', exposure=0., real={'kitchen/door_left': 45.}, start_over='path start',
+    title='Open the second wall cupboard door from the right at least 33 degrees', task='marble_cupboard_left', exposure=0., start_over='path start',
     arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0090, full=True, points=.005))), objects=OBJECTS, views=views('marble_cupboard_left'),
 )
 

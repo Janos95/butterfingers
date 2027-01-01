@@ -38,7 +38,6 @@ scene = dict(
     title='Open the top-left drawer of the white desk at least 12 cm',
     task='hifi4_open_the_drawer_of_the_desk__0146_273',
     exposure=.75,
-    real={'desk/drawer': .189},
     objects=[
         dict(name='desk', model=('desk_with_hutch', dict(knob=.0170, back=False)), at=at(0, 0, 0), yaw=YAW,
              joints={'drawer': slide(2.2, 'runner')}),

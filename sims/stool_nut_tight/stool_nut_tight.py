@@ -18,7 +18,7 @@ NUT = YAW+360*((UP/PITCH) % 1)                            # a nut's height and t
 
 scene = dict(
     title='Tighten the nut in the middle of the upside-down stool with the ring spanner until the nut sits firmly on its washer. At the end the stool stands and the hand has let go of the spanner.', task='stool_nut_tight', exposure=.4,
-    metric_contacts=True, clearance=.125, start_over='path first',
+    metric_contacts=True, start_over='path first',
     objects=[
         dict(name='stool', model='upturned_stool', at=[0, 0, .0001], yaw=YAW, **loose('metal', 1.9), thread_mu=.15, bearing=(PLATE-SHANK, *STOOL[1:])),
         dict(name='nut', model=('metric_nut', dict(d=.006, pitch=.001, height=.005, flats=.010, play=.00015)), at=[0, 0, .0001+PLATE+GAP], yaw=NUT, mass=.0025, friction=.15, roll=1e-9),

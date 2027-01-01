@@ -36,7 +36,6 @@ scene = dict(
         dict(name='cup', model='purple_cup', at=at(-.2125, .6060, SHELF+.0002), yaw=0., **loose('plastic', .035)),
         dict(name='stand', model=('robot_stand', dict(ground=-.72, x1=.18)), at=[0, 0, 0]),
     ],
-    real={'kitchen/door_right': 86},                    # degrees, its lower corner in room camera 2
     views=views('green_knob_cupboard_open'),
 )
 

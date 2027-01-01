@@ -14,7 +14,7 @@ from engine.materials import loose, slide
 
 scene = dict(
     title='Fit the black battery onto the back of the radio so both upper tabs are hooked in and the bottom catch holds. Let go and move the hand away.',
-    task='radio_pack', holding=.052, start_over='path first', clearance=.5, exposure=.85,
+    task='radio_pack', holding=.052, start_over='path first', exposure=.85,
     objects=[
         dict(name='pack', model='radio_battery', at=[.007,-.018,.059], **loose('plastic',.093)),
         dict(name='radio', model='radio', at=[0,0,0],

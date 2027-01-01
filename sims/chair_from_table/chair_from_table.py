@@ -28,7 +28,6 @@ scene = dict(
         dict(name='post', model='stanchion', at=[2.60, .03, FLOOR], yaw=40),
         dict(name='stand', model=('robot_stand', dict(ground=FLOOR)), at=[0, 0, 0]),
     ],
-    real={'chair': 0.},                                      # it slides: the closed hand rises by 4 mm at most, while it tilts by some 12 degrees about the rail
     views=views('chair_from_table'),
 )
 

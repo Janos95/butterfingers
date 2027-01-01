@@ -18,7 +18,7 @@ BOWLS = ((.3268, -.1854, .085), (.1983, .0908, .085), (.3827, .0728, .078))
 THINGS = (('book', .572, -.113, 43, (.192, .245, .046)), ('slab', .468, -.325, 3, (.100, .220, .018), (.84, .85, .85)), ('slab', 1.95, -.05, 20, (.20, .05, .02), (.03, .03, .035)))
 
 scene = dict(
-    title='Take the frosted cap off the purple spray bottle and put it on the table', task='blue_bottle_cap', exposure=.6, then=dict(seconds=1.5, move=(0, 0, .12)), arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0236, full=True, points=.005))),
+    title='Take the frosted cap off the purple spray bottle and put it on the table', task='blue_bottle_cap', exposure=.6, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0236, full=True, points=.005))),
     objects=[
         dict(name='cap', model=('spray_cap', dict(opacity=.65)), at=[*BOTTLE, TOP+.1565], **loose('plastic', .006)),
         dict(name='bottle', model='grill_spray_bottle', at=[*BOTTLE, TOP+.0002], yaw=150., **loose('plastic', .16)),

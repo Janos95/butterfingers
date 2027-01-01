@@ -38,7 +38,7 @@ scene = dict(
         dict(name='stand', model='lab_stand', at=[0, 0, 0]),
         dict(name='room', model='brown_laundry', at=room(), yaw=YAW+90),
     ],
-    views=views('washer_shut'), start_over='path start', real={'washer/door': 28.},
+    views=views('washer_shut'), start_over='path start',
 )
 
 

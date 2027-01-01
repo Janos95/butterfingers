@@ -23,7 +23,7 @@ JAR = (.477, .277)
 LID = [.00403, -.00007, .00764, .00984, .11577, .00188, .99323]          # the lid at the start, seen from the jar: where it comes to rest when it is dropped on crooked, leaning by 13.3 degrees
 
 scene = dict(
-    title='The black lid lies crooked on the small glass jar. Screw it on until it sits tight all round. In the end the jar stands upright on the mat and nothing touches it', task='dropper_lid_on', start_over='path first', exposure=.4, clearance=.3,
+    title='The black lid lies crooked on the small glass jar. Screw it on until it sits tight all round. In the end the jar stands upright on the mat and nothing touches it', task='dropper_lid_on', start_over='path first', exposure=.4,
     objects=[
         dict(name='lid', model='dropper_lid', at=[JAR[0]+LID[0], JAR[1]+LID[1], MAT+HIGH+LID[2]+.0001], quat=LID[3:], **loose('plastic', .028)),
         dict(name='jar', model='small_jar', at=[*JAR, MAT+HIGH+.0001], **loose('glass', .110)),

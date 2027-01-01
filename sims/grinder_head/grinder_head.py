@@ -28,7 +28,7 @@ ROTOR, GEAR, RING, PLATE = put(.17, -.11, A, -14, .110), put(-.16, -.10, .0140, 
 scene = dict(
     title='Put the head of the angle grinder together. At the end the rotor is pushed into the housing until its white fan touches it; the small gear sits on the shaft hard against the shoulder, no gap, its narrow end towards '
           'the tip of the shaft; the blue ring sits flat against the back of the housing; the plate with the spindle lies flat on top with its four holes over those of the housing. Nobody holds anything any more.',
-    task='grinder_head', hands=2, head=[0, -.62, .62], exposure=.8, clearance=.15,
+    task='grinder_head', hands=2, head=[0, -.62, .62], exposure=.8,
     objects=[
         dict(name='rotor', model='grinder_rotor', mass=.230, friction=.25, **{**ROTOR, 'at': [*ROTOR['at'][:2], A+.0002]}),
         dict(name='gear', model='grinder_pinion', mass=.018, friction=.25, **{**GEAR, 'at': [*GEAR['at'][:2], .0160]}),

@@ -46,7 +46,7 @@ LIE = [  # where they came to rest: at, quat
 ]
 man = dict(mass=.0028, friction=.35, roll=.0002)
 scene = dict(
-    title='Repeat the pawn placement eight times. Stand one white pawn on each square of the second row, in front of the white rook and knight.', task='white_pawns_up', exposure=.5, clearance=1.2,
+    title='Repeat the pawn placement eight times. Stand one white pawn on each square of the second row, in front of the white rook and knight.', task='white_pawns_up', exposure=.5,
     objects=[
         *[dict(name=f'pawn_{k}', model=('chess_piece', dict(kind='pawn')), at=at, quat=q, **man) for k, (at, q) in enumerate(LIE)],
         *[dict(name=k, model=('chess_piece', dict(kind=k)), at=[*spot(0, j).tolist(), TOP+.0002], yaw=YAW, **{**man, 'mass': .004}) for j, k in enumerate(('rook', 'knight'))],

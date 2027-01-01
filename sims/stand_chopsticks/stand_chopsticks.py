@@ -27,7 +27,7 @@ for i, (x, y, yaw, z, spread) in enumerate(pairs):
 
 scene = dict(
     title='Stand all six chopsticks from the counter and the plate in the white holder and let go',
-    task='agibot_home_4713_35', exposure=1., physics=dict(iterations=12),
+    task='agibot_home_4713_35', exposure=1.,
     objects=[dict(name=k, **v) for k, v in sticks.items()]+[
         dict(name='holder', model='chopstick_crock', at=[*crock, .0001], **loose('glaze', .52)),
         dict(name='plate', model='wide_rim_plate', at=[.140, .274, .0001], **loose('glaze', .30)),

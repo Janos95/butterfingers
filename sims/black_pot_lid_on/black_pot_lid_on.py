@@ -41,7 +41,7 @@ def table(pot, lid, lid_yaw=0.):
 scene = dict(
     title='Put the glass lid on the black pot', task='black_pot_lid_on', exposure=.25, arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.046, full=True))),
     objects=table([.6006, -.1285, TABLE+.0047], [.5790, .1714, TABLE+.0127]),
-    views=views('black_pot_lid_on'), then=dict(seconds=1., move=[0, 0, .05]), clearance=3.2,
+    views=views('black_pot_lid_on'),
 )
 
 

@@ -33,7 +33,7 @@ def stood(centre, axis, down, turn=0.):
 
 
 scene = dict(
-    title="Move the mug over the row of tines on the robot's side of it into the next row of the dishwasher basket, and keep it upside down", task='mug_rack_move', exposure=0., arm=dict(arm(), hand=('robotiq_hand', dict(grip=.015, full=True))), real={'mug': .121},
+    title="Move the mug over the row of tines on the robot's side of it into the next row of the dishwasher basket, and keep it upside down", task='mug_rack_move', exposure=0., arm=dict(arm(), hand=('robotiq_hand', dict(grip=.015, full=True))),
     objects=[
         dict(name='mug', model='white_kitchen_mug', at=[.6316, -.0135, -.2411], quat=[.05997, .04504, .93636, .34292], **loose('glaze', .28)),
         dict(name='rack', model=('washer_rack', dict(shelf=.003)), at=put(0, 0, 0), yaw=YAW),

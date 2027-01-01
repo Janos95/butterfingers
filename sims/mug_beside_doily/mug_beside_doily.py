@@ -26,7 +26,6 @@ scene = dict(
         dict(name='room', model='meeting_room', at=[0, 0, 0]),
         dict(name='stand', model=('casserole_stand', dict(ground=-.845)), at=[0, 0, 0]),
     ],
-    then=dict(seconds=.5, move=(0, 0, 0)),
     views=views('mug_beside_doily'),
 )
 

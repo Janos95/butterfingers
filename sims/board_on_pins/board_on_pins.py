@@ -12,7 +12,7 @@ from engine.materials import loose
 
 TOP = .062
 scene = dict(
-    title='Lay the circuit board from the grey box flat on the black test fixture, parts up, with both of its holes over the two steel pins.', task='pcb_placement', exposure=.8, clearance=.2,
+    title='Lay the circuit board from the grey box flat on the black test fixture, parts up, with both of its holes over the two steel pins.', task='pcb_placement', exposure=.8,
     objects=[
         dict(name='board', model='circuit_board', at=[-0.28, -0.01031, 0.06713], quat=[-0.64279, 0.0, 0.0, 0.76604], **loose('plastic', .030)),
         dict(name='box', model='grey_box', at=[-.3005, 0, 0]),

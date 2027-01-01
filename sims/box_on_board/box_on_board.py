@@ -20,7 +20,7 @@ NECK, TIP = .0318, .0248                                 # on the box: underside
 BOARD = (0., .300)
 
 scene = dict(
-    title='Hang the small white box upright with its back flat against the black perforated board and its hook seated in any slot. Let go.', task='ftm_mount_10', exposure=.7, clearance=.45,
+    title='Hang the small white box upright with its back flat against the black perforated board and its hook seated in any slot. Let go.', task='ftm_mount_10', exposure=.7,
     objects=[
         dict(name='box', model='hook_box', at=[-.006, .187, .0001], mass=.022, friction=.25, roll=.0005),
         dict(name='board', model='slot_board', at=[*BOARD, .0001], mass=.52, friction=.35, roll=.0005),

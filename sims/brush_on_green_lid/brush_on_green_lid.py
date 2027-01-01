@@ -36,7 +36,7 @@ def table_with_brush(name, title):
         dict(name='snacks', model='snack_boxes', at=[.850, -.370, T]),
         dict(name='room', model='sun_room', at=[0, 0, T]),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
-    ], real={'brush': .15}, views=views('brush_on_green_lid'), work=np.load(SIMS/'brush_on_green_lid/brush_on_green_lid.npz')['work'].round(3).tolist())          # the arm waits at the same place for both, seen by the same camera
+    ], views=views('brush_on_green_lid'), work=np.load(SIMS/'brush_on_green_lid/brush_on_green_lid.npz')['work'].round(3).tolist())          # the arm waits at the same place for both, seen by the same camera
 
 
 scene = table_with_brush('brush_on_green_lid', 'Stand the black and white brush beside the green lid on the lid, bristles down')

@@ -21,7 +21,6 @@ PLATE, TAPE = (.5822, .2610), (.5625, .0195)
 scene = dict(
     title='Put the roll of yellow tape on the white plate with blue dots',
     task='yellow_tape_on_plate', exposure=1.2, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.047, full=True, points=.005))),
-    then=dict(seconds=1., move=(0, 0, .05)),
     objects=[
         dict(name='tape', model='yellow_tape', at=[*TAPE, TOP+.0002], **loose('plastic', .03)),
         dict(name='plate', model='dot_plate', at=[*PLATE, TOP+.0002], yaw=30, **loose('glaze', .19)),

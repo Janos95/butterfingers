@@ -17,7 +17,7 @@ from engine.materials import loose
 START=[.065,-.032,.152]
 YAW=152.
 scene=dict(title='Seat the red cover level on the regulator with both sides outside the base and the slotted end at the white meter panel. Leave both top screw openings lined up and let go.',
-           task='regulator_hood',holding=.0201,exposure=.81,clearance=.8,
+           task='regulator_hood',holding=.0201,exposure=.81,
            objects=[dict(name='cover',model='regulator_cover',at=START,yaw=YAW,**loose('lacquer',.57)),
                     dict(name='base',model='regulator_base',at=[0,0,.0001],**loose('metal',4.2,glide=.7)),
                     dict(name='bench',model=('table',dict(x0=-.45,x1=.45,y0=-.3,y1=.3)),at=[0,0,0]),

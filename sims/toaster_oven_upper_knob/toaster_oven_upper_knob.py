@@ -35,7 +35,7 @@ def table_with_oven(name, title):
     )
 
 
-scene = dict(table_with_oven('toaster_oven_upper_knob', 'Turn the upper knob of the black mini oven to the right by 33 to 125 degrees'), real={'oven/knob_upper': 46.}, lean=((.4413, .1445, .1681), (.981, -.020, -.191), 12.))
+scene = dict(table_with_oven('toaster_oven_upper_knob', 'Turn the upper knob of the black mini oven to the right by 33 to 125 degrees'), lean=((.4413, .1445, .1681), (.981, -.020, -.191), 12.))
 
 
 def turned(r, which, way=1):

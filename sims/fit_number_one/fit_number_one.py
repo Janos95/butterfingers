@@ -20,7 +20,7 @@ from engine.materials import loose
 BOARD, HOLE, FLOOR = (.5696, -.0658), (.0173, .0312), .0025     # the board's corner beside the 1; the hole's middle on the board and its floor (models/number_puzzle_and_bottles.py)
 
 scene = dict(
-    title='Put the light yellow number 1 into its hole in the number board, all the way down so that it stands as high as the other numbers', task='fit_number_one', exposure=.3, clearance=1.,
+    title='Put the light yellow number 1 into its hole in the number board, all the way down so that it stands as high as the other numbers', task='fit_number_one', exposure=.3,
     objects=[
         dict(name='one', model='number_one', at=[.6117, -.0020, .0001], yaw=92.4, **loose('wood', .0085)),
         dict(name='blue_one', model='blue_digit', at=[.5672, -.0858, .0001], yaw=90., **loose('wood', .0110)),

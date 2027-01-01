@@ -27,7 +27,6 @@ scene = dict(
         dict(name='tape', model='black_tape_roll', at=[.550, -.273, TOP+.0003], **loose('paper', .28)),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1., move=(0, 0, .05)),
     views=views('black_tape_plate'),
 )
 

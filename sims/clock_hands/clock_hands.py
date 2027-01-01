@@ -34,7 +34,7 @@ def spring(n, k=8000., mass=.0001):                      # n newton when the sha
 
 scene = dict(
     title='Mount the three golden hands on the clock that lies on the table, in this order: the hour hand (the shorter of the two broad ones) on the wide tube in the middle of the dial, pointing to XI; over it the minute hand (the long broad one) on the narrow tube, pointing to I; on top the thin second hand on the pin, pointing to XII. Press each one straight down as far as it goes, so that all three are level and none touches another. Then move the hand away',
-    task='clock_hands', exposure=.45, clearance=0., physics=dict(iterations=12),      # light things in jaws that shut hard need more rounds
+    task='clock_hands', exposure=.45,
     objects=[
         *[dict(name=n, model=f'clock_{n}_hand', at=lying(x, y, r, z, tip)[0].tolist(), quat=mat_quat(lying(x, y, r, z, tip)[1]).tolist(), **loose('metal', m),
                joints={f'pad_{i}': spring(f) for i in range(k)}) for (n, x, y, r, z, tip), m, k, f in zip(HANDS, (.0025, .0030, .0010), (3, 3, 1), (4., 4., 1.5))],

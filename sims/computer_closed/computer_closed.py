@@ -18,7 +18,7 @@ LIES = [-0.4785, .0, -0.0964, 0., 0.14436, 0., 0.98953]
 
 scene = dict(
     title='Close up the computer: the graphics card in your hand all the way in the free slot beside the other card, the black lever at the back shut over the ends of both cards, and the black side cover on, level with the tower and tight against its front',
-    task='computer_closed', exposure=1., holding=.0166, clearance=.3,
+    task='computer_closed', exposure=1., holding=.0166,
     objects=[
         dict(name='card', model='graphics_card', at=[HAND[0]+.100, HAND[1]+.0075, HAND[2]-.0760], **loose('metal', .19)),
         dict(name='tower', model='open_tower', at=[0, 0, 0], joints=dict(lever={**hinge(.03, .13, 'stiff'), **catch(4., .13)})),

@@ -25,7 +25,7 @@ def hang(hook, k):
 
 scene = dict(
     title='Hang the butter knife by the slot in its handle on the left hook of the small cutlery stand, in front of the knife that already hangs there, then let go of it',
-    task='knife_on_hook', exposure=.6, holding=.0186, clearance=.4,
+    task='knife_on_hook', exposure=.6, holding=.0186,
     objects=[
         dict(name='knife', model='table_knife', at=list(START), **loose('plastic', .050)),
         dict(name='stand', model='beech_stand', at=[0, 0, .0001], **loose('wood', .62)),

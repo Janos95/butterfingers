@@ -33,7 +33,6 @@ scene = dict(
         dict(name='stand', model='lab_stand', at=[0, 0, 0]),
         dict(name='room', model=('lounge_room', dict(turn=-11, shift=(.379, .051), tile=(.2757, -.2235, 27.3, 1., .27))), at=[0, 0, 0]),
     ],
-    then=dict(seconds=1.5, move=(0, 0, 0)),              # the recording ends while the marker still rolls: the arm waits
     views=views('marker_out_of_mug'),
 )
 

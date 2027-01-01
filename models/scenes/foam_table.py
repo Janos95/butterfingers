@@ -19,7 +19,7 @@ def bowl(name, rgb, at, beans=False, z=.0002, **size):
 
 def fast(o):
     """It could move in reality, but here it stands fast."""
-    return dict({a: o[a] for a in ('name', 'model', 'at', 'yaw', 'quat') if a in o}, loose_in_life=True)
+    return {a: o[a] for a in ('name', 'model', 'at', 'yaw', 'quat') if a in o}
 
 
 ORANGE_BOWL, BLUE_BOWL, GREEN_BOWL = (.93, .35, .01), (.05, .45, .75), (.16, .55, .16)

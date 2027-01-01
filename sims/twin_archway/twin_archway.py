@@ -13,7 +13,7 @@ parts=[('near','beam',-73,115,.027),('far','beam',73,115,.027),
        ('sill','lintel',-54,-129,.010),
        ('pier1','column',-144,-91,.012),('pier2','column',144,-91,.012),
        ('cap','lintel',54,-129,.010)]
-scene=dict(task='twin_archway',exposure=.46,physics=dict(iterations=18,relax=8),
+scene=dict(task='twin_archway',exposure=.46,
     title=('Build a double archway. The two long beams lie flush side by side, with the two arches flush side by side across them, openings in line and all four feet fully supported. '
            'One dark plank lies centered across both arches. The two round posts stand side by side on it, one over each arch, with the other dark plank squarely across both tops and its edges lined up with the first plank. '
            'Leave both posts fully between the planks and the structure standing free.'),

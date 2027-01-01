@@ -27,7 +27,7 @@ def hand(lean=LEAN, yaw=0.):
 
 HOLD = np.array([.0455, .034, .060])                     # what of the box is between the finger tips: its right wall, before the middle
 scene = dict(
-    title='Stand the clear box flat in the back of the black drip tray. Seat the tray all the way in the coffee machine and let go.', task='capsule_box_tray', exposure=1.7, holding=.0021, clearance=1.2,
+    title='Stand the clear box flat in the back of the black drip tray. Seat the tray all the way in the coffee machine and let go.', task='capsule_box_tray', exposure=1.7, holding=.0021,
     objects=[
         dict(name='bin', model='clear_bin', at=(np.array(START)-HOLD).tolist(), **loose('plastic', .095)),
         dict(name='tray', model='black_tray', at=[*TRAY, 0], yaw=YAW, **loose('plastic', .21)),

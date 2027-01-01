@@ -43,7 +43,7 @@ def piece(name, model):
 scene = dict(
     title='Two loose halves of a small black trolley base lie on the desk, their four short pegs pointing up. Put the four double tubes on them, so that a double post stands on each short side of the base: the two lower pieces (plate with a hole near the lower end, pegs on top) each '
           'go down over two pegs, one of each half, and the two upper pieces (plate with a hole near the upper end) on top of them. Every joint is pushed together until there is no gap, and all four plates are on the inner side of the tubes, the side that faces the other post. Then let go',
-    task='trolley_posts', exposure=.6, clearance=0.,
+    task='trolley_posts', exposure=.6,
     objects=[
         piece('low_1', 'lower_trolley_post'), piece('up_1', 'upper_trolley_post'), piece('low_2', 'lower_trolley_post'), piece('up_2', 'upper_trolley_post'),
         dict(name='half_1', model='trolley_base_half', at=[*C.tolist(), .0002], yaw=RING, **loose('metal', .27)),

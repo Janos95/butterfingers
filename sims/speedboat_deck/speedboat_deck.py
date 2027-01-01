@@ -19,7 +19,7 @@ a,b=np.radians([-9.,19.])
 ROT=np.array([[np.cos(a),-np.sin(a),0],[np.sin(a),np.cos(a),0],[0,0,1]])@np.array(
     [[1,0,0],[0,np.cos(b),-np.sin(b)],[0,np.sin(b),np.cos(b)]])
 scene=dict(title='Close the toy boat with the green nose over the bow. Leave the deck flush all around, with the front screw hole and both rear holes over their posts, and let go.',
-           task='speedboat_deck',holding=.0381,exposure=.69,clearance=.65,
+           task='speedboat_deck',holding=.0381,exposure=.69,
            objects=[dict(name='deck',model='racer_deck',at=START.tolist(),quat=mat_quat(ROT).tolist(),**loose('plastic',.052)),
                     dict(name='hull',model='racer_hull',at=[0,0,.0001],**loose('plastic',.122)),
                     dict(name='table',model=('table',dict(x0=-.45,x1=.45,y0=-.3,y1=.3)),at=[0,0,0]),

@@ -24,7 +24,7 @@ WHITE = [.29, -.02], 20.                                 # the white filter in t
 POT = [-.25, -.10], -105.                                # the glass pot, where its handle points
 
 scene = dict(
-    title='Put the coffee machine together. In the end the black filter holder you are holding sits level and all the way down in the round bucket with the small tab on its side in the notch of the rim, the white filter sits all the way down in it with its handle folded flat, the glass pot stands on the round hot plate, and the lid of the machine is shut flat', task='filter_holder_in', start_over='path first', exposure=1., clearance=1.,
+    title='Put the coffee machine together. In the end the black filter holder you are holding sits level and all the way down in the round bucket with the small tab on its side in the notch of the rim, the white filter sits all the way down in it with its handle folded flat, the glass pot stands on the round hot plate, and the lid of the machine is shut flat', task='filter_holder_in', start_over='path first', exposure=1.,
     holding=.0030,
     objects=[
         dict(name='holder', model='black_filter_holder', at=START[0], yaw=START[1], **loose('plastic', .11)),

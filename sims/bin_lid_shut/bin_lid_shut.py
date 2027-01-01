@@ -27,7 +27,6 @@ scene = dict(
         dict(name='bottle_2', model='pet_bottle', at=[.395, .285, TOP+.0002]),
         dict(name='stand', model=('robot_stand', dict(ground=-.8279)), at=[0, 0, 0]),
     ],
-    real={'bin/lid': 91},
     views=views('bin_lid_shut'),
 )
 

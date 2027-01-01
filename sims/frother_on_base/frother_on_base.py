@@ -11,7 +11,7 @@ Stand-ins: no electrical contact springs or flex, no whisk, plain surfaces.
 import numpy as np
 from engine.materials import loose
 
-scene = dict(task='frother_on_base', exposure=.85, clearance=.7, holding=.006,
+scene = dict(task='frother_on_base', exposure=.85, holding=.006,
     title='Set the black milk frother upright on its round power base so the bottom sits flush, then let go.',
     objects=[
         dict(name='jug',model='frother',at=[.135,-.073,.085],**loose('metal',.43)),

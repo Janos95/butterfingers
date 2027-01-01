@@ -24,7 +24,6 @@ def at(x, y, z=0.):
 scene = dict(
     task='grey_spout_push', title='Push the grey tap spout towards the wooden counter with the toy animals',
     exposure=.4, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.085, full=True, points=.005))),
-    real={'kitchen/spout': 54.},
     objects=[
         dict(name='kitchen', model=('toy_kitchen', dict(turn=94., ground=-.642,
              planters=(-.019, -.010, -.005), fine=True, slim=True)), at=at(0, 0), yaw=YAW,

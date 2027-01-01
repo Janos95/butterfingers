@@ -19,7 +19,7 @@ TABLE, STEP = .0910, .0091
 
 scene = dict(
     title='Pick up the front paper cup and put it over the paper cup in the middle, upside down as they stand', task='paper_cup_over_cup', exposure=.40,
-    arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.056, full=True, points=.005))), then=dict(seconds=1.5, move=(0, 0, .06)),
+    arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.056, full=True, points=.005))),
     objects=[
         dict(name='right', model=('stacking_paper_cup', dict(n=40, rings=7)), at=[.5325, -.0287, TABLE], **loose('paper', .011)),
         dict(name='middle', model='stacking_paper_cup', at=[.5198, .0780, TABLE], **loose('paper', .011)),

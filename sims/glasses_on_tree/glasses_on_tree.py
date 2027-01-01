@@ -19,7 +19,7 @@ GLASSES = tuple(START)
 
 scene = dict(
     title='Hang all six wine glasses upside down on the gold wire tree: one on each of its six arms, with the stem inside the curl at the end of the arm and the foot lying on top of the wire. Then let go and take the hand away', task='abc130k_1397',
-    exposure=.8, clearance=8.,
+    exposure=.8,
     objects=[
         *[dict(name=n, model=('tinted_glass', dict(rgb=c)), at=[RACK[0]+x, RACK[1]+y, .0002], **loose('plastic', .065)) for n, (x, y, c) in START.items()],
         dict(name='tree', model='scroll_stand', at=[*RACK, .0002], yaw=TURN, **loose('wood', .62)),

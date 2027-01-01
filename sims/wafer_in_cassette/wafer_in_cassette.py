@@ -28,7 +28,7 @@ SPRING, BEND = -.0700, .009249
 
 scene = dict(
     title='Use the tweezers to seat the silicon wafer upright all the way down in the first slot of the white cassette, next to the crossbar. Move the tweezers clear of the wafer.',
-    task='yt_GOnVmfyR_Ig_90', exposure=1.7, holding=.0023, clearance=1., physics=dict(iterations=16),          # with the usual 4 the wafer begins to shake between the tips by itself after some seconds, and falls when lifted
+    task='yt_GOnVmfyR_Ig_90', exposure=1.7, holding=.0023,
     objects=[
         dict(name='wafer', model='wafer', **WAFER, **loose('glass', .0096)),
         dict(name='tweezers', model='green_tweezers', **TWEEZERS, mass=.010, friction=.5, joints={'spring': dict(q0=SPRING, mass=.005, friction=0., damping=.002, stiffness=1.15, rest=.075, mu=.5), 'bend': dict(q0=BEND, mass=.003, friction=0., damping=2., stiffness=500., rest=0., mu=.5)}),

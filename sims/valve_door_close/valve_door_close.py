@@ -24,7 +24,6 @@ scene = dict(
     task='valve_door_close',
     exposure=.0,
     arm=HAND,
-    real={'valve/door': 80.},
     objects=[
         dict(name='valve', model='valve_box', at=HINGE, yaw=YAW,
              joints={'door': hinge(mass=2.5, width=.65, kind='plain', angle=84.)}),

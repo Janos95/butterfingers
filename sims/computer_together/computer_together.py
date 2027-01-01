@@ -24,7 +24,7 @@ spring = lambda k, first: dict(mass=.003, friction=.0006, damping=.0004, mu=.25,
 scene = dict(
     title='Put the computer together: both ends of the red cable plugged in all the way, one in the orange socket on the main board and one in the disk, the green memory bar in the blue slot, down at both ends with both white clips shut, the white plug of the fan '
           'all the way down on its four pins, the round battery flat in its round holder under the two hooks and the spring, plus side up, and the black cover on, level all round and tight against the front',
-    task='computer_together', exposure=.8, clearance=.2, physics=dict(substeps=12),
+    task='computer_together', exposure=.8, physics=dict(substeps=12),
     objects=[
         dict(name='red_plug', model='red_plug', at=[-0.22875, -0.33722, 0.00026], yaw=-49.81, **loose('plastic', .006)),
         dict(name='disk_plug', model='disk_plug', at=[0.34801, -0.28849, 0.0034], yaw=-19.77, **loose('plastic', .006)),

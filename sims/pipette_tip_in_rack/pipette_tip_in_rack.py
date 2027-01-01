@@ -33,7 +33,7 @@ up = np.array([-np.cos(A)*np.cos(B), -np.sin(A)*np.cos(B), np.sin(B)])   # from 
 side = np.array([-np.sin(A), np.cos(A), 0])
 TIP = dict(model='pipette_tip', **loose('plastic', .0040))
 scene = dict(
-    title='Pick up the small clear pipette tip that lies on the table beside the blue rack and stand it, point down, in a free hole of the rack', task='pipette_tip_in_rack', start_over='path first', exposure=.4, clearance=1.6,
+    title='Pick up the small clear pipette tip that lies on the table beside the blue rack and stand it, point down, in a free hole of the rack', task='pipette_tip_in_rack', start_over='path first', exposure=.4,
     objects=[
         dict(name='tip', at=on_rack(-.0915, .003, .0027/np.cos(B)-.0041*np.sin(B)+.0002), quat=mat_quat(np.column_stack([np.cross(side, up), side, up])).tolist(), **TIP),
         *(dict(name=n, at=on_rack(*hole(*h), TOP+.0001), yaw=YAW, **TIP) for n, h in FULL.items()),

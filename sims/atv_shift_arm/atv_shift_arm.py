@@ -13,7 +13,7 @@ import numpy as np
 from engine.materials import hinge
 
 scene = dict(
-    task='atv_shift_arm', clearance=.35, start_over='path', exposure=.6,
+    task='atv_shift_arm', start_over='path', exposure=.6,
     title='Swing the short metal arm at the end of the rod up and push its hole fully onto the engine shaft. Let go and move the hand away.',
     objects=[
         dict(name='link', model='shift_linkage', at=[0, 0, .148], joints=dict(

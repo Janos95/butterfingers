@@ -18,7 +18,7 @@ TURN = 45.                                               # how the seat lies on 
 
 scene = dict(
     title='The white stool seat lies upside down. Set the crossed stool legs onto it so that all four small pegs of the seat sit in the holes of the leg tubes and the tubes lie down on the seat, then let go',
-    task='stool_legs_on_pegs', exposure=.7, clearance=.9,
+    task='stool_legs_on_pegs', exposure=.7,
     objects=[
         dict(name='seat', model='small_stool_seat', at=[0, 0, .0001], yaw=TURN, **loose('plastic', .25)),
         dict(name='legs', model='stool_legs', at=[*OFF, FLOOR+.0052], yaw=TURN+A, **loose('lacquer', .53),

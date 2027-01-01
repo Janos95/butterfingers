@@ -21,7 +21,7 @@ def turn(yaw,lean):
     return np.array([[c,-s*u,s*v],[s,c*u,-c*v],[0,v,u]])
 
 
-scene=dict(task='trestle_driver',holding=.012,clearance=.4,start_over='path first',exposure=.69,
+scene=dict(task='trestle_driver',holding=.012,start_over='path first',exposure=.69,
     title='Fit the cross tip of the grey tool all the way into the middle screw on the red stand. The tool should be upright.',
     objects=[
         dict(name='tool',model='trestle_screwdriver',at=[-.043,-.025,.137],quat=mat_quat(turn(32,23)).tolist(),**loose('plastic',.019)),

@@ -44,7 +44,6 @@ scene = dict(
         dict(name='pen', model='conference_sharpie', at=_MID.tolist(), quat=along_z(_U), **loose('plastic', .012)),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1.2, move=(0, 0, .02)),
     views=views('pen_out_red_cup'),
 )
 

@@ -34,7 +34,7 @@ def leaning(tilt, towards):
 
 
 scene = dict(
-    title='Push the open little drawer shut and hang the roll of tape on its knob', task='tape_on_drawer_knob', exposure=.4, real={'desk/drawer': .109}, then=dict(seconds=1., move=(0, 0, 0)),
+    title='Push the open little drawer shut and hang the roll of tape on its knob', task='tape_on_drawer_knob', exposure=.4,
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.026, full=True, points=.005))),
     objects=[
         dict(name='desk', model='roll_desk', at=[0, 0, TOP], yaw=YAW, joints={'drawer': slide(.35, 'wood')}),

@@ -17,7 +17,6 @@ from engine.materials import hinge
 scene = dict(
     title='Press the toilet flush lever down', task='cistern_flush',
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.001, full=True, points=.005))),
-    real={'toilet/lever': 21.},
     objects=[
         dict(name='toilet', model='cistern', at=[.635, -.493, -.071], yaw=7.3,
              joints={'lever': hinge(.058, .057, stiffness=.52, rest=-.15, damping=.012)}),

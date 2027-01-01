@@ -19,7 +19,7 @@ X, Y = .5311, .0551
 
 scene = dict(
     title='Take the orange tumbler off the top of the right pile and stand it on the table', task='tumbler_orange_off', exposure=.40,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.003, full=True, points=.005))), then=dict(seconds=1.2, move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.003, full=True, points=.005))),
     objects=[dict(name='three', model='three_tumblers', at=[X, Y, BENCH], **loose('plastic', .18)), tumbler('orange', X, Y, 2*PILE_STEP+LAST+.0003, step=.0045), *lab_kitchen()],
     views=views('tumbler_orange_off'),
 )

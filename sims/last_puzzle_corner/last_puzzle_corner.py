@@ -20,7 +20,7 @@ import numpy as np
 from engine.materials import loose
 
 scene = dict(
-    task='last_puzzle_corner', clearance=.30, exposure=.35,
+    task='last_puzzle_corner', exposure=.35,
     title='Fit the last piece from the block into the puzzle so the picture lies flat and complete. Let go and move the hand away.',
     objects=[dict(name='piece', model='last_piece', at=[-.139, .035, .0651], yaw=-15, **loose('wood', .0025)),
              dict(name='block', model='puzzle_block', at=[-.139, .009, .00005], yaw=4, **loose('wood', .27)),

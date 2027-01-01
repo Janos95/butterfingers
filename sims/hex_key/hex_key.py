@@ -26,7 +26,7 @@ LONG = dict(k10=112, k8=100, k6=90, k5=80, k4=70, k3=63, k25=56)
 LOOSE = dict(k5=(.150, -.110, 18.), k4=(.205, -.060, -12.), k3=(.265, -.105, 8.), k25=(.160, .050, 25.))
 
 scene = dict(
-    title='The hex key set packed away: each of the four loose keys flat in the slot of its size in the green case, beside the three keys that are in it, and the lid folded over them and shut', task='hex_key', exposure=1.6, clearance=.2,
+    title='The hex key set packed away: each of the four loose keys flat in the slot of its size in the green case, beside the three keys that are in it, and the lid folded over them and shut', task='hex_key', exposure=1.6,
     objects=[dict(name=k, model=('case_hex_key', dict(size=SIZE[k])), at=[x, y, .0001], yaw=a, **loose('metal', MASS[k])) for k, (x, y, a) in LOOSE.items()] +
             [dict(name=k, model=('case_hex_key', dict(size=SIZE[k])), at=[*X[k], FLOOR+.0002], yaw=0., **loose('metal', MASS[k])) for k in ('k6', 'k8', 'k10')] + [
         dict(name='case', model='green_case', at=[0, 0, .0001], yaw=0., **loose('plastic', .046), joints=dict(lid={**hinge(.029, .075, mu=MU['plastic'], friction=.011), **catch(3., .075, float(np.pi))})),

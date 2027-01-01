@@ -38,7 +38,7 @@ def table_with_tape(name, title):
             dict(name='stand', model='robot_stand', at=[0, 0, 0]),
         ],
         work=[[.274, -.182, T+.03], [*NAPKINS, T+PILE+.03], [*PAPER, T+.03]],
-        **(dict(real={'tape': .21}) if name == 'tape_onto_napkins' else {}), views=views('tape_onto_napkins'),
+        **(dict() if name == 'tape_onto_napkins' else {}), views=views('tape_onto_napkins'),
     )
 
 

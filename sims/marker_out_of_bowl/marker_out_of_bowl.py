@@ -29,7 +29,6 @@ scene = dict(
         dict(name='room', model='wood_corner_room', at=[0, 0, 0]),
         dict(name='stand', model='lab_stand', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1.0, move=(0, 0, 0)),
     views=views('marker_out_of_bowl'),
 )
 

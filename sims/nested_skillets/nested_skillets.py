@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 from engine.materials import loose
 
 density=dict(nonstick=2.7,porcelain=2.7,ceramic=2.7,arcade_steel=2.7,arcade_gold=2.7,arcade_black=.75)
-scene=dict(task='nested_skillets',hands=2,physics=dict(iterations=12,relax=4),exposure=.38,head=[0,-.68,.81],
+scene=dict(task='nested_skillets',hands=2,exposure=.38,head=[0,-.68,.81],
     title=('Nest the frying pans upright and level on the counter, largest on the bottom and smallest on top. '
            'Leave the blue mitt flat under the dark pan and the cream mitt flat under the small white pan, '
            'both centred inside the pans they protect. Leave both hands clear.'),

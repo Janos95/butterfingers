@@ -50,7 +50,7 @@ def side(pose, f=206.58*480/256):
 
 
 scene = dict(
-    title='Put the red peg upright into the free round hole of the brown block, thin end down. The black stand may be used to change the grip', task='regrip_red_peg', start_over='path first', clearance=2., exposure=.9,
+    title='Put the red peg upright into the free round hole of the brown block, thin end down. The black stand may be used to change the grip', task='regrip_red_peg', start_over='path first', exposure=.9,
     objects=[
         dict(name='peg', model='red_round_peg', **lying(.4996, -.0625, 89.3), **loose('plastic', .017)),
         dict(name='board', model='purple_slot_board', at=on(0, 0, .0002), yaw=BOARD['yaw'], **loose('plastic', 1.0)),

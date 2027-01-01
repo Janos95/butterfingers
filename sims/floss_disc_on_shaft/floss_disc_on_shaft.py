@@ -17,7 +17,7 @@ START = [.0027018, -.0100636, .1977589, -.0619624, -.2310696, .9709012, .0108815
 scene = dict(
     title='Put the black disc with the brass nut onto the thin shaft in the middle of the candy floss machine, and turn it until the slot in its stem drops over the shaft\'s cross pin and it sits all the way down, level, '
           'in the round opening; then let go of it',
-    task='floss_disc_on_shaft', exposure=1.1, clearance=.3,
+    task='floss_disc_on_shaft', exposure=1.1,
     objects=[
         dict(name='disc', model='floss_disc', at=[AT[0]+START[0], AT[1]+START[1], START[2]], quat=START[3:], mass=.13, friction=.4, roll=.0005),
         dict(name='machine', model='floss_machine', at=[*AT, .0001], yaw=YAW, mass=1.6, friction=.8, roll=.0005),

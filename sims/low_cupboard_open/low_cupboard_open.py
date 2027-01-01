@@ -19,7 +19,7 @@ scene = dict(
         dict(name='things', model='office_things', at=[0, 0, TOP]),
         dict(name='stand', model='candy_stand', at=[0, 0, 0]),
     ],
-    views=views('low_cupboard_open'), real={'kitchen/door': 70.5},
+    views=views('low_cupboard_open'),
 )
 
 

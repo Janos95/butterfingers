@@ -23,7 +23,7 @@ scene = dict(
         dict(name='basket', model='red_basket', at=[.8981, .0619, TOP+.0003], yaw=106.5, **loose('paper', .25)),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    views=views('left_drawer_open'), real={'kitchen/drawer': .317},
+    views=views('left_drawer_open'),
 )
 
 

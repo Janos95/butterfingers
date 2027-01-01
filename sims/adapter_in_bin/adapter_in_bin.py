@@ -25,7 +25,6 @@ scene = dict(
         dict(name='cabinet', model='steel_cabinet', at=[.6870, .1050, BOARD], yaw=.7),
         dict(name='stand', model=('robot_stand', dict(ground=round(BOARD-1., 4))), at=[0, 0, 0]),
     ],
-    then=dict(seconds=1., move=(0, 0, 0)),
     views=views('adapter_in_bin'),
 )
 

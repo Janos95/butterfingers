@@ -14,7 +14,7 @@ def ladder(name, at, quat=(0, 0, 0, 1)):
 
 
 scene = dict(
-    task='ladder_on_cloud', exposure=.65, holding=.0258, clearance=.32,
+    task='ladder_on_cloud', exposure=.65, holding=.0258,
     title='Add the small ladder to the ladders standing on the cloud, so that it rests only on the other ladders and nothing falls. Move the hand away.',
     objects=[ladder('new', [.037, 0, .171], [.70710678, .70710678, 0, 0]),
              ladder('front', [0, -.0065, .05303]), ladder('back', [0, .008, .05301]),

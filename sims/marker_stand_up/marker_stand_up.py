@@ -38,7 +38,6 @@ scene = dict(
     task='marker_stand_up',
     exposure=.30,
     arm=HAND,
-    then=dict(seconds=1.5, move=(0, 0, 0)),
     objects=[
         dict(name='marker', model=('door_blue_marker', dict(r=R_M, length=LEN_M)),
              at=[float(BASE_XY[0]), float(BASE_XY[1]), TOP+R_M+.0003], quat=Q_LIE, **loose('plastic', .024)),

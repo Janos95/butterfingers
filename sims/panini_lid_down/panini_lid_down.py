@@ -25,7 +25,7 @@ scene = dict(
         dict(name='kitchen', model='granite_kitchen', at=[*EDGE, TOP], yaw=YAW),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    real={'press/lid': 105.}, views=views('panini_lid_down'), start_over='path start',
+    views=views('panini_lid_down'), start_over='path start',
 )
 
 

@@ -32,7 +32,7 @@ scene = dict(
         dict(name='keyboard', model=('keyboard', dict(size=(.487, .133))), at=[.4900, .4748, TOP+.0002], yaw=239.9),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    views=views('tape_into_toaster'), real={'oven/door': 90},          # lies flat open at first, shut at the end
+    views=views('tape_into_toaster'),
 )
 
 

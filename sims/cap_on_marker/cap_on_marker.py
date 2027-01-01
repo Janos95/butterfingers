@@ -19,7 +19,7 @@ TOP, MID, YAW = -.0935, (.6310, -.0340), 1.5
 SEAT = .0948                                              # the cap's mouth over the marker's foot, when it is on
 
 scene = dict(
-    title='Put the green cap onto the marker that stands on the table and push it down all the way, without knocking the marker over', task='cap_on_marker', exposure=.6, clearance=.3,
+    title='Put the green cap onto the marker that stands on the table and push it down all the way, without knocking the marker over', task='cap_on_marker', exposure=.6,
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0174, full=True, points=.005))),
     objects=[
         dict(name='marker', model='capped_board_marker', at=[.5228, -.0610, TOP+.0002], yaw=60, **loose('plastic', .014)),

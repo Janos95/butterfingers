@@ -15,7 +15,7 @@ tools=[('green','green',-117,183,-41,26,.104),('black','black',117,183,41,26,.10
        *[('file'+str(i),'file',x,-183,-54+20*i,52,.032) for i,x in enumerate([-117,-39,39])],
        *[('driver'+str(i),'driver',x,y,14+20*i,52,.022) for i,(x,y) in enumerate([(-39,183),(39,183),(117,-183)])],
        ('cover','lid',-172,0,0,66,.081)]
-scene=dict(task='tier_toolbox',exposure=.47,physics=dict(iterations=10,relax=4),
+scene=dict(task='tier_toolbox',exposure=.47,
     title=('Pack the blue toolbox with all three ratchets lying flat above the pliers, the three yellow files together in one half of the upper tray and all three orange screwdrivers in the other. '
            'Every tool must lie flat inside its compartment, with the upper tray and handled lid seated all the way around. Leave the closed box upright and let go.'),
     objects=[dict(name='case',model='toolkit_base',at=[0,0,0],**loose('plastic',.32)),

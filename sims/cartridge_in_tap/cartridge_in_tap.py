@@ -28,7 +28,7 @@ B = R@np.array([[np.cos(a), np.sin(a), 0], [-np.sin(a), np.cos(a), 0], [0, 0, 1]
 
 scene = dict(
     title='Push the black cartridge, pins first, into the round opening at the side of the tap and turn it until the pins at its back drop into their holes and it is in all the way, then let go of it',
-    task='cartridge_in_tap', exposure=.8, holding=.010, clearance=.3,
+    task='cartridge_in_tap', exposure=.8, holding=.010,
     objects=[
         dict(name='cartridge', model='tap_cartridge', at=(hand[:3]-DEEP*R[:, 2]).tolist(), quat=mat_quat(B).tolist(), **loose('plastic', .070)),
         dict(name='tap', model='tap', at=[0, 0, .0001]),

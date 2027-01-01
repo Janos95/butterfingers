@@ -27,7 +27,7 @@ scene = dict(
         dict(name='kitchen', model=('round_stove', dict(ground=-.838)), at=[*STOVE, UP], yaw=YAW),
         dict(name='stand', model=('black_low_stand', dict(ground=-.7228)), at=[0, 0, 0]),
     ],
-    views=views('pot_to_front_burner'), real={'pot': .015},
+    views=views('pot_to_front_burner'),
 )
 
 

@@ -18,7 +18,7 @@ k = Kitchen('cutlery_drawer_open', (.4736, -.1765, .1383), 146.5)
 scene = k.scene('Pull the top drawer open at least 12 cm', [
     dict(name='roll', model=('towel_roll', dict(r=.052, height=.275)), at=k.at(-.440, -.285, .0004), **loose('paper', 1.3)),
     dict(name='cloth', model='white_cloth', at=k.at(0, 0, .0003), yaw=k.turn),
-], drawer=slide(4., 'bearing'), real={'unit/drawer': .242})
+], drawer=slide(4., 'bearing'))
 
 
 def success(r):

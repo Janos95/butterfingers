@@ -28,7 +28,6 @@ scene = dict(
     task='bowl_in_sink',
     exposure=-0.35,
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=0.0065, full=True, points=.005))),
-    real={'bowl': 0.07},
     objects=[
         dict(name='bowl', model=('metal_bowl', dict(r_top=.0985, r_bot=.044, h=.057, bow=.5, seg=64)), at=[*BOWL, TOP + 0.0004], **loose('metal', 0.18)),
         dict(name='counter', model=('faucet_sink_counter', dict(with_faucet=True, with_pots=True, pots=((-.162, .425), (-.307, .4405)), pitcher=(.037, .14))),

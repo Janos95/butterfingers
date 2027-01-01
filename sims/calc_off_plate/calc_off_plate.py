@@ -47,8 +47,6 @@ scene = dict(
     task='calc_off_plate',
     exposure=.3,
     arm=HAND,
-    real={'calc': .09},
-    then=dict(seconds=1.0, move=(0, 0, 0)),
     objects=[
         dict(name='room', model=('concrete_room', dict(x0=-1.6, x1=.08, y0=-1.5, y1=2.2, z0=-.74, h=2.4)),
              at=[MID[0]+.25, MID[1], TOP], yaw=YAW),

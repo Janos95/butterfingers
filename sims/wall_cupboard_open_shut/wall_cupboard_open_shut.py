@@ -27,7 +27,7 @@ scene = dict(
         dict(name='kitchen', model=('kitchenette', dict(door='upper')), at=[.233, .138, TOP], yaw=-.34, joints={'door': hinge(6., .59)}),
         dict(name='stand', model=('robot_stand', dict(ground=TOP-.905)), at=[0, 0, 0]),
     ],
-    views=views('wall_cupboard_open_shut'), real={'kitchen/door': 27.6}, start_over='path', exposure=1.4,
+    views=views('wall_cupboard_open_shut'), start_over='path', exposure=1.4,
 )
 
 

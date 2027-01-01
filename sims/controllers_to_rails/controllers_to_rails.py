@@ -16,7 +16,7 @@ UP = [0.573576, 0.0, 0.0, 0.819152]
 scene = dict(
     title='Take the red and the blue controller off the game console and push each one onto the black rail with the same sign: red onto plus, blue onto minus. At the end each rail covers the flat side of its controller '
           'from end to end, is pushed on all the way and locked there, and nobody holds them any more.',
-    task='switch_straps', hands=2, head=[0, -.62, .62], exposure=.7, clearance=.30,
+    task='switch_straps', hands=2, head=[0, -.62, .62], exposure=.7,
     objects=[
         dict(name='red', model='red_switch_pad', at=[.1037, .1, .05052], quat=UP, **loose('plastic', .050), joints=dict(tooth=CATCH)),
         dict(name='blue', model=('red_switch_pad', dict(s=-1)), at=[-.1037, .1, .05052], quat=UP, **loose('plastic', .050), joints=dict(tooth=CATCH)),

@@ -11,8 +11,7 @@ Assume 1 mm rigid fibre gasket, 27 degree stand, hollow casting masses.
 import numpy as np
 from engine.materials import loose
 
-scene=dict(task='pump_guides',clearance=.36,exposure=.72,
-    physics=dict(iterations=12),  # Resolve the light gasket sandwiched under the casting.
+scene=dict(task='pump_guides',exposure=.72,
     title='Use both steel pins in the two opposite holes of the white pump to guide the tan gasket and black cover into place. Leave both layers flat with all holes aligned, both pins back in the blue rack, and let go.',
     objects=[
         dict(name='body',model='pump_body',at=[.071,.035,0]),

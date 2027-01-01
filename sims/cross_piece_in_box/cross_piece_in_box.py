@@ -31,7 +31,7 @@ low = hand[:3]-OVER*B[:, 2]
 
 scene = dict(
     title='Slide the clear cross piece into the slots of the two long dividers in the middle column of the sorting box, so that both its ends sit in their slots and it stands on the bottom of the box, and let go of it',
-    task='cross_piece_in_box', exposure=.5, holding=.0015, clearance=.3,
+    task='cross_piece_in_box', exposure=.5, holding=.0015,
     objects=[
         dict(name='piece', model='clear_cross', at=low.tolist(), quat=mat_quat(B).tolist(), **loose('plastic', .006)),
         dict(name='box', model='shape_sorter_box', at=[0, 0, .0001], **loose('plastic', .23)),

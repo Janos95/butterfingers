@@ -18,7 +18,7 @@ from engine.materials import hinge, loose, slide
 P = [0, .34, .99]
 scene = dict(
     title='Pull the small key completely out of the lock below the door handle and keep it in the gripper.',
-    task='hifi4_remove_the_storeroom_door_key__0103_823', exposure=.5, floor=0, clearance=.22,
+    task='hifi4_remove_the_storeroom_door_key__0103_823', exposure=.5, floor=0,
     objects=[dict(name='key', model='store_key', at=P, **loose('metal', .023)),
              dict(name='door', model='store_lock', at=P, joints=dict(
                  lever=hinge(.35, .12, stiffness=2., rest=.3),

@@ -19,7 +19,7 @@ place = lambda p: [float(x) for x in R @ p]
 
 scene = dict(
     title='Press the button on the rim of the white bin to open its lid', task='bin_lid_up', exposure=0.,
-    arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))), real={'bin/lid': 103},
+    arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))),
     objects=[
         dict(name='bin', model='push_bin', at=place([.7591, -.1519, -.1870]), yaw=63.4, joints={
             'button': dict(mass=.010, friction=.2, damping=2., mu=.3),
@@ -27,7 +27,7 @@ scene = dict(
         dict(name='kitchen', model=('brown_white_kitchen', dict(leg=-2.5)), at=place([-.665, 1.135, .158]), yaw=60),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1., move=(0, 0, 0)), views=views('bin_lid_up'),
+    views=views('bin_lid_up'),
 )
 
 

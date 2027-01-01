@@ -22,7 +22,7 @@ from models.scenes.robot_views import arm, views
 from engine.materials import hinge
 
 scene = dict(
-    title='Open the lid of the coffee grinder that is next to the pump pots at least 80 degrees', task='grinder_lid_open', exposure=.6, start_over='path', real={'corner/lid': 98}, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.038, full=True, points=.005))),
+    title='Open the lid of the coffee grinder that is next to the pump pots at least 80 degrees', task='grinder_lid_open', exposure=.6, start_over='path', arm=dict(arm(), hand=('robotiq_hand', dict(grip=.038, full=True, points=.005))),
     objects=[
         dict(name='corner', model='shoebox_coffee_corner', at=[.6182, .3005, .5176], yaw=-9.46, joints={'lid': hinge(.35, .111)}),
         dict(name='stand', model=('robot_stand', dict(ground=-.802)), at=[0, 0, 0]),

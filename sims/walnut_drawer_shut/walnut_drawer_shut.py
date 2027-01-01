@@ -28,7 +28,6 @@ def at(x, y, z):
 scene = dict(
     task='walnut_drawer_shut', title='Close the open dark wood drawer',
     exposure=-.3, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.085, full=True, points=.005))),
-    real={'cabinet/drawer': .344},
     objects=[
         dict(name='cabinet', model='walnut', at=at(0, 0, 0), yaw=YAW,
              joints={'drawer': slide(4.)}),

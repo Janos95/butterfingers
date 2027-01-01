@@ -24,7 +24,7 @@ scene = dict(
         dict(name='tray', model='foil_tray', at=[.758, -.156, TOP+.0003], yaw=83.),
         dict(name='stand', model='candy_stand', at=[0, 0, 0]),
     ],
-    views=views('blue_cup_beside_bowl'), real={'cup': .150},
+    views=views('blue_cup_beside_bowl'),
 )
 
 

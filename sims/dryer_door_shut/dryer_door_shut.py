@@ -26,7 +26,6 @@ scene = dict(
         dict(name='room', model='laundry_corner', at=AT, yaw=YAW),
         dict(name='stand', model=('robot_stand', dict(ground=-.89)), at=[0, 0, 0], quat=mat_quat(base('dryer_door_shut')[0]).tolist()),
     ],
-    real={'dryer/door': 120},                              # degrees, from the door's corners in both room cameras
     views=views('dryer_door_shut'),
 )
 

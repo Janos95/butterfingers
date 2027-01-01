@@ -32,7 +32,7 @@ scene = dict(
         dict(name='sink_cups', model='sink_cups', at=[.463, -.0165, TOP]),
         dict(name='stand', model=('robot_stand', dict(ground=-.83)), at=[0, 0, 0]),
     ],
-    views=views('silver_lid_on_pan'), then=dict(seconds=1.5, move=(-.044, .017, .088)),
+    views=views('silver_lid_on_pan'),
 )
 
 

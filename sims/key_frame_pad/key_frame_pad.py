@@ -26,7 +26,7 @@ WALL = 8.                                                # the plate lies on the
 SWITCHES = [(-.066, -.106, 25.), (-.030, -.118, 170.), (.004, -.100, -80.), (.040, -.116, 5.), (.076, -.103, 200.), (.112, -.117, 95.)]          # where the six loose switches stand on the mat, and how they are turned
 turn = lambda deg: [0., 0., float(s(np.radians(deg)/2)), float(c(np.radians(deg)/2))]
 scene = dict(
-    title='The open game controller with the yellow rim is put together: the cream-white frame lies flat on the white circuit board, in each of its six square holes sits one of the grey switches, all the way down with all its pins in the holes of the board, and the black plate lies flat inside the yellow rim over the frame', task='key_frame_pad', exposure=.6, clearance=.3,
+    title='The open game controller with the yellow rim is put together: the cream-white frame lies flat on the white circuit board, in each of its six square holes sits one of the grey switches, all the way down with all its pins in the holes of the board, and the black plate lies flat inside the yellow rim over the frame', task='key_frame_pad', exposure=.6,
     objects=[
         dict(name='mat', model='switch_mat', at=[0, 0, -.007]),
         dict(name='pad', model='switch_pad', at=[0, 0, 0]),

@@ -10,7 +10,7 @@ import numpy as np
 from engine.materials import loose
 
 scene = dict(title='Push the pencil into the white sharpener until the point is fully inside and at least 3 mm of the painted shaft is in the hole',
-             task='rh20t_cfg1_3167', clearance=.35,
+             task='rh20t_cfg1_3167',
              objects=[dict(name='pencil', model=('pencil',dict(ring=2)),at=[.442,-.158,.00375],yaw=48,**loose('wood',.06)),
                       dict(name='vise',model='sharpener',at=[.46,.092,.00005],**loose('metal',.86)),
                       dict(name='cube',model='pencil_cube',at=[.473,.026,.00005],yaw=7,**loose('wood',.004)),

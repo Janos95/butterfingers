@@ -17,7 +17,7 @@ START=[-.072,-.016,.087]
 FORK=[.021,.018,.0001]
 joint=dict(mass=.004,friction=.00012,stiffness=1.25,rest=0.,damping=.0028,mu=.25)
 scene=dict(title='Fit the metal blade into the green peeler so both ends sit in the pivot holes. Set the assembled peeler on the board and let go with both hands.',
-           task='peeler_swivel',hands=2,head=[0,-.52,.47],holding=.0091,exposure=.8,clearance=.35,
+           task='peeler_swivel',hands=2,head=[0,-.52,.47],holding=.0091,exposure=.8,
            objects=[dict(name='blade',model='swivel',at=START,yaw=13,**loose('metal',.0047)),
                     dict(name='fork',model='peeler_fork',at=FORK,**loose('plastic',.042),joints=dict(front=joint,back=joint)),
                     dict(name='board',model=('table',dict(x0=-.45,x1=.45,y0=-.3,y1=.3)),at=[0,0,0]),

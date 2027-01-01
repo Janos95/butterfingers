@@ -10,7 +10,7 @@ rest replaces supporting hand. Bearing drag, mass and depth inferred.
 """
 import numpy as np
 
-scene=dict(task='grinder_bearing_plate',exposure=.65,clearance=.22,
+scene=dict(task='grinder_bearing_plate',exposure=.65,
            title='Seat the black spindle plate flat on the open gearbox with all four screw holes lined up. Let go.',
            objects=[dict(name='plate',model='gear_carrier',mass=.115,friction=.4,at=[-.102,.321,.0231],yaw=9,
                          joints=dict(spindle=dict(mass=.16,friction=.008,damping=.001))),

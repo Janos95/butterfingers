@@ -37,7 +37,7 @@ def along(d):
 
 
 scene = dict(
-    title='Slide the white lid of the clear box nearly shut', task='box_lid_shut', exposure=.4, then=dict(seconds=1.5, move=(0, 0, .12)),
+    title='Slide the white lid of the clear box nearly shut', task='box_lid_shut', exposure=.4,
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.085, full=True, points=.005))),
     objects=[
         dict(name='table', model=('oval_table_room', dict(things=THINGS, edge=EDGE)), at=[0, 0, TOP]),

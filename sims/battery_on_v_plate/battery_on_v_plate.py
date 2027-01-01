@@ -26,7 +26,7 @@ H = quat_mat(hand[3:7])
 
 scene = dict(
     title='Slide the black battery down into the free bay so that the wedge on its back runs into the plate behind it, and push it down until it catches, level with the battery in the bay behind it; then let go of it',
-    task='battery_on_v_plate', exposure=.85, holding=.055, clearance=.35,
+    task='battery_on_v_plate', exposure=.85, holding=.055,
     objects=[
         dict(name='battery', model='v_mount_battery', at=(hand[:3]+H @ SPOT).tolist(), quat=mat_quat(H @ IN_HAND).tolist(), **loose('plastic', .70)),
         dict(name='other', model='v_mount_battery', at=(SEATED+[0, .108, 0]).tolist()),

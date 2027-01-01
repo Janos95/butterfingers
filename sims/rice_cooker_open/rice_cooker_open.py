@@ -23,7 +23,7 @@ def at(x, y, z=0.):
 
 
 scene = dict(
-    title='Press the black oval button on the rice cooker so that its lid opens', task='rice_cooker_open', exposure=.6, real={'cooker/lid': 90},
+    title='Press the black oval button on the rice cooker so that its lid opens', task='rice_cooker_open', exposure=.6,
     back=-.0045,                                         # the Robotiq's fingertips are rounded and slant deeper at this tilt: the Franka's lowest point lay 2.7 mm higher and did not reach the button
     arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0, full=True, points=.005))),
     objects=[

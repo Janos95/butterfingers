@@ -21,7 +21,7 @@ FREE = ('pin', 'spring', 'bush', 'base', 'screw')
 
 scene = dict(
     title='Put the paper punch together in the body that lies upside down in the metal block: the pin with its long thin end down in the round bore, the spring around the pin, the brass bush over both with its flange flush, then the base plate flat on the body with its boss in the oval recess, and the screw through the plate, turned in by at least three turns',
-    task='paper_punch', exposure=.8, metric_contacts=True, physics=dict(rigid_margin=.0002, iterations=8, fixed_steps=1), objects=[
+    task='paper_punch', exposure=.8, metric_contacts=True, physics=dict(rigid_margin=.0002, fixed_steps=1), objects=[
         dict(name='pin', model='punch_pin', at=[-.0892, -.110, .00678], quat=[0, .74905, 0, .66252], **loose('metal', .016)),
         dict(name='spring', model='punch_spring', at=[-.090, -.160, .00602], quat=[0, Q, 0, Q], **loose('metal', .002)),
         dict(name='bush', model='punch_bush', at=[-.030, -.150, .0040], **loose('metal', .005)),

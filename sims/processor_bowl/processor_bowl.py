@@ -14,7 +14,7 @@ LEDGE = .060
 BASE, BOWL = (-.06, .36), (.20, .06)
 
 scene = dict(
-    title='Set the clear bowl on the food processor, down over its shaft, and turn it clockwise (seen from above) until it stops, so that it is locked on', task='processor_bowl', exposure=.5, clearance=1.2,
+    title='Set the clear bowl on the food processor, down over its shaft, and turn it clockwise (seen from above) until it stops, so that it is locked on', task='processor_bowl', exposure=.5,
     objects=[
         dict(name='bowl', model='clear_bowl', at=[*BOWL, .0002], yaw=20., mass=.40, friction=.25, roll=.0005),
         dict(name='processor', model='wide_processor', at=[*BASE, LEDGE+.0002], yaw=0., mass=2.4, friction=.25, roll=.0005, glide=.8),

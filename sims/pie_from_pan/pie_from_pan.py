@@ -23,7 +23,7 @@ RADIUS = 128
 a = np.radians(START[3])
 scene = dict(
     title='Serve four meat pies on the dark plate with the black spoon. Leave all four filling side up, the other three in the baking tray and the spoon clear of the food.',
-    task='pie_from_pan', exposure=.6, physics=dict(iterations=10,relax=4), holding=.020,
+    task='pie_from_pan', exposure=.6, holding=.020,
     objects=[
         dict(name='spoon',model=('roasting_black_spoon',dict(length=95,width=66,depth=15,thick=2,reach=REACH,rise=RISE)),
              at=(np.array(START[:3])/1000).tolist(),quat=[0,np.sin(a/2),0,np.cos(a/2)],**loose('plastic',.075)),

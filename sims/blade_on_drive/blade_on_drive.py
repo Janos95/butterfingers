@@ -18,7 +18,7 @@ START, TURN = (.030, -.150, .400), 40.                   # the hub's foot at the
 
 scene = dict(
     title='Put the knife of the food processor over the black drive in the middle of the bowl and turn it until it drops all the way down onto its seat, then let go of it',
-    task='blade_on_drive', exposure=.5, holding=.0164, clearance=.4,
+    task='blade_on_drive', exposure=.5, holding=.0164,
     objects=[
         dict(name='blade', model='processor_blade', at=list(START), yaw=TURN, **loose('plastic', .13)),
         dict(name='processor', model='black_processor', at=[0, 0, .0001], **loose('rubber', 3.0)),

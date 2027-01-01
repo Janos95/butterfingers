@@ -29,7 +29,7 @@ scene = dict(
         dict(name='things', model='candy_sink_things', **PLACE),
         dict(name='stand', model='candy_stand', at=[0, 0, 0]),
     ],
-    views=views('sink_cupboard_open'), real={'kitchen/door': 69.},
+    views=views('sink_cupboard_open'),
 )
 
 

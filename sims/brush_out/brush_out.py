@@ -36,7 +36,6 @@ scene = dict(
     title='Take the scrub brush out of the wooden bowl and lay it on the table',
     task='brush_out',
     exposure=.6,
-    then=dict(seconds=1.5, move=(0, 0, 0)),              # the recording ends 0.3 s after the dropped brush lands on the table: the arm waits
     arm=HAND,
     objects=[
         dict(name='brush', model='white_scrub_brush', at=BRUSH_AT, quat=BRUSH_QUAT, **loose('plastic', .14)),

@@ -22,8 +22,7 @@ OBJECTS = [
     dict(name='stand', model=('rail_stand', dict(ground=-.6808)), at=[0, 0, 0]),
 ]
 scene = dict(
-    title='Open the left plain black cupboard door under the granite counter at least 55 degrees', task='lab_door_open_left', exposure=1., arm=HAND, objects=OBJECTS, real={'cupboard/door': 68.}, views=views('lab_door_open_left'),
-    then=dict(seconds=1., move=(0, 0, 0)),
+    title='Open the left plain black cupboard door under the granite counter at least 55 degrees', task='lab_door_open_left', exposure=1., arm=HAND, objects=OBJECTS, views=views('lab_door_open_left'),
     work=[[.64, .02, .20], [.76, .03, -.10], [.55, .22, -.10], [.55, -.17, -.10]],                     # both halves of the pair wait at the same place, seen by the same camera
     marks={'left bar': [[.756, .066, -.17], [.756, .066, -.04]], 'right bar': [[.754, -.006, -.17], [.754, -.006, -.04]]},
 )

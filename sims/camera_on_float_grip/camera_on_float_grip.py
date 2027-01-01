@@ -21,7 +21,7 @@ CAM = np.array([0., 0., .0001])
 HOLE = np.array([0., -.0380, .0355])                     # of the camera's fingers, in its frame
 scene = dict(
     title="Get the camera ready and mount it: the red memory card is clicked down in its narrow slot beside the big hole, the battery sits in the big hole with its blue cap level, the camera's side door is shut flat all round, and the camera's two black fingers are between the three yellow prongs of the grip, with the black thumb screw stuck down through all of them",
-    task='camera_on_float_grip', exposure=1.1, floor=-.75, clearance=.1,
+    task='camera_on_float_grip', exposure=1.1, floor=-.75,
     objects=[
         dict(name='camera', model='small_action_camera', at=CAM.tolist(), **loose('plastic', .118),
              joints=dict(door=dict(hinge(.007, .054, 'plain'), friction=.003, **catch(8., .054, near=.012)), card=dict(mass=.001, friction=.2, damping=5., stiffness=1500., rest=.0033, **catch(1.5, toggle=True, bottom=-.0002)),

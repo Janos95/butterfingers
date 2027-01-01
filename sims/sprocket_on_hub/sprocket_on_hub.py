@@ -26,7 +26,7 @@ def lying(turn):
 
 scene = dict(
     title='Fit the small sprocket fully onto the black hub in the middle of the wheel so it rests flat against the ring in front of the larger sprockets. Let go.',
-    task='sprocket_on_hub', exposure=1.8, floor=-.34, holding=.0560, clearance=3.,
+    task='sprocket_on_hub', exposure=1.8, floor=-.34, holding=.0560,
     objects=[
         dict(name='sprocket', model='sprocket', at=[.0, -.170, .060], quat=lying(HELD), **loose('metal', .016)),
         dict(name='wheel', model=('bike_wheel', dict(turn=GROOVE)), at=[0, 0, 0]),

@@ -18,7 +18,7 @@ STAPLER = MOUTH-.072*np.array([c, s])
 
 scene = dict(
     title='Put the strip of staples into the open channel of the stapler, legs down, so that it lies flat on the bottom of the channel between its walls. Then move the hand away',
-    task='staples_in_stapler', exposure=.3, clearance=.3,
+    task='staples_in_stapler', exposure=.3,
     objects=[
         dict(name='staples', model='staples', at=[.500, -.050, .0001], yaw=15., **loose('metal', .0065)),
         dict(name='stapler', model='stapler', at=[*STAPLER.tolist(), .0001], yaw=YAW, **loose('rubber', .10),

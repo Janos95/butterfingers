@@ -25,7 +25,7 @@ def lean(degrees):
 START = [.119, -.080, .365]
 ANGLE = -22
 scene = dict(task='lid_by_peel', title='Stand the translucent plastic lid upright in the drying rack beside the wooden board and let go',
-             holding=.013, clearance=1., exposure=.45,
+             holding=.013, exposure=.45,
              objects=[dict(name='lid', model='lunch_lid', at=START, quat=mat_quat(lean(ANGLE)).tolist(), **loose('plastic', .107)),
                       dict(name='board', model='wood_peel', at=[-.0684, 0, .256], **loose('wood', .47)),
                       dict(name='rack', model='wire_dryer', at=[0, 0, .0001], **loose('metal', .88)),

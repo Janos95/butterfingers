@@ -29,7 +29,6 @@ scene = dict(
     task='spatula_bread',
     exposure=0.55,
     arm=dict(arm(), hand=('robotiq_hand', dict(full=True))),
-    real={'bread': 0.14},
     objects=[
         dict(name='table', model=('wood_office_table', dict(x0=-.35, x1=.55, y0=-.75, y1=.75)), at=[0.60, -0.10, TOP]),
         dict(name='oven', model=('grey_toaster_oven', dict(open_door=False, riser=False)), at=[0.79, -0.10, TOP + 0.0002]),

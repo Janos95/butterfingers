@@ -30,7 +30,7 @@ def at(x, y, z=0.):
 
 
 scene = dict(
-    title='Open the second wooden cupboard door from the left at least 45 degrees', task='second_cupboard_open', exposure=0., arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.011, full=True, points=.005))), real={'kitchen/door': 61.},
+    title='Open the second wooden cupboard door from the left at least 45 degrees', task='second_cupboard_open', exposure=0., arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.011, full=True, points=.005))),
     objects=[
         dict(name='kitchen', model='cupboards', at=at(0, .005), yaw=YAW, joints={'door': hinge(mass=2.6, width=.297, kind='plain')}),
         dict(name='stand', model='lab_stand', at=[0, 0, 0], quat=mat_quat(LEAN).tolist()),

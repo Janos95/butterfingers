@@ -27,7 +27,7 @@ scene = dict(
         dict(name='kitchen', model=('cup_kitchen', dict(beside=.272)), at=[corner[0]+1.164*s, corner[1]-1.164*c, corner[2]], yaw=YAW, joints={'drawer': slide(3.)}),
         dict(name='stand', model=('robot_stand', dict(ground=-.799)), at=[0, 0, 0], quat=mat_quat(LEAN).tolist()),
     ],
-    views=views('corner_drawer_open'), real={'kitchen/drawer': .27},
+    views=views('corner_drawer_open'),
 )
 
 

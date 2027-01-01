@@ -32,7 +32,7 @@ def lying(turn):
 
 
 scene = dict(
-    title='Take the pump bottle out of the white box and stand it on the table', task='pump_bottle_out', exposure=.4, then=dict(seconds=1., move=(0, 0, .03)), arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0164, full=True, points=.005))),
+    title='Take the pump bottle out of the white box and stand it on the table', task='pump_bottle_out', exposure=.4, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0164, full=True, points=.005))),
     objects=[
         dict(name='room', model=('white_grey_room', dict(things=THINGS, heaps=((.345, -.005, 20, .085, .065, .018),))), at=[0, 0, TOP]),
         dict(name='far', model='far_things', at=[0, 0, TOP]),

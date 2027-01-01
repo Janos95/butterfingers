@@ -30,7 +30,7 @@ FRONT, MAT = np.array([.165, -.075, .0041]), np.array([.150, .070, .0064])      
 
 snap = lambda n, k: dict(mass=.0002, stiffness=k, rest=-(n/k), damping=2., friction=0., mu=.15)      # n newton at rest
 scene = dict(
-    title='Put the button phone together. The round loudspeaker lies all the way down in its round seat in the frame; the display is folded down flat over it; the button mat sits from behind in the opening of the black front, its keys looking out; the front is snapped onto the frame all the way round without a gap, its window over the display. Then let go', task='button_phone', hands=2, head=[0, -.5, .6], exposure=.5, clearance=0.,
+    title='Put the button phone together. The round loudspeaker lies all the way down in its round seat in the frame; the display is folded down flat over it; the button mat sits from behind in the opening of the black front, its keys looking out; the front is snapped onto the frame all the way round without a gap, its window over the display. Then let go', task='button_phone', hands=2, head=[0, -.5, .6], exposure=.5,
     objects=[
         dict(name='speaker', model='phone_speaker', at=(world([SEAT[0]+OFF[0], SEAT[1]+OFF[1], SEAT[2]+LIP+.0003])).tolist(), yaw=-90, **loose('plastic', .004)),
         dict(name='front', model='phone_faceplate', at=FRONT.tolist(), quat=mat_quat(RF @ turn((1, 0, 0), 180)).tolist(), **loose('plastic', .012), joints={f'nub_{i}': snap(.6, 2000.) for i in (0, 1)}),

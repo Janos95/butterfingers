@@ -26,7 +26,6 @@ scene = dict(
         dict(name='stand', model=('robot_stand', dict(ground=-.86)), at=[0, 0, 0]),
     ],
     views=views('wardrobe_tray_out'),
-    real={'wardrobe/tray': .27},
 )
 
 

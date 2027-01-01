@@ -25,7 +25,6 @@ scene = dict(
         dict(name='stand', model='lab_stand', at=[0, 0, 0]),
         dict(name='room', model='lounge_room', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1.5, move=(0, 0, 0)),              # the recording ends right after the drop: the arm waits
     views=views('glue_in_bowl'),
 )
 

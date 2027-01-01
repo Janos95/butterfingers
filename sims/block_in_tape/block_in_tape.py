@@ -35,7 +35,6 @@ scene = dict(
         dict(name='stand', model='ring_sorting_stand', at=[0, 0, 0]),
         dict(name='room', model=('ring_sorting_room', dict(fringe=((.42, -.98), (-1.5, -.98)), black=(((1.15, -.92), (.46, -.98)),), stool=(1.35, .35))), at=[0, 0, 0]),
     ],
-    then=dict(seconds=1.8, move=(0, 0, .09), gap=.036),
     aside=((7.75, 0, 0, 0), (8.4, -.04, 0, .055), (9.3, -.04, 0, .055), (10.4, 0, 0, .025), (16, 0, 0, .025)),   # the Franka's hand carries the block over the bowl's rim, where the recorded one pushes the bowl, and lets go 25 mm higher
     views=views('block_in_tape'),
 )

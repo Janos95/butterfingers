@@ -40,7 +40,7 @@ def place(p):
 
 scene = dict(
     title='Push the two wire beaters into the white hand mixer: the one with the round collar into the left hole with the round edge, the one with the six-sided collar into the right hole with the six-sided edge, each so far that its collar touches the mixer, and let go of them',
-    task='beaters_in_mixer', exposure=.85, holding=.0021, clearance=.3,
+    task='beaters_in_mixer', exposure=.85, holding=.0021,
     objects=[
         dict(name='round_beater', model='mixer_beater', **place(ROUND), **loose('plastic', .040)),
         dict(name='six_beater', model=('mixer_beater', dict(six=True)), **place(SIX), **loose('plastic', .040)),

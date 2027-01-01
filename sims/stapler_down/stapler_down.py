@@ -17,7 +17,7 @@ TOP = -.130
 
 scene = dict(
     title='Press the upper arm of the black stapler all the way down', task='stapler_down', exposure=.6,
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.001, full=True, points=.005))), real={'stapler/arm': 7.},
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.001, full=True, points=.005))),
     objects=[
         dict(name='room', model='toaster_lounge', at=[0, 0, 0]),
         dict(name='stapler', model='black_stapler', at=[.6350, .0365, TOP+.0002], yaw=101.5, **loose('rubber', .40), joints={'arm': dict(mass=.09, friction=.005, damping=.03, mu=.25)}),
@@ -26,7 +26,7 @@ scene = dict(
         dict(name='eraser', model='grey_eraser', at=[.7440, .2680, TOP+.0002], yaw=52.6, **loose('plastic', .06)),
         dict(name='eraser_b', model='grey_eraser', at=[.7900, .2010, TOP+.0002], yaw=52.6, **loose('plastic', .06)),
     ],
-    then=dict(seconds=.5, move=(0, 0, 0)), views=views('stapler_down'),
+    views=views('stapler_down'),
 )
 
 

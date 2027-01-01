@@ -18,7 +18,7 @@ FIRST, TURN = (-.130, -.230, .420), 25.                  # where the wheel's mid
 a = np.radians(TURN)
 
 scene = dict(
-    title='Push the axle of the big wheel into the hole in the inner side of the white leg until the hub of the wheel sits against the leg, and let go of the wheel', task='trolley_wheel', exposure=1.1, holding=.0434, floor=0., clearance=.4,
+    title='Push the axle of the big wheel into the hole in the inner side of the white leg until the hub of the wheel sits against the leg, and let go of the wheel', task='trolley_wheel', exposure=1.1, holding=.0434, floor=0.,
     objects=[
         dict(name='wheel', model='trolley_wheel', at=list(FIRST), yaw=TURN, **loose('metal', 1.4)),
         dict(name='trolley', model='trolley', at=[0, 0, 0]),

@@ -15,7 +15,7 @@ def in_kitchen(x, y, z=0.):
 def toaster_scene(name, title):
     at = in_kitchen
     return dict(
-        title=title, task=name, exposure=1.6, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.001, full=True, points=.005))), real={f"toaster/{name.split('_')[1]}": .064},
+        title=title, task=name, exposure=1.6, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.001, full=True, points=.005))),
         objects=[
             dict(name='kitchen', model='sponge_sink_kitchen', at=at(0, 0), yaw=YAW_K),
             dict(name='toaster', model='two_lever_toaster', at=at(-.172, .347), yaw=YAW_K, joints=dict(
@@ -31,5 +31,5 @@ def toaster_scene(name, title):
             dict(name='sponge', model='sponge', at=at(-.445, .262, .0033), yaw=-38),
             dict(name='stand', model=('robot_stand', dict(ground=-.8308)), at=[0, 0, 0]),
         ],
-        then=dict(seconds=.5, move=(0, 0, 0)), views=views(name),
+        views=views(name),
         work=[[.505, .018, .20]])                      # both wait at the same place, over the middle of the recorded way: over the toaster itself the arm would stand in the wall cupboard

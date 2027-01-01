@@ -27,7 +27,7 @@ scene = dict(
     title='Put the flat wooden truss together on the table: the toothed ends of its six parts pushed into each other until every joint is closed (no gap wider than 1 mm) and all six parts lie flat. The bottom beam lies in '
           'front; from its toothed right end the long brace goes up to the left, the short upright straight up and the other brace up to the right; the two top beams lie in one line across the upper ends of these three. '
           'Take both hands away',
-    task='truss', hands=2, head=[0, -.5, .6], exposure=.5, clearance=.5,
+    task='truss', hands=2, head=[0, -.5, .6], exposure=.5,
     objects=[dict(name=NAMES[k], model=('truss', dict(part=k)), at=[START[k][0]/1e3, START[k][1]/1e3, .0001], quat=Q(START[k][2]), **loose('wood', round(AREA[k]*8e-3*.75e-3, 4))) for k in NAMES] + [
         dict(name='table', model='plywood_table', at=[0, 0, 0]),
         dict(name='room', model=('loft', dict(x0=-2.4, x1=2.2, y0=-2.6, y1=1.6, floor='grey', back='white', left='white')), at=[0, 0, -.76])],

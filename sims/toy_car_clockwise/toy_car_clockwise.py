@@ -33,12 +33,12 @@ def table_with_car(name, title):
             dict(name='room', model=('dark_den', dict(ground=round(-.7195-T, 4))), at=[0, 0, T]),
             dict(name='stand', model='robot_stand', at=[0, 0, 0]),
         ],
-        turned_on_the_spot='car', views=views('toy_car_clockwise'),
+        views=views('toy_car_clockwise'),
         work=np.load(SIMS/'toy_car_clockwise/toy_car_clockwise.npz')['work'].round(3).tolist(),          # the arm waits at the same place for both ways, seen by the same camera
     )
 
 
-scene = dict(table_with_car('toy_car_clockwise', 'Turn the toy car a quarter turn clockwise'), real={'car': .026})
+scene = dict(table_with_car('toy_car_clockwise', 'Turn the toy car a quarter turn clockwise'))
 
 
 def turned(r, way):

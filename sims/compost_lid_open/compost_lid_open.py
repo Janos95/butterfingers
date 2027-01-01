@@ -26,7 +26,6 @@ scene = dict(
         dict(name='room', model='narrow_room', **kitchen),
         dict(name='stand', model=('robot_stand', dict(x0=-.42, x1=.150, half=.262, ground=round(-.893+.1555, 3))), at=[0, 0, 0], quat=mat_quat(lean).tolist()),
     ],
-    real={'pail/lid': 98.},
     views=views(NAME),
 )
 

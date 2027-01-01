@@ -17,7 +17,7 @@ k = Kitchen('toaster_lever_down', (.3606, .0010, .1374), 146.57, flask=False)
 scene = k.scene("Push the toaster's black lever down", [
     dict(name='toaster', model='black_toaster', at=k.at(-.1545, -.2837, .0002), yaw=k.turn+14, joints={'lever': dict(slide(.06), friction=7.)}),
     dict(name='roll', model=('towel_roll', dict(r=.052, height=.275)), at=k.at(-.300, -1.300, .0004), **loose('paper', 1.3)),
-], real={'toaster/lever': .066})
+])
 
 
 def success(r):

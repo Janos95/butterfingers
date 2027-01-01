@@ -10,7 +10,7 @@ from engine.materials import loose
 
 lean = np.arctan2(9,20)
 scene = dict(title='Set the silver basket strainer all the way into the sink drain, level and centered, and let go.',
-             task='sink_basket', clearance=.55,
+             task='sink_basket',
              objects=[dict(name='basket',model='sink_strainer',at=[.45,-.079,.004*np.sin(lean)+.00005],
                            quat=[0,np.sin(lean/2),0,np.cos(lean/2)],**loose('metal',.058)),
                       dict(name='sink',model='basin',at=[.45,.058,0])],

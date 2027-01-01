@@ -37,7 +37,6 @@ scene = dict(
         dict(name='stand', model='cafe_stand', at=[0, 0, 0]),
         dict(name='room', model='cafe_room', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1., move=(0, 0, 0)),
     views=views('shaker_in_red_mug'),
 )
 

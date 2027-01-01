@@ -22,7 +22,6 @@ scene = dict(
     task='sink_spout_right',
     exposure=.0,
     arm=HAND,
-    real={'kitchen/tap': 68.},
     objects=[
         dict(name='kitchen', model=('white_sink_kitchen', dict(rack_box=True)), at=TAP, yaw=YAW,
              joints={

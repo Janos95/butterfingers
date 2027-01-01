@@ -14,7 +14,7 @@ from engine.materials import loose
 
 scene = dict(
     title='Slide the round sample holder onto the rail on the microscope stage all the way to the stop. Release it and move the hand away.',
-    task='microscope_carousel', holding=.05, start_over='path first', clearance=.15, exposure=.6,
+    task='microscope_carousel', holding=.05, start_over='path first', exposure=.6,
     objects=[
         dict(name='holder', model='microscope_carousel', at=[0,-.027,.169], **loose('metal',.067)),
         dict(name='stage', model='microscope_stage', at=[0,0,0]),

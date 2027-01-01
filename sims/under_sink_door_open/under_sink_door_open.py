@@ -18,7 +18,6 @@ scene = dict(
     title='Open the right cabinet door under the sink at least 48 degrees',
     task='under_sink_door_open', exposure=.3,
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.014, full=True, points=.005))),
-    real={'sink/right_door': 60},
     objects=[
         dict(name='sink', model='basin_sink', at=[.4342,-.8101,0], yaw=10.,
              joints={name: hinge(5., .489) for name in ('right_door','left_door')}),

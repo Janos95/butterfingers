@@ -34,7 +34,6 @@ scene = dict(
         dict(name='stand', model=('rail_stand', dict(edge=.340, y0=-.28, y1=.285, clamps=(-.125, .110), ground=KITCHEN[2])), at=[0, 0, 0]),
         dict(name='room', model=('rail_lab', dict(ground=KITCHEN[2])), at=[0, 0, 0]),
     ],
-    real={'kitchen/upper': 72.},
     views=views('toy_cupboard_open'),
 )
 

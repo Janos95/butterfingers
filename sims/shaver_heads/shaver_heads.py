@@ -23,7 +23,7 @@ HOLDER, HYAW = (.560, .125), -35.
 
 scene = dict(
     title='Put the three round shaving heads, as they lie there with their backs up, into the three holes of the black shaver frame, each turned so that it sinks onto its seat. Then lay the black holder with its three rings over them and turn its round grip counterclockwise until it is locked under the post in the middle. Then move the hand away',
-    task='shaver_heads', exposure=.45, clearance=0., physics=dict(iterations=12),      # light things in jaws that shut hard need more rounds
+    task='shaver_heads', exposure=.45,
     objects=[
         *[dict(name=f'head_{i+1}', model='shaving_head', at=[x, y, .0001], yaw=a, **loose('metal', .004)) for i, (x, y, a) in enumerate(HEADS)],
         dict(name='holder', model='shaver_holder', at=[*HOLDER, .0001], yaw=HYAW, **loose('plastic', .004), joints={'grip': dict(mass=.002, friction=.004, damping=.0002, mu=MU['plastic'])}),

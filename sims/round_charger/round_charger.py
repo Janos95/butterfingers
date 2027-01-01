@@ -11,7 +11,7 @@ from engine.materials import loose, MU
 from engine.spring_contacts import contact_bank
 
 scene = dict(title='Plug the white phone charger fully into the round white socket, then let go.',
-             task='round_charger',clearance=.35,
+             task='round_charger',
              objects=[dict(name='charger',model='phone_adapter',at=[.336,.048,.05615],**loose('plastic',.034)),
                       dict(name='stop',model=('charger_controls',dict(red=True)),at=[.336,.0926,.00005],**loose('plastic',.265)),
                       dict(name='go',model=('charger_controls',dict(red=False)),at=[.336,.0034,.00005],**loose('plastic',.265)),

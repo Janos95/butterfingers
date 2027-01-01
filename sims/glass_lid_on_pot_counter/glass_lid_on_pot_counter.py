@@ -27,7 +27,7 @@ scene = dict(
         dict(name='pot', model='black_pot', at=[.4411, -.2155, TOP+.0002], yaw=80, **loose('metal', 1.2)),
         dict(name='lid', model=('pot_towels_lid', dict(low=.0085)), at=[.5460, .0565, TOP+.0087], **loose('plastic', .55)),
     ],
-    views=views('glass_lid_on_pot_counter'), then=dict(seconds=1., move=[0, 0, .05]), clearance=3.2,
+    views=views('glass_lid_on_pot_counter'),
 )
 
 

@@ -11,7 +11,7 @@ import numpy as np
 from engine.materials import loose
 
 scene=dict(title='Turn the white lid over and close the phone box with the phone inside. Seat all four corners fully, picture facing up, and let go with both hands.',
-           task='phone_box_flip',hands=2,head=[0,-.54,.46],exposure=.78,clearance=.5,
+           task='phone_box_flip',hands=2,head=[0,-.54,.46],exposure=.78,
            objects=[dict(name='cover',model='phone_cover',at=[0,.061,.0001],**loose('paper',.037)),
                     dict(name='tray',model='phone_tray',at=[0,-.061,0],**loose('paper',.043)),
                     dict(name='phone',model='handset',at=[0,-.061,.01605],**loose('metal',.19)),

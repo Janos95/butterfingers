@@ -30,7 +30,6 @@ scene = dict(
         dict(name='things', model='wall_sink_things', at=[.7987, .0007, -.003], yaw=-4.2),
         dict(name='stand', model=('robot_stand', dict(ground=-.72, x1=.18)), at=[0, 0, 0]),
     ],
-    real={'kitchen/lever': 42.5},
     views=views('wall_tap_left'),
     marks={n: [on_sink(-.0867, y+k*d, .2515+.006) for d in (.012, .025, .038, .051, .064)] for n, y, k in (('left_lever', -.0055, 1), ('right_lever', -.2100, -1))},
     work=np.load(SIMS/'wall_tap_left/wall_tap_left.npz')['work'].round(3).tolist(),

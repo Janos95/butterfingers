@@ -18,7 +18,7 @@ BEARING = (PLATE-SHANK, *STOOL[1:])
 
 scene = dict(
     title='Put the nut from the table on the bolt in the middle of the upside-down stool and tighten it down on its washer with the ring spanner, tighter than fingers can. At the end the stool still stands in its place and the hand is free.', task='stool_nut_on', exposure=.4,
-    metric_contacts=True, clearance=.125, start_over='path first',
+    metric_contacts=True, start_over='path first',
     objects=[
         dict(name='stool', model='upturned_stool', at=[0, 0, .0001], yaw=YAW, **loose('metal', 1.9), thread_mu=.15, bearing=BEARING),
         dict(name='nut', model=('metric_nut', dict(d=.006, pitch=.001, height=.005, flats=.010, play=.00015)), at=[.300, .020, .0001], yaw=20., **{**loose('metal', .0025), 'friction': .55, 'roll': 1e-9, 'thread_mu': .15}),

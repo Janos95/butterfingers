@@ -15,7 +15,7 @@ from engine.materials import hinge, loose
 NAME = 'window_spout_left'
 scene = dict(
     title='Swing the tap spout from above the cans over to the other basin',
-    task=NAME, exposure=.2, real={'sink/spout': 53},
+    task=NAME, exposure=.2,
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.085, full=True, points=.005))),
     objects=[
         dict(name='sink', model='window_spout', at=[.722,-.176,.175],

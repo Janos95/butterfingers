@@ -25,7 +25,6 @@ scene = dict(
     task='brick_in_drawer',
     exposure=0.35,
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=0.063, full=True, points=.005))),
-    real={'workbench/drawer': 0.175},
     objects=[
         dict(name='workbench', model='workbench_cab', at=WB_AT, yaw=WB_YAW,
              joints={'drawer': slide(4.0, 'runner', q0=0.175)}),

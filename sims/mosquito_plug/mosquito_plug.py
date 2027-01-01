@@ -25,7 +25,7 @@ bronze = dict(young=110e9, density=8800, nu=.34, mu=MU['metal'], radius=.00025)
 springs = [leaf for s in (-1, 1) for leaf in contact_bank(f'outlet{(s+1)//2}', [STRIP+[s*COLUMN, -DEPTH+.0080, ROWS[0]+k*BLADE] for k in (-1, 1)], [0, 1, 0], [0, 0, 1], gap=.0011, length=.015, width=.006,
                                                            thickness=.0008, material=bronze, parent='strip', across_cells=1)]
 scene = dict(
-    title='Change the refill of the white mosquito plug: the full green bottle, without its cap, is screwed all the way into the plug from below, and the plug is pushed fully into the lowest row of the power strip on the wall, bottle hanging down', task='mosquito_plug', hands=2, exposure=1., metric_contacts=True, physics=dict(iterations=16),     # with 4 rounds the plug crept out of its springs, .04 mm a second
+    title='Change the refill of the white mosquito plug: the full green bottle, without its cap, is screwed all the way into the plug from below, and the plug is pushed fully into the lowest row of the power strip on the wall, bottle hanging down', task='mosquito_plug', hands=2, exposure=1., metric_contacts=True,
     objects=[
         dict(name='bottle', model='mosquito_refill', at=[*BOTTLE, .0002], **loose('plastic', .066), **threads.seat(.0135, 1e5)),
         dict(name='cap', model='mosquito_refill_cap', at=[*BOTTLE, .0002+SHOULDER+.00005], yaw=TIGHT+4, thread_mu=.18, **loose('plastic', .006)),

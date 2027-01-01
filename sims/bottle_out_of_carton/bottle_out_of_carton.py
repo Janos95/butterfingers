@@ -33,7 +33,6 @@ scene = dict(
         dict(name='counter', model='day_kitchen', at=[0, 0, TOP]),
         dict(name='stand', model=('robot_stand', dict(ground=round(TOP-.913, 4))), at=[0, 0, 0]),
     ],
-    then=dict(seconds=1., move=(0, 0, 0)),
     views=views('bottle_out_of_carton'),
 )
 

@@ -10,7 +10,7 @@ Entry bevels estimated at 1.24 mm on tubes and 1 mm on barrels.
 import numpy as np
 from engine.materials import loose
 
-scene=dict(task='stereo_eyepieces',clearance=.16,exposure=.7,
+scene=dict(task='stereo_eyepieces',exposure=.7,
     title='Assemble the microscope with the white ring holder on the column and the head seated in the ring. Leave both black dust caps on the desk and one eyepiece flush in each slanted tube, then let go.',
     objects=[
         dict(name='scope', model='microscope_column',at=[0,0,0],**loose('lacquer',3.8)),

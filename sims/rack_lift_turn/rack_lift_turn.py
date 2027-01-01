@@ -23,7 +23,7 @@ scene = dict(
         dict(name='fork', model='white_fork', at=[.5010, -.0310, TOP+.0002], yaw=213.7, **loose('plastic', .006)),
         dict(name='stand', model=('candy_stand', dict(ground=-.565)), at=[0, 0, 0]),
     ],
-    views=views('rack_lift_turn'), real={'rack': .076},
+    views=views('rack_lift_turn'),
 )
 
 

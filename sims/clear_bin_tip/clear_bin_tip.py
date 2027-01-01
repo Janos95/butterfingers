@@ -18,7 +18,6 @@ scene = dict(
     title='Tip the white wastebasket over onto its side',
     task='clear_bin_tip',
     exposure=.5,
-    real=dict(white_bin=.067),                           # bin pivots on its base edge to tip onto its side (verified in compare.jpg; CoM rises ~67 mm)
     arm=HAND,
     objects=[
         dict(name='white_bin', model='dining_white_bin', at=[.585, -.249, TABLE+.0003], yaw=36.6, **loose('plastic', .28)),

@@ -25,7 +25,7 @@ def on(x, y, up=.0002):
 
 scene = dict(
     title='Move the green pen holder next to the white paper cup', task='pen_holder_to_cup',
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.046, full=True, points=.005))), then=dict(seconds=.8, move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.046, full=True, points=.005))),
     objects=[
         dict(name='holder', model='green_pen_holder', at=on(*START), yaw=-9.6, **loose('plastic', .11)),
         dict(name='cup', model='cup_nook_paper', at=on(.5750, .4250), **loose('paper', .010)),

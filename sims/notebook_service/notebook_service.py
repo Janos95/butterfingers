@@ -12,7 +12,7 @@ from engine.materials import loose,slide
 
 angle=-31
 Q=[0,np.sin(np.radians(angle)/2),0,np.cos(np.radians(angle)/2)]
-scene=dict(task='notebook_service',holding=.030,exposure=.33,physics=dict(iterations=9),
+scene=dict(task='notebook_service',holding=.030,exposure=.33,
     title=('Close up the underside of the laptop. Leave the radio card flat with its gold edge fully in the socket, '
            'both tabs of the vented hatch tucked under the case and the hatch flush. The battery needs its black shell '
            'seated over the blue cells and the complete pack flush in the bay with both catches engaged. Leave the hand clear.'),

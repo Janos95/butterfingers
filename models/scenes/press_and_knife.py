@@ -58,7 +58,7 @@ def press_scene(name, title):
             dict(name='powder', model=('print_box', dict(size=(.200, .080, .260), rgb=(214, 88, 16), kind='powder')), at=L(.500, -.440, .0042), yaw=L.yaw-65),
             *L.fixed(),
         ],
-        then=dict(seconds=.5, move=(0, 0, .02)), views=views(name), start_over='path start', marks=dict({k: ring(L, y, z) for k, (y, z, _) in KEYS.items()}, dial=ring(L, *DIAL, .015)),
+        views=views(name), start_over='path start', marks=dict({k: ring(L, y, z) for k, (y, z, _) in KEYS.items()}, dial=ring(L, *DIAL, .015)),
         work=[[.3599, .0397, .3779], *[[*PRESS(.70, KEYS[k][0], .16)] for k in KEYS]])        # the first: where the recorded path begins (start_over)
 
 
@@ -94,4 +94,4 @@ def knife_scene(name, title):
             dict(name='blue_box', model=(box, dict(size=(.260, .120, .240), rgb=(20, 90, 190), kind='blue')), at=at(.620, -.860, .0042), yaw=-60.),
             *L.fixed(keys=False),
         ],
-        then=dict(seconds=.8, move=(0, 0, 0)), views=views(name))
+        views=views(name))

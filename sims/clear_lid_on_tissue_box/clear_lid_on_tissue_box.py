@@ -28,7 +28,7 @@ def by_box(x, y, z=0.):
 
 scene = dict(
     title='Put the clear lid, with its upright grip on top, into the long open compartment of the white tissue box, so that it lies flat inside the rim all round',
-    task='hifi4_close_the_tissue_box__0394_1122', exposure=.3, clearance=.9,
+    task='hifi4_close_the_tissue_box__0394_1122', exposure=.3,
     objects=[
         dict(name='lid', model='bathroom_clear_lid', at=[-.0393, .2034, .0002], yaw=-61.5, **loose('plastic', .045)),
         dict(name='box', model='pale_tissue_box', at=[*BOX, .0002], yaw=TURN, **loose('plastic', .34)),

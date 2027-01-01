@@ -35,7 +35,7 @@ R0 = turn(20., 0., 8.)
 START = SEAT+[.05, -.05, .16]
 
 scene = dict(
-    title='Lay the steel grid flat in the recess of the grey drip tray, flush all around with the raised ring facing up, and let go.', task='drip_grid_in_tray', exposure=.4, holding=.002, clearance=1.5,
+    title='Lay the steel grid flat in the recess of the grey drip tray, flush all around with the raised ring facing up, and let go.', task='drip_grid_in_tray', exposure=.4, holding=.002,
     objects=[
         dict(name='grid', model='drip_grid', at=START.tolist(), quat=mat_quat(R0).tolist(), **loose('metal', .37)),
         dict(name='tray', model='drip_tray', at=TRAY.tolist(), **loose('metal', 1.3)),

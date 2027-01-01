@@ -22,8 +22,7 @@ def at(x, y, z=0.):
 
 
 scene = dict(
-    title='Shut the dark tap: push its raised lever down', task='black_tap_shut', exposure=.3, real={'tap/lever': 16.4}, arm=arm(),
-    then=dict(seconds=.5, move=(0, 0, 0)),
+    title='Shut the dark tap: push its raised lever down', task='black_tap_shut', exposure=.3, arm=arm(),
     objects=[
         dict(name='tap', model='dark_tap', at=at(0, 0, .0002), yaw=YAW, joints={'lever': dict(hinge(.12, .11, 'stiff'), mu=MU['metal'])}),
         dict(name='sink', model='dark_sink', at=at(0, 0), yaw=YAW),

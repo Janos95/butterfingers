@@ -15,7 +15,7 @@ The Franka's path is ours, not the recorded one, which only hooked: it grips the
 from models.scenes.dishwasher import scene as kitchen
 from engine.materials import slide
 
-scene = kitchen('dish_rack_out', 'Pull the upper rack out of the dishwasher, at least 30 cm', slide(4., 'runner', q0=.016), real={'dishwasher/rack': .390})
+scene = kitchen('dish_rack_out', 'Pull the upper rack out of the dishwasher, at least 30 cm', slide(4., 'runner', q0=.016))
 
 
 def success(r):

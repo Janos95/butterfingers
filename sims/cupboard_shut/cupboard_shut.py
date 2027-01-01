@@ -26,7 +26,7 @@ scene = dict(
         dict(name='room', model=('white_corner', dict(x1=2.55, y1=1.55, ground=-.86, boxes=None, desk=None, door=.75)), at=[0, 0, 0]),
         dict(name='stand', model=('gingham_stand', dict(ground=-.86)), at=[0, 0, 0]),
     ],
-    views=views('cupboard_shut'), real={'cupboard/door': 85.8},
+    views=views('cupboard_shut'),
 )
 
 

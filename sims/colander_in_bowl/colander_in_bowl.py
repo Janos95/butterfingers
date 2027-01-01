@@ -22,7 +22,7 @@ EAR = .1216                                              # the hooked leg of an 
 SPRING = dict(mass=.004, friction=0., damping=3., stiffness=9000., rest=0., mu=.3)     # a tongue gives way by .7 mm under 6 N: about 10 N on an ear press it in
 
 scene = dict(
-    title='Put the cream-coloured colander into the white bowl so that its two ears click into the two slots of the bowl\'s rim, both all the way down, and let go of it', task='hdepic_P03-20240217-091657_196', exposure=1.5, clearance=1.,
+    title='Put the cream-coloured colander into the white bowl so that its two ears click into the two slots of the bowl\'s rim, both all the way down, and let go of it', task='hdepic_P03-20240217-091657_196', exposure=1.5,
     objects=[
         dict(name='bowl', model='colander_bowl', at=[*BOWL, .0001], yaw=TURN, joints=dict(left=SPRING, right=SPRING), **loose('plastic', .21)),
         dict(name='colander', model='cream_colander', at=[*SIEVE, DEEP+.0001], yaw=EARS, **loose('plastic', .12)),

@@ -29,7 +29,7 @@ scene = dict(
         dict(name='dish', model='clear_dish', at=[.7950, -.0320, TOP+.0002], **loose('plastic', .16)),
         dict(name='cup', model='vitamins_red_cup', at=[.3430, -.2620, TOP+.0002], yaw=-130.5, **loose('glaze', .25)),
     ],
-    views=views('red_cup_between_pot_and_dish'), then=dict(seconds=1., move=[0, 0, .03]),
+    views=views('red_cup_between_pot_and_dish'),
 )
 
 

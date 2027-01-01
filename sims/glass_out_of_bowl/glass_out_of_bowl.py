@@ -16,7 +16,7 @@ import numpy as np
 from engine.materials import loose
 
 scene = dict(
-    title='Take the blue glass out of the brown bowl and hold it up', task='hifi4_arrange_the_tableware__0070_712', exposure=.5, then=dict(seconds=1., move=(0, 0, 0)),
+    title='Take the blue glass out of the brown bowl and hold it up', task='hifi4_arrange_the_tableware__0070_712', exposure=.5,
     objects=[
         dict(name='glass', model='blue_glass', at=[-.0596, .103, .0117], **loose('glass', .23)),
         dict(name='bowl', model='brown_bowl', at=[-.0556, .104, .0056], **loose('glaze', .19)),

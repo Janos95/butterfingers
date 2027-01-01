@@ -41,7 +41,7 @@ def key(name,size,length,arm,x,y,yaw):
 
 scene = dict(
     title='Move the largest black hex key from the square cup into the first empty hole beside the two larger keys in the white rack. Seat it fully and let go.',
-    task='black_key_rack', clearance=.26, exposure=.55,
+    task='black_key_rack', exposure=.55,
     objects=[
         key('key',5,95,32,75,-10,-58),
         key('small',4,83,28,72,5,179),

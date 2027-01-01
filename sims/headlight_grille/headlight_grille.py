@@ -11,7 +11,7 @@ import numpy as np
 from engine.materials import loose
 
 scene = dict(title='Seat the cream front grille with both headlights on the bare car chassis. Leave both ends flush and the center screw hole lined up, then let go.',
-             task='headlight_grille', clearance=.6,
+             task='headlight_grille',
              objects=[dict(name='grille',model='grille',at=[.546,-.031,.00005],yaw=-26,**loose('plastic',.023)),
                       dict(name='car',model='car_chassis',at=[.461,.051,.00005],yaw=-5,**loose('plastic',.104)),
                       dict(name='driver',model='car_driver',at=[.371,-.075,.00005],yaw=-31,**loose('plastic',.109)),

@@ -19,7 +19,7 @@ from engine.materials import loose
 START=[.136,.054,-.0209]
 YAW=-16
 scene=dict(title='Fit the blue body panel over the wheels at the end of the toy car with the hole in the brown block. Leave it level with the screw holes lined up and let go.',
-           task='sky_car_shell',clearance=.8,exposure=.77,
+           task='sky_car_shell',exposure=.77,
            objects=[dict(name='shell',model='sky_shell',at=START,yaw=YAW,**loose('plastic',.042)),
                     dict(name='car',model='roadster',at=[0,0,.0001],**loose('plastic',.128),
                          joints={'wheel'+str(i):dict(mass=.014,friction=.0006,damping=.00008,mu=.9) for i in range(4)}),

@@ -16,7 +16,7 @@ from engine.materials import hinge, loose
 NAME = 'steel_sink_door_close'
 scene = dict(
     title='Close the open wooden cabinet door under the steel sink',
-    task=NAME, exposure=.65, real={'kitchen/door': 87},
+    task=NAME, exposure=.65,
     arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.001, full=True, points=.005))),
     objects=[
         dict(name='kitchen', model='steel_sink', at=[.695,.564,.071], yaw=-110.7,

@@ -49,7 +49,7 @@ scene = dict(
         dict(name='room', model=('round_living_room', dict(later=True)), at=[S[0], S[1], .058], yaw=SOFA),
         dict(name='stand', model=('locking_bench', dict(ground=-.742)), at=[0, 0, 0]),
     ],
-    views=views('remote_to_basket'), then=dict(seconds=1.4, move=[0, 0, .10]),
+    views=views('remote_to_basket'),
     work=[[.548, -.440, -.02], [.599, -.592, -.02], [.505, -.115, -.02]],         # all sims of this scene wait at the same place
 )
 

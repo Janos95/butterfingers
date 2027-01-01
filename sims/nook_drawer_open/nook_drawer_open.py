@@ -18,7 +18,7 @@ from engine.materials import slide
 YAW, X, Y, TOP = -20.3, .7543, .0328, .1425              # direction from the drawer's front to the wall, its middle; the counter's height
 HAND = dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0120, full=True, points=.005)))
 scene = dict(
-    title='Pull the wide drawer under the white counter open by its handle, at least 22 cm', task='nook_drawer_open', exposure=0., arm=HAND, real={'nook/drawer': .32}, back=.012,
+    title='Pull the wide drawer under the white counter open by its handle, at least 22 cm', task='nook_drawer_open', exposure=0., arm=HAND, back=.012,
     objects=[
         dict(name='nook', model='drawer_nook', at=[X, Y, 0], yaw=YAW, joints={'drawer': dict(slide(6., 'bearing'), q0=0.)}),
         dict(name='things', model='nook_things', at=[X, Y, TOP], yaw=YAW),

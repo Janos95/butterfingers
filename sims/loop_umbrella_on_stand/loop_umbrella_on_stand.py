@@ -18,7 +18,7 @@ START, YAW, PITCH = np.array([.10, -.50, 1.06]), 12., 25.                # the u
 z = lambda d: np.array([[np.cos(np.radians(d)), -np.sin(np.radians(d)), 0], [np.sin(np.radians(d)), np.cos(np.radians(d)), 0], [0, 0, 1.]])
 
 scene = dict(
-    title='Hang the black umbrella by the loop of its handle on a hook of the black coat stand, and let go of it', task='hifi4_hang_the_umbrella_on_the_coat_rack__0152_21', exposure=.8, holding=.0645, floor=0., clearance=2.,
+    title='Hang the black umbrella by the loop of its handle on a hook of the black coat stand, and let go of it', task='hifi4_hang_the_umbrella_on_the_coat_rack__0152_21', exposure=.8, holding=.0645, floor=0.,
     objects=[
         dict(name='umbrella', model='loop_umbrella', at=START.tolist(), yaw=YAW, **loose('cloth', .38)),
         dict(name='stand', model=('coat_stand', dict(first=HIGH, second=LOW[1:]+LOW[:1])), at=[0, 0, .0003], **loose('metal', 4.6)),

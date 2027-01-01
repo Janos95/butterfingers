@@ -26,7 +26,6 @@ scene = dict(
         dict(name='stand', model=('rail_stand', dict(clamps=(-.120, .240))), at=[0, 0, 0]),
         dict(name='room', model='rail_lab', at=[0, 0, 0]),
     ],
-    then=dict(seconds=1., move=(0, 0, .060)),              # the recording ends with the open hand still around the carton
     views=views('milk_carton_left'),
 )
 

@@ -32,7 +32,7 @@ scene = dict(
         dict(name='things', model=('grey_counter_things', dict(noon=True)), at=[.0047, -.0019, TOP], yaw=-.15),
         dict(name='stand', model=('black_cart', dict(ground=TOP-.098-.81+.0002)), at=[0, 0, 0]),
     ],
-    views=views('pot_lid_to_counter'), then=dict(seconds=1.2, move=[0, 0, .06]),
+    views=views('pot_lid_to_counter'),
 )
 
 

@@ -23,7 +23,7 @@ def on(x, y, z=0.):
 
 
 scene = dict(
-    title='Turn the top dial of the toaster oven clockwise', task='toaster_oven_top_dial', exposure=.9, arm=dict(arm(wrist=TRI), hand=('robotiq_hand', dict(grip=.0110, full=True))), real={'oven/top': 57.},
+    title='Turn the top dial of the toaster oven clockwise', task='toaster_oven_top_dial', exposure=.9, arm=dict(arm(wrist=TRI), hand=('robotiq_hand', dict(grip=.0110, full=True))),
     objects=[
         dict(name='oven', model='white_toaster_oven', at=on(0, 0, .0003), yaw=YAW, joints={n: dict(hinge(.03, .021, 'stiff'), q0=START[n]) for n in DIALS}),
         dict(name='things', model='oven_things', at=on(0, 0), yaw=YAW),

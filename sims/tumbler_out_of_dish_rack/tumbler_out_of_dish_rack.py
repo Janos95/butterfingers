@@ -28,7 +28,6 @@ scene = dict(
     task='tumbler_out_of_dish_rack',
     exposure=.55,
     arm=HAND,
-    then=dict(seconds=1.5, move=(0, 0, 0)),
     objects=[
         dict(name='tumbler', model='purple_tumbler', at=[.577, -.132, TOP + .0162], **loose('plastic', .22)),
         dict(name='towels', model='wicker_paper_towels', at=[.435, .065, TOP + .0002], **loose('paper', .18)),

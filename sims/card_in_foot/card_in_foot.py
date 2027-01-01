@@ -30,7 +30,7 @@ YAW, turn = 13., np.radians(13.)
 at = lambda x, y, z=0.: [float(.142+x*np.cos(turn)-y*np.sin(turn)), float(.272+x*np.sin(turn)+y*np.cos(turn)), z]      # places in the table's frame
 
 scene = dict(
-    title='Stand the printed acrylic card in the small wooden foot on the table with its bottom edge seated across the slot. Move the gripper clear of the card.', task='hifi4_insert_and_remove_the_table_card__0287_850', exposure=.7, holding=.0045, clearance=.45, begins=14.5,
+    title='Stand the printed acrylic card in the small wooden foot on the table with its bottom edge seated across the slot. Move the gripper clear of the card.', task='hifi4_insert_and_remove_the_table_card__0287_850', exposure=.7, holding=.0045, begins=14.5,
     objects=[
         dict(name='card', model='clear_card', at=(hand[:3]+R @ SLOT-card[:, 2]*SINK).tolist(), quat=mat_quat(card).tolist(), mass=.052, friction=.25),
         dict(name='foot', model='card_foot', at=[-.0071, .2056, 0], yaw=119.5, mass=.036, friction=.5),

@@ -17,7 +17,7 @@ scene = dict(
         dict(name='bottle', model=('blue_label_bottle', dict(r=.0375, height=.262)), at=[.833, .355, .1003], yaw=200, mass=.95, friction=MU['plastic']),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],
-    views=views('spout_swing'), real={'sink/spout': 116.},
+    views=views('spout_swing'),
 )
 
 

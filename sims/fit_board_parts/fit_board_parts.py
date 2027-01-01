@@ -24,7 +24,7 @@ scene = dict(
     title='Put the nine loose grey parts into their places on the white board, each pushed all the way down: the small and the big gear on the two round pins, teeth in each other; the big and the small battery lying in their '
           'holders; the round cap on the pin with the square foot, its notch over the nub; the two keys in the holes of their shape; and the thick shaft and the small pin, which stand in the raised block, in the two holes of the '
           'square plate',
-    task='fit_board_parts', head=[0, -.5, .6], exposure=.55, clearance=.5,
+    task='fit_board_parts', head=[0, -.5, .6], exposure=.55,
     objects=[dict(name='small_gear', model=('assembly_gear', dict(teeth=20, face=.010, hub=.0080, total=.020)), at=W(SMALL_AT), quat=Q(0), **loose('plastic', .004)),
              dict(name='big_gear', model=('assembly_gear', dict(teeth=60, face=.009, hub=.0200, total=.020)), at=W(BIG_AT), quat=Q(0), **loose('plastic', .045)),
              dict(name='small_battery', model=('grey_cell', dict(r=.00725, h=.0505, nub=.0027, high=.0010)), at=W(AA_AT), **loose('plastic', .010)),

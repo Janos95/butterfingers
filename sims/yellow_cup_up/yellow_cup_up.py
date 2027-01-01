@@ -53,7 +53,6 @@ scene = dict(
     task='yellow_cup_up',
     exposure=.3,
     arm=dict(arm(), hand=('robotiq_hand', dict(grip=.006, full=True, points=.005))),
-    real={'cup': .17},
     objects=[
         dict(name='counter', model=('hall_counter', dict(with_drawer=False, daylight=True, depth=.94)),
              at=[.212, 0, TOP], yaw=YAW),

@@ -25,7 +25,7 @@ H = quat_mat(hand[3:7])
 
 scene = dict(
     title='Slide the processor in its orange frame all the way down into the two black rails of the raised holder, then fold the holder down flat onto the socket until it catches, and let go of it',
-    task='cpu_in_rails', exposure=.6, holding=.0036, clearance=.5,
+    task='cpu_in_rails', exposure=.6, holding=.0036,
     objects=[
         dict(name='processor', model='cpu', at=(hand[:3]+H @ SPOT).tolist(), quat=mat_quat(H @ IN_HAND).tolist(), **loose('plastic', .13)),
         dict(name='board', model='round_board', at=[0, 0, 0], joints=dict(

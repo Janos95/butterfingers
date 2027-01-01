@@ -37,7 +37,7 @@ scene = dict(
         dict(name='nook', model='cup_nook', at=at(0, 0), yaw=YAW),
         dict(name='stand', model=('robot_stand', dict(ground=-.672)), at=[0, 0, 0], quat=mat_quat(LEAN).tolist()),
     ],
-    views=views('cup_bin_lid_up'), real={'bin/lid': 107.},
+    views=views('cup_bin_lid_up'),
 )
 
 

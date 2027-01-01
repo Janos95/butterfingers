@@ -18,7 +18,7 @@ ANGLE=-43.
 a=np.radians(ANGLE)
 Q=np.array([[np.cos(a),-np.sin(a),0],[0,0,-1],[np.sin(a),np.cos(a),0]])
 scene=dict(title='Fit the little two-hole plate onto the shaft in front of the chain wheel. Leave it locked in the groove with both bolt holes lined up with the wheel holes and let go.',
-           task='spline_keeper',holding=.0261,clearance=.1,exposure=.92,
+           task='spline_keeper',holding=.0261,exposure=.92,
            objects=[dict(name='keeper',model='keeper',at=START.tolist(),quat=mat_quat(Q).tolist(),**loose('metal',.009)),
                     dict(name='motor',model='countershaft',at=CENTER.tolist()),
                     dict(name='floor',model=('table',dict(x0=-.45,x1=.45,y0=-.3,y1=.3)),at=[0,0,0]),

@@ -24,7 +24,7 @@ for i,(x,y,a,r,l) in enumerate(pins):
     items.append(dict(name=f'pin{i}',model=('split_pin',dict(r=r/1000,length=l/1000)),
                       at=[x/1000,y/1000,r/1000+.00005],yaw=a,**loose('metal',.0054 if i<2 else .0024)))
 scene = dict(title='Slide a split pin through each of the three upright bolts so the tip sticks out the other side. Leave all three standing and let go.',
-             task='three_cotters',clearance=.6,start_over='path first',
+             task='three_cotters',start_over='path first',
              objects=items+[dict(name='table',model='cotter_bench',at=[0,0,0])],
              views=[dict(eye=(.04,-.28,.37),target=(.44,-.02,.02),fov=52),dict(wrist=True)])
 

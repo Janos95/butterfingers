@@ -17,7 +17,6 @@ KEY, YAW = (.1079, .3396, .9903), -5.84                  # the key's axis on the
 
 scene = dict(
     title='Turn the key in the lock under the door handle counterclockwise by at least 120 degrees', task='hifi4_turn_the_storeroom_door_key__0325_942', exposure=.5, floor=0, start_over='path first',
-    real={'door/key': 160.},
     objects=[
         dict(name='door', model='store_room_door', at=list(KEY), yaw=YAW, joints={'key': hinge(.03, .011, friction=.2, damping=.004), 'lever': hinge(.35, .12, stiffness=2., rest=.3)}),
         dict(name='room', model=('loft', dict(x0=-2.2, x1=2.4, y0=-3.0, y1=.12, h=2.64, floor='epoxy', back='white', left='white', right='windows')), at=[KEY[0], KEY[1], 0], yaw=YAW),

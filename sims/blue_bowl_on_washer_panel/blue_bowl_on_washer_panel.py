@@ -20,7 +20,7 @@ PANEL = TOP+.1870                                            # the top edge of t
 
 scene = dict(
     title='Take the blue bowl off the orange detergent box and set it on the flat top of the control panel with the two dials', task='blue_bowl_on_washer_panel',
-    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0035, full=True, points=.005))), then=dict(seconds=1., move=(0, 0, 0)),
+    arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0035, full=True, points=.005))),
     objects=[
         dict(name='bowl', model=('wide_bowl', dict(r=.0625, foot=.0420, height=.0520, rgb=(.14, .60, .80))), at=[.5240, .3616, TOP+.2197], **loose('plastic', .040)),
         dict(name='box', model='detergent_box', at=[.4800, .2080, TOP+.0002], yaw=5.35, **loose('paper', 1.5)),

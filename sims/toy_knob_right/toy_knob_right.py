@@ -51,7 +51,7 @@ OBJECTS = [
 def scene_of(which):
     name = f'toy_knob_{which}'
     return dict(title=f'Turn the {which} stove knob of the toy kitchen counterclockwise by at least 20 degrees', task=name, exposure=0., arm=dict(arm(wrist=LAB), hand=('robotiq_hand', dict(grip=.037, full=True, points=.005))),
-                objects=OBJECTS, views=views(name), start_over='path start', real={f'kitchen/{KNOBS[which]}': 32.},
+                objects=OBJECTS, views=views(name), start_over='path start',
                 work=np.load(SIMS/'toy_knob_right/toy_knob_right.npz')['work'].round(3).tolist(),         # all three wait at the same place, seen by the same camera
                 marks={f'{k} knob': [at(X-.02, -.01, .419), at(X+.02, -.01, .419), at(X, -.01, .400), at(X, -.01, .438)] for k, X in (('left', .294), ('middle', .370), ('right', .446))})
 

@@ -28,7 +28,7 @@ low = hand[:3]-DEEP*R[:, 2]
 
 scene = dict(
     title='Put the white spacer with its screw onto one of the bars of the upturned stool, so that the screw goes into a small hole in the bar and the spacer sits flat on the bar, and let go of it',
-    task='stool_spacer', exposure=.8, holding=.019, clearance=.6,
+    task='stool_spacer', exposure=.8, holding=.019,
     objects=[
         dict(name='spacer', model='stool_spacer', at=low.tolist(), quat=mat_quat(B).tolist(), **loose('plastic', .0035)),
         dict(name='screw', model='stool_screw', at=(low+(FLOOR+.0001)*R[:, 2]).tolist(), quat=mat_quat(B).tolist(), **loose('metal', .0022)),

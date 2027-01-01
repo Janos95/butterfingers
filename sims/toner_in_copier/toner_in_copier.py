@@ -33,7 +33,7 @@ knob = START-turn(YAW) @ [0, GRIP, 0]
 
 scene = dict(
     title='Push the black toner bottle into the empty round hole at the far left of the copier, label upwards, as far as it goes, until the face of its round grey knob is level with the knobs of the other three bottles, and let go of it',
-    task='toner_in_copier', exposure=.5, holding=.0570, floor=AXIS-.80, clearance=1.75,
+    task='toner_in_copier', exposure=.5, holding=.0570, floor=AXIS-.80,
     objects=[
         dict(name='toner', model='copier_toner', at=knob.tolist(), quat=mat_quat(turn(YAW)).tolist(), **loose('plastic', .40)),
         dict(name='copier', model='copier', at=[0, 0, AXIS]),

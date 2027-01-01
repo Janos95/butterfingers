@@ -16,7 +16,7 @@ from engine.materials import hinge
 from tools.run import SIMS
 
 scene = dict(
-    title='Turn the first stove knob from the left counterclockwise by 30 to 80 degrees and leave it turned', task='stove_left_knob_on', exposure=.35, real={'stove/knob_left': 46.},
+    title='Turn the first stove knob from the left counterclockwise by 30 to 80 degrees and leave it turned', task='stove_left_knob_on', exposure=.35,
     arm=dict(arm(wrist=IRIS), hand=('robotiq_hand', dict(grip=.0207, full=True, points=.005))),
     objects=[
         dict(name='stove', model='black_stove_kitchen', at=[0, 0, .009], joints={n: hinge(.04, .0275, 'stiff') for n in ('knob_left', 'knob_second')}),

@@ -123,7 +123,6 @@ scene = dict(
     task='ia14_1',
     hands=2,
     head=[0.0, -0.65, 0.65],
-    clearance=.35,
     physics=dict(substeps=10, searches=5, fixed_steps=1),
     objects=[
         dict(name='pump_body', model='hand_pump_body', at=[0.0, 0.14, 0.0]),

@@ -11,7 +11,7 @@ from engine.materials import loose
 
 pieces=['milk','dark','foil','berry','nut','stripe']
 starts=[(-86,102),(0,102),(86,102),(-86,60),(0,60),(86,60)]
-scene=dict(task='praline_tin',exposure=.48,physics=dict(iterations=10,relax=4),
+scene=dict(task='praline_tin',exposure=.48,
     title=('Pack all six chocolates in the blue tin, each lying flat on the bottom of a separate well with its decoration facing up. '
            'Leave the tin upright with the lid fully seated on all four sides and let go.'),
     objects=[dict(name='tin',model='praline_tin',at=[-.052,-.043,0],**loose('plastic',.078)),

@@ -16,7 +16,7 @@ START=[-.038,.017,.069]
 ANGLE=-19
 a=np.radians(ANGLE)/2
 scene=dict(title='Fit the black carrier flat on the optical rail with its loose screw on the near side, then let go.',
-           task='optic_rail_seat',holding=.0481,clearance=.4,exposure=.78,
+           task='optic_rail_seat',holding=.0481,exposure=.78,
            objects=[dict(name='carrier',model='optic_carrier',at=START,quat=[np.sin(a),0,0,np.cos(a)],**loose('metal',.151)),
                     dict(name='rail',model='optic_bench',at=[0,0,0]),
                     dict(name='room',model=('work_hall',dict(back='red_brick',y1=.54)),at=[0,0,0])],
