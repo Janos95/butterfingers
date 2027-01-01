@@ -2,8 +2,10 @@
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import platform
 import re
 import subprocess
+import sys
 
 from engine import features
 
@@ -15,6 +17,8 @@ cxx = os.environ.get('CXX', 'c++')
 # A fused multiply-add can change which contacts survive the next step.
 flags = ['-std=c++17', '-O3', '-ffp-contract=off', '-fno-math-errno', '-fno-strict-aliasing',
          '-fPIC', '-pthread', '-w', '-Icpu', '-Icuda']
+if sys.platform == 'linux' and platform.machine() == 'x86_64':
+    flags.append('-mtls-dialect=gnu2')                   # reach the variables of a lane without a function call
 launch = re.compile(r'(\([^;\n]*?_kernel<[^;\n]*?\)|\w+_kernel)<<<(.*?)>>>\(')
 cooperative = {'crowd_kernel', 'loose_kernel', 'liquid_kernel', 'bend_kernel', 'sort_kernel', 'surface_kernel'}
 

@@ -23,7 +23,7 @@ struct Worker {
     uint64_t shfl[2][256];
     bool turn[256];
 };
-inline thread_local Worker worker{};
+__attribute__((visibility("hidden"))) inline thread_local Worker worker{};
 #define threadIdx cpu::worker.index
 #define blockDim cpu::worker.block
 #define blockIdx cpu::worker.block_idx
