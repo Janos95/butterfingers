@@ -33,6 +33,16 @@ def _mix(a, b, t):
     return np.asarray(a)*(1-t[..., None])+np.asarray(b)*t[..., None]
 
 
+def grain(path, lo, hi, layers, n=1024):
+    """Tileable two-colour texture mixed by weighted `_noise` layers `((weight, cells, octaves), ...)`."""
+    t = None
+    for w, cells, octaves in layers:
+        layer = _noise(n, n, cells, octaves)
+        layer = layer if w == 1 else w*layer
+        t = layer if t is None else t+layer
+    return _save(path, _mix(lo, hi, np.clip(t, 0, 1)))
+
+
 def wood(path):
     """Light birch laminate. Grain runs along u."""
     n = 2048

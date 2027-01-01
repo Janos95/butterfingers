@@ -99,13 +99,16 @@ def box(name, lo, hi, mat, r=0., segments=3):
     return bevel(ob, r, segments) if r else ob
 
 
-def slab(name, lo, hi, mat, scale, r=.003, along=0):
-    """Rounded box with tiled UVs (`scale` m per repeat); `along` swaps U and V to turn grain."""
+def slab(name, lo, hi, mat, scale, r=.003, along=0, shift=0.):
+    """Rounded box with tiled UVs (`scale` m per repeat); `along` swaps U and V, `shift` offsets UVs."""
     ob = box(name, lo, hi, mat, r, 2)
     box_uv(ob, scale)
     if along:
         for d in ob.data.uv_layers['UVMap'].data:
             d.uv = d.uv[1], d.uv[0]
+    if shift:
+        for d in ob.data.uv_layers['UVMap'].data:
+            d.uv = d.uv[0]+shift, d.uv[1]+.37*shift
     return ob
 
 
@@ -470,6 +473,33 @@ def bisect(ob, lo, hi, step):
             co[i], no[i] = lo[i]+(hi[i]-lo[i])*k/n, 1
             bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=co, plane_no=no)
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.to_mesh(ob.data)
+    bm.free()
+    return ob
+
+
+def lump(name, at, size, mat, wob=.12, n=36, slim=.45, steps=7, z0=None):
+    """Softly wrinkled lofted lump (e.g. folded cloth or bag) sitting on `z0` (or `at[2]`)."""
+    base_z = at[2] if z0 is None else z0
+    loops = []
+    for t in np.linspace(0, 1, steps):
+        w = 1-slim*t**3
+        loops.append([(at[0]+size[0]*w*x*(1+wob*sin(5*a+7*t)*sin(3*t+1)), at[1]+size[1]*w*y*(1+wob*sin(5*a+7*t)*sin(3*t+1)),
+                       base_z+size[2]*t) for a, (x, y) in ((2*pi*k/n, q) for k, q in enumerate(oval(0, 0, 1, 1, 1, 3, n)))])
+    return loft(name, loops, mat)
+
+
+def slice_planes(ob, x=(), y=(), z=(), dist=0.):
+    """Cut a mesh's faces along axis-aligned planes `x`, `y`, `z` so contacts find vertices there."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for axis, places in enumerate((x, y, z)):
+        no = [0, 0, 0]
+        no[axis] = 1
+        for p in places:
+            co = [0, 0, 0]
+            co[axis] = p
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], dist=dist, plane_co=co, plane_no=no)
     bm.to_mesh(ob.data)
     bm.free()
     return ob

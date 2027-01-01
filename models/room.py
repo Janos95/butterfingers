@@ -27,6 +27,81 @@ def lamps(places, h):
     return parts
 
 
+def shell(x0, x1, y0, y1, ground, h, wall, floor, t=.2, roof=True, floor_uv=0., wall_r=None, style='lab'):
+    """Box room: floor, four walls, and optional flat ceiling (`style`: `'lab'`, `'tr'`, or `'plotter'`)."""
+    fl = K.box('floor', (x0-t, y0-t, ground-.1), (x1+t, y1+t, ground), floor)
+    parts = [K.box_uv(fl, floor_uv) if floor_uv else fl]
+    if style == 'tr':
+        walls = [('wall_f', (x1, y0, ground), (x1+t, y1, h), wall),
+                 ('wall_b', (x0-t, y0, ground), (x0, y1, h), wall),
+                 ('wall_l', (x0, y1, ground), (x1, y1+t, h), wall),
+                 ('wall_r', (x0, y0-t, ground), (x1, y0, h), wall_r or wall)]
+    elif style == 'plotter':
+        walls = [('back', (x0, y1, ground), (x1, y1+t, h), wall),
+                 ('near', (x0, y0-t, ground), (x1, y0, h), wall),
+                 ('left', (x0-t, y0-t, ground), (x0, y1+t, h), wall),
+                 ('right', (x1, y0-t, ground), (x1+t, y1+t, h), wall)]
+    else:
+        walls = [('wall_0', (x0-t, y0, ground), (x0, y1, h), wall),
+                 ('wall_1', (x1, y0, ground), (x1+t, y1, h), wall),
+                 ('wall_2', (x0-t, y0-t, ground), (x1+t, y0, h), wall),
+                 ('wall_3', (x0-t, y1, ground), (x1+t, y1+t, h), wall)]
+    parts += [K.box(n, lo, hi, m) for n, lo, hi, m in walls]
+    if roof:
+        parts.append(K.box('ceiling', (x0-t, y0-t, h), (x1+t, y1+t, h+.1), roof if roof is not True else wall))
+    return parts
+
+
+def box_room(x0, x1, y0, y1, g, h, floor, wall, light):
+    """Floor (top at `g`), four walls, ceiling at `h` and two ceiling panels."""
+    f, w = K.material('actuator_floor', floor, .9), K.material('actuator_wall', wall, .8)
+    p = [K.box('floor', (x0-.1, y0-.1, g-.05), (x1+.1, y1+.1, g), f),
+         K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.05), w),
+         K.box('wall_n', (x0, y1, g+.0002), (x1, y1+.1, h-.0002), w),
+         K.box('wall_s', (x0, y0-.1, g+.0002), (x1, y0, h-.0002), w),
+         K.box('wall_e', (x1+.0002, y0-.1, g+.0002), (x1+.1, y1+.1, h-.0002), w),
+         K.box('wall_w', (x0-.1, y0-.1, g+.0002), (x0-.0002, y1+.1, h-.0002), w)]
+    lamp = K.material('actuator_lamp', (1., .98, .95), .5, emit=light)
+    return p+[K.box(f'lamp_{i}', (x-.6, y-.6, h-.012), (x+.6, y+.6, h-.0004), lamp)
+              for i, (x, y) in enumerate((((x0+x1)/2-.8, (y0+y1)/2-.4), ((x0+x1)/2+.8, (y0+y1)/2+.4)))]
+
+
+def clothed_table(a, b, drop, cloth, corner_r=.020, leg_r=.015, leg_mat=None, ground=GROUND):
+    """Rectangular table (`2a` by `2b`) under a draped tablecloth hanging `drop` m over the edge."""
+    base = K.subdivide(K.rounded_rect((-a, -b), (a, b), corner_r, 6), .02)
+    n, run, normal, along = len(base), 0., [], []
+    for i, p in enumerate(base):
+        q, s = base[i-1], base[(i+1) % n]
+        l = ((s[0]-q[0])**2+(s[1]-q[1])**2)**.5
+        normal.append(((s[1]-q[1])/l, -(s[0]-q[0])/l))
+        along.append(run)
+        run += ((s[0]-p[0])**2+(s[1]-p[1])**2)**.5
+    waves, loops, flat = round(run/.15), [], []
+
+    def ring(z, out, inset=0.):
+        d = -z/drop
+        w = [out-inset+d*(.008+.008*sin(2*pi*waves*s/run)) for s in along]
+        loops.append([(p[0]+q[0]*k, p[1]+q[1]*k, z) for p, q, k in zip(base, normal, w)])
+        flat.extend((p[0]+q[0]*(out-z), p[1]+q[1]*(out-z)) for p, q in zip(base, normal))
+    steps = [-.0045-(drop-.0045)*k/6 for k in range(7)]
+    ring(-.0018, -.0010)
+    for z in steps:
+        ring(z, .0040, .0016)
+    for z in steps[::-1]:
+        ring(z, .0040)
+    ring(-.0012, .0030)
+    ring(0, .0002)
+    ob = K.loft('cloth', loops, cloth)
+    uv = ob.data.uv_layers.new(name='UVMap').data
+    for loop in ob.data.loops:
+        x, y = flat[loop.vertex_index]
+        uv[loop.index].uv = (x+a+drop)/(2*(a+drop)), (y+b+drop)/(2*(b+drop))
+    white = K.material('table_white', (.82, .82, .81))
+    parts = [ob, K.box('board', (-a+.004, -b+.004, -.026), (a-.004, b-.004, -.0019), white, .002, 2)]
+    return parts+[K.box(f'leg_{i}{j}', (i*(a-.05)-leg_r, j*(b-.05)-leg_r, ground), (i*(a-.05)+leg_r, j*(b-.05)+leg_r, -.0261),
+                        leg_mat or white, .003, 2) for i in (-1, 1) for j in (-1, 1)]
+
+
 @K.model
 def table(x0=-.44, x1=.46, y0=-.21, y1=.60, white=False):
     wood = K.material('birch', rough=.38, image=T.wood(K.TEX/'wood.jpg'))
