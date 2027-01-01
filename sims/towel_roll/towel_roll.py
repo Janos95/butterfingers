@@ -99,15 +99,15 @@ DRAPE = [
     (0.41, 192, 64, 71, 0, -90, 112, -5),
     (0.64, 192, 9.35, 71, 0, -90, 112, -5),
     (0.71, 192, 9.35, 71, 0, -90, 112, -5),
-    (0.96, 177, 9.549999999999999, 2, 0, -90, 112, -5),
+    (0.96, 177, 9.55, 2, 0, -90, 112, -5),
     (1.06, 177, 15, 2, 0, -90, 112, -5),
-    (1.3399999999999999, 174, 87, 2, 14, -90, 112, -5),
-    (1.7799999999999998, 97, 109, 3, 37, -90, 112, -5),
+    (1.34, 174, 87, 2, 14, -90, 112, -5),
+    (1.78, 97, 109, 3, 37, -90, 112, -5),
     (2.21, 27, 66, 4, 45, -90, 112, -5),
     (2.49, 12, 31, 4, 40, -90, 112, -5),
     (2.7, 14, 39, 38, 28, -90, 112, -5),
     (3.06, 52, 105, 61, 0, -90, 112, -5),
-    (3.4899999999999998, 52, 105, 61, 0, -90, 112, -5),
+    (3.49, 52, 105, 61, 0, -90, 112, -5),
 ]
 
 
@@ -127,7 +127,7 @@ def segment(keys, soft=.06):
 
 
 def approach():
-    # Slow the wrist turn and preserve the original single-precision approach.
+    # Slow the wrist turn before the jaws descend onto the curl.
     keys = [(t, y, z, 78, 0, 0) for t, y, z in STROKES]
     keys.extend([(4.18, -62, 90, 72, 0), (4.5, -68, 50, 68, 0)])
     goals = segment(keys, soft=.05)
@@ -139,81 +139,62 @@ def approach():
     return out.astype(np.float32)
 
 
-def drape(positive_x=85, positive_y=0, negative_y=0, narrow=0,
-          pickup_z=.85, pickup_pitch=.55, pickup_yaw=0):
-    """The hand at positive X passes closest to the bowl."""
-    def hand(j):
-        keys = []
-        for i, row in enumerate(DRAPE):
-            t, y, z, width, pitch, yaw, x, offset = row
-            if j == 0 and i in (1, 2, 3):
-                y -= narrow / 2
-                width -= narrow
-            if 1 <= i <= 5:
-                if j == 0:
-                    x = positive_x
-                    y += positive_y
-                    yaw += pickup_yaw
-                    if i in (2, 3, 4):
-                        z += pickup_z
-                        pitch += pickup_pitch
-                else:
-                    y += negative_y
-            keys.append((t, y, z, width, pitch, yaw, x, offset))
-        return segment(keys)[:340, j]
-    return np.stack([hand(0), hand(1)], axis=1)
+def drape():
+    """The positive-X hand moves inboard to clear the bowl."""
+    right = list(DRAPE)
+    for i in range(1, 6):
+        t, y, z, width, pitch, yaw, _, offset = right[i]
+        if 2 <= i <= 4:
+            z += .85
+            pitch += .55
+        right[i] = (t, y, z, width, pitch, yaw, 85, offset)
+    return np.stack([segment(right)[:340, 0], segment(DRAPE)[:340, 1]], axis=1)
 
 
-def squeeze(x=38, y=65, gap=59, z=15, pitch=13, width=78):
+def squeeze():
     """The hands straddle the roll, with splayed fingers and wrists angled out."""
     def hand(j):
         sign = 1 - 2*j
 
         def point(t, reach, distance, height, angle=0):
-            return (t, y - sign*distance, height, width, sign*angle, 0, reach)
+            return (t, 65 - sign*distance, height, 78, sign*angle, 0, reach)
 
         keys = [
             (0, 52, 105, 61, 0, -90, 112, -5),
             point(.58, 110, 115, 111), point(1.27, 67, 119, 110),
-            point(1.64, x, 115, 70), point(1.96, x, 113, z, pitch),
-            point(2.06, x, 110, z, pitch), point(2.38, x, 59, z, pitch),
-            point(2.56, x, gap/2, z, pitch), point(2.76, x, gap/2, z, pitch),
-            point(2.99, x, gap/2 + 33, 24, pitch),
+            point(1.64, 38, 115, 70), point(1.96, 38, 113, 15, 13),
+            point(2.06, 38, 110, 15, 13), point(2.38, 38, 59, 15, 13),
+            point(2.56, 38, 29.5, 15, 13), point(2.76, 38, 29.5, 15, 13),
+            point(2.99, 38, 62.5, 24, 13),
             point(3.33, 75, 110, 93), point(4.07, 100, 110, 97),
         ]
         return segment(keys)[:, j]
     return np.stack([hand(0), hand(1)], axis=1)
 
 
-def withdraw(start_z=33, positive_release=55, negative_release=55):
-    """Set the initial negative-X hand height and the fore-aft release positions."""
-    def hand(j):
-        keys = list(WITHDRAW)
-        if j == 1:
-            keys[0] = (*keys[0][:2], start_z, *keys[0][3:])
-        y = positive_release if j == 0 else negative_release
-        keys[1] = (keys[1][0], y, *keys[1][2:])
-        return segment(keys)[:160, j]
-    return np.stack([hand(0), hand(1)], axis=1)
+def withdraw():
+    left = list(WITHDRAW)
+    left[0] = (0, 60, 33, 9, -38, -90, 110)
+    return np.stack([segment(WITHDRAW)[:160, 0], segment(left)[:160, 1]], axis=1)
 
 
-def settle(press_y=8, press_z=36, press_x=128):
+def settle():
     """The negative-X hand presses the outer corner of the far hem flat."""
     return segment([
         (0, 175, 97, 78, 0, 0, 100),
-        (.57, press_y, 86, 78, 0, 0, press_x),
-        (.84, press_y, press_z, 78, 0, 0, press_x),
-        (.97, press_y, press_z, 78, 0, 0, press_x),
-        (1.24, press_y, 95, 78, 0, 0, press_x),
-        (1.98, press_y, 95, 78, 0, 0, press_x),
+        (.57, 8, 86, 78, 0, 0, 128),
+        (.84, 8, 36, 78, 0, 0, 128),
+        (.97, 8, 36, 78, 0, 0, 128),
+        (1.24, 8, 95, 78, 0, 0, 128),
+        (1.98, 8, 95, 78, 0, 0, 128),
     ])
 
 
-def demo(pickup=None, compression=None, exit_motion=None, finish=None):
+def demo():
     main = np.concatenate([
         approach(), segment(CURL, soft=.07)[:160], segment(TURN)[:60],
-        withdraw(**(exit_motion or {})), drape(**(pickup or {})), squeeze(**(compression or {})),
+        withdraw(), drape(), squeeze(),
     ])
-    end = settle(**(finish or {}))
+    end = settle()
     end[:, 0] = main[-1, 0]
     return np.concatenate([main, end])

@@ -5,13 +5,13 @@ import json
 import numpy as np
 
 from engine import patient
-from engine.batch import SIDES
+from engine.batch import DONE, SETTLE, SHORT, SIDES
 from engine.pose import rel_delta_tcp
 from play.solution import Solution
 from tools.run import SIMS, arm_demo, film
 
 
-def corners(g, tol):
+def corners(g, tol, slow=False):
     """Keep bends farther than tol metres from the chord. Count rotation at a 10 cm radius."""
     if tol <= 0:
         raise ValueError('bend tolerance must be positive')
@@ -31,13 +31,16 @@ def corners(g, tol):
         if b-a > 1 and np.linalg.norm(d) > .35:
             j = a+1+abs(u[1:-1]-.5).argmin()
             return split(a, j)+split(j, b)
+        # A straight press can take seconds. Below 20 mm/s, sample it at the tool's waypoint interval.
+        if slow and b-a > 2*SHORT and .00001 < np.linalg.norm(d) < .0002*(b-a):
+            return [*range(a+SHORT, b-SHORT//2, SHORT), b]
         return [b] if np.linalg.norm(d) > .00001 else []
 
     return split(0, len(x)-1)
 
 
-def grips(g):
-    """Close or open at the lowest point of each change in jaw width."""
+def grips(g, slow=False):
+    """On retry, grip when the hand has slowed down at the bottom of its stroke."""
     for h, w in enumerate(g[:, :, 7].T):
         d = np.diff(w)
         moving = np.flatnonzero(abs(d) > 1e-7)
@@ -45,13 +48,30 @@ def grips(g):
         for group in np.split(moving, np.flatnonzero(breaks)+1):
             if len(group):
                 a, b = group[0], group[-1]+1
-                yield a+g[a:b+1, h, 2].argmin(), h, round(float(w[b])*1000, 3)
+                xyz = g[a:b+1, h, :3]
+                z = xyz[:, 2]
+                i = z.argmin()
+                if slow:
+                    speed = np.linalg.norm(np.gradient(xyz, axis=0), axis=1)
+                    speed[z > z.min()+.00001] = np.inf  # within .01 mm of the bottom
+                    j = len(z)-1-speed[::-1].argmin()
+                    if not np.array_equal(g[a+i, :, :7], g[a+j, :, :7]):
+                        i = j
+                yield a+i, h, round(float(w[b])*1000, 3)
 
 
-def convert(sim, g, tol=.001):
+def strokes(g, tol, slow=False):
     start = 0
-    for end, h, width in sorted(grips(g))+[(len(g)-1, None, None)]:
-        points = g[start:end+1][corners(g[start:end+1], tol)]
+    for end, h, width in sorted(grips(g, slow))+[(len(g)-1, None, None)]:
+        yield [start+i for i in corners(g[start:end+1], tol, slow)], h, width
+        start = end
+
+
+def convert(sim, g, tol=.001, *, plan=None):
+    if plan is None:
+        plan = strokes(g, tol)
+    for indices, h, width in plan:
+        points = g[indices]
         while len(points):
             here = sim.states[0][-1][sim.e.hands]
             ways = {}
@@ -69,16 +89,27 @@ def convert(sim, g, tol=.001):
             yield dict(name='move', arguments=ways)
         if h is not None:
             yield dict(name='grip', arguments={SIDES[h] if sim.arms == 2 else 'width_mm': width})
-        start = end
-    yield dict(name='done', arguments={})
+    # A premature done holds pose and grip, then play continues until success.
+    moving = np.flatnonzero((np.abs(g-g[-1]) > 1e-6).any(axis=(1, 2)))
+    hold = len(g)-1-(moving[-1]+1 if len(moving) else 0)
+    for _ in range(0, max(1, hold), DONE+SETTLE):
+        yield dict(name='done', arguments={})
 
 
 def make(name, g, arm, tol=.001, movie=None):
     """Write only calls that solve from reset. tools.check also checks the three shifts."""
     with Solution(patient(name, arm=arm, bake=bool(movie)), g[0]) as sim:
-        if movie:
-            sim.trace = []
-        result, = sim.play(convert(sim, g, tol))
+        previous = None
+        for slow in (False, True):
+            plan = list(strokes(g, tol, slow))
+            if plan == previous:
+                break
+            if movie:
+                sim.trace = []
+            result, = sim.play(convert(sim, g, plan=plan))
+            if result['success'] and not result['lost']:
+                break
+            previous = plan
         if movie:
             path = np.concatenate([p for p, d in sim.trace])
             film(sim.e, f'{name}-franka', path, np.arange(len(path))/100, movie, scripted=False)
