@@ -107,25 +107,41 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
             if (threaded != e.list[p].shoulder) e.list[p].n = -1;
             e.list[p].shoulder = threaded;
         }
-        const bool stale = e.list[p].n < 0 || m+s.reach_p[p] > fminf(margin(qp), .3f*SKIN);
-        if (stale) { s.any = true; s.moved_p[p] = -1; s.count[p] = 0; e.list[p].rel = rel; }
-        if (!(len2(rel.p) < 1e12f && fabsf(rel.q.x+rel.q.y+rel.q.z+rel.q.w) < 1e3f)) { s.moved_p[p] = 0; s.count[p] = 0; e.list[p].n = -1; }
+        const float keep_m = e.list[p].n == 0 && e.list[p].clear > 0 ? e.list[p].clear : fminf(margin(qp), .3f*SKIN);
+        const bool stale = e.list[p].n < 0 || m+s.reach_p[p] > keep_m;
+        if (stale) { s.any = true; s.moved_p[p] = -1; s.count[p] = 0; e.list[p].rel = rel; e.list[p].clear = 0; }
+        if (!(len2(rel.p) < 1e12f && fabsf(rel.q.x+rel.q.y+rel.q.z+rel.q.w) < 1e3f)) { s.moved_p[p] = 0; s.count[p] = 0; e.list[p].n = -1; e.list[p].clear = 0; }
     }
     sync128();
     if (s.any) {
-        for (int p = tid; p < npass; p += THREADS)
-            if (s.moved_p[p] < 0 && (!pass[p].b || len(inv(s.pose[pass[p].b], s.pose[pass[p].a]*w.body[pass[p].a].c)-w.body[pass[p].b].c) <= w.body[pass[p].a].r+w.body[pass[p].b].r+SKIN))
-                s.live[atomicAdd(&s.nlive, 1)] = p;
+        for (int p = tid; p < npass; p += THREADS) {
+            if (s.moved_p[p] >= 0) continue;
+            const Pass qp = pass[p];
+            const BodyMesh &A = w.body[qp.a], &B = w.body[qp.b];
+            const float skin = SKIN+(deepest_p(body, P, qp)-DEPTH);
+            if (qp.a && qp.b) {
+                const float sep = len(inv(s.pose[qp.b], s.pose[qp.a]*A.c)-B.c)-(A.r+B.r);
+                if (sep > skin) { e.list[p].clear = sep; continue; }
+            } else {
+                const int dyn = qp.a ? qp.a : qp.b;
+                const BodyMesh &M = w.body[dyn];
+                const V at = qp.a ? e.list[p].rel*M.c : inv(e.list[p].rel, M.c);
+                const float d = bvh_dist(w, w.body[0].root, at, M.r+skin+.15f)-M.r;
+                if (d > skin) { e.list[p].clear = d; continue; }
+            }
+            s.live[atomicAdd(&s.nlive, 1)] = p;
+        }
         sync128();
         const int nloop = s.nlive;
         for (int l = 0; l < nloop; l++) if (const int p = s.live[l]; s.moved_p[p] < 0) {
-            const BodyMesh &A = w.body[pass[p].a], &B = w.body[pass[p].b];
-            const Pose &a = s.pose[pass[p].a], &b = s.pose[pass[p].b];
-            if (pass[p].b && len(inv(b, a*A.c)-B.c) > A.r+B.r+SKIN) continue;
+            const Pass qp = pass[p];
+            const BodyMesh &A = w.body[qp.a], &B = w.body[qp.b];
+            const Pose &a = s.pose[qp.a], &b = s.pose[qp.b];
+            const float skin = SKIN+(deepest_p(body, P, qp)-DEPTH);
             V back = inv(a, b*B.c);
             for (int i = tid; i < A.nclusters; i += THREADS) {
                 const Cluster &c = w.cluster[A.cluster0+i];
-                if (pass[p].b && len(c.c-back) > c.r+B.r+SKIN) continue;
+                if (qp.b && len(c.c-back) > c.r+B.r+skin) continue;
                 int k = atomicAdd(&s.nwork, 1);
                 if (k < s.max_work) work[k] = Job(p)<<SHIFT | (A.cluster0+i); else s.overflow |= 1;
             }
@@ -140,19 +156,22 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
             const Pose rel = e.list[p].rel;
             const float down = deepest_p(body, P, q), skin = SKIN+(down-DEPTH);
             const float ahead = fmaxf(margin(q), s.reach_p[p]+1e-7f);
-            if (!near(w, root, rel*c.c, c.r+skin)) continue;
+            if (!near_surface(w, root, rel*c.c, c.r+skin)) continue;
             auto keep_it = [&](int id, float bound) {
                 int k = atomicAdd(&s.count[p], 1);
                 if (k < q.room) items[q.item0+k] = {id, bound}; else s.overflow |= 8;
             };
+            const BodyMesh &B = w.body[q.b];
+            const float b_lim2 = sq(B.r+skin);
             for (int j = c.v0; j < c.v0+c.nv; j++) {
                 const Vert &x = w.vert[w.vlist[j]];
                 if (e.list[p].shoulder && in_thread(s,body,q.a,q.b,x.p,-.35f*SKIN)) continue;
                 V y, nn, at = rel*x.p; float sep = 1e9f;
+                if (q.b && len2(at-B.c) >= b_lim2) continue;
                 find_facing_surface(w, root, at, rot(rel.q, x.n), skin, y, nn, sep, .3f);
                 if (sep > -skin && sep < ahead) keep_it(w.vlist[j], fmaxf(0, sep));
             }
-            if (q.edges) for (int j = c.e0; j < c.e0+c.ne; j++) {
+            if (q.edges && node_cmask[root]) for (int j = c.e0; j < c.e0+c.ne; j++) {
                 const Edge &x = w.edge[w.elist[j]];
                 if (e.list[p].shoulder && in_thread(s,body,q.a,q.b,x.a,-.35f*SKIN) && in_thread(s,body,q.a,q.b,x.b,-.35f*SKIN)) continue;
                 V p0 = rel*x.a, p1 = rel*x.b, lo = vmin(p0, p1), hi = vmax(p0, p1);
@@ -160,14 +179,17 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
                 int stack[STACK], top = 0;
                 stack[top++] = root;
                 while (top) {
-                    const Node &k = w.node[stack[--top]];
-                    for (int g = 0; g < 4; g++) if (k.count[g] >= 0) {
+                    const int nid = stack[--top];
+                    const Node &k = w.node[nid];
+                    const uint8_t nm = node_cmask[nid];
+                    for (int g = 0; g < 4; g++) if (nm & (1u << g)) {
                         V d = v3(fmaxf(0, fmaxf(k.lo[0][g]-hi.x, lo.x-k.hi[0][g])), fmaxf(0, fmaxf(k.lo[1][g]-hi.y, lo.y-k.hi[1][g])),
                                  fmaxf(0, fmaxf(k.lo[2][g]-hi.z, lo.z-k.hi[2][g])));
                         float z = len2(d);
                         if (z >= best) continue;
                         if (!k.count[g]) { if (top < STACK) stack[top++] = k.child[g]; continue; }
                         for (int f = k.child[g], ef = f+k.count[g]; f < ef; f++) {
+                            if (!tri_cmask[f]) continue;
                             const Tri &t = w.tri[f];
                             const V up = cross(t.e1, t.e2);
                             const float u0 = dot(up, p0-t.a), u1 = dot(up, p1-t.a);

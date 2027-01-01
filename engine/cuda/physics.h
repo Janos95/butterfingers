@@ -61,7 +61,7 @@ struct Diag {
     float peak[2][3];                // since reset, linear and angular (error, mover, tick)
     int tick;
 };
-struct List { int n; Pose rel; bool shoulder; };                         // nearby features of a pass and the relative pose they were found at
+struct List { int n; Pose rel; float clear; bool shoulder; };            // nearby features of a pass, the relative pose they were found at, and clearance when empty
 struct Ride { M3 vv, vw, wv, ww; V sv, sw; };             // velocity and spin of a link from those of the hand, and from the elbow's swing (arm.h)
 struct Tie {                                             // a body with others on joints of its own, or on a joint of one of those, in this substep. Velocity (v, w), push (f, t), all at its centre of mass (of a hinge of the room: at its pivot)
     int body, up;                                        // up: the place of what it sits on; -1: none

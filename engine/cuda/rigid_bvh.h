@@ -1,5 +1,55 @@
 namespace {
 // Internal-linkage BVH helpers: zero cross-TU ABI spills for narrow_vertices / narrow_edges.
+D bool near_surface(const World &w, int root, V p, float r) {
+    const float r2 = r*r;
+    int stack[STACK], n = 0;
+    stack[n++] = root;
+    while (n) {
+        const Node &k = w.node[stack[--n]];
+        for (int i = 0; i < 4; i++) if (k.count[i] >= 0 && outside(k, i, p) < r2) {
+            if (k.count[i]) {
+                for (int f = k.child[i], e = f+k.count[i]; f < e; f++) {
+                    const Tri &t = w.tri[f];
+                    const V up = cross(t.e1, t.e2);
+                    const float d = dot(up, p-t.a);
+                    if (d*d >= r2*len2(up)) continue;
+                    int z;
+                    if (len2(p-corner(t, p, z)) < r2) return true;
+                }
+            } else if (n < STACK) stack[n++] = k.child[i];
+        }
+    }
+    return false;
+}
+
+D float bvh_dist(const World &w, int root, V p, float max_r) {
+    float best = max_r*max_r;
+    int stack[STACK], top = 0;
+    stack[top++] = root;
+    while (top) {
+        const Node &k = w.node[stack[--top]];
+        float dist[4]; int order[4], m = 0;
+        for (int i = 0; i < 4; i++) {
+            if (k.count[i] < 0) continue;
+            float d = outside(k, i, p);
+            if (d >= best) continue;
+            int j = m++;
+            for (; j > 0 && dist[j-1] < d; j--) { dist[j] = dist[j-1]; order[j] = order[j-1]; }
+            dist[j] = d; order[j] = i;
+        }
+        for (int j = m-1; j >= 0; j--) if (int c = k.count[order[j]]) for (int f = k.child[order[j]], e = f+c; f < e; f++) {
+            const Tri &t = w.tri[f];
+            const V up = cross(t.e1, t.e2);
+            const float d = dot(up, p-t.a);
+            if (d*d >= best*len2(up)) continue;
+            int z;
+            best = fminf(best, len2(p-corner(t, p, z)));
+        }
+        for (int j = 0; j < m; j++) if (!k.count[order[j]] && dist[j] < best && top < STACK) stack[top++] = k.child[order[j]];
+    }
+    return sqrtf(best);
+}
+
 __device__ __noinline__ bool inside_mesh(const World &w, int root, V p) {
     return winding(w, root, p, v3(.2672612f, .5345225f, .8017837f)) > 0 && winding(w, root, p, v3(.7715167f, .1543033f, .6172134f)) > 0;
 }
