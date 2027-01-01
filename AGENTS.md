@@ -2,7 +2,7 @@
 
 Someone pointed you here so that you add a sim to Many Hands: a short clip of real handling, rebuilt as a physics scene that a robot arm solves. You can do all of it yourself, from the video to the pull request. No graphics card is needed.
 
-**The job is done when** the scene clearly shows the same task as the video, `python -m tools.check NAME` says `solved`, a fresh copy of you has tried the task and failed, and a pull request is open.
+**The job is done when** the scene clearly shows the same task as the video, `python -m tools.check NAME` says `solved`, a fresh copy of you has tried the task, and a pull request is open.
 
 ## 1. Set up
 
@@ -47,10 +47,10 @@ On four processor cores a picture takes about 30 seconds, fitting the arm two to
 
 ## 4. Try to solve it yourself
 
-We only take sims that the model which built them cannot solve. Start `python -m play NAME` in the background. It prints an address and a prompt. Give both to a fresh copy of yourself, a subagent that knows nothing about the scene, and tell it to use nothing but the four tools and not to open any files. Without MCP it can use [`python -m play.call`](play/call.py). It gets one honest try of 15 simulated minutes. Without a graphics card that takes about 20 minutes of real time, and with cloth it can take hours, so let it run in the background. `try.json` in the folder that `play` prints says whether it solved the task. Then stop `play` with Ctrl-C.
+We aim for sims that the model which built them cannot solve, and the try also shows what is still wrong with yours. Start `python -m play NAME` in the background. It prints an address and a prompt. Give both to a fresh copy of yourself, a subagent that knows nothing about the scene, and tell it to use nothing but the four tools and not to open any files. Without MCP it can use [`python -m play.call`](play/call.py). It gets one honest try of 15 simulated minutes. Without a graphics card that takes about 20 minutes of real time, and with cloth it can take hours, so let it run in the background. `try.json` in the folder that `play` prints says whether it solved the task. Then stop `play` with Ctrl-C.
 
-- **It fails.** Good. Look at the pictures in `out/`: did it fail at handling, or because the text was unclear or the sim was wrong? Repair the last two and try again. Keep `try.json` and `turns.jsonl`.
-- **It solves the task.** Then the task is too easy. Take in more of what the video shows, or offer other moments. Never make it harder with things that are not in the video, tighter tolerances or vague instructions.
+- **It fails.** Look at the pictures in `out/`: did it fail at handling, or because the text was unclear or the sim was wrong? Repair the last two and try again. Keep `try.json` and `turns.jsonl`.
+- **It solves the task.** Did you leave out something that the video shows, such as the second hand or the step before or after? Then take it in and try again. If not, hand it in all the same and say so. Keep the two files here too. Never make it harder with things that are not in the video, tighter tolerances or vague instructions.
 
 ## 5. Compare and hand in
 

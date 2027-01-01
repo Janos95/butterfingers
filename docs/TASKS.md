@@ -1,6 +1,6 @@
 # Tasks to turn into sims
 
-These moments from real videos are waiting for a sim. The ones we expect models to fail are marked Hard. That is our estimate. A new sim counts [if the model that built it cannot solve it](../CONTRIBUTING.md#five-conditions-for-a-new-sim), so start with those.
+These moments from real videos are waiting for a sim. The ones we expect models to fail are marked Hard. That is our estimate. We aim for [sims that the model which built them cannot solve](../CONTRIBUTING.md#five-conditions-for-a-new-sim), so start with those.
 
 **What makes a task hard** is handling, not hidden traps: parts turned over in the air, threads that must catch while held up, loose partners that turn away, fits of a few millimetres that shift the grip, slips that undo earlier steps, and several of these in a row.
 

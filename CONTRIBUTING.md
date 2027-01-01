@@ -15,7 +15,7 @@
 2. Physically accurate. Nothing is faked, and sizes, masses and friction are plausible.
 3. One yes/no rule describes the task and starts false.
 4. Commit tool calls that solve all four starts.
-5. The model that built it cannot solve it. A fresh copy that knows nothing about the scene gets [one try](AGENTS.md#4-try-to-solve-it-yourself) and fails at the handling, not at an unclear text or a fault of the sim. Attach its `try.json` and `turns.jsonl` to the pull request. Built by hand? Use any strong model.
+5. The model that built it has tried it. A fresh copy that knows nothing about the scene gets [one try](AGENTS.md#4-try-to-solve-it-yourself). Attach its `try.json` and `turns.jsonl` to the pull request. Built by hand? Use any strong model. We aim for sims it cannot solve, and those can join the benchmark. One that it solves is welcome too, as long as it is more than picking up one stiff thing and putting it down. We have plenty of those.
 
 We merge a new sim using existing physics when it meets all five conditions and passes [REVIEW.md](REVIEW.md). It must clearly show the same task as the video and score at least 1 on every point.
 

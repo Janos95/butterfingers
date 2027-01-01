@@ -86,7 +86,7 @@ python -m tools.check lift_case      # should say "solved", and remind you of th
 
 > Read https://github.com/Janos95/many-hands/blob/main/AGENTS.md and make a sim.
 
-It offers you a few moments from real videos to choose from, or takes a clip of your own. We only take sims that the model which built them can't solve, so expect some work.
+It offers you a few moments from real videos to choose from, or takes a clip of your own. The harder to handle, the better: we aim for sims that the model which built them can't solve.
 
 ## Install and replay
 

@@ -6,12 +6,12 @@ For engine changes, contributors check NAME @quick and maintainers run @all befo
 ### New sim, existing physics
 - Scene and video
 - `python -m tools.check NAME` result
-- Which model built it, and its failed try (`try.json`, `turns.jsonl`)
+- Which model built it, and its own try (`try.json`, `turns.jsonl`)
 
 ### New sim, new physics
 - Scene, video and general solver change
 - `python -m tools.check NAME @quick` result
-- Which model built it, and its failed try (`try.json`, `turns.jsonl`)
+- Which model built it, and its own try (`try.json`, `turns.jsonl`)
 
 ### Speed up a sim
 - Scene and change
