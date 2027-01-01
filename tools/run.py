@@ -345,9 +345,15 @@ def play(e, goals, each=None, start=None, every=4, at_reset=None, scripted=True)
         e.set_state(start(e.state()[0]))
     if at_reset:
         at_reset()
+    out, began, told = [], time.time(), time.time()
     if not each:
-        return e.step(goals, log=True)
-    out = []
+        for i in range(0, len(goals), 100):               # a second of motion at a time, so that a slow replay can say how far it is
+            out.append(e.step(goals[i:i+100], log=True))
+            now, left = time.time(), len(goals)-i-100
+            if left > 0 and now-told > 30:
+                print(f'    {i/100+1:.0f} of {len(goals)/100:.0f} s replayed, about {(now-began)*left/(i+100)/60:.0f} min left', file=sys.stderr, flush=True)
+                told = now
+        return [np.concatenate(a) for a in zip(*out)]
     for i in range(0, len(goals), every):                 # each(i): after tick i, for every fourth one
         out.append(e.step(goals[i:i+1], log=True))
         each(i)

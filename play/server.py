@@ -21,6 +21,7 @@ SECONDS = 900                                            # of the sim's clock: t
 VIEWS = dict(ext='Outside view', wrist='Wrist view', left_wrist='Left wrist view', right_wrist='Right wrist view')
 took = collections.deque(maxlen=20000)                   # (when, how long) of the calls in the sims
 OVER = 'The attempt is over. Do not call the robot again.'
+SOLVED = 'The task is solved. '+OVER
 NUMBER = dict(type='number')
 TOOLS = [
     dict(name='look', description='Both camera pictures, the state of the arm and the facts about the robot, as they are now. Does not move the arm.', inputSchema=dict(type='object', properties={}, additionalProperties=False)),
@@ -126,13 +127,16 @@ class Attempt:
     def state(self):
         return json.dumps(self.obs['state'], separators=(',', ':'))
 
+    def verdict(self):
+        return SOLVED if self.over.startswith('solved') else OVER
+
     def reply(self, images, tool):
         out, no = [], 'Not finished.\n' if self.refused and self.refused[-1]['turn'] == self.k else ''
         for cam, im in images or []:
             b = io.BytesIO()
             Image.fromarray(np.asarray(im)).save(b, 'PNG')
             out += [dict(type='text', text=f'{VIEWS[cam]}:'), dict(type='image', mimeType='image/png', data=base64.b64encode(b.getvalue()).decode())]
-        return out+[dict(type='text', text=OVER if self.over else f'{no}State: {self.state()}'+f'\nRobot: {self.robot}'*(tool == 'look'))]
+        return out+[dict(type='text', text=self.verdict() if self.over else f'{no}State: {self.state()}'+f'\nRobot: {self.robot}'*(tool == 'look'))]
 
     def call(self, tool, args):
         """What a program gets for a call: (content, is it an error). Wrong arguments cost nothing but time."""
@@ -140,7 +144,7 @@ class Attempt:
         with self.lock:
             if self.over:
                 self.heard.append('late')
-                return [dict(type='text', text=OVER)], False
+                return [dict(type='text', text=self.verdict())], False
             try:
                 act = action(tool, args if isinstance(args, dict) else {}, self.arms)
             except ValueError as x:

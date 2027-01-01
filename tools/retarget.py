@@ -562,7 +562,7 @@ def main(argv=None):
     good = 0
     for name in a.sims:
         try:
-            print(f'{name}: fitting the arm, about a minute with a graphics card and two to seven without', flush=True)
+            print(f'{name}: fitting the arm, minutes for a short motion, up to an hour with cloth or paper', flush=True)
             _, g = demo(name)
             if g.shape[1] == 2:
                 best, part = repeat_pair(name, g, a.tries), None
