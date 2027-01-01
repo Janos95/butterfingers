@@ -39,7 +39,7 @@ from tools.calls import make, save
 from tools.run import Replay, demo, judge, over, path as line, play, seen_from, waits
 from engine.soft import tops
 from tools.grips import compare, ways as held
-from tools.view import keep, view
+from tools.view import keep, sides, view
 
 CELL = .008
 SHARES = Path(__file__).resolve().parents[1]/'sims'
@@ -596,7 +596,7 @@ def main(argv=None):
                     e = patient(name, bake=None, arm=arm)
                     s, n, _ = play(e, h)
                     e.close()
-                    place, told = view(name, e, np.load(file), s[:, 0], n[:, 0]).find()
+                    place, told = view(name, e, np.load(file), s[:, 0], n[:, 0]).find(sides(e.sim.scene))
                     keep(name, place, folder)
                     print(f'  {name}: the outside camera shows {told}', flush=True)
                 try:

@@ -14,6 +14,7 @@ furniture around it. It looks at the work, and steps aside, up or back only as f
 it counts against the best place there is.
 """
 import json
+import re
 
 import numpy as np
 
@@ -303,6 +304,15 @@ def keep(name, place, folder=None):
     np.savez_compressed(f, **{**z, 'arm': json.dumps({**json.loads(str(z['arm'])), 'view': place})})
 
 
+def sides(scene):
+    """If the text says left or right, both must stay where the scene's first view shows them."""
+    if not re.search(r'\b(left|right)', scene['title'], re.I):
+        return lambda way: True
+    first = scene['views'][0]
+    x, y = np.subtract(first['target'], first['eye'])[:2]
+    return lambda way: way @ [y, -x] > 0
+
+
 def view(name, e, z, s, x):
     """View of a sim whose arm path z has been played in engine e: states s and cable nodes x at its beginning and end."""
     goals = z['goals']
@@ -419,7 +429,7 @@ def main(a):
             s, x, _ = play(e, z['goals'])
             e.close()
             v = view(name, e, z, s[:, 0], x[:, 0])
-            place, told = v.find()
+            place, told = v.find(sides(e.sim.scene))
             if a.check:
                 place = stand['view']
                 told = {k: round(float(n), 2) for k, n in v.sums(np.array(place['eye']), np.array(place['target'])).items()}
