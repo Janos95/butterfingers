@@ -6,6 +6,8 @@ import ctypes as C
 
 import numpy as np
 
+from engine.pose import mat_quat, quat_mat
+
 # Craig's convention, from Franka's documentation: a, d, alpha of joints 1..7, then the flange
 A = np.array([0, 0, 0, .0825, -.0825, 0, .088])
 D = np.array([.333, 0, .316, 0, .384, 0, 0])
@@ -110,9 +112,6 @@ def reaches(base, goals, room=.05):                       # 5 cm: a start is mov
     want = back[:, None] @ want
     q = reach(np.tile(REST, (n, 7, 1)), want, 80)
     return np.linalg.norm(links(q)[..., 7, :3, 3]-want[..., :3, 3], axis=-1).max(1), q[:, 0]
-
-
-from engine.pose import mat_quat, quat_mat
 
 
 def matrix(g):

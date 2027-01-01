@@ -24,7 +24,7 @@ Each substep solves rigid motion, joints, jaw motion, contacts and flexible part
 Use metres, kilograms, seconds, newtons and radians. Rigid object `yaw` and joint `angle` use degrees. Sheet `yaw` uses radians. Quaternions are xyzw. A scripted pose lasts 10 ms. Liquid `ml` is millilitres.
 
 - Up to two hands, 128 bodies, 4,096 candidate body pairs and 4,096 rigid contacts per copy. Count the robot too.
-- Up to 160 cable nodes and 320 cable contacts. Ordinary sheets share 1,400 nodes.
+- Up to 160 cable nodes and 320 cable contacts. Ordinary sheets share 1,400 nodes, soft brick solids up to 16,384.
 - Use either grains (400 pieces, four shapes) or liquid (16,384 particles) with rigid bodies only. These scenes fit 32 bodies and 144 pairs.
 
 ## Coupled mesh solves

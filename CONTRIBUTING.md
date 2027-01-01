@@ -46,7 +46,7 @@ for n in load_model(path('mug'))[0]:
 
 **Motion.** `path` takes keys of `(seconds, point between the fingertips, rotation, gap in metres)`. `np.eye(3)` points the fingers down and closes along X. `np.array([[0,-1,0],[1,0,0],[0,0,1]])` closes along Y. The gap opens to 0.08 m. The pads are 18 mm wide and reach 9 mm past the point, the palm sits 37 mm behind it. Corners are rounded over 0.12 s, so repeat a pose for at least 0.24 s to stop fully. For two arms put `hands=2` in the scene and return `np.concatenate([path(first), path(second)], axis=1)`. Both paths must end at the same time.
 
-For a numeric replay with `tools.run.play`, use `e = patient(name, bake=None)`. Skipping the lighting is much faster on a CPU. Call `e.close()` when done.
+For a numeric replay with `tools.run.play`, use `e = patient(name, bake=None)` (`from engine import patient`). Skipping the lighting is much faster on a CPU. Call `e.close()` when done.
 
 **Rule.** `success(r)` returns yes/no answers that must all hold at the end and must not all hold at the start. Numbers are only printed. Take tolerances from the video. [`r`](tools/run.py) is the replay, and [success.py](engine/success.py) has more tests.
 
