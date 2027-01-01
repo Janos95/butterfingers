@@ -41,7 +41,7 @@ WAIT = -9.
 DIAG = 'deepest contacts pinch bump arm raw overflow cable'.split()
 
 
-def weld(pos, part):
+def weld_parts(pos, part):
     """Vertex numbers shared inside each closed part."""
     key = np.concatenate([np.rint(pos.reshape(-1, 3).astype(float)/4e-6), np.repeat(part, 3)[:, None]], 1).astype(np.int64)
     _, index = np.unique(key, axis=0, return_inverse=True)
@@ -106,13 +106,13 @@ class Engine:
             self.names.append(self.liquid.name)
         dims = np.array([[t.shape[1], t.shape[0]] for t in tex], np.int32).reshape(-1, 2)
         texels = (P*max(1, len(tex)))(*[t.ctypes.data for t in tex])
-        index = weld(a['pos'], a['part'])
+        index = weld_parts(a['pos'], a['part'])
+        tied = self.together()
         self.pin_chain = (0, 0, 0.)
         if 'pin_chain' in self.sim.scene:
             chain = self.sim.scene['pin_chain']
             ids = [self.names.index(name) for name in chain['links']]
             n = len(ids)
-            tied = self.together()
             if (n < 4 or n % 2 or ids != list(range(ids[0], ids[0]+n))
                     or any(self.bodies[i]['kind'] != 'free' or i in tied for i in ids)
                     or not 0 < chain['length'] < np.inf):
@@ -170,7 +170,7 @@ class Engine:
         c = self.cable or dict(friction=0, damping=0, drag=0, x=[], node=[], glue=[], at=[], own=[])
         arrays = [np.array([c['friction']*grip, c['damping'], c['drag']], np.float32), np.array(c['node'], np.float32), np.array(c['glue'], np.int32),
                   np.array(c['at'], np.float32), np.array(c['own'], np.int32)]
-        bodies = (Body*len(self.bodies))(*[self.body(b, a) for b in self.bodies])
+        bodies = (Body*len(self.bodies))(*[self.body(i, b, a, tied) for i, b in enumerate(self.bodies)])
         self.check(self.lib.mesh_physics(self.h, bodies, C.byref(self.pack()), len(c['x']), *map(ptr, arrays)))
         if self.soft:
             self.soft.make(self, bodies, grip)
@@ -248,7 +248,7 @@ class Engine:
             raise ValueError(f'{len(out)} bodies hang on joints of loose things or of other joints, or carry such joints: the engine takes {MAX_TIE} (MAX_TIE)')
         return out
 
-    def body(self, b, a):
+    def body(self, i, b, a, tied):
         on = b.get('on')                                 # a lid of a loose thing, or a joint on a joint: a free body tied to it
         r = Body(kind=KINDS['free' if on else b['kind']], mu=b.get('mu', .5), roll=b.get('roll') or (ROLL if b['kind'] == 'free' else 0.), hand=b.get('hand', 0), group=zlib.crc32(b.get('group', '').encode()) >> 1, base=(F*4)(0, 0, 0, 1))
         r.prevailing = b.get('prevailing',0.)
@@ -287,7 +287,7 @@ class Engine:
             else:
                 inverse = np.eye(3)/(m if b['kind'] == 'slide' else axis @ inertia @ axis+m*arm @ arm)
             if b.get('toggle'):
-                index = sum(bool(other.get('toggle')) for other in self.bodies[:self.bodies.index(b)])
+                index = sum(bool(other.get('toggle')) for other in self.bodies[:i])
                 if (index >= 12 or b['kind'] != 'slide' or b.get('key') or b.get('drive')
                         or not b.get('hold', 0) > 0 or not b['limits'][0] <= b['bottom'] < b['at'] < b['limits'][1]):
                     raise ValueError('toggle needs a passive slide, positive drag, lo <= bottom < at < hi and at most 12 cams')
@@ -304,7 +304,7 @@ class Engine:
                 r.trigger,r.stall = b['trigger'],b['stall']
             r.drive, r.period, r.endless = b.get('drive', 0.), b.get('period', 0.), b.get('endless', 0)
             r.rest, (r.lo, r.hi), r.damping, r.friction, r.stiffness, r.spring = b['q0'], b['limits'], b['damping'], b['friction'], b['stiffness'], b['spring']
-        place = self.together().get(self.bodies.index(b))
+        place = tied.get(i)
         if place:
             r.tie, r.root, r.many = place
         r.invm, r.com, r.I, r.invI = 1/m, (F*3)(*com), (F*9)(*inertia.ravel()), (F*9)(*inverse.ravel())
