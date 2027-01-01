@@ -40,10 +40,6 @@ HoloAssist links lead to the project page, where the recordings can be downloade
 - **Towel roll** — Roll up the red towel from one edge to the other. The roll unwinds between grips. [ep. 168, file time, 3297.58–3323.58 s](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/blob/main/chunk-0007/part-0000/videos/observation.images.head_main/chunk-000/file-000.mp4) · Simple World Lab · CC BY 4.0
 - **Report pages** — Turn five pages of the bound report one at a time. Two sheets can come up together. [episode 0, 0.1–118 s](https://huggingface.co/datasets/TacVerse/xtac-umi-g1-flip-bound-document) · TacVerse · CC BY-SA 4.0
 
-### Hard · Packing and stacking
-
-- **Bakery bag** — Move the bread into the paper bag with tongs, leaving the flat roll on the plate. The bag buckles when the tongs touch it. [episode 72076, 0.1–57.4 s](https://huggingface.co/datasets/lerobot/abc_130k_v3_train) · XDOF, ABC-130k · Apache 2.0
-
 ### Parts and tools
 
 - **Console stand** — Fold out the rear stand and set the console upright facing forward. The foot can fold back under load. [z191-sep-11-22-switch, 169–183.5 s](https://holoassist.github.io/) · Wang et al., HoloAssist · CDLA-Permissive-2.0
