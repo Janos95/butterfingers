@@ -41,12 +41,13 @@ def stretch(p, arm, lib):
     scale = np.maximum(rates(v[:, :3], LINEAR, 13), abs(v[:, 7])/JAW)
     scale = np.maximum(scale, rates(2*v[:, 3:7], ANGULAR, 25))
     if arm is not None:
-        # Preview the same IK without clipping joint speeds or advancing the real controller.
+        # Hold joints at their stops in the preview. Switching between clipping
+        # and holding can jerk the elbow even when the hand stands still.
         preview = copy(arm)
         preview.q, preview.speed = arm.q.copy(), 1000.
         if hasattr(arm, 'k'):
             preview.k = arm.k.copy()
-        q = preview.along(p[:, None, None], lib)[:, 0, 2:9, 7].astype(float)
+        q = preview.along(p[:, None, None], lib, hold=True)[:, 0, 2:9, 7].astype(float)
         scale = np.maximum(scale, rates(np.diff(q, axis=0)*100, SPEED, ACCEL))
     return scale
 

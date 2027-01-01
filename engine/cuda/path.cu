@@ -12,7 +12,7 @@ M4 operator*(const M4 &a, const M4 &b) {
     return c;
 }
 M4 mat(const double *p) { M4 m; memcpy(&m, p, sizeof m); return m; }
-struct Fixed { double a[7], d[7], ca[7], sa[7], low[7], most[7], tool[16], pull[2], room; };      // most: what a joint turns in a tick. pull, room: how far towards its resting posture the arm goes for every metre of the hand, see PULL
+struct Fixed { double a[7], d[7], ca[7], sa[7], low[7], most[7], tool[16], pull[2], room, hold; };      // most: what a joint turns in a tick. pull, room: how far towards its resting posture the arm goes for every metre of the hand, see PULL
 void links(const Fixed &f, const double *q, M4 *out) {      // seven joints and the hand
     M4 t = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}}};
     for (int i = 0; i < 7; i++) {
@@ -127,7 +127,7 @@ extern "C" void mesh_arm(int ticks, int batch, const float *goals, const double 
             const double pull = min(.02, (f.pull[0]+f.pull[1]*min(tight, 1.))/3*sqrt(far(f, next, want)));
             for (int w = 0; w < 2; w++) {
                 memcpy(way[w], next, sizeof next);
-                reach(f, way[w], want, 3, pull, rest, high, w);
+                reach(f, way[w], want, 3, pull, rest, high, w || f.hold);
                 for (int i = 0; i < 7; i++) way[w][i] -= joint[i];
                 within(way[w], f.most);
                 for (int i = 0; i < 7; i++) way[w][i] += joint[i];

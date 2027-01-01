@@ -168,10 +168,10 @@ class Arm:
         self.q[go] = step(self.q[go], self.q[go], self.inverse[go] @ matrix(goals[go, 0].astype(float)), SPEED*self.speed*dt)
         return self.place(goals)
 
-    def along(self, goals, lib):
+    def along(self, goals, lib, *, hold=False):
         """`move` for many ticks, (ticks, batch, 1, 8), in the engine's library: (ticks, batch, 10, 8), the hand and then what `place` gives for the arm."""
         g = np.ascontiguousarray(goals, np.float32)
-        fixed = np.concatenate([A, D, np.cos(ALPHA), np.sin(ALPHA), LOW, SPEED*self.speed*.01, TOOL.ravel(), PULL, [ROOM]])
+        fixed = np.concatenate([A, D, np.cos(ALPHA), np.sin(ALPHA), LOW, SPEED*self.speed*.01, TOOL.ravel(), PULL, [ROOM, hold]])
         self.q = np.ascontiguousarray(self.q, float)
         out = np.empty((*g.shape[:2], 10, 8), np.float32)
         lib.mesh_arm(len(g), g.shape[1], *map(_ptr, (g, fixed, self.limits(), REST, *(np.ascontiguousarray(x, float) for x in (self.base, self.inverse, self.under)))), C.c_double(self.widest()), _ptr(self.q),
