@@ -109,8 +109,6 @@ def configure(engine):
             continue
         if insert is not None and (not kw.get('internal') or 'bearing' in obj or 'seat' in obj):
             raise ValueError('A joint insert requires an internal thread with a separate seat')
-        if 'fit' in obj:
-            raise ValueError('Specify the size on the metric model itself')
         if b is None:
             raise ValueError('Only a single fixed fastener at the world origin can share the static mesh')
 

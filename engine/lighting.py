@@ -83,7 +83,6 @@ def trim():
 
 
 LOOK = dict(soft=.6, room=0., lamp=.3, key=3.)
-PLAIN = dict(soft=0., room=0., lamp=1., key=1.)                   # sharp, lamps as modelled: what a tool puts into LOOK to compare with it
 
 
 class Lens(C.Structure):

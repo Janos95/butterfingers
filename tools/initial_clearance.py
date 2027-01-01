@@ -68,36 +68,12 @@ def signed_distance(points, tri):
     return out
 
 
-FAR, BIG = .03, 3000                                     # m; triangles
 TURN = quat_mat(np.array([.2, -.35, .13, .9])/np.linalg.norm([.2, -.35, .13, .9]))         # any odd direction, so that no ray runs along an edge
-
-
-def nearby(points, tri):
-    """signed_distance for a mesh of many triangles and points in one small place: distances to the triangles there, inside or outside from the crossings of one ray.
-    The two agree to a micrometre; with 20000 triangles this one takes a tenth to a hundredth of the time."""
-    lo, hi = points.min(0), points.max(0)
-    p, q = points @ TURN, tri @ TURN
-    column = q[np.all((q[..., :2].max(1) >= p[:, :2].min(0)) & (q[..., :2].min(1) <= p[:, :2].max(0)), axis=1) & (q[..., 2].max(1) >= p[:, 2].min())]
-    wind = np.zeros(len(p), int)
-    for i in range(0, len(p), 256):
-        o = p[i:i+256, None]
-        A, B, C = (column[None, :, k, :2]-o[..., :2] for k in range(3))
-        u, v, w = (X[..., 0]*Y[..., 1]-X[..., 1]*Y[..., 0] for X, Y in ((B, C), (C, A), (A, B)))
-        all_ = u+v+w
-        hit = ((u > 0) & (v > 0) & (w > 0)) | ((u < 0) & (v < 0) & (w < 0))
-        z = (u*column[None, :, 0, 2]+v*column[None, :, 1, 2]+w*column[None, :, 2, 2])/np.where(all_ == 0, 1, all_)
-        wind[i:i+256] = (np.sign(all_)*(hit & (z > o[..., 2]))).sum(1)
-    some = tri[np.all((tri.max(1) > lo-FAR) & (tri.min(1) < hi+FAR), axis=1)]
-    d = np.abs(signed_distance(points, some)) if len(some) else np.full(len(points), np.inf)
-    out = np.where(wind != 0, -1, 1)*d
-    if (rest := d > FAR).any():
-        out[rest] = signed_distance(points[rest], tri)
-    return out
 
 
 def close(points, tri, far, block=48):
     """signed_distance where it is under `far` (one number per point) or the point is inside; elsewhere just some number over `far`. For a few hundred points and more it takes a twentieth of the time:
-    points that lie together are compared only with the triangles near them, and inside or outside comes from the crossings of one ray, as in `nearby`."""
+    points that lie together are compared only with the triangles near them, and inside or outside comes from the crossings of one ray."""
     if len(points)*len(tri) < 20000:
         return signed_distance(points, tri)
     lo, hi = tri.min(1), tri.max(1)

@@ -66,7 +66,7 @@ def cable_tess(r):
     return sides, sub
 
 
-def tube(first, n, r, sides=None, sub=None, ridge=0., pitch=.004):
+def tube(first, n, r, sides=None, sub=None, ridge=0.):
     """Exact contact-matched capsule chain over nodes first..first+n-1: straight segment cylinders
     plus geodesic joint/end spheres of radius r. The engine moves them in cable.cu."""
     auto_sides, auto_sub = cable_tess(r)

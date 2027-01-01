@@ -25,7 +25,7 @@ from PIL import Image
 
 from engine import cable_mesh, features, mesh_geometry
 from engine.cable_mesh import cable_nodes, tube
-from engine.mesh_geometry import closed, frame, mass_properties, mat_quat, quat_mat, weld, _ico_sphere
+from engine.mesh_geometry import closed, frame, mass_properties, mat_quat, quat_mat, weld
 import models
 from models import codec
 
@@ -241,18 +241,6 @@ def trim(free=0):
             os.close(f)
 
 
-def recipe(cfg):
-    """A short number for what a scene says: things, places, weights. Its title does not count."""
-    plain = lambda x: x.tolist() if hasattr(x, 'tolist') else sorted(x) if isinstance(x, (set, frozenset)) else str(x)
-    return hashlib.sha256(json.dumps({k: v for k, v in cfg.items() if k != 'title'}, sort_keys=True, default=plain).encode()).hexdigest()[:16]
-
-
-def made(path):
-    """The recipe a compiled scene was made from; None for older files."""
-    with np.load(path) as z:
-        return str(z['recipe']) if 'recipe' in z else None
-
-
 def load(name, arm=False):
     """The sim's module and its compiled arrays, made if nobody has made just these yet. arm: with a Franka instead of the glove's gripper.
     Hold on to the path while you need the file."""
@@ -463,16 +451,11 @@ def compile_scene(cfg, out, arm=False):
     M = np.array([[*m['rgb'], m['rough'], m['metal'], *m['emit'], m['tex']] for m in mats], np.float32)
     out.parent.mkdir(exist_ok=True)
     arrays = {f'tex{i}': np.asarray(t, np.uint8) for i, t in enumerate(texs)}
-    new = out.with_name(f'{out.stem}.{os.getpid()}.tmp.npz')      # others may read or compile the same scene now
-    try:
-        with open(new, 'wb') as f:
-            np.savez(f, pos=pos.astype(np.float32), nrm=nrm.astype(np.float32), uv=uv.astype(np.float32), mat=mat.astype(np.int32),
-                     body=body.astype(np.int32), part=part.astype(np.int32), materials=M, lights=np.array(lights, np.float32),
-                     meta=json.dumps(dict(title=cfg['title'], exposure=cfg.get('exposure', 0.), bodies=bodies, cable=cable,
-                                          parts=parts, materials=[m['name'] for m in mats], ntex=len(texs), **{k: cfg[k] for k in ('start_over', 'marks') if k in cfg})), **arrays)
-        new.replace(out)
-    finally:
-        new.unlink(missing_ok=True)                      # half a file, when the disk is full
+    with open(out, 'wb') as f:
+        np.savez(f, pos=pos.astype(np.float32), nrm=nrm.astype(np.float32), uv=uv.astype(np.float32), mat=mat.astype(np.int32),
+                 body=body.astype(np.int32), part=part.astype(np.int32), materials=M, lights=np.array(lights, np.float32),
+                 meta=json.dumps(dict(title=cfg['title'], exposure=cfg.get('exposure', 0.), bodies=bodies, cable=cable,
+                                      parts=parts, materials=[m['name'] for m in mats], ntex=len(texs), **{k: cfg[k] for k in ('start_over', 'marks') if k in cfg})), **arrays)
     print(f'{out.name.split(".")[0]}: {len(pos)} triangles, {len(parts)} closed parts, {len(bodies)} bodies, {len(texs)} textures, {len(lights)} lights;',
           ', '.join(f"{b['name']} {b['mass']:.3f} kg" for b in bodies if 'mass' in b))
 
