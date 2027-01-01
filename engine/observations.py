@@ -316,26 +316,3 @@ class Water(Bulk):
     def beside(self, *names):
         """ml that are in none of these: spilled, or still in the air."""
         return self.each*self.outside(names)
-
-
-def along(e, old, new):
-    """The start has moved things from one state of the bodies to another: grains and water that are in them, or lie on them, go with them."""
-    from engine.compile import quat_mat
-    from tools.run import Replay
-    x = e.nodes()[:1, :, :3]
-    r, left = Replay(e, old[None], x, None), np.ones(x.shape[1], bool)
-    for i, b in enumerate(e.bodies):
-        if b['kind'] != 'free' or np.allclose(old[i, :7], new[i, :7], atol=1e-7):
-            continue
-        name, turn = e.names[i], quat_mat(new[i, 3:7].astype(float)) @ quat_mat(old[i, 3:7].astype(float)).T
-        there = []
-        for x in [r.grains(n, 0) for n in e.loose.names] if e.loose else [r.liquid(0)]:
-            here = x.upon(name)
-            try:
-                here |= x.within(name)
-            except ValueError:                           # it has no hollow
-                pass
-            there.append(here)
-        there = np.concatenate(there) & left             # once, also what is in a cup in a bowl
-        left &= ~there
-        (e.loose or e.liquid).carry(there, turn, new[i, :3]-turn @ old[i, :3].astype(float))

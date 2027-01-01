@@ -31,7 +31,7 @@ import numpy as np
 
 import models
 from engine.compile import find, load, load_model, quat_mat
-from engine.mesh_geometry import subdivide
+from engine.penetration import Furniture, Solid
 from engine import patient
 from engine.limits import SOLVE_LIMIT, SOLVE_RECOVERED, SOLVE_WARNINGS
 from engine.franka import FLIP, GAP, HIGH, LOW, REST, SPEED, Arm, base_pose, follow, gap, links, matrix, places, poses, rank, reaches
@@ -41,60 +41,7 @@ from engine.soft import tops
 from tools.grips import compare, ways as held
 from tools.view import keep, sides, view
 
-CELL = .008
 SHARES = Path(__file__).resolve().parents[1]/'sims'
-
-
-class Furniture:
-    """Which cells of a grid lie inside the fixed scenery: signed crossings of the surfaces, summed upwards."""
-
-    def __init__(self, tri, middle, half=(1.3, 1.3, 1.5), parts=None):
-        self.lo = np.asarray(middle)-half
-        self.n = np.ceil(2*np.asarray(half)/CELL).astype(int)
-        grid = np.zeros((self.n[0]*self.n[1], self.n[2]+1), np.int16)
-        t = (tri-self.lo)/CELL-.5+[1.7e-4, 2.9e-4, 0]     # cell units; columns never run exactly along an edge
-        a, b, c = t[:, 0], t[:, 1], t[:, 2]
-        area = (b[:, 0]-a[:, 0])*(c[:, 1]-a[:, 1])-(b[:, 1]-a[:, 1])*(c[:, 0]-a[:, 0])
-        first = np.clip(np.ceil(t[..., :2].min(1)), 0, self.n[:2]).astype(int)
-        last = np.clip(np.floor(t[..., :2].max(1)), -1, self.n[:2]-1).astype(int)
-        size = np.maximum(last-first+1, 0)
-        count = size[:, 0]*size[:, 1]*(np.abs(area) > 1e-9)
-        for part in np.array_split(np.flatnonzero(count), max(1, count.sum()//4000000)):
-            k = np.repeat(part, count[part])
-            i = np.arange(len(k))-np.repeat(np.cumsum(count[part])-count[part], count[part])
-            x, y = first[k, 0]+i // size[k, 1], first[k, 1]+i % size[k, 1]
-            u = ((x-a[k, 0])*(c[k, 1]-a[k, 1])-(y-a[k, 1])*(c[k, 0]-a[k, 0]))/area[k]
-            v = ((b[k, 0]-a[k, 0])*(y-a[k, 1])-(b[k, 1]-a[k, 1])*(x-a[k, 0]))/area[k]
-            hit = (u >= 0) & (v >= 0) & (u+v <= 1)
-            z = a[k, 2]+u*(b[k, 2]-a[k, 2])+v*(c[k, 2]-a[k, 2])
-            cell = np.clip(np.ceil(z), 0, self.n[2]).astype(int)
-            np.add.at(grid, ((x*self.n[1]+y)[hit], cell[hit]), -np.sign(area[k]).astype(np.int16)[hit])      # entering from below: a face that looks down
-        self.solid = (np.cumsum(grid, 1)[:, :-1] > 0).reshape(self.n)
-        if parts is not None:
-            self.wires(tri, parts)
-
-    def wires(self, tri, part):
-        """The cells miss what is thinner than they are, like the guard of a fan. So of every part under 4 mm all cells are filled that its surface runs through."""
-        n = np.cross(tri[:, 1]-tri[:, 0], tri[:, 2]-tri[:, 0])
-        k = part-part.min()
-        volume, area = np.bincount(k, ((tri[:, 0]-self.lo)*n).sum(1)/6), np.bincount(k, np.linalg.norm(n, axis=1)/2)
-        t = tri[2*np.abs(volume[k]) < .004*area[k]]
-        a, b, c = t[:, 0], t[:, 1], t[:, 2]
-        long = np.max([np.linalg.norm(b-a, axis=1), np.linalg.norm(c-b, axis=1), np.linalg.norm(a-c, axis=1)], 0)
-        t = t[(t.max(1) > self.lo).all(1) & (t.min(1) < self.lo+self.n*CELL).all(1) & (long > 0)]
-        if len(t):
-            self.fill(subdivide(t, CELL/2, rounds=30).mean(1))
-
-    def fill(self, p):
-        i = np.floor((p-self.lo)/CELL).astype(int)
-        i = i[((i >= 0) & (i < self.n)).all(1)]
-        self.solid[i[:, 0], i[:, 1], i[:, 2]] = True
-
-    def __call__(self, p):
-        i = np.floor((p-self.lo)/CELL).astype(int)
-        ok = ((i >= 0) & (i < self.n)).all(-1)
-        i = np.where(ok[..., None], i, 0)
-        return self.solid[i[..., 0], i[..., 1], i[..., 2]] & ok
 
 
 def skin(model, only, n=160):
@@ -142,7 +89,6 @@ def checker(name, goals, begin, ways=()):
     middle = (p.min(0)+p.max(0))/2                       # under a wall cupboard the floor is further down than usual: without it no pedestal stands anywhere
     down = float(np.clip(middle[2]-z['pos'][fixed][..., 2].min(), 1.5, 2))
     inside = Furniture(z['pos'][fixed].astype(float), middle, (1.3, 1.3, down), z['part'][fixed])
-    from engine.penetration import Solid                       # it uses this module
     moves = swept(z, ways=ways)
     doors = Furniture(moves, middle)
     loose = Solid(moves, 20000).points if len(moves) else np.zeros((0, 3))

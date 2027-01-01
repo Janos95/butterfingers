@@ -11,7 +11,7 @@ import functools
 import numpy as np
 from scipy.spatial import ConvexHull
 
-from engine.compile import mass_properties, mat_quat, quat_mat
+from engine.compile import mass_properties
 from engine.materials import GRAINS
 
 CORE, FACES, EDGES, SHAPES, MOST = 12, 20, 30, 4, 400    # as in loose.h
@@ -148,15 +148,6 @@ class Loose:
 
     def set(self, env, x):
         self.e.check(self.e.lib.mesh_loose_state(self.e.h, env, 1, x.ctypes.data_as(C.c_void_p), C.byref(C.c_longlong())))
-
-    def carry(self, which, r, t):
-        """These grains (True or False for each) start elsewhere: turned by r, then moved by t, in all copies."""
-        for k in range(self.e.batch):
-            s = self.get(k)
-            g = s[:GRAIN.itemsize*len(self.start)].view(GRAIN)
-            g['x'][which] = g['x'][which] @ r.T+t
-            g['q'][which] = [mat_quat(r @ quat_mat(q.astype(float))) for q in g['q'][which]] or 0
-            self.set(k, s)
 
     def nodes(self, env=0):
         x = self.grains(env)

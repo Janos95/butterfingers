@@ -106,16 +106,6 @@ class Liquid:
         i = np.argsort(x[0, :, 3].view(np.int32))
         return x[0, i, :3], x[1, i, :3]
 
-    def carry(self, which, r, t):
-        """These particles (True or False for each) start elsewhere: turned by r, then moved by t, in all copies."""
-        n = len(self.start)
-        for k in range(self.e.batch):
-            s = self.get(k)
-            x = s[:16*n].view(np.float32).reshape(n, 4)
-            here = which[x[:, 3].view(np.int32)]
-            x[here, :3] = x[here, :3] @ r.T+t
-            self.set(k, s)
-
     def nodes(self, env=0):
         return np.concatenate(self.drops(env), 1)
 
