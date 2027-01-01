@@ -12,7 +12,6 @@ HoloAssist links lead to the project page, where the recordings can be downloade
 
 ### Hard · Bolts and moving parts
 
-- **Basket rack handle** — Bolt two black frames to one end of the wooden handle, turn the assembly over and bolt the other ends together. The frames pivot on the first bolt. [9fb91cea…, 336–428 s](https://huggingface.co/datasets/RekaAI/RekaDaily-10k-raw/blob/main/data/egocentric_household_tasks_imu/shard-00698.tar) · Reka AI · Apache 2.0
 - **Red table leg** — Fit the barrel nut, screw the stud into it, turn the leg over and slide the stud through the corner bracket. The loose nut can turn away from the stud. [b6270be4…, 168–242 s](https://huggingface.co/datasets/RekaAI/RekaDaily-10k-raw/blob/main/data/egocentric_household_tasks_imu/shard-00790.tar) · Reka AI · Apache 2.0
 - **Tablet holder** — Slip the nut over the ball, snap the holder onto the ball and screw the nut back on. The joint tilts as the thread catches. [c4a7ed98…, 406–431 s](https://huggingface.co/datasets/RekaAI/RekaDaily-10k-raw/blob/main/data/egocentric_household_tasks_imu/shard-00848.tar) · Reka AI · Apache 2.0
 - **Saw shoe** — Turn the hinged shoe over, slip it around the blade and hold its post in the saw while turning the key. The shoe swings across the blade. [1282.5–1300.5 s](https://archive.org/details/youtube-QnqaBwe0RmE?start=1282) · US Department of Defense · CC BY 3.0
