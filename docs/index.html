@@ -100,7 +100,7 @@ video{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;background:#3
     </nav>
   </header>
   <div id="goal" role="group" aria-label="All simulations. Use arrow keys to explore and Enter to open on GitHub."></div>
-  <div class="line"><b><span id="count">795</span> of <span id="next">5,000</span> sims</b><span id="mouse">Hover to play · Click for code</span><span id="still">Space to play · Click for code</span><span id="touch">Tap to play</span><button id="hard" aria-pressed="false" title="Light up the tasks of the leaderboard" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 16V1h2v1c4-2 6 1.500 11-.5l-2 4 2 4c-5 2-7-1.500-11 .5v6z"/></svg><span></span></button></div>
+  <div class="line"><b><span id="count">806</span> of <span id="next">5,000</span> sims</b><span id="mouse">Hover to play · Click for code</span><span id="still">Space to play · Click for code</span><span id="touch">Tap to play</span><button id="hard" aria-pressed="false" title="Light up the tasks of the leaderboard" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 16V1h2v1c4-2 6 1.500 11-.5l-2 4 2 4c-5 2-7-1.500-11 .5v6z"/></svg><span></span></button></div>
   <section id="leaderboard" hidden>
     <div><h2>Sisyphus Bench</h2><a href="https://github.com/Janos95/many-hands/blob/main/play/README.md#get-on-the-leaderboard">Add your model</a></div>
     <p><b>An eval that is never saturated.</b> It is made of the hardest sims here. When a model solves more than half of the <span></span> tasks, we swap the easiest for ones no model has solved.</p>
@@ -309,7 +309,7 @@ document.addEventListener('keydown',e => {
   }
 });
 small.onchange = draw;
-count(795);
+count(806);
 const hard = document.querySelector('#hard');
 function mark(on) {
   grid.classList.toggle('lit',on);
