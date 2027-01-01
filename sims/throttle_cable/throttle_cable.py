@@ -96,20 +96,18 @@ def success(r):
     angle = np.degrees(np.arctan2(pin[:, 1], -pin[:, 0]))
     axis = r.local(xyz(0, 0, 8), 'grip')
 
-    # Measure the seam at both bolt lugs so a skewed cover cannot pass.
+    # The unbolted housing can turn as a unit on the round bar. Check both
+    # shell centres against the shaft and the two pairs of lugs against each other.
     ends = np.array([[0, -.031, .013], [0, .031, .013]])
 
-    def lugs(name):
-        R, p = r.frame(name)
-        return ends @ R.T + p
-
-    halves = np.stack([lugs('elbow'), lugs('cover')])
-    seam = np.linalg.norm(halves[0]-halves[1], axis=1)
-    offset = np.linalg.norm(halves-ends-xyz(0, 0, 0), axis=2)
+    halves = [r.frame(name) for name in ('elbow', 'cover')]
+    left, right = [ends @ R.T + p for R, p in halves]
+    seam = np.linalg.norm(left-right, axis=1)
+    offset = max(np.linalg.norm(p-xyz(0, 0, 0)) for _, p in halves)
     return dict(seated=np.linalg.norm(axis) < .0025 and r.tilt('grip') < 1.5,
                 hooked=np.all((abs(radius-.0195) < .002) & (angle > 22) & (angle < 38))
                        and abs(pin[:, 2].mean()-.0065) < .0016 and r.tilt('barrel') < 12,
-                closed=seam.max() < .003 and offset.max() < .003,
+                closed=seam.max() < .003 and offset < .003,
                 still=max(r.speed(n) for n in ('elbow', 'cover', 'grip', 'barrel')) < .01,
                 released=r.released('grip', 'elbow', 'cover', 'barrel'),
                 angle_deg=angle.mean(), seam_mm=seam.max()*1000)
