@@ -22,8 +22,8 @@ __device__ __noinline__ void whole_build(Shared &s, const Body *body, const EnvV
     // Between searches the same rigid rows touch the same bodies. The
     // graph already includes every joint and hand-elbow edge, even for
     // inactive stops. Recompute all numeric terms in whole_solve as usual.
-    const bool cacheable = !tied && !s.ctx.soft && !s.ctx.cord && !s.mechanisms && !P.seated && W.n > 0;
-    if (cacheable && !fresh && !searched && W.nmine == s.nrow) return;
+    const bool cacheable = !fresh && !tied && !s.ctx.soft && !s.ctx.cord && !s.mechanisms && !P.seated && W.n > 0;
+    if (cacheable && !searched && W.nmine == s.nrow) return;
     const int tid = threadIdx.x;
     if (fresh) {
         for (int i = tid; i < P.npair; i += THREADS) W.wind[0][i] = W.wind[1][i] = 0;
@@ -875,7 +875,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     };
     // Nearly the same happens in every step: it begins with what the last solution of this kind has changed.
     if (like) {
-        for (int b = tid; b < nb; b += THREADS) if (b) W.gone[b] = where_to(b);
+        for (int b = tid; b < nb; b += THREADS) W.gone[b] = where_to(b);
         sync128();
         for (int c = tid; c < nc; c += THREADS) {
             const int i = W.mine[c]; const Row &r = s.row[i]; Touching &t = W.touch[c]; const Twist &A = W.gone[r.a], &B = W.gone[r.b];
@@ -962,7 +962,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             const int m = W.who[k]; float y[6]; heavy(m, W.d[m], y);
             for (int i = 0; i < 6; i++) { dd += y[i]*W.d[m][i]; dx += y[i]*W.x[m][i]-s.owe[m][i]*W.d[m][i]; fall += W.d[m][i]*W.r[m][i]; }
         }
-        for (int b = tid; b < nb; b += THREADS) if (b) W.goes[b] = where_to(b);
+        for (int b = tid; b < nb; b += THREADS) W.goes[b] = where_to(b);
         sync128();
         if (tied) for (int k = W.nspan+tid; k < W.nelem; k += THREADS) { const int b = W.span[k].a; V f, t; weigh(k, W.goes[b].v, W.goes[b].w, f, t); dd += dot(f, W.goes[b].v)+dot(t, W.goes[b].w); dx += dot(f, W.gone[b].v)+dot(t, W.gone[b].w); }
         for (int c = tid; c < nc; c += THREADS) {
