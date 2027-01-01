@@ -75,7 +75,6 @@ HoloAssist links lead to the project page, where the recordings can be downloade
 ### Parts and tools
 
 - **Console stand** — Fold out the rear stand and set the console upright facing forward. The foot can fold back under load. [z191-sep-11-22-switch, 169–183.5 s](https://holoassist.github.io/) · Wang et al., HoloAssist · CDLA-Permissive-2.0
-- **Wheel strap** — Set the wheel into the case lid and stretch the strap over it. The strap can pull the wheel out. [R113-9Aug-Navvis-Part2, 223.5–231 s](https://holoassist.github.io/) · Wang et al., HoloAssist · CDLA-Permissive-2.0
 - **Vacuum nozzle** — Fit the flat black nozzle onto the metal tube. Both parts can turn. [ep. 787, file time, 17070.08–17081.28 s](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/blob/main/chunk-0283/part-0000/videos/observation.images.head_main/chunk-000/file-000.mp4) · Simple World Lab · CC BY 4.0
 - **Vacuum bag** — Slide the bag’s mounting plate onto the vacuum inlet. The bag hangs across the fitting. [ep. 269, file time, 9048.48–9061.84 s](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/blob/main/chunk-0341/part-0000/videos/observation.images.head_main/chunk-000/file-000.mp4) · Simple World Lab · CC BY 4.0
 - **Remove a dust bag** — Pull the dust bag off the vacuum pipe by its collar. The collar binds if tilted. [ep. 912, file time, 13914.4–13932.4 s](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/blob/main/chunk-0309/part-0000/videos/observation.images.head_main/chunk-000/file-000.mp4) · Simple World Lab · CC BY 4.0
