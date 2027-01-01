@@ -1,4 +1,4 @@
-"""Check the saved robot path and three small shifts. Run from the repository root."""
+"""Check the saved tool calls or path and three small shifts. Run from the repository root."""
 import argparse
 import ast
 from collections import Counter
@@ -15,6 +15,7 @@ import numpy as np
 
 from engine import DIAG
 from engine.limits import SOLVE_LIMIT
+from play.solution import Solution
 from tools.run import Replay, arm_demo, judge, patient, play
 from tools.tasks import usable
 
@@ -90,8 +91,7 @@ def run(name):
     start = time.monotonic()
     simulation = None
     try:
-        t, goals, arm = arm_demo(name)
-        goals = paths(goals)
+        t, goals, arm, calls = arm_demo(name, calls=True)
         e = patient(name, batch=4, bake=None, arm=arm)
         try:
             stepping = None
@@ -109,21 +109,32 @@ def run(name):
 
                 stepping = time.monotonic()
 
-            states, nodes, diagnostics = play(e, goals, at_reset=at_reset)
-            simulation = time.monotonic() - stepping
-            flags = diagnostics[:, :, DIAG.index('overflow')].astype(int) & ~SOLVE_LIMIT
-            verdicts = [judge(Replay(e, states[:, i], nodes[:, i], t)) for i in range(4)]
-            passed = sum(ok and not flags[:, i].any() for i, (ok, _) in enumerate(verdicts))
+            if calls is not None:
+                info = Solution(e, goals[0]).play(calls, at_reset=at_reset)
+                simulation = time.monotonic() - stepping
+                verdicts = [(r['success'], r['checks']) for r in info]
+                lost = [r['lost'] for r in info]
+            else:
+                goals = paths(goals)
+                states, nodes, diagnostics = play(e, goals, at_reset=at_reset)
+                simulation = time.monotonic() - stepping
+                flags = diagnostics[:, :, DIAG.index('overflow')].astype(int) & ~SOLVE_LIMIT
+                verdicts = [judge(Replay(e, states[:, i], nodes[:, i], t)) for i in range(4)]
+                lost = np.bitwise_or.reduce(flags, axis=0)
+            passed = sum(ok and not lost[i] for i, (ok, _) in enumerate(verdicts))
             solved = passed == 4
-            reason = '' if solved else f'solves {passed} of 4 paths (original and 0.02 mm shifts)'
-            for shift, (ok, checks) in zip(('saved path', 'x shift', 'y shift', 'z shift'), verdicts):
+            reason = 'path only, no tool calls' if calls is None else ''
+            if not solved:
+                reason = f'solves {passed} of 4 paths (original and 0.02 mm shifts)'
+            for shift, (ok, checks) in zip(('original', 'x shift', 'y shift', 'z shift'), verdicts):
                 if not ok:
                     missed = [k for k, v in checks.items() if v is False]
                     measured = [f'{k} {v}' for k, v in checks.items() if not isinstance(v, bool)]
                     reason += f'\n  {shift}: misses ' + ', '.join(missed + measured)
-            if flags.any():
-                tick, i = np.argwhere(flags)[0]
-                reason += f', physics flag {flags[tick, i]} at tick {tick} on path {i}'
+            if any(lost):
+                i = next(i for i, flag in enumerate(lost) if flag)
+                when = '' if calls is not None else f' at tick {np.flatnonzero(flags[:, i])[0]}'
+                reason += f', physics flag {lost[i]}{when} on path {i}'
         finally:
             e.close()
     except Exception as exc:
@@ -134,7 +145,7 @@ def run(name):
 def snapshot():
     """Invalidate saved results if a source, path, model or built engine changed."""
     digest = sha256()
-    for file in sorted(f for root in ('engine', 'models', 'sims', 'tools') for f in (ROOT / root).rglob('*')):
+    for file in sorted(f for root in ('engine', 'models', 'play', 'sims', 'tools') for f in (ROOT / root).rglob('*')):
         if not file.is_file() or '__pycache__' in file.parts or ('build' in file.parts and file.name != 'libmesh.so'):
             continue
         digest.update(str(file.relative_to(ROOT)).encode() + b'\0')
@@ -175,7 +186,9 @@ def main():
         ok, seconds, simulation, reason = row
         failed += not ok
         status = 'solved' if ok else 'not solved'
-        if reason:
+        if ok and reason:
+            status += f' ({reason})'
+        elif reason:
             print(f'{name}: {reason}', file=sys.stderr, flush=True)
             if reason == 'already solved at reset':
                 status += ' (already solved at reset)'

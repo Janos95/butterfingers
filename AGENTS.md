@@ -58,4 +58,4 @@ We only take sims that the model which built them cannot solve. Start `python -m
 
 ## Rules
 
-Commit `sims/NAME/NAME.py`, its path `sims/NAME/NAME.npz`, the row in [CREDITS.md](CREDITS.md) and every new file under `models/` that the scene needs. Keep credentials, videos and machine paths out of Git. For new physics, a speedup or a fix, use the command in [the merge table](CONTRIBUTING.md) and report its result.
+Commit `sims/NAME/NAME.py`, its solution `sims/NAME/NAME.npz`, the row in [CREDITS.md](CREDITS.md) and every new file under `models/` that the scene needs. Keep credentials, videos and machine paths out of Git. For new physics, a speedup or a fix, use the command in [the merge table](CONTRIBUTING.md) and report its result.

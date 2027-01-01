@@ -17,7 +17,7 @@ Of the places found, those come first from which it can also follow the path aft
 A path that passes the rule but does not hold what the recorded hand holds (tools/grips.py: a chair dragged along by one finger) counts only if neither closing further nor
 another place holds it. If the palm meets the thing before the pads do, no closing helps: the scene needs `back` (`tips`).
 
-Writes sims/NAME/NAME.npz for each path the arm repeats: t, goals, and where the arm stands, and where the outside camera does (tools/view.py).
+Writes the fitted path, stand and outside camera (tools/view.py) to sims/NAME/NAME.npz, then adds the tool calls if they solve it.
 `tools.run --arm` plays it.
 """
 import argparse
@@ -35,10 +35,11 @@ from engine.compile import load, load_model, quat_mat
 from engine import patient
 from engine.limits import SOLVE_LIMIT
 from engine.franka import FLIP, GAP, HIGH, LOW, REST, SPEED, Arm, base_pose, follow, gap, links, matrix, places, poses, rank, reaches
-from tools.run import Replay, demo, film, judge, over, path as line, play, seen_from, waits
+from tools.calls import make, save
+from tools.run import Replay, demo, judge, over, path as line, play, seen_from, waits
 from engine.soft import tops
 from tools.grips import compare, ways as held
-from tools.view import keep, view
+from tools.view import keep, sides, view
 
 CELL = .008
 SHARES = Path(__file__).resolve().parents[1]/'sims'
@@ -581,27 +582,31 @@ def main(argv=None):
             if not best:
                 continue
             ok, t, h, arm, tight = best
-            good += ok
             if ok:
                 source = SHARES/name/f'{name}.npz'
                 extra = {}
                 if source.exists():
                     with np.load(source) as saved:
-                        extra = {k: saved[k] for k in saved if k not in ('t', 'goals', 'arm')}
+                        extra = {k: saved[k] for k in saved if k not in ('t', 'goals', 'arm', 'calls')}
                 folder = a.out or source.parent
-                np.savez_compressed(folder/source.name, t=t, goals=h, arm=json.dumps(arm), **extra)
+                file = folder/source.name
+                np.savez_compressed(file, t=t, goals=h, arm=json.dumps(arm), **extra)
                 if g.shape[1] == 1:
                     print(f'  {name}: choosing the outside camera', flush=True)
                     e = patient(name, bake=None, arm=arm)
                     s, n, _ = play(e, h)
                     e.close()
-                    place, told = view(name, e, np.load(folder/source.name), s[:, 0], n[:, 0]).find()
+                    place, told = view(name, e, np.load(file), s[:, 0], n[:, 0]).find(sides(e.sim.scene))
                     keep(name, place, folder)
                     print(f'  {name}: the outside camera shows {told}', flush=True)
-            if a.film:
-                e = patient(name, arm=arm)
-                film(e, f'{name}-franka', h, t+(part[1] if part else 0), a.film)
-                e.close()
+                try:
+                    calls = make(name, h, arm, movie=a.film)
+                except Exception as exc:
+                    why = ' '.join(str(exc).splitlines()) or type(exc).__name__
+                    print(f'{name}: path saved, tool calls failed ({why}). Repair the motion or try python -m tools.calls {name} --mm X', flush=True)
+                    continue
+                save(file, calls)
+                good += 1
         except Exception as x:
             print(f'ERROR {name}: {x!r}', flush=True)
     print(f'{good}/{len(a.sims)} repeated by the arm')

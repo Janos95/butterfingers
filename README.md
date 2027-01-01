@@ -64,7 +64,7 @@ def success(r):                            # one yes/no rule
                 held=between(r, 'case', r.states[-1]))
 ```
 
-Then make the **second file**, the path of the robot arm, and check it.
+Then save the arm’s tool calls in the **second file** and check them.
 
 ```sh
 python -m tools.retarget lift_case   # fits a Franka arm to the motion, writes lift_case.npz beside it

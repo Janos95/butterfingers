@@ -7,7 +7,7 @@
     python -m tools.run cup_microwave --arm               the Franka repeats it, as found by tools.retarget
     python -m tools.run cup_microwave -v --until 6.5      only the first 6.5 s, for tuning a grip; also with --arm and --film. Says UNTIL, never PASS
 
-The arm follows the saved path at 100 Hz. Without --arm, use the scene’s demo() if available.
+The arm plays the saved tool calls, or the path at 100 Hz for older scenes. Without --arm, use the scene’s demo() if available.
 """
 import argparse
 from functools import lru_cache
@@ -49,10 +49,18 @@ def demo(name):
         return saved['t'], saved['goals']
 
 
-def arm_demo(name):
-    """Times, goals and stand of the Franka path found by tools.retarget."""
-    z = np.load(SIMS/name/f'{name}.npz')
-    return z['t'], z['goals'], json.loads(str(z['arm']))
+def arm_demo(name, calls=False):
+    """Fitted path and stand. For a replay also read the tool calls, if present."""
+    with np.load(SIMS/name/f'{name}.npz') as z:
+        path = z['t'], z['goals'], json.loads(str(z['arm']))
+        if not calls:
+            return path
+        if 'calls' not in z:
+            return *path, None
+        actions = json.loads(str(z['calls']))
+        if not isinstance(actions, list):
+            raise ValueError('expected a list of tool calls')
+        return *path, actions
 
 
 def path(keys, soft=.12):
@@ -324,13 +332,14 @@ def carry(e, states, old, new, inside=None):
     return states
 
 
-def play(e, goals, each=None, start=None, every=4, at_reset=None):
+def play(e, goals, each=None, start=None, every=4, at_reset=None, scripted=True):
     """Step through the goals, from the state that start(state) returns. Returns states (ticks, batch, bodies, 14), nodes (ticks, batch, nodes, 3) and diagnostics.
     For numeric replay, e = patient(name, bake=None) skips lighting and is much faster on a CPU. Call e.close() when done."""
     goals = np.asarray(goals, np.float32)
     if goals.ndim == 3:
         goals = np.broadcast_to(goals[:, None], (len(goals), e.batch, *goals.shape[1:]))
-    e.tune(max_lin=3, max_ang=20, max_jaw=1)              # follow people at their own pace; the usual limits are for policies
+    if scripted:
+        e.tune(max_lin=3, max_ang=20, max_jaw=1)          # follow people at their own pace; the usual limits are for policies
     e.reset(goals[0])
     if start:
         e.set_state(start(e.state()[0]))
@@ -376,7 +385,7 @@ def footage(e, t, size):
             return raw[np.minimum(np.rint((t+e.sim.scene.get('begins', 0))*25).astype(int), len(raw)-1)]
 
 
-def record(e, goals, path, size, grid, frame):
+def record(e, goals, path, size, grid, frame, scripted=True):
     """Render fewer frames on the CPU. Still simulate every tick at 100 Hz."""
     w, h = size
     cols, rows = grid
@@ -400,13 +409,13 @@ def record(e, goals, path, size, grid, frame):
                 seconds = (time.monotonic()-start)*max(0, last-1)
                 print(f'CPU film at {w}x{h} per view and {100//every} fps, about {seconds:.0f} s remaining.', flush=True)
 
-        result = play(e, goals, each, every=every)
+        result = play(e, goals, each, every=every, scripted=scripted)
     if pipe.returncode:
         raise subprocess.CalledProcessError(pipe.returncode, cmd)
     return result
 
 
-def film(e, name, goals, t, out, size=None):
+def film(e, name, goals, t, out, size=None, scripted=True):
     """Two rows: recorded wrist (when found), simulated wrists, room views."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -430,7 +439,7 @@ def film(e, name, goals, t, out, size=None):
             keep.append(np.asarray(Image.fromarray(np.hstack(x[:cells])).resize((cells*400, 320), Image.LANCZOS)))
         return y
 
-    r = record(e, goals, out/f'{name}.mp4', size, (cols, rows), frame)
+    r = record(e, goals, out/f'{name}.mp4', size, (cols, rows), frame, scripted)
     Image.fromarray(np.vstack(keep)).save(out/f'{name}.png')
     return r
 
@@ -476,9 +485,7 @@ if __name__ == '__main__':
     good = 0
     for name in a.sims:
         still = not a.arm and not hasattr(find(name), 'demo') and not (SIMS/name/f'{name}.npz').exists()       # a new scene, no motion yet
-        t, g, arm = arm_demo(name) if a.arm else (None, None, None) if still else (*demo(name), None)
-        if not still and a.until:
-            t, g = t[:max(2, round(a.until*100)+1)], g[:max(2, round(a.until*100)+1)]
+        t, g, arm, calls = arm_demo(name, calls=True) if a.arm else (None, None, None, None) if still else (*demo(name), None, None)
         e = patient(name, bake=bool(a.film or a.look), arm=arm)
         if still:                                            # the hand waits off to the side while things settle
             t = np.arange(round((a.until or 1)*100)+1)/100
@@ -489,7 +496,28 @@ if __name__ == '__main__':
             Image.fromarray(np.vstack(e.render([view(v, 960) for v in e.sim.scene['views']], (960, 768), gather=6))).save(a.look)
             continue
         clock = time.time()
-        s, n, d = film(e, name, g, t, a.film) if a.film else play(e, g)
+        if calls is not None:
+            from play.solution import Solution
+            sim = Solution(e, g[0])
+            sim.trace = []
+            result, = sim.play(calls)
+            if result['broke']:
+                print(f'FAIL {name} physics broke at tick {result["ticks"]}')
+                e.close()
+                continue
+            g, d = map(np.concatenate, zip(*sim.trace))
+            t = np.arange(len(g))/100
+            s, n = np.array(sim.states[0])[:, None], np.array(sim.nodes[0])[:, None]
+        if a.until:
+            end = max(2, round(a.until*100)+1)
+            t, g = t[:end], g[:end]
+            if calls is not None:
+                s, n, d = s[:end], n[:end], d[:end]
+        if a.film:
+            # Draw the targets just executed, including reset and settling, at the same servo limits.
+            s, n, d = film(e, name, g, t, a.film, scripted=calls is None)
+        elif calls is None:
+            s, n, d = play(e, g)
         r = Replay(e, s[:, 0], n[:, 0], t)
         flags = d[:, 0, DIAG.index('overflow')].astype(int)
         limits = np.count_nonzero(flags & SOLVE_LIMIT)
@@ -506,7 +534,7 @@ if __name__ == '__main__':
         good += ok
         squeezed = np.flatnonzero(d[:, 0, DIAG.index('pinch')] > 0)
         w = [f(d[:, 0, i]) for i, f in enumerate((np.min, np.max, np.max, np.max, np.max, np.max, np.max, np.min))]
-        print(f'{f"UNTIL {t[-1]:.1f} s" if a.until else "PASS" if ok else "FAIL"} {name}{" (saved Franka path)" if a.arm else " (editable demo)" if hasattr(e.sim, "demo") else ""}: {json.dumps(c)}  [overlap {-1e3*w[0]:.2f} mm, cable {-1e3*w[7]:.2f} mm, pinch {w[2]:.0f} N{f" from {t[squeezed[0]]:.2f} s" if len(squeezed) else ""}, bump {w[3]:.0f} N, arm {w[4]:.0f} N, '
+        print(f'{f"UNTIL {t[-1]:.1f} s" if a.until else "PASS" if ok else "FAIL"} {name}{" (tool calls)" if calls is not None else " (saved Franka path)" if a.arm else " (editable demo)" if hasattr(e.sim, "demo") else ""}: {json.dumps(c)}  [overlap {-1e3*w[0]:.2f} mm, cable {-1e3*w[7]:.2f} mm, pinch {w[2]:.0f} N{f" from {t[squeezed[0]]:.2f} s" if len(squeezed) else ""}, bump {w[3]:.0f} N, arm {w[4]:.0f} N, '
               f'overflow {np.bitwise_or.reduce(flags) & ~SOLVE_LIMIT}, Newton limit warnings {limits}, {len(g)/clock:.0f} ticks/s]', flush=True)
         lag = np.linalg.norm(s[:, 0, e.hands, :3]-g[:, :, :3], axis=2).max(1)
         if lag.max() > .010:

@@ -47,6 +47,7 @@ The `overflow` diagnostic is a bit mask. Zero is clean. A replay can pass with 2
 ## Known limits
 
 - Contact is searched to a depth of 6 mm. Solids that start deeper inside each other are not pushed apart, so check the first picture of a new scene.
+- One contact point does not resist twisting. A thing that rests or is held on a single point can spin too freely about it.
 - Near a glued cable end, contact with its own housing is masked. The wire can enter the housing.
 - Thick cloth can compress in contact while the picture still shows its full thickness.
 - The solver can stop before a belt, cord or cloth has fully settled. Early in the [drive belt](../sims/drive_belt/drive_belt.py) this puts the belt 1.6 mm off a fully converged solve. In the [pipe scene](../sims/pipe_through_straps/pipe_through_straps.py) a wrong shear formula for bent tubes and the early stop leave the free end about 100 mm behind the hand during the first drag. It should be 2.5 mm. A repair of both is in progress.
@@ -119,4 +120,4 @@ e.close()
 
 ## When two files are not enough
 
-You're welcome to edit the engine directly for gears, contacts, materials, cloth or liquid. Put forces and equal and opposite reactions in the joint solve, supply a derivative or hold the load for the substep, and count each contact once. After rebuilding, `python -m tools.check NAME @quick` must solve your [scene](../CONTRIBUTING.md) and the quick set, with unrelated scenes bit-identical and as fast.
+You're welcome to edit the engine directly for gears, contacts, materials, cloth or liquid. Put forces and equal and opposite reactions in the joint solve, supply a derivative or hold the load for the substep, and count each contact once. After rebuilding, `python -m tools.check NAME @quick` must solve your [scene](../CONTRIBUTING.md) and the quick set, about as fast as before. Other sims may move differently after a fix. Those that no longer solve get a new trajectory.

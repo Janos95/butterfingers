@@ -102,11 +102,9 @@ class Group:
                 self.base, self.posture = base_pose(stand['base']), np.asarray(stand['q'], float)
         else:
             self.t, self.goals = demo(name)
-        self.jaw_max, self.until = .08 if arm else JAW_MAX, until
-        self.clock = clock
-        self.go_on = go_on                               # continue after an unsolved `done`, reporting false_done
-        self.e = e = Engine(name, n, arm=stand if arm else None)
-        self.arms, self.scene = len(e.hands), e.sim.scene
+        self.jaw_max, self.clock = .08 if arm else JAW_MAX, clock
+        e = Engine(name, n, arm=stand if arm else None)
+        self.setup(e, self.goals[0], until, go_on)
         self.title, self.task = self.scene['title'], self.scene['task']
         cams = ['ext', 'wrist'] if self.arms == 1 else ['ext', 'left_wrist', 'right_wrist']
         self.spec = dict(
@@ -122,11 +120,15 @@ class Group:
             eye = np.array(self.scene['head'] if 'head' in self.scene else np.load(os.path.join(os.path.dirname(e.sim.__file__), f'{name}.npz'))['head'], float)
             mid = self.goals[:, :, :3].mean((0, 1))
             self.head = dict(eye=eye, target=[mid[0]*.5, mid[1]*.8+.02, mid[2]*.5], up=(0, 1, 0), fish=250)
-        self.first_goal = self.goals[0].astype(float)
         if arm:
             self.head = lens(stand['view'] if 'view' in stand else whole(e.path, self.way, self.base)[0])
             if self.arms == 2:
                 self.outside = self.head
+
+    def setup(self, e, first, until, go_on):
+        self.e, self.n, self.arms, self.scene = e, e.batch, len(e.hands), e.sim.scene
+        self.first_goal = first.astype(float)
+        self.until, self.go_on, self.trace = until, go_on, None
 
     def __enter__(self):
         return self
@@ -214,11 +216,13 @@ class Group:
             raise ValueError('Outside view reverses the hands')
         self.head = lens(dict(eye=eye, target=aim))
 
-    def reset(self):
+    def reset(self, at_reset=None):
         """Start every copy at the first pose of the committed path."""
         e, goal = self.e, self.first_goal
         e.tune(max_lin=1.2*LIN*100, max_ang=1.2*ANG*100, max_jaw=1.2*JAW*100)
         e.reset(goal)
+        if at_reset:
+            at_reset()
         self.deepest = 0.
         self.goal = np.repeat(goal[None], self.n, 0)
         self.states, self.nodes = [[] for _ in range(self.n)], [Drops() if e.liquid else [] for _ in range(self.n)]
@@ -245,6 +249,8 @@ class Group:
         for k, p in enumerate(paths):
             g[:len(p), k] = p
         states, nodes, diag = self.e.step(g, log=True)
+        if self.trace is not None:
+            self.trace.append((g[:, 0], diag))
         for k, p in enumerate(paths):
             n = len(p)
             if not n:
