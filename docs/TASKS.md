@@ -118,7 +118,6 @@ HoloAssist links lead to the project page, where the recordings can be downloade
 ### Paper and small pieces
 
 - **Mosquito coil** — Hang the spiral on the hook of the black wire holder. The palm must clear the tin and the wires. [0.6–7.5 s](https://huggingface.co/datasets/OpenDriveLab/FreeTacMan/blob/main/HangMosquitoCoil/HangMosquitoCoil_10_camera3.mp4) · OpenDriveLab · MIT
-- **Document feeder** — Slide the printed sheet between the guides on top of the printer. A skewed sheet buckles. [R087-27July-SmallPrinter, 39–49 s](https://holoassist.github.io/) · Wang et al., HoloAssist · CDLA-Permissive-2.0
 - **Copier drawer** — Open the drawer, lay the paper between the guides and shut it. The edges must stay inside the stops. [z048-june-25-22-printer_big, 36.5–56.5 s](https://holoassist.github.io/) · Wang et al., HoloAssist · CDLA-Permissive-2.0
 - **Whiteboard magnet** — Remove the sheet and leave the blue magnet on the board. The paper can pull the magnet away. [ep. 1027, file time, 12873.12–12884.32 s](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/blob/main/chunk-0367/part-0000/videos/observation.images.head_main/chunk-000/file-000.mp4) · Simple World Lab · CC BY 4.0
 - **Wipe packet** — Flip up the blue lid and pull one wipe out of the pack. The next wipe can follow. [ep. 813, file time, 17576.36–17594.84 s](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/blob/main/chunk-0349/part-0000/videos/observation.images.head_main/chunk-000/file-000.mp4) · Simple World Lab · CC BY 4.0
