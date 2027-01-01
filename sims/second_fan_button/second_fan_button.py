@@ -11,7 +11,7 @@ its spring after release, approximating the latch for a single press.
 import numpy as np
 
 from models.scenes.robot_views import arm, views
-from engine.materials import NEW, loose
+from engine.materials import MU, loose
 
 GROUND = -.750
 FAN, YAW = (.5059, .4362), -38.                            # the fan's axis; its buttons run from the white one away from the arm
@@ -22,7 +22,7 @@ scene = dict(
     title='Press button 2 on top of the tower fan, the middle of the three dark buttons in the row. Let go with it still down.', task='second_fan_button', exposure=1.1,
     arm=dict(arm(), hand=('robotiq_hand', dict(full=True, points=.005))),
     objects=[
-        dict(name='fan', model=('tower_fan', dict(contrast=True)), at=[*FAN, GROUND+.0004], yaw=YAW, joints={k: dict(mass=.012, friction=.75, damping=.4, mu=NEW['plastic']) for k in BUTTONS}, **loose('plastic', 3.2)),
+        dict(name='fan', model=('tower_fan', dict(contrast=True)), at=[*FAN, GROUND+.0004], yaw=YAW, joints={k: dict(mass=.012, friction=.75, damping=.4, mu=MU['plastic']) for k in BUTTONS}, **loose('plastic', 3.2)),
         dict(name='room', model='white_living_room', at=[0, 0, 0]),
         dict(name='stand', model='robot_stand', at=[0, 0, 0]),
     ],

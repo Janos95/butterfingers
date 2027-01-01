@@ -13,7 +13,6 @@ Grip force: up to 40 N, the engine's default for every hand. Never changed per s
 MU = dict(glass=.4, glaze=.25, metal=.4, lacquer=.45, plastic=.25, wood=.5, paper=.5, skin=.5, food=.5, cloth=.6, leather=.6, foam=.7, rubber=.9)
 ROLL = .0005                                             # m; what rolls is slowed by this over its radius times its weight. Without it pens and sticks roll on where real ones lie still. A loose thing that says nothing gets it too (engine)
 GLIDE = .15                                              # chairs and the like, on plastic or felt glides over tile, epoxy, wood: against the floor and all that is fixed. .1 to .3 do
-NEW = MU                                                 # the name that some sims use
 # kg per litre of the material itself; for a hollow thing count the walls and the contents
 DENSITY = dict(glass=2.5, glaze=2.3, metal=7.8, aluminium=2.7, plastic=1.0, wood=.65, paper=.8, food=.95, water=1.0, cloth=.3, leather=.9, foam=.05, rubber=1.2)
 

@@ -11,7 +11,7 @@ Text actions: 10 of 10 from the usual starts, 1 of 10 from the wide ones: the re
 import numpy as np
 
 from models.scenes.robot_views import arm, views
-from engine.materials import NEW, loose
+from engine.materials import MU, loose
 
 TOP, YAW = .2045, -22.2                                  # the counter: its height, how the wall behind it stands
 REMOTE = (.7078, .0610)                                 # from the wrist picture at the press; the two room cameras differ by 6 mm here
@@ -21,7 +21,7 @@ def counter(book=((.616, .276), -40.6), remote=(REMOTE, 19.), spinner=((.4855, -
     """The room and what lies on the white counter."""
     z = TOP+.0002
     return [
-        dict(name='remote', model='window_remote', at=[*remote[0], z], yaw=remote[1], joints={'keys': dict(mass=.012, friction=.02, damping=.4, mu=NEW['rubber'])}, **loose('plastic', .11)),
+        dict(name='remote', model='window_remote', at=[*remote[0], z], yaw=remote[1], joints={'keys': dict(mass=.012, friction=.02, damping=.4, mu=MU['rubber'])}, **loose('plastic', .11)),
         dict(name='spinner', model=('spinner', dict(spin=True)) if spin else 'spinner', at=[*spinner[0], z+.0011], yaw=spinner[1], **({'joints': joints} if spin else {}), **loose('paper', .035)),
         dict(name='book', model='gorilla_book', at=[*book[0], z], yaw=book[1]),
         dict(name='carton', model='carton_box', at=[.560, -.350, z], yaw=-22.2-90+14),

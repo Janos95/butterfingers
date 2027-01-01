@@ -15,12 +15,12 @@ Guesses: the door's weight with what stands in it (19 kg; it scales the forces, 
 import numpy as np
 
 from models.scenes.robot_views import arm, views
-from engine.materials import NEW
+from engine.materials import MU
 
 scene = dict(
     title='Open the lower door of the fridge at least 60 degrees', task='fridge_open', exposure=.6, start_over='path', arm=dict(arm(), hand=('robotiq_hand', dict(grip=.033, full=True, points=.005))),
     objects=[
-        dict(name='corner', model='shoebox_fridge', at=[1.0684, .2601, .2559], yaw=-50.15, joints={'door': dict(mass=19., friction=.235, damping=.0225, mu=NEW['plastic'], stiffness=.325, rest=-1.745)}),
+        dict(name='corner', model='shoebox_fridge', at=[1.0684, .2601, .2559], yaw=-50.15, joints={'door': dict(mass=19., friction=.235, damping=.0225, mu=MU['plastic'], stiffness=.325, rest=-1.745)}),
         dict(name='stand', model=('robot_stand', dict(ground=-.870)), at=[0, 0, 0]),
     ],
     views=views('fridge_open'),
