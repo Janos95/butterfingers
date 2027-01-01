@@ -12,7 +12,7 @@ Dark insert already in the cab. Wheels and drum stationary with chassis.
 import numpy as np
 from engine.materials import loose
 
-scene = dict(task='roller_cab', holding=.0507, start_over='path first', exposure=.63,
+scene = dict(task='roller_cab', holding=.0481, squeeze=.044, start_over='path first', exposure=.63,
     title='Seat the windowed cab flat on the road roller with the sloping windshield facing the drum and the roof hole lined up with the screw hole below. Leave the cab free of the hand.',
     objects=[
         dict(name='cab',model='roller_cab',at=[.096,.094,.104],yaw=-68,**loose('plastic',.036)),

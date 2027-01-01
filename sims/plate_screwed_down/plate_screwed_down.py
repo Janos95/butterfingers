@@ -21,7 +21,7 @@ START = [*TIP[:2], TIP[2]+GRIP, 0, 0, 0, 1, .0280]
 
 scene = dict(
     title='Screw the orange plate down with the powered screwdriver that you hold: its bit turns by itself as long as it is pressed. Drive the screw in until its head sits on the plate and the plate lies flat and straight on the black bar, then lift the screwdriver off',
-    task='plate_screwed_down', exposure=1.3, holding=.0280, floor=-.75, metric_contacts=True,
+    task='plate_screwed_down', exposure=1.3, holding=.0280, squeeze=.022, floor=-.75, metric_contacts=True,
     objects=[
         dict(name='driver', model='power_driver', at=list(TIP), joints=dict(bit=dict(mass=.006, friction=.0002, damping=.00001, mu=.2, motor=dict(rpm=-120, trigger=3., stall=.15))), **loose('plastic', .16)),
         dict(name='screw', model='cap_screw', at=[0, 0, SHOULDER], quat=[float(np.cos(TURN/2)), float(np.sin(TURN/2)), 0., 0.], thread_mu=.15, **loose('metal', .0021)),

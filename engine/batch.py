@@ -204,13 +204,12 @@ class Group:
 
     def reset(self, at_reset=None):
         """Start every copy at the first pose of the committed path."""
-        e, goal = self.e, self.first_goal
+        e = self.e
         e.tune(max_lin=LINEAR, max_ang=ANGULAR, max_jaw=JAW)
-        e.reset(goal)
+        self.goal = e.reset(self.first_goal)
         if at_reset:
             at_reset()
         self.deepest = 0.
-        self.goal = np.repeat(goal[None], self.n, 0)
         self.states, self.nodes = [[] for _ in range(self.n)], [Drops() if e.liquid else [] for _ in range(self.n)]
         self.turn, self.over, self.said, self.broke = [0]*self.n, [False]*self.n, [False]*self.n, [False]*self.n
         self.press = [Press() for _ in range(self.n)]

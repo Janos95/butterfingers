@@ -48,6 +48,8 @@ for n in load_model(path('mug'))[0]:
 
 For a numeric replay with `tools.run.play`, use `e = patient(name, bake=None)` (`from engine import patient`). Skipping the lighting is much faster on a CPU. Call `e.close()` when done.
 
+For an object held at the start, set `holding` to the initial jaw gap in metres. Use `squeeze` for a tighter target during reset (metres, `[right, left]` for two hands).
+
 **Rule.** `success(r)` returns yes/no answers that must all hold at the end and must not all hold at the start. Numbers are only printed. Take tolerances from the video. [`r`](tools/run.py) is the replay, and [success.py](engine/success.py) has more tests.
 
 ```python

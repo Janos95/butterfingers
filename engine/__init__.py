@@ -320,10 +320,11 @@ class Engine:
 
     def reset(self, goal=None):
         """Rest poses, with every hand at a goal: (hands, 8) or (batch, hands, 8), pose (xyz + xyzw) and jaw gap.
-        A scene whose hands start with something in them says how far that keeps the jaws open: holding=metres."""
+        Return the targets to hold while settling. An object can keep the jaws farther apart (holding) than the commanded gap (squeeze)."""
         if goal is None:
             goal = [[.1+.4*k, -.15, .5, 0, 0, 0, 1, .08] for k in range(len(self.hands))]
-        goal = np.broadcast_to(np.asarray(goal, np.float32), (self.batch, len(self.hands), 8))
+        command = np.broadcast_to(goal, (self.batch, len(self.hands), 8)).astype(float)
+        goal = command.astype(np.float32)
         x = np.zeros((self.batch, len(self.bodies), 14), np.float32)
         x[:, :, :7] = self.rest
         if self.arm:
@@ -350,6 +351,9 @@ class Engine:
             self.loose.reset()
         if self.liquid:
             self.liquid.reset()
+        if 'squeeze' in self.sim.scene:
+            command[..., 7] = self.sim.scene['squeeze']
+        return command
 
     def stand(self, base, k=slice(None)):
         """The arm of these copies stands on another base (4, 4) from the next reset on."""

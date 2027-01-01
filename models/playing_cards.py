@@ -21,9 +21,10 @@ def playing_card(kind='ten', n=1, under='back'):
 
 
 @K.model
-def card_table(x0=-.55, x1=.45, y0=-.32, y1=.42):
-    """A black stained table top with four legs."""
-    wood = K.material('black_wood', (.075, .062, .058), .42)
+def card_table(x0=-.55, x1=.45, y0=-.32, y1=.42, blue_grey=False):
+    """A four-legged table in black stain or blue-grey paint."""
+    wood = (K.material('blue_grey', (.36, .48, .54), .72) if blue_grey else
+            K.material('black_wood', (.075, .062, .058), .42))
     parts = [K.extrude('top', K.rounded_rect((x0, y0), (x1, y1), .012, 4), -.030, 0, wood, .0015, 2)]
     for x in (x0+.05, x1-.05):
         for y in (y0+.05, y1-.05): parts.append(K.box(f'leg{x:.1f}{y:.1f}', (x-.03, y-.03, -.75), (x+.03, y+.03, -.030), wood))

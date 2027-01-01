@@ -8,7 +8,7 @@ tight roll without the short loose foil edge. Estimated core and end play.
 import numpy as np
 from engine.materials import loose
 
-scene=dict(task='foil_roll_in_box',hands=2,holding=.0341,head=[0,-.56,.69],
+scene=dict(task='foil_roll_in_box',hands=2,holding=.0341,squeeze=[.031,.037],head=[0,-.56,.69],
            title='Keep the open carton in the left gripper. Put the silver foil roll fully inside it with both ends down and release the roll.',
            floor=-.74,exposure=.9,objects=[
                dict(name='foil',model='kitchen_foil',at=[.082,-.076,.422],yaw=26,**loose('metal',.117)),

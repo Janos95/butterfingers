@@ -30,7 +30,7 @@ def turned(nose, roll=0., yaw=0.):
 peas = np.load(START)['start'] if START.exists() else np.zeros((2, 8))
 R0 = turned(LEAN)
 scene = dict(
-    title='Scoop at least ten of the roasted chickpeas from the dark baking tray into the white bowl with the spoon, with none lying anywhere else than in the bowl and on the tray', task='chickpeas_to_bowl', exposure=1., holding=.0117,
+    title='Scoop at least ten of the roasted chickpeas from the dark baking tray into the white bowl with the spoon, with none lying anywhere else than in the bowl and on the tray', task='chickpeas_to_bowl', exposure=1., holding=.0117, squeeze=0.,
     objects=[
         dict(name='kitchen', model='pea_kitchen', at=[0, 0, 0]),
         dict(name='tray', model='pea_baking_tray', at=[*TRAY, .045]),
