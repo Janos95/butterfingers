@@ -7,7 +7,7 @@ from PIL import Image
 
 from engine.compile import HAND, quat_mat
 from engine import DIAG, WAIT, Engine
-from engine.limits import FATAL, RUNAWAY, SOLVE_LIMIT, SPEED
+from engine.limits import FATAL, RUNAWAY, SOLVE_LIMIT, SOLVE_RECOVERED, SOLVE_WARNINGS, SPEED
 from engine.franka import base_pose
 from engine.liquid import Drops
 from engine.motion import ANGULAR, JAW, LINEAR, SECONDS, move, timed
@@ -215,7 +215,8 @@ class Group:
         self.turn, self.over, self.said, self.broke = [0]*self.n, [False]*self.n, [False]*self.n, [False]*self.n
         self.press = [Press() for _ in range(self.n)]
         self.lost = [0]*self.n                           # errors that invalidate this try
-        self.solve_limits = [0]*self.n                   # ticks with a small residual at the Newton limit
+        self.solve_limits = [0]*self.n                   # stalled solves or Newton limits
+        self.solve_recoveries = [0]*self.n               # successful retries
         self.ahead = [[] for _ in range(self.n)]          # one 100 Hz timeline per hand
         self.watched, self.patience = [set() for _ in range(self.n)], [0]*self.n         # what the hand held when its turn began or ended; ticks that the pictures may still wait for it
         self.time = [0]*self.n
@@ -250,12 +251,13 @@ class Group:
             bad = (flags & FATAL) != 0
             if bad.any():                                # keep only the sound states
                 self.broke[k], n = True, int(bad.argmax())
-                self.lost[k] |= int(flags[n]) & ~SOLVE_LIMIT
+                self.lost[k] |= int(flags[n]) & ~SOLVE_WARNINGS
             self.states[k].extend(s[:n].copy()); self.nodes[k].extend(x[:n].copy())
             deepest = min(deepest, diag[:n, k, 0].min(initial=0))
             self.press[k].add(diag[:n, k])
             self.solve_limits[k] += int(np.count_nonzero(flags[:n+1] & SOLVE_LIMIT))
-            self.lost[k] |= int(np.bitwise_or.reduce(flags[:n], initial=0)) & ~SOLVE_LIMIT
+            self.solve_recoveries[k] += int(np.count_nonzero(flags[:n+1] & SOLVE_RECOVERED))
+            self.lost[k] |= int(np.bitwise_or.reduce(flags[:n], initial=0)) & ~SOLVE_WARNINGS
         self.deepest = min(self.deepest, deepest)
         return deepest
 
@@ -442,7 +444,7 @@ class Group:
             if self.go_on and self.said[k] and not self.over[k]:
                 info[k]['refused' if self.go_on == 'refuse' else 'false_done'] = True
                 self.turn[k] -= self.go_on == 'refuse'
-            info[k].update(done=self.over[k], ticks=len(self.states[k]), time=self.time[k]/100, turns=self.turn[k], force=self.press[k].told(), lost=self.lost[k], solve_limits=self.solve_limits[k], crossed=self.crossed[k])
+            info[k].update(done=self.over[k], ticks=len(self.states[k]), time=self.time[k]/100, turns=self.turn[k], force=self.press[k].told(), lost=self.lost[k], solve_limits=self.solve_limits[k], solve_recoveries=self.solve_recoveries[k], crossed=self.crossed[k])
         seen = self.observe([k for k in live if not self.broke[k] and not info[k].get('refused')])      # a refused `done`: nobody looks again
         for k in live:
             if seen[k] and 'move_s' in info[k]:

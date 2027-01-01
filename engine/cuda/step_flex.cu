@@ -141,13 +141,13 @@ crowd_kernel(const World w, const Body *body, const Pass *pass, int npass, int n
                           tri_cmask, node_cmask, roll, tied, min(refine, MAX_REFINEMENT), precise);
                 sync128();
                 if (!(s.overflow & SOLVE_FAILED)) {
-                    if (refine > 1) ONCE ev.diag->v[OVERFLOW_] = (s.overflow|SOLVE_LIMIT)&~(1<<30);
+                    if (refine > 1) ONCE ev.diag->v[OVERFLOW_] = (s.overflow|SOLVE_RECOVERED)&~(1<<30);
                     break;
                 }
                 // Discard even the successful substeps of this attempt. Keep
                 // the last residual for diagnosis only if no attempt succeeds.
                 const bool stop = precise || (refine == MAX_REFINEMENT && !(P.geared || P.reel || cord)) ||
-                                  (s.overflow & ~(SOLVE_LIMIT|SOLVE_FAILED));
+                                  (s.overflow & ~(SOLVE_LIMIT|SOLVE_RECOVERED|PCG_LIMIT|SOLVE_FAILED));
                 if (stop) {
                     ONCE {
                         c.saved.diag = c.diag;

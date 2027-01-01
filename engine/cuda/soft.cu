@@ -3,6 +3,7 @@
 #include "soft.h"
 #include "soft_history.h"
 #include <cstring>
+#include <algorithm>
 #include <map>
 #include <set>
 
@@ -129,6 +130,7 @@ template<class T> int room(SoftHost &h, T *&to, size_t n) {
     CHECK(cudaMalloc(&to, sizeof(T)*n)); h.held.push_back(to);
     return cudaMemset(to, 0, sizeof(T)*n);
 }
+#include "net_plan.h"
 struct HistorySize {
     size_t *words;
     template<class T> HD void operator()(T *, size_t, int capacity, int) const {
@@ -285,6 +287,7 @@ extern "C" int mesh_soft(Sim *s, const Body *bodies, const int *count, const Stu
             CHECK(apiece(h, o.factor_step, B)); CHECK(apiece(h, o.wall_now, B*o.nwall)); CHECK(apiece(h, o.kept, n)); CHECK(apiece(h, o.factor, B*o.nfactor)); CHECK(apiece(h, o.sweep, 2*B*o.nsweep));
         }
         o.rows = o.nspot*SPOT_ROWS+NEAR_CORNERS;         // all that a search can find
+        if (o.rows < o.n) return cudaErrorInvalidValue;  // node scratch in now, checkpoints and slip in raw
         CHECK(room(h, o.full, 3)); CHECK(cudaMemset(o.full, 0, 3*sizeof(int)));
         CHECK(apiece(h, o.env, B)); CHECK(apiece(h, o.x, n)); CHECK(apiece(h, o.v, n)); CHECK(apiece(h, o.imp, n)); CHECK(apiece(h, o.rest, B*std::max(o.nhinge, 1))); CHECK(apiece(h, o.rub, B*o.ntri));
         CHECK(apiece(h, o.raw, B*(size_t(o.nspot)*SPOT_ROWS+NEAR_CORNERS))); CHECK(apiece(h, o.row, 2*B*o.rows)); CHECK(apiece(h, o.first, B*(o.nspot+2)));
@@ -294,7 +297,9 @@ extern "C" int mesh_soft(Sim *s, const Body *bodies, const int *count, const Stu
         CHECK(room(h, o.sharp_tri, s->w.ntri)); CHECK(room(h, o.sharp_node, s->w.ntri+s->w.nb)); CHECK(sharp_edges(*s, o.sharp_tri, o.sharp_node));
         bool has_sheet = false;
         for (int i = 0; i < o.nstuff; i++) has_sheet |= stuff[i].core >= 0;
-        o.ccd_cap = has_sheet && !o.nb && !o.nwall && !o.paired && o.ntri >= 2 ? 32768 : 0;
+        const bool sheet = has_sheet && !o.nb && !o.nwall && !o.paired && o.ntri >= 2;
+        if (sheet && !o.npatch) CHECK(plan_net(h, hinge, around, near, slice));
+        o.ccd_cap = sheet ? 32768 : 0;
         if (o.ccd_cap) CHECK(apiece(h, o.ccd_pairs, B*size_t(o.ccd_cap)));
         CHECK(reserve_history(h));
         const Soft *card; CHECK(put(h, card, &o, 1)); s->soft = h.card = const_cast<Soft *>(card);

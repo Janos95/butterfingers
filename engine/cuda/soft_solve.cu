@@ -65,6 +65,12 @@ __device__ void large_restart(WholeCtx &ctx, bool restore) {
 __device__ void large_pre_build(WholeCtx &ctx) { register_mesh(ctx); }
 __device__ void large_linearize(WholeCtx &ctx, bool slopes, float share, bool first) {
     mesh_linearize(ctx, slopes, share, first && !ctx.retry);
+    // A Newton retry starts from the original velocities. Refresh its
+    // contact diagonal once, before beginning a new CG recurrence.
+    if (first && ctx.retry && ctx.ss->net_status == 1) {
+        const bool ok = net_factor(SoftHere{*ctx.soft, size_t(ctx.en)}, ctx.h);
+        ONCE ctx.ss->net_status = ok ? 1 : -1;
+    }
 }
 __device__ void large_coupled_step(WholeCtx &ctx) { mesh_pcg(ctx); }
 __device__ void large_steep(WholeCtx &ctx, float alpha, float share) { mesh_steep(ctx, alpha); }

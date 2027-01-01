@@ -14,7 +14,7 @@ import time
 import numpy as np
 
 from engine import DIAG
-from engine.limits import SOLVE_LIMIT
+from engine.limits import SOLVE_WARNINGS
 from play.solution import Solution
 from tools.run import Replay, arm_demo, judge, patient, play
 from tools.tasks import usable
@@ -118,7 +118,7 @@ def run(name):
                 goals = paths(goals)
                 states, nodes, diagnostics = play(e, goals, at_reset=at_reset)
                 simulation = time.monotonic() - stepping
-                flags = diagnostics[:, :, DIAG.index('overflow')].astype(int) & ~SOLVE_LIMIT
+                flags = diagnostics[:, :, DIAG.index('overflow')].astype(int) & ~SOLVE_WARNINGS
                 verdicts = [judge(Replay(e, states[:, i], nodes[:, i], t)) for i in range(4)]
                 lost = np.bitwise_or.reduce(flags, axis=0)
             passed = sum(ok and not lost[i] for i, (ok, _) in enumerate(verdicts))

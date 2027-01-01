@@ -10,7 +10,7 @@ struct WholeExtTable; struct ContactOwner; struct CableShared;
 struct Cord; struct CableEnv; struct Soft; struct SoftShared; struct Bank;
 struct Loose; struct Liquid;
 
-constexpr int SOLVE_LIMIT = 1<<11, SOLVE_FAILED = 1<<12;
+constexpr int SOLVE_LIMIT = 1<<11, SOLVE_FAILED = 1<<12, SOLVE_RECOVERED = 1<<13, PCG_LIMIT = 1<<14;
 constexpr int THREADS = 128, MAX_ITEM = 32768;
 constexpr int CROWD_RAW = 65536, CROWD_WORK = 1<<20;
 constexpr int SHIFT = 32;
@@ -25,6 +25,7 @@ constexpr float TIGHT = .001f;
 constexpr int LINGER = 50;
 constexpr int STACK_OF = 4, CALM = 60;
 constexpr float LOAD = 4;
+constexpr float HOLDS = 5e-6f;  // m/s, shared by the nonlinear and linear solves
 constexpr float SETTLED = 5e-5f, BACK_STACK = .03f, NEARLY = .02f;
 constexpr int BROKEN = 1<<9;
 constexpr float DEPTH = .006f;

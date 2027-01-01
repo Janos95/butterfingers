@@ -3,8 +3,11 @@ import numpy as np
 
 RUNAWAY = 128                 # diagnostic bit after the seven contact-list bits
 BROKEN = 1 << 9                # GPU stopped this copy
-SOLVE_LIMIT = 1 << 11          # Newton budget reached with a small residual (warning)
+SOLVE_LIMIT = 1 << 11          # accepted solve stalled or reached the Newton budget before convergence
 SOLVE_FAILED = 1 << 12         # nonfinite or impulse imbalance above .01 m/s or 1 rad/s
+SOLVE_RECOVERED = 1 << 13      # a retry or finer tick succeeded
+PCG_LIMIT = 1 << 14           # mesh linear solve reached its safety limit or broke down
+SOLVE_WARNINGS = SOLVE_LIMIT | SOLVE_RECOVERED
 FATAL = RUNAWAY | BROKEN | SOLVE_FAILED
 SPEED = 10.                   # existing environment limit, m/s along any axis
 

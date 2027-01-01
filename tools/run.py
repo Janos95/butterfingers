@@ -27,7 +27,7 @@ from engine.observations import Sheet
 from engine.compile import frame, mat_quat, quat_mat
 from engine import DIAG, patient
 from engine.gpu import cpu
-from engine.limits import FATAL, SOLVE_LIMIT, broken
+from engine.limits import FATAL, SOLVE_LIMIT, SOLVE_RECOVERED, SOLVE_WARNINGS, broken
 from engine.success import find, in_hand, last_hold, other_first
 from engine.pose import UMI_TO_CANON
 from engine.penetration import LONG, through
@@ -537,9 +537,10 @@ if __name__ == '__main__':
         r = Replay(e, s[:, 0], n[:, 0], t)
         flags = d[:, 0, DIAG.index('overflow')].astype(int)
         limits = np.count_nonzero(flags & SOLVE_LIMIT)
+        recovered = np.count_nonzero(flags & SOLVE_RECOVERED)
         bad = np.flatnonzero(flags & FATAL)
         if len(bad):
-            print(f'FAIL {name} physics broke at tick {bad[0]} (overflow {flags[bad[0]] & ~SOLVE_LIMIT}, Newton limit warnings {limits})', flush=True)
+            print(f'FAIL {name} physics broke at tick {bad[0]} (overflow {flags[bad[0]] & ~SOLVE_WARNINGS}, Newton limit warnings {limits}, recovered ticks {recovered})', flush=True)
             e.close()
             continue
         if a.v:
@@ -551,7 +552,7 @@ if __name__ == '__main__':
         squeezed = np.flatnonzero(d[:, 0, DIAG.index('pinch')] > 0)
         w = [f(d[:, 0, i]) for i, f in enumerate((np.min, np.max, np.max, np.max, np.max, np.max, np.max, np.min))]
         print(f'{f"UNTIL {t[-1]:.1f} s" if a.until else "PASS" if ok else "FAIL"} {name}{" (tool calls)" if calls is not None else " (saved Franka path)" if a.arm else " (editable demo)" if hasattr(e.sim, "demo") else ""}: {json.dumps(c)}  [overlap {-1e3*w[0]:.2f} mm, cable {-1e3*w[7]:.2f} mm, pinch {w[2]:.0f} N{f" from {t[squeezed[0]]:.2f} s" if len(squeezed) else ""}, bump {w[3]:.0f} N, arm {w[4]:.0f} N, '
-              f'overflow {np.bitwise_or.reduce(flags) & ~SOLVE_LIMIT}, Newton limit warnings {limits}, {len(g)/clock:.0f} ticks/s]', flush=True)
+              f'overflow {np.bitwise_or.reduce(flags) & ~SOLVE_WARNINGS}, Newton limit warnings {limits}, recovered ticks {recovered}, {len(g)/clock:.0f} ticks/s]', flush=True)
         lag = np.linalg.norm(s[:, 0, e.hands, :3]-g[:, :, :3], axis=2).max(1)
         if lag.max() > .010:
             print(f'    HAND UP TO {1e3*lag.max():.0f} mm FROM WHERE IT IS SENT, at {t[lag.argmax()]:.1f} s: does it lean on something?', flush=True)

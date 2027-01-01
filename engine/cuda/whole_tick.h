@@ -5,7 +5,7 @@
 // et al. (2019), Non-smooth Newton methods.
 constexpr float MISS = 1e-3f, SOFT_MISS = .1f;           // R as a share of how fast the contact gives way: at the end, and to begin with where a step has changed which contacts push or slip. A function so steep has sharp bends, and
                                                          // Newton's method crawls along them; from the soft one the pushes are nearly known
-constexpr float EVEN = 1e-5f, HOLDS = 5e-6f;             // m/s: so near are all velocities to those of the lowest point, and so near do the contacts keep their law, when it ends. What still pushes a thing then is not lost: the next solution begins with it
+constexpr float EVEN = 1e-5f;             // m/s: so near are all velocities to those of the lowest point, and so near do the contacts keep their law, when it ends. What still pushes a thing then is not lost: the next solution begins with it
 constexpr float LEAST_MISS = 1e-5f;                      // and R where the pushes come nearer too slowly: a screw turned against its seat has its pitch as a lever and pushes a thousand times harder than the hand turns; in steps of MISS
                                                          // that took some hundred solutions. Below this, 24 bits no longer tell what is left of the free motions
 // Linear contact rows and angular clamps have different conditioning.
@@ -695,7 +695,13 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     // Only a rejected solution gets the longer line and friction searches.
     // Stopping at the far side of an unresolved bend can repeat the same
     // Newton step indefinitely when an axis switches from rolling to stuck.
-    const int budget = NEWTON+(retry ? 5*DISK_STEPS : DISK_STEPS);
+    // A change of contact on a coupled net can leave the last accepted
+    // state well behind the current trial. Allow it to rebalance before
+    // the terminal friction-disk pass, keeping the same stopping tests.
+    const int newton = large && retry ? 3*NEWTON : NEWTON;
+    const int budget = newton+(retry ? 5*DISK_STEPS : DISK_STEPS);
+    float plateau = 0, last_share = 0;
+    int stagnant = 0;
     for (int step = 0; step < budget && !good; step++) {
         linearize(true, step == 0);
         if (large) for (int q = tid; q < 36*W.nblock; q += THREADS) W.pcgA[q/36][q%36] = W.block[q/36][q%36];
@@ -823,7 +829,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 if (fabsf(p) <= near) break;
                 if (p > 0) { hi = a; ph = p; } else { lo = a; pl = p; }
             }
-            if (fabsf(p) > near) a = hi;                 // the lowest place is at a bend, where a contact begins to push: just beyond it, so that the next step knows of that contact
+            if (fabsf(p) > near) { a = hi; p = ph; }                 // the lowest place is at a bend, where a contact begins to push: just beyond it, so that the next step knows of that contact
         }
         for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; for (int i = 0; i < 6; i++) W.x[m][i] += a*W.d[m][i]; }
         for (int b = tid; b < nb; b += THREADS) { W.gone[b].v += W.goes[b].v*a; W.gone[b].w += W.goes[b].w*a; }
@@ -903,7 +909,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         if (a < 1) off = fmaxf(off, (1-a)*sqrtf(left));
         // A push is off by 1/share as much, in speed: only so near do all pushes on a thing balance. No nearer than numbers of 24 bits tell speeds apart.
         const float even = SETTLED*share+2e-7f*sqrtf(fmaxf(fast, left));
-        bool terminal = step+1 >= NEWTON;
+        bool terminal = step+1 >= newton;
         const bool last = share <= 1.01f*MISS, exact = off < even;
         // A large mismatch anywhere must never license an unfinished
         // Newton step elsewhere as the next multiplier checkpoint.
@@ -915,12 +921,12 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         if (terminal && step+1 < budget &&
             (solved ? rough[1] : accepted_disk_error) > (retry ? .1f*DISK_ERROR : DISK_ERROR)) {
             if (solved) {
-                if (gradual && rough[1] > .9f*previous_error) relax = fmaxf(.1f,.5f*relax);
+                if ((large || gradual) && rough[1] > .9f*previous_error) relax = fmaxf(.1f,.5f*relax);
                 previous_error = rough[1];
                 for (int c = tid; c < nc; c += THREADS) {
                     Touching &t = W.touch[c];
                     const float load = law(t, t.u, share).j.x;
-                    if (gradual) t.n += relax*(load-t.n);
+                    if (large || gradual) t.n += relax*(load-t.n);
                     else t.n = retry ? retry_load(t, t.n, load) : load;
                 }
                 for (int k = tid; k < W.nclamp; k += THREADS) {
@@ -962,6 +968,26 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             miss = fmaxf(miss, ext.max_res);
         }
         good = take && miss < (biased ? HOLDS : SETTLED) && (exact || gap < little);          // (the speeds of the second kind of solution carry nothing on)
+        // A small step need not balance a stiff sheet. Before accepting
+        // convergence, re-evaluate the actual contact and material forces.
+        const bool tiny = large && !good && take && solved && last &&
+                          rough[1] <= DISK_ERROR && a < .02f && a*miss < .1f*HOLDS;
+        if (large && (good || tiny)) {
+            linearize(false, false);
+            good = good && ext.max_res < HOLDS;
+        }
+        // Four rounds at one penalty, too short to change kinetic energy
+        // by one float epsilon, with no appreciable residual decrease.
+        // Keep the completed velocity/multiplier pair and report SOLVE_LIMIT.
+        // Final force and rigid checks below can still reject the state.
+        if (tiny && ext.max_res < HOLDS && a*fmaxf(fabsf(fall),fabsf(p)) <= ext.mesh_roundoff) {
+            if (!stagnant || share != last_share || ext.max_res < .98f*plateau) {
+                stagnant = 0;
+                plateau = ext.max_res;
+                last_share = share;
+            }
+            if (++stagnant == 4) { sync128(); break; }
+        } else stagnant = 0;
         if (good && exact && rough[1] == 0) even_out = true;
         if (terminal) { sync128(); break; }
         if (!good) {
@@ -971,9 +997,9 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 accepted_share = share;
                 share = last && miss > .5f*before ? fmaxf(LEAST_MISS, share*.1f) : last ? share : fmaxf(MISS, share*.1f);
                 // Tightening a penalty while the friction bound is still
-                // moving can amplify a load reversal. On the final retry
-                // let that bound settle first, without changing the law.
-                if (gradual && rough[1] > DISK_ERROR) share = fmaxf(share,.03f);
+                // moving can amplify a load reversal. Let the disk settle
+                // before tightening, also on the first coupled net solve.
+                if ((large || gradual) && rough[1] > DISK_ERROR) share = fmaxf(share,.03f);
                 before = last ? miss : 1e9f;
             }
         }
@@ -981,7 +1007,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     }
     // Check the actual accepted impulses before writing to the environment.
     // Restart before post_substep commits any extension state.
-    linearize(false, false);
+    if (!large || !good) linearize(false, false);
     if (tied) {
         for (int k = tid; k < W.n; k += THREADS) {
             const int m = W.who[k];
@@ -1002,6 +1028,12 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     }
     const float v = failed[1], w = failed[2];
     peak(failed);
+    // Give a net left out of balance the same retry and refinement
+    // machinery as the rigid part. Preserve the rigid peak's units and ID.
+    if (large && !(ext.max_res < HOLDS)) {
+        if (!gradual) return false;
+        if (!(ext.max_res <= LINEAR_ERROR)) failed[0] = 1;
+    }
     if (failed[0] && !gradual) return false;
     // Only committed solves count. Recover the winning mover indices
     // deterministically, and only when a run maximum actually changes.
@@ -1018,7 +1050,10 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     }
     ONCE {
         if (failed[0]) atomicOr(&s.overflow, SOLVE_FAILED);
-        else if ((!good || retry) && !(s.overflow & SOLVE_FAILED)) atomicOr(&s.overflow, SOLVE_LIMIT);
+        else if (!(s.overflow & SOLVE_FAILED)) {
+            if (!good) atomicOr(&s.overflow, SOLVE_LIMIT);
+            if (retry) atomicOr(&s.overflow, SOLVE_RECOVERED);
+        }
     }
     ONCE if (biased) for (int g = 0; g < P.nhand; g++) {
         const Drive &q = W.drive[g]; const float *o = W.x[q.hand]; Grip &z = e.grip[g];

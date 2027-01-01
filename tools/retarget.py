@@ -33,7 +33,7 @@ import numpy as np
 import models
 from engine.compile import load, load_model, quat_mat
 from engine import patient
-from engine.limits import SOLVE_LIMIT
+from engine.limits import SOLVE_LIMIT, SOLVE_RECOVERED, SOLVE_WARNINGS
 from engine.franka import FLIP, GAP, HIGH, LOW, REST, SPEED, Arm, base_pose, follow, gap, links, matrix, places, poses, rank, reaches
 from tools.calls import make, save
 from tools.run import Replay, demo, judge, over, path as line, play, seen_from, waits
@@ -541,8 +541,9 @@ def repeat_pair(name, goals, tries):
             s, n, d, report = track(e, t, h)
             ok, checks = judge(Replay(e, s[:, 0], n[:, 0], t))
             flags = d[..., 6].astype(int)
-            overflow = np.bitwise_or.reduce(flags, axis=None) & ~SOLVE_LIMIT
-            print(name, checks, 'overlap mm', -1000*d[..., 0].min(), 'overflow', overflow, 'Newton limit warnings', np.count_nonzero(flags & SOLVE_LIMIT), flush=True)
+            overflow = np.bitwise_or.reduce(flags, axis=None) & ~SOLVE_WARNINGS
+            print(name, checks, 'overlap mm', -1000*d[..., 0].min(), 'overflow', overflow, 'Newton limit warnings', np.count_nonzero(flags & SOLVE_LIMIT),
+                  'recovered ticks', np.count_nonzero(flags & SOLVE_RECOVERED), flush=True)
             if ok and not overflow and d[..., 0].min() > -.001:
                 from tools.jaw_overlap import MOST, sunk
                 if not any(depth > MOST for depth, *_ in sunk(e, s[:, 0], t)):

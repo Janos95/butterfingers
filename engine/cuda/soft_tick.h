@@ -5,7 +5,7 @@ constexpr float THROUGH = .3f;                           // of half a thickness:
 constexpr unsigned CUT = 1u<<31;                         // key of a row of an edge that goes through another part of a sheet; its scale is 0
 constexpr float OFF = 1e-4f;                             // so little does an edge prefer to touch in its middle, that it does not jump to and fro
 constexpr float EASE = .2f;                              // m/s: how fast an overlap that was not there before is let out: it must not become a blow
-constexpr int ROUNDS = 80;                               // of the solver, at most, each time
+constexpr int PCG_GUARD = 2048;                          // numerical failure guard, never a successful exit
 
 D void soft_keep(const Soft &o, int en, V *to) { const D3 *x = SoftHere{o, size_t(en)}.x(); for (int i = threadIdx.x; i < o.n; i += THREADS) to[i] = v3(float(x[i].x), float(x[i].y), float(x[i].z)); }      // where its nodes are, for the record of a tick
 
@@ -669,6 +669,15 @@ D void stretched(const STri &t, const Stuff &m, const D3 *x, SRub *rub, float h,
     const float eu = .5f*float(uu), ev = .5f*float(yy), es = float(mate ? .5*(uy+transverse(*mate, x)) : uy);
     float s0 = m.along*eu+m.both*ev, s1 = m.both*eu+m.across*ev, s2 = m.shear*(1+m.lock*es*es)*es;
     q.shear = m.shear*(1+3*m.lock*es*es/(1+m.stuck));
+    // Reduced shear uses one mean strain across a panel. Each triangle
+    // therefore supplies half the panel area to its gradient and tangent.
+    // On a curved tube the two rest areas differ. Weighting the two rows
+    // separately would give non-reciprocal cross terms in the CG product.
+    if (mate && t.area != mate->area) {
+        const float scale = .5f*(t.area+mate->area)/t.area;
+        s2 *= scale;
+        q.shear *= scale;
+    }
     if (rub && m.stuck > 0) {
         SRub &z = *rub;
         s0 += rubs(m.stuck*m.along, m.rub[0], eu, z.s[0]); s1 += rubs(m.stuck*m.across, m.rub[1], ev, z.s[1]);
@@ -743,6 +752,7 @@ __device__ __noinline__ void soft_begin(Shared &s, SoftShared &c, const Soft &o,
     ONCE {
         c.payout = P.reel ? payout(e,P) : 1.f;
         c.pieces = false;
+        c.net_status = 0;
     }
     meet();
     if (o.nwall) shell_ready(c, o, en, h, P.dt/P.substeps);
@@ -879,7 +889,7 @@ template<class T> D V apart(const SRow &r, const T *p) { V u = v3(0); for (int j
 template<class T> D V apart(const Face &r, const T *p) { V u = v3(0); for (int j = 0; j < 3; j++) { if (r.a[j] >= 0) u += v3(p[r.a[j]])*r.wa[j]; if (r.b[j] >= 0) u -= v3(p[r.b[j]])*r.wb[j]; } return u; }
 // Active contacts in the product have a packed normal, tangent and
 // interpolation weights. Their other side sees the same relative velocity.
-D V touch(const V *look, const Twist *speed, const float4 *y, int rows, const SRow *row) {
+D V touch(const V *look, const Twist *speed, const float4 *y, int rows, const SRow *row, V radial) {
     const float4 p = y[0], q = y[rows], r = y[2*rows], z = y[3*rows];
     const int k0 = __float_as_int(z.x), k1 = __float_as_int(z.y), k2 = __float_as_int(z.z);
     const int a[3] = {short(k0), k0>>16, short(k1)}, b[3] = {k1>>16, short(k2), k2>>16};
@@ -889,7 +899,7 @@ D V touch(const V *look, const Twist *speed, const float4 *y, int rows, const SR
     for (int j = 0; j < 3; j++) { if (a[j] >= 0) u += look[a[j]]*wa[j]; if (b[j] >= 0) u -= look[b[j]]*wb[j]; }
     const int body = short(__float_as_int(z.w));
     if (body > 0) u -= point_delta(speed[body], row[__float_as_int(r.w)].arm);
-    return n*(p.w*dot(u, n))+u*q.x;
+    return n*(p.w*dot(u, n))+u*q.x-radial*dot(u, radial);
 }
 // The contacts a node has a part in, `count` of them, are fetched four at a time. The lists of a slice of 32 nodes begin at `list`; first the first of each node, then the second of those that have one, and so on.
 D V pushed(const SHard *list, const float4 *felt, int count, V f) {

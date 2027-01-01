@@ -10,6 +10,7 @@ struct SoftShared {
     Twist speed[MAX_BODY], load[MAX_BODY];
     float red[THREADS/32][16]; int scan[THREADS+1];
     float mass, slope, curvature, residual;
+    int net_status;           // 0 pending, 1 factored, -1 failed pivot
     union { V look[MAX_SOFT]; struct { int cell[CELLS+1]; unsigned at[MAX_STRI]; }; };
     int fast, cut, next, near, nclose; short close[MAX_BODY];
     bool sheets, grid, go, pieces, loaded;
@@ -73,20 +74,29 @@ D float presses(const Stuff &x, const Meet &r, float un, float h, float &kn) {  
         k = 1.5f*a/r.area;
     } else {
         const float deepest = (fmaxf(x.core, 0.f)+(x.half-fmaxf(x.core, 0.f))*.04f)/r.scale;    // what is in a thing already is pushed as if it were pressed flat on it, no harder
-        jn = h*r.area*pressed(x, (fmaxf(r.gap, deepest)+un*reach)*r.scale, k);
+        // Resolve compression relative to the free surface. Rounding the
+        // absolute gap after adding motion quantizes small changes in load.
+        const float indent = (x.half - fmaxf(r.gap, deepest)*r.scale) - un*(reach*r.scale);
+        jn = h*r.area*pressed(x, indent, k);
     }
     kn = h*r.area*k*r.scale*reach;
     return jn;
 }
-D float holds(const Stuff &x, const Meet &r, float l, float jn, float h) {         // impulse sideways for each metre it is drawn aside, now that it is l
+D float holds(const Stuff &x, const Meet &r, float l, float jn, float h, bool &sliding) {         // impulse sideways for each metre it is drawn aside, now that it is l
     const float firm = h*r.area*(r.mu < 0 ? GLUED : x.side), most = r.mu*jn;
-    return r.mu < 0 || firm*l <= most ? firm : most/l;
+    sliding = r.mu >= 0 && firm*l > most;
+    return sliding ? most/l : firm;
 }
-D V meet(const Stuff &x, const Meet &r, V u, float h, float &jn, float &kn, float &kt) {      // a contact as it will be at the end of the substep, at this speed: its impulse
+D V meet(const Stuff &x, const Meet &r, V u, float h, float &jn, float &kn, float &kt, V *slip = nullptr) {      // a contact as it will be at the end of the substep, at this speed: its impulse
     const float un = dot(u, r.n);
     jn = presses(x, r, un, h, kn);
-    const V to = r.side+(u-r.n*un)*h; const float hold = holds(x, r, len(to), jn, h);
+    const V to = r.side+(u-r.n*un)*h; bool sliding;
+    const float l = len(to), hold = holds(x, r, l, jn, h, sliding);
     kt = jn > 0 || r.mu < 0 ? hold*h : 0;
+    // At fixed normal load a saturated disk changes direction only.
+    // Its radial derivative cancels the stiffness along slip. Refresh
+    // the normal load itself on every Newton step and line search.
+    if (slip) *slip = sliding && kt > 0 ? to*(sqrtf(kt)/l) : v3(0);
     return r.n*jn-to*hold;
 }
 

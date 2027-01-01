@@ -55,6 +55,7 @@ struct WholeExtTable {
     float K[EXT_MAX_BLOCKS][36];         // row-major 6x6 SPD blocks (upper triangle per element; K_qp = K_pq^T)
     float line_dir_deriv;                // +d^T grad E_ext(alpha) (NEGATIVE at alpha=0), accumulated in X_steep
     float fall;                          // +d_s^T r_s (POSITIVE), accumulated in large_coupled_step
+    float mesh_roundoff;                 // energy resolution of the current mesh velocities
     float max_res;                       // max internal residual across producers, updated in X_advance
     bool use_pcg;                        // true when large soft (>64 / sheet / shell) OR mixed cable-soft rows exist
 };

@@ -73,6 +73,18 @@ constexpr int LET_GO = -2, UNGLUED = -3;                  // body of a bond: not
 constexpr float GLUE_NEAR = .0003f;                      // m: what is so close at the start is stuck
 struct Needle { int body, board; V tip, base, half; float film, pierce, insert, pull, lateral; };
 struct Hole { V entry, slope; int open; float j[6]; };
+// Lower triangular 3 by 3 blocks. The symbolic plan is shared by all
+// copies. Numeric factors live in the contact-search scratch of each copy.
+struct NetBlock { int row, pivot, source, product; };
+struct NetPlan {
+    int levels, delay;
+    const int4 *stage;          // ranges of nodes and blocks in each independent set
+    const int4 *node;           // original index, column start/end and incoming offset
+    const int2 *incoming;       // previous node and its factor entry
+    const NetBlock *block;
+    const int3 *source;         // neighbour matrix or two hinge corners and coupling
+    const int2 *product;        // earlier factors in the Schur update
+};
 struct Soft {                                            // on the card. First what all copies share, then what each has for itself
     int npin;
     const Needle *pin;
@@ -113,15 +125,18 @@ struct Soft {                                            // on the card. First w
     Hole *saved_holes;
     Bond *saved_bond;
     float *factor_step;
+    NetPlan net;
 };
 
-// The pressure (Pa) of a sheet whose middle is s away from what presses it, and how fast it grows (Pa/m). Fibres: van Wyk's law, 1 / volume^3, with a core that does not give; it grows no faster than at `least` (what presses on paper is softer than paper). core -1 and -3 use Hertz contact for solids and rings. -2 uses a pressure penalty.
-HD float pressed(const Stuff &m, float s, float &k) {
-    k = 0;
-    if (s >= m.half) return 0;
-    const float room = m.half-m.core, x = s-m.core, y = fmaxf(x, m.least), q = m.firm*(room*room*room)/(y*y*y);
-    k = 3*q/y;
-    return q-m.firm+(x < m.least ? k*(m.least-x) : 0);
+// Van Wyk pressure and its tangent. Input is compression from the free
+// surface. Continue linearly when only 'least' metres remain above the core.
+HD float pressed(const Stuff &m, float indent, float &k) {
+    if (indent <= 0) { k = 0; return 0; }
+    const float room = m.half-m.core, d = fminf(indent, room-m.least), y = room-d;
+    // (room/y)^3 - 1 = z*(3 + z*(3 + z)), z = d/y.
+    const float z = d/y, pressure = m.firm*z*(3+z*(3+z));
+    k = 3*(pressure+m.firm)/y;
+    return pressure+k*(indent-d);
 }
 // Threads that cross rub on each other: beside the elastic force there is one that grows with the strain e since they last slipped, up to `most`. Two groups of threads: stiff ones that slip early and soft ones that
 // slip late. So cloth takes work when it is pulled, sheared or bent and does not give it back, also in small movements, and the same movement back and forth ends where it began, however often.
