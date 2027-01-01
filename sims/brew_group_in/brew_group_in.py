@@ -16,12 +16,7 @@ hook instead of the concealed linkage. Own Franka path.
 """
 import numpy as np
 from engine.materials import loose
-from engine.compile import mat_quat
-
-
-def turn(x):
-    a = np.radians(x)
-    return np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]])
+from engine.pose import mat_quat, rot_x as turn
 
 
 start = np.array([.018,-.132,.137])

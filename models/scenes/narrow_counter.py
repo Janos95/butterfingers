@@ -1,7 +1,7 @@
 """The narrow kitchen of DROID's TRI recordings of 8 February 2024, 13h-48m to 15h-00m. Arm, stand and both room cameras stand on one cart, which was not moved between them: one place for all."""
 import numpy as np
 
-from engine.compile import mat_quat
+from engine.pose import mat_quat, rot_z
 from models.scenes.robot_views import arm, base, clear, views
 
 ORIGIN, TURN = np.array([.590, .335, .143]), 180.33      # the counter's front corner beside the door, and the way out of the drawers, in the arm's frame
@@ -11,8 +11,7 @@ class Narrow:
     def __init__(self, name):
         self.name, self.lean = name, base(name)[0]
         self.origin = self.lean @ ORIGIN
-        c, s = np.cos(np.radians(TURN)), np.sin(np.radians(TURN))
-        self.R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
+        self.R = rot_z(TURN)
 
     def at(self, x, y, z=0.):
         """A place in the kitchen: x out of the drawers, y along the counter towards the sink, z above it."""

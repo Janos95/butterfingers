@@ -9,18 +9,13 @@ ratchet (+-5 %). STAND-IN: the foam is stiff. Guesses: weight, friction, the lev
 """
 import numpy as np
 
-from engine.compile import mat_quat
+from engine.pose import mat_quat, rot_z as turn
 
 from engine.materials import loose
 
 NARROW, LONG, THICK = (.226, .0170), .183, .014                # as in models/clips_and_printer.py
 GRIP, HIGH = -.092, -.0030                               # where the pads hold the handle: along it, and above the middle of the pads
 START = (-.115, -.085, .165), 12.                        # the hand at the start (the middle of the pads), and its turn in degrees
-
-
-def turn(deg):
-    c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
-    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
 
 
 def ratchet(p, deg):

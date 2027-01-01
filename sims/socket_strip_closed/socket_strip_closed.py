@@ -13,14 +13,13 @@ THE PATH (70 s) IS OURS, found with the Franka: each bar by its middle, straight
 """
 import numpy as np
 
-from engine.compile import mat_quat
+from engine.pose import mat_quat, yaw_quat as yaw
 from engine.materials import loose
 
 X, PIN, TOP, RIM, BOARD, SEAT = (-.071, -.025, .021, .067), .010, .022, .026, (.1135, 0), .0220      # as in models/gripper_screw_and_meter.py
 PLACES = np.array([(X[i]+s*PIN, 0, TOP) for i in (2, 3) for s in (-1, 1)])
 
 
-def yaw(d): return [0, 0, float(np.sin(np.radians(d)/2)), float(np.cos(np.radians(d)/2))]
 
 
 def bar(k, x, y, d): return dict(name=f'bar_{k}', model='brass_bar', at=[x, y, .0099], quat=yaw(d), **loose('metal', .010))

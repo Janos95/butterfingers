@@ -16,16 +16,12 @@ The path is ours, 29 s, with one arm, in another order than the film: from the h
 import numpy as np
 
 from engine.materials import loose
+from engine.pose import yaw_quat as turned
 
 STEP, REST, THICK, PLATE, RIM, BOARD = .0020, .0144, .0110, .0030, .0190, .0016     # as in models/pressure_cooker.py: step of the collar; step in the housing on which the plate lies; sensor; plate; the housing's rim; the green board
 AT = dict(housing=(-.105, .010, 0), plate=(0., 0., PLATE), bearing=(-.012, -.085, 0), wheel=(-.110, -.078, .0140), sensor=(-.200, .040, 0))
 TURN = dict(housing=0., plate=0., bearing=0., wheel=20., sensor=10.)
 MASS = dict(housing=.032, plate=.055, bearing=.022, wheel=.030, sensor=.020)
-
-
-def turned(a):
-    a = np.radians(a)/2
-    return [0., 0., float(np.sin(a)), float(np.cos(a))]
 
 
 scene = dict(

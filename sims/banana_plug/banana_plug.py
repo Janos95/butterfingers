@@ -11,15 +11,12 @@ Own path: 48 s with the Franka. If the pressing hand stands still for a minute w
 import numpy as np
 
 from engine.materials import loose
+from engine.pose import yaw_quat as turned
 
 PLUG, SLEEVE, NUT_TOP, NUT = dict(screw=.0095), dict(ledge=.029, narrow=.0024), .00395, .0024                # as in models/table_frame_and_fittings.py
 PIN, WIRE, GUIDE = np.array([.05, 0, .016]), np.array([-.0687, .0015, .0115]), -.152     # rear end of the pin; where the stiff end of the wire begins; the stand's place
 LAID, STAND = (-.0453, -.0951, .0050), (.005, .115)
 YAW = 20.
-
-
-def turned(a):
-    return [0, 0, float(np.sin(np.radians(a)/2)), float(np.cos(np.radians(a)/2))]
 
 
 scene = dict(

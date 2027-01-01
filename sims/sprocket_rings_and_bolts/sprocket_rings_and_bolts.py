@@ -14,7 +14,7 @@ along to 75 degrees and is started by swinging the hand round it, then turned by
 """
 import numpy as np
 
-from engine.compile import mat_quat
+from engine.pose import mat_quat, rot_z as yaw
 from engine.materials import loose
 
 UP, HOLE, TURN = .331, .015, 75.                         # the shaft over the floor; the holes from the shaft; how the line of the holes stands (as in models/gripper_screw_and_meter.py)
@@ -23,11 +23,6 @@ CENTER = np.array([0, 0, UP])
 t = np.radians(TURN)
 HOLES = CENTER+np.array([[HOLE*np.cos(t), 0, HOLE*np.sin(t)], [-HOLE*np.cos(t), 0, -HOLE*np.sin(t)]])
 IN = [-.70710678, 0, 0, .70710678]                       # local z into the wheel (+y)
-
-
-def yaw(d):
-    c, s = np.cos(np.radians(d)), np.sin(np.radians(d))
-    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
 
 
 def lying(d):                                            # a bolt on a flat of its head and its tip, the tip away from the viewer, turned by d

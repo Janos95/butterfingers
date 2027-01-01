@@ -24,7 +24,7 @@ import numpy as np
 import PIL
 from PIL import Image
 
-from engine import cable_mesh, features, mesh_geometry
+from engine import cable_mesh, features, mesh_geometry, pose
 from engine.cable_mesh import cable_nodes, tube
 from engine.mesh_geometry import closed, frame, mass_properties, mat_quat, quat_mat, weld
 import models
@@ -41,7 +41,7 @@ HAND = os.environ.get('MESH_HAND', 'gripper')
 STORE = Path(os.environ.get('MESH_SCENE_DIR') or Path.home()/'.cache/sim-scaling/scenes')
 GB = float(os.environ.get('MESH_SCENE_GB') or 20)
 SELF = b''.join(Path(path).read_bytes() for path in
-                (__file__, codec.__file__, mesh_geometry.__file__, cable_mesh.__file__))
+                (__file__, codec.__file__, mesh_geometry.__file__, pose.__file__, cable_mesh.__file__))
 YUP = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # glTF y-up -> z-up
 
 

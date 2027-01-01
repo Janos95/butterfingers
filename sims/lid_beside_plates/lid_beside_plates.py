@@ -11,11 +11,7 @@ Basket and seated plates fixed, rectangular rack wires, rigid sieve.
 """
 import numpy as np
 from engine.materials import loose
-
-
-def yaw(a):
-    c,s=np.cos(np.radians(a)),np.sin(np.radians(a))
-    return np.array([[c,-s,0],[s,c,0],[0,0,1]])
+from engine.pose import rot_z as yaw
 
 
 def pt(x,y,z):

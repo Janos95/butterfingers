@@ -11,7 +11,7 @@ The drawer stands at its stop and does not move by a pixel in any of them, thoug
 That is a guess; the .05 N of push_drawer were measured while it rolled, half shut."""
 import numpy as np
 
-from engine.compile import mat_quat, quat_mat
+from engine.pose import mat_quat, quat_mat, rot_z
 from models.scenes.robot_views import arm, base, clear, views
 
 TOP = .0950                                              # the island's top in its own frame; see models/kitchen_island.py
@@ -29,8 +29,7 @@ class Kitchen:
         self.name = name
         self.at, yaw, _, self.which, self.dy = KITCHEN[name]
         self.travel = TRAVEL
-        self.yaw, a = yaw, np.radians(yaw)
-        self.r = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+        self.yaw, self.r = yaw, rot_z(yaw)
 
     def put(self, at, quat=(0, 0, 0, 1), drawer=False):
         """at and quat of an object given in the island's frame, or in the open drawer's."""

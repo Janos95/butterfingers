@@ -10,17 +10,12 @@ Guesses: plugs 19.0 mm in sockets of 19.6 mm (.3 mm of room all round), 33 mm de
 """
 import numpy as np
 
-from engine.compile import mat_quat, quat_mat
+from engine.pose import axis_mat as turn, mat_quat, quat_mat
 from engine.materials import loose
 
 HALF, SHOULDER, END, LONG = .027, .050, .190, .320       # as TROLLEY in models/shaver_and_clock.py
 C, RING = np.array([.520, 0.]), -3.                      # the middle of the base, how it is turned
 NEAR, NYAW = (-.036, .002), 2.                           # the near half stands away from the far one, a little askew
-
-
-def turn(axis, deg):
-    a = np.radians(deg)/2
-    return quat_mat(np.r_[np.asarray(axis, float)*np.sin(a), np.cos(a)])
 
 
 X, Z = (1, 0, 0), (0, 0, 1)

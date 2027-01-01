@@ -3,11 +3,7 @@ import math
 
 import numpy as np
 
-
-def quat_mat(q):
-    x, y, z, w = q
-    return np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)],
-                     [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
+from .pose import mat_quat, quat_mat, rot_z
 
 
 def weld(pos, eps=2e-6):
@@ -37,22 +33,12 @@ def mass_properties(pos, dense=1.):
     return vol, com, np.eye(3)*np.trace(cov)-cov
 
 
-def mat_quat(m):
-    """Rotation matrix to xyzw."""
-    q = np.array([1+m[0, 0]-m[1, 1]-m[2, 2], 1-m[0, 0]+m[1, 1]-m[2, 2], 1-m[0, 0]-m[1, 1]+m[2, 2], 1+np.trace(m)])
-    i = int(np.argmax(q))
-    v = [np.array([q[0], m[0, 1]+m[1, 0], m[0, 2]+m[2, 0], m[2, 1]-m[1, 2]]), np.array([m[0, 1]+m[1, 0], q[1], m[1, 2]+m[2, 1], m[0, 2]-m[2, 0]]),
-         np.array([m[0, 2]+m[2, 0], m[1, 2]+m[2, 1], q[2], m[1, 0]-m[0, 1]]), np.array([m[2, 1]-m[1, 2], m[0, 2]-m[2, 0], m[1, 0]-m[0, 1], q[3]])][i]
-    return v/np.linalg.norm(v)
-
-
 def frame(ob):
     """Rotation and position of an object: `quat` (xyzw) or `yaw` in degrees, and `at`."""
     if 'quat' in ob:
         q = np.asarray(ob['quat'], float)
         return quat_mat(q/np.linalg.norm(q)), np.asarray(ob['at'], float)
-    a = np.radians(ob.get('yaw', 0))
-    return np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]), np.asarray(ob['at'], float)
+    return rot_z(ob.get('yaw', 0)), np.asarray(ob['at'], float)
 
 
 _SPHERE_CACHE = {}

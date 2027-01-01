@@ -13,13 +13,11 @@ The pin is integral, no tightening or cutting operation.
 """
 import numpy as np
 from engine.materials import loose
+from engine.pose import rot_z as turn
 
 centre=np.array([.491,.028,.056])
 view=dict(eye=(.235,-.336,.408),target=(.45,.005,.111),fov=43)
 yaw=-19
-def turn(a):
-    c,s=np.cos(np.radians(a)),np.sin(np.radians(a))
-    return np.array([[c,-s,0],[s,c,0],[0,0,1]])
 
 
 grasp=np.array([-.044,0,.035])

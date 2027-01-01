@@ -14,12 +14,8 @@ Bore ~.49 of OD. Underside hidden: 10 x 15 studs on 11.6 holes,
 42 x 10 pilot on 44 bore estimated. Rigid printed cap, fixed fixture.
 """
 import numpy as np
-from engine.compile import mat_quat
+from engine.pose import mat_quat, rot_z as yaw
 from engine.materials import loose
-
-def yaw(deg):
-    c,s=np.cos(np.radians(deg)),np.sin(np.radians(deg))
-    return np.array([[c,-s,0],[s,c,0],[0,0,1]])
 
 
 seat=np.array([.117,.135,.141])

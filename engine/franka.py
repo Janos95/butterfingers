@@ -112,13 +112,13 @@ def reaches(base, goals, room=.05):                       # 5 cm: a start is mov
     return np.linalg.norm(links(q)[..., 7, :3, 3]-want[..., :3, 3], axis=-1).max(1), q[:, 0]
 
 
+from engine.pose import mat_quat, quat_mat
+
+
 def matrix(g):
     """(..., 7+) position and xyzw -> 4x4."""
-    x, y, z, w = np.moveaxis(g[..., 3:7], -1, 0)
     m = np.zeros((*g.shape[:-1], 4, 4))
-    m[..., :3, :3] = np.stack([1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w), 2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w),
-                               2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)], -1).reshape(*g.shape[:-1], 3, 3)
-    m[..., :3, 3], m[..., 3, 3] = g[..., :3], 1
+    m[..., :3, :3], m[..., :3, 3], m[..., 3, 3] = quat_mat(g[..., 3:7]), g[..., :3], 1
     return m
 
 
@@ -133,15 +133,7 @@ def base_pose(b):
 
 def poses(m):
     """4x4 -> (..., 7) position and xyzw."""
-    r = m[..., :3, :3]
-    xx, yy, zz = r[..., 0, 0], r[..., 1, 1], r[..., 2, 2]
-    q = np.stack([np.stack([1+xx-yy-zz, r[..., 0, 1]+r[..., 1, 0], r[..., 0, 2]+r[..., 2, 0], r[..., 2, 1]-r[..., 1, 2]], -1),
-                  np.stack([r[..., 0, 1]+r[..., 1, 0], 1-xx+yy-zz, r[..., 1, 2]+r[..., 2, 1], r[..., 0, 2]-r[..., 2, 0]], -1),
-                  np.stack([r[..., 0, 2]+r[..., 2, 0], r[..., 1, 2]+r[..., 2, 1], 1-xx-yy+zz, r[..., 1, 0]-r[..., 0, 1]], -1),
-                  np.stack([r[..., 2, 1]-r[..., 1, 2], r[..., 0, 2]-r[..., 2, 0], r[..., 1, 0]-r[..., 0, 1], 1+xx+yy+zz], -1)], -2)
-    n = np.linalg.norm(q, axis=-1)
-    q = np.take_along_axis(q, n.argmax(-1)[..., None, None], -2)[..., 0, :]
-    return np.concatenate([m[..., :3, 3], q/np.linalg.norm(q, axis=-1, keepdims=True)], -1)
+    return np.concatenate([m[..., :3, 3], mat_quat(m[..., :3, :3])], -1)
 
 
 def same(x):

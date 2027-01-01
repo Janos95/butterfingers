@@ -14,8 +14,7 @@ A = 32/1e3                                               # height of the shaft's
 HOUSE = np.array([0, .06, .081])
 
 
-def yaw(d):
-    return [0., 0., float(np.sin(np.radians(d)/2)), float(np.cos(np.radians(d)/2))]
+from engine.pose import yaw_quat as yaw
 
 
 def put(x, y, z, d, off):

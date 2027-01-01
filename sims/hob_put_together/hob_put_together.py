@@ -14,7 +14,7 @@ rear bar on top of the block, 9 mm too high; the grate comes last, over everythi
 """
 import numpy as np
 
-from engine.compile import mat_quat, quat_mat
+from engine.pose import axis_mat as turn, mat_quat, quat_mat
 from engine.materials import loose
 
 SIDE, BACK, HIGH, LONG, HALF = .245, .205, .018, .440, .117      # as in models/pressure_cooker.py
@@ -22,11 +22,6 @@ CUPS = ((-.245, .110, 150.), (-.245, -.095, 215.))       # the open cups: middle
 SEAT, RIM = .0035, .0080                                 # height of a cup's seat; a ring's body
 LIE = .0030                                              # a ring lies on the steel so high, a cap .0025
 TOP = -.0061                                             # worktop
-
-
-def turn(axis, deg):
-    a, t = np.asarray(axis, float), np.radians(deg)/2
-    return quat_mat(np.r_[a*np.sin(t), np.cos(t)])
 
 
 RINGS = dict(ring_1=(-.066, -.195, 60.), ring_2=(.060, -.105, -75.))

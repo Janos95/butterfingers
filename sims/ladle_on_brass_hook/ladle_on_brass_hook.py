@@ -11,7 +11,7 @@ The path is ours; the ladle is in the hand at the start. Passes when the lower l
 """
 import numpy as np
 
-from engine.compile import mat_quat, quat_mat
+from engine.pose import axis_mat as turn, mat_quat, quat_mat
 from engine.materials import loose
 
 Z = .80                                                  # the rail over the cooker's top
@@ -20,11 +20,6 @@ WIRE, LOOP, LOW, TIP = .0017, .0125, .0514, .0090        # as in models/pressure
 WIDE, TALL = .0055, .0090                                # half the eye of the ladle
 GRIP = .045                                              # the hand holds the handle so far below the middle of the eye
 SEAT = -LOW-LOOP+WIRE                                    # top of the wire at the bottom of a hook's loop, under the rail
-
-
-def turn(axis, deg):
-    a, t = np.asarray(axis, float), np.radians(deg)/2
-    return quat_mat(np.r_[a*np.sin(t), np.cos(t)])
 
 
 EYE0, R0 = np.array([-.20, -.30, Z-.26]), turn([0, 0, 1], 35) @ turn([0, 1, 0], 25)       # how the ladle is held at the start

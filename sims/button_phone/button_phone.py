@@ -10,16 +10,11 @@ The Franka path passes as it is, with rests of 10 s, and sloppy (loudspeaker .5 
 """
 import numpy as np
 
-from engine.compile import mat_quat, quat_mat
+from engine.pose import axis_mat as turn, mat_quat
 from engine.materials import MU, loose
 
 HIGH = .0301                                             # the under side of the frame over the desk
 FRAME, SEAT, LIP, TOP = np.array([0., 0., HIGH]), np.array([0., .0270, .0012]), .0010, .0070     # as BUTTONS in models/shaver_and_clock.py
-
-
-def turn(axis, deg):
-    a = np.radians(deg)/2
-    return quat_mat(np.r_[np.asarray(axis, float)*np.sin(a), np.cos(a)])
 
 
 Z = (0, 0, 1)

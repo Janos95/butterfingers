@@ -11,13 +11,7 @@ Idle and 25 mm offset fail. Passes with 16 ten-second pauses, no overflow.
 """
 import numpy as np
 from engine.materials import loose
-from engine.compile import mat_quat
-from math import sin, cos, radians
-
-
-def turn(a):
-    c,s=cos(radians(a)),sin(radians(a))
-    return np.array([[c,0,s],[0,1,0],[-s,0,c]])
+from engine.pose import mat_quat, rot_y as turn
 
 
 start = [.336, -.124, .123]
