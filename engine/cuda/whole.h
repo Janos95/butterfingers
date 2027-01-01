@@ -9,7 +9,11 @@ struct Span { int from, n; uint8_t a, b; short seg; };   // contacts of one pair
 struct Add { short elem, i, j; };
 struct Block { uint8_t i, j; };                          // row and column
 struct Take { short x, y; };                             // a block loses x times y^T, both of a column that is done
-struct Touching { V u, du, lam, j0; float n, mu, b, c, Rn, Rt, prior_load, prior_error; };     // velocity along n, t, s, its change, the push so far, the push at the beginning; n: the push along n that limits the rubbing
+struct Touching {
+    V u, du, lam, j0;  // speed, step, current and initial impulses along n, t, s
+    float n, mu, b, c, Rn, Rt, prior_load, prior_error;  // n limits friction during the line search
+    float w, dw, spin, initial, Rw, patch;  // relative speed and impulse about n, inverse inertia, a^3 per normal impulse
+};
 
 // On retry, extrapolate each friction disk from its own last two load
 // errors. Bound the secant step and keep the normal nonnegative when a

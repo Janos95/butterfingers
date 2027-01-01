@@ -131,7 +131,7 @@ __device__ __noinline__ void narrow_vertices(Shared &s, const World &w, const Bo
             }
             const V keen = len2(x.keen) > 0 && len2(x.keen) < 2 ? rot(b.q, rot(rq, x.keen)) : x.keen;
             if (!(s.ev.list[p_idx].shoulder && on_bearing_seat(s,body,q,b*p,b*y,rot(b.q,n))))
-                add_raw(s, raw, q, b*p, b*y, rot(b.q, n), sep, key, keen);
+                add_raw(s, raw, q, b*p, b*y, rot(b.q, n), sep, key, keen, x.curvature);
             if (u >= 0) continue;
             V q2[2], n2[2]; float sep2[2];
             const int more = beside(w, root_p, p, na, sep1 < 0 ? fmaxf(reach_p, .0015f) : reach_p, n1, q2, n2, sep2);
@@ -151,7 +151,7 @@ __device__ __noinline__ void narrow_vertices(Shared &s, const World &w, const Bo
                 if (s.ev.list[p_idx].shoulder && (in_thread(s,body,q.a,q.b,x.p,tpad) || in_thread(s,body,q.b,q.a,q2[j],tpad))) continue;
                 if (s.ev.list[p_idx].shoulder && on_bearing_seat(s,body,q,b*p,b*q2[j],rot(b.q,n2[j]))) continue;
                 deep[nfound] = sep2[j]; found[nfound++] = n2[j];
-                add_raw(s, raw, q, b*p, b*q2[j], rot(b.q, n2[j]), sep2[j], key2, keen);
+                add_raw(s, raw, q, b*p, b*q2[j], rot(b.q, n2[j]), sep2[j], key2, keen, x.curvature);
             }
         }
     }
@@ -274,8 +274,9 @@ __device__ __noinline__ void narrow_edges(Shared &s, const World &w, const Body 
                             }
                         }
                         if (s.ev.list[p_idx].shoulder && on_bearing_seat(s,body,q,b*p,b*qx,rot(b.q,n))) continue;
+                        auto curvature = [&](const Edge &e) { return .5f*(w.vert[e.va].curvature+w.vert[e.vb].curvature); };
                         add_raw(s, raw, q, b*p, b*qx, rot(b.q, n), sep, key,
-                                x.keen && y.keen && fabsf(d12) < .85f*sqrtf(l1*l2) ? v3(ALL_KEEN) : x.keen ? rot(b.q, d1*(1/sqrtf(l1))) : y.keen ? rot(b.q, d2*(1/sqrtf(l2))) : v3(0));
+                                x.keen && y.keen && fabsf(d12) < .85f*sqrtf(l1*l2) ? v3(ALL_KEEN) : x.keen ? rot(b.q, d1*(1/sqrtf(l1))) : y.keen ? rot(b.q, d2*(1/sqrtf(l2))) : v3(0), curvature(x)+curvature(y));
                     }
                 }
             }

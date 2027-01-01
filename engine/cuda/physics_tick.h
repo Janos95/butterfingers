@@ -216,9 +216,9 @@ __device__ __noinline__ void tick_substep_prep_dev(Shared &s, const World &w, co
 
 __device__ __noinline__ void tick_substep_warm_dev(Shared &s, const Body *body, EnvView &e, const Params &P, bool roll, bool tied) {
     const Servo *servo = s.u.turn.servo;
-    auto give = [&](int b, V r, V j) {
-        if (tied && body[b].tie) { shove(s, body, e, b, j, cross(r, j)); return; }
-        give_v(s, e, P, b, r, j);
+    auto give = [&](int b, V r, V j, V m) {
+        if (tied && body[b].tie) { shove(s, body, e, b, j, cross(r, j)+m); return; }
+        give_v(s, e, P, b, r, j, m);
     };
     auto bend = [&](int g, int i, float j) {
         if (j == 0) return;
@@ -235,13 +235,8 @@ __device__ __noinline__ void tick_substep_warm_dev(Shared &s, const Body *body, 
         for (int i = 0; i < s.nrow; i++) {
             Row &r = s.row[i];
             V j = r.n*r.jn+r.t*r.jt+cross(r.n, r.t)*r.js;
-            if (r.jn != 0 || r.jt != 0 || r.js != 0) { give(r.a, r.ra, j); give(r.b, r.rb, -j); }
-            if (roll) {
-                bool ta = false, tb = false;
-                if (tied && len2(e.turn[i]) > 0) { ta = body[r.a].tie; tb = body[r.b].tie; if (ta) shove(s, body, e, r.a, v3(0), e.turn[i]); if (tb) shove(s, body, e, r.b, v3(0), -e.turn[i]); }
-                if (!ta) s.kin[r.a].w += s.kin[r.a].I*e.turn[i];
-                if (!tb) s.kin[r.b].w -= s.kin[r.b].I*e.turn[i];
-            }
+            const V m = r.n*r.spin+(roll ? e.turn[i] : v3(0));
+            if (r.jn != 0 || r.jt != 0 || r.js != 0 || len2(m) > 0) { give(r.a, r.ra, j, m); give(r.b, r.rb, -j, -m); }
         }
     }
     sync128();
@@ -329,7 +324,7 @@ __device__ __noinline__ void tick_end_dev(Shared &s, int en, const World &w, con
     if (check_broken(s, en, body, e, poses, P, nb, cord, cable_x)) return;
     for (int i = tid; i < s.nrow; i += THREADS) {
         const Row &r = s.row[i]; const RowMeta &m = e.meta[i];
-        e.warm[i] = {m.la, r.n, r.t*r.jt+cross(r.n, r.t)*r.js, r.jn, m.pair, m.key, m.sep};
+        e.warm[i] = {m.la, r.n, r.t*r.jt+cross(r.n, r.t)*r.js, r.jn, m.pair, m.key, m.sep, r.spin};
     }
     sync128();
     bool tight = false;

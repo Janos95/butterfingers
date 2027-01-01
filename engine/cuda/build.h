@@ -127,6 +127,9 @@ inline HostWorld build_world(int nt, const float *pos, const float *nrm, const f
     std::vector<std::vector<V>> ways(nv), rims(nv);
     std::vector<char> dent(nv, 0);
     auto area2 = [&](int i) { return len(cross(P[3*i+1]-P[3*i], P[3*i+2]-P[3*i])); };
+    // Fit a sphere tangent at each vertex. For each chord d to a neighbour,
+    // |d|^2 / R = -2 n.d. Sum before dividing so tiny edges have little weight.
+    std::vector<float> chords(nv);
     for (auto &[key, f] : half) {
         auto [a, c] = key;
         if (a > c) continue;
@@ -147,11 +150,18 @@ inline HostWorld build_world(int nt, const float *pos, const float *nrm, const f
             const V d = unit(e.b-e.a); V &k = w.vert[v].keen;
             k = k.x == ALL_KEEN || (len2(k) > 0 && fabsf(dot(k, d)) < .85f) ? v3(ALL_KEEN) : d;
         }
+        for (int v : {a, c}) {
+            const V d = w.vert[a+c-v].p-w.vert[v].p;
+            w.vert[v].curvature -= 2*dot(w.vert[v].n, d);
+            chords[v] += len2(d);
+        }
         int id = int(w.edge.size());
         w.feat[f[0]].e[f[1]] = id; w.feat[g[0]].e[g[1]] = ~id;   // the second face does not own the edge
         w.edge.push_back(e); edge_body.push_back(body[f[0]]);
     }
     for (int i = 0; i < nv; i++) {
+        Vert &v = w.vert[i];
+        v.curvature = len2(v.keen) > 0 ? 1/BLUNT : fmaxf(0, v.curvature/fmaxf(chords[i], 1e-20f));
         const auto &u = ways[i];
         w.vert[i].way = -1;
         if (u.size() == 2 && dot(u[0], u[1]) < -.9998f) { w.vert[i].way = int(w.way.size()); w.way.push_back(u[0]); }       // straight within a degree

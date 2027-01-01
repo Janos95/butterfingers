@@ -234,7 +234,7 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
                     x = {};
                     x.a = uint8_t(a); x.b = uint8_t(b); x.n = wi.n; x.mu = PAIR(mi.pair).mu;
                     V sv; basis(x.n, x.t, sv);
-                    x.jn = wi.jn; x.jt = dot(wi.t, x.t); x.js = dot(wi.t, sv);
+                    x.spin = wi.spin; x.jn = wi.jn; x.jt = dot(wi.t, x.t); x.js = dot(wi.t, sv);
                     if (kept != i) {
                         e.meta[kept] = mi;
                         if (roll) e.turn[kept] = e.turn[i];
@@ -257,7 +257,7 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
                     kept++;
                 } else {
                     if (s.whole) s.whole->came[nw] = short(i);
-                    e.warm[nw++] = {m.la, q.n, q.t*q.jt+cross(q.n, q.t)*q.js, q.jn, m.pair, m.key};
+                    e.warm[nw++] = {m.la, q.n, q.t*q.jt+cross(q.n, q.t)*q.js, q.jn, m.pair, m.key, m.sep, q.spin};
                 }
             }
             s.nold = nw;
@@ -301,7 +301,7 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
             if (best >= 0) {
                 Warm &o = e.warm[best];
                 V sv = cross(x.n, x.t);
-                x.jn = o.jn;
+                x.spin = m.radius > 0 ? o.spin : 0; x.jn = o.jn;
                 x.jt = dot(o.t, x.t); x.js = dot(o.t, sv);
                 o.key = ~0u;
                 if (s.whole) s.whole->was[i] = sub ? s.whole->came[best] : short(-1);

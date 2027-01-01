@@ -47,6 +47,16 @@ The `overflow` diagnostic is a bit mask. Zero is clean. A replay can pass with 2
 | 128 | Runaway motion or invalid data. Some particle buffers also report this bit when full. |
 | 1024 | A contact was missed or counted twice, or the coupled system exceeded its storage. |
 
+## Twisting at a rigid contact
+
+One mesh contact resists spin about its normal. We estimate the Hertz radius `a = (3 N R / (4 E*))^(1/3)` with effective modulus 1 GPa for hard surfaces and 5 MPa for rubber jaws. For two metals with `E* = 100 GPa`, using 1 GPa overestimates the uncapped radius by 4.6×. At the 5 mm radius cap the rubber stiffness `2 E* a` matches the 50 kN/m pad spring.
+
+Hertz pressure gives a mean radius `b = 3 π a / 16`. Tangential force F and spin torque M share `|F|² + (M/b)² ≤ (μ N)²` and oppose combined slip. Rolling still acts across the normal.
+
+We fit a sphere to chords around each vertex and treat the opposing face as flat. At edge crossings we add both curvatures. Sharp features use a 0.5 mm rounding and R is at most 50 mm. Each point carries its own load N. At fixed curvature, k coincident points sharing a load equally give `k^(-1/3)` of the single patch torque before capping. Separated points also resist spin through sliding friction.
+
+Cloth and cord nodes have no independent spin. Analytic screw contacts already distribute traction around the thread and bearing. Only ordinary mesh contacts get a patch.
+
 ## Wanted physics
 
 - Add tearing along a stressed edge or cutting along a blade path. Keep the new edges visible and in contact. Sheets already support sticking and [peeling](../sims/label_on_parcel/label_on_parcel.py).
@@ -55,7 +65,6 @@ The `overflow` diagnostic is a bit mask. Zero is clean. A replay can pass with 2
 ## Known limits
 
 - Contact is searched to a depth of 6 mm. Solids that start deeper inside each other are not pushed apart, so check the first picture of a new scene.
-- One contact point does not resist twisting. A thing that rests or is held on a single point can spin too freely about it.
 - Near a glued cable end, contact with its own housing is masked. The wire can enter the housing.
 - Thick cloth can compress in contact while the picture still shows its full thickness.
 - Fast belts and cords still depend on the time step. With half the step, the drive belt moves by up to 15 mm and the [black cord](../sims/black_cord_knot/black_cord_knot.py) by up to 10 mm during the motion. Even at 10 versus 20 substeps per tick the [drive belt](../sims/drive_belt/drive_belt.py) differed by 13.9 mm at the peak. Neither motion is converged in time.

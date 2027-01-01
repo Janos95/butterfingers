@@ -66,7 +66,7 @@ D bool full(const Material &m) { return m.metal < -1; }
 D float lets(const Material &m) { return m.metal < -1 ? -m.metal-1 : -m.metal; }
 struct Light { float cx, cy, z, hx, hy; V emit; };
 struct Feature { int e[3], v[3]; };                    // vertices and edges of a triangle; ~edge on its second face
-struct Vert { V p; int rims; V n; int way; V keen; };             // way: in the middle of a straight edge, which direction of World::way that has; else -1. rims: at a corner where walls meet inwards (the rim of a square hole)
+struct Vert { V p; int rims; V n; int way; V keen; float curvature; };             // way: in the middle of a straight edge, which direction of World::way that has; else -1. rims: at a corner where walls meet inwards (the rim of a square hole)
                                                        // the normals of its convex edges, each followed by up to 1 mm along that edge: the first in World::way << 3 | how many edges; else 0
                                                        // keen: the direction of its sharp edges, 0 if it has none, ALL_KEEN if they go several ways
 constexpr float ALL_KEEN = 9;

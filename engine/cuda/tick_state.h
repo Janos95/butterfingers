@@ -36,12 +36,12 @@ struct Mask : Bodies {
     D bool both(int a, int b) const { return has(a) && has(b); }
     D bool one(int a, int b) const { return has(a) || has(b); }
 };
-struct Raw { V p, q, n; float sep; unsigned key; short pair; unsigned short keen; };
+struct Raw { V p, q, n; float sep; unsigned key; short pair; unsigned short keen; float radius; };
 struct Pass { short a, b, pair, edges; int item0, room; };
 struct Item { int id; float bound; };
 struct Row {
     V n, t, ra, rb;
-    float mu, kn, kt, ks, jn, jt, js, bias, ms;
+    float mu, kn, kt, ks, jn, jt, js, spin, bias, ms;
     uint8_t a, b;
     bool pad;
 };
@@ -219,22 +219,22 @@ D V at_v(const Shared &s, const EnvView &e, int b, V r) {
     if (k == LINK && s.bhand[b]) { const Ride &z = e.arm[s.bhand[b] >> 3].ride[(s.bhand[b] & 7)-1]; const V v = s.hv[s.bhand[b] >> 3], w = s.hw[s.bhand[b] >> 3]; return z.vv*v+z.vw*w+z.sv*s.swing[s.bhand[b] >> 3]+cross(z.wv*v+z.ww*w+z.sw*s.swing[s.bhand[b] >> 3], r); }
     return spin(s.kin[b], r);
 }
-D float felt_v(const Shared &s, const EnvView &e, int b, V r, V j, V &f, V &t) {
-    const Ride &z = e.arm[s.bhand[b] >> 3].ride[(s.bhand[b] & 7)-1]; const V u = cross(r, j);
+D float felt_v(const Shared &s, const EnvView &e, int b, V r, V j, V &f, V &t, V moment = v3(0)) {
+    const Ride &z = e.arm[s.bhand[b] >> 3].ride[(s.bhand[b] & 7)-1]; const V u = cross(r, j)+moment;
     f = times(z.vv, j)+times(z.wv, u); t = times(z.vw, j)+times(z.ww, u);
     return dot(z.sv, j)+dot(z.sw, u);
 }
-D float yields_v(const Shared &s, const EnvView &e, const Params &P, int b, V r, V n) {
+D float yields_v(const Shared &s, const EnvView &e, const Params &P, int b, V r, V n, V moment = v3(0)) {
     if (s.bkind[b] != LINK || !s.bhand[b]) return 0.f;
-    V f, t; const float x = felt_v(s, e, b, r, n, f, t); const Kin &k = s.kin[P.hand[s.bhand[b] >> 3]];
+    V f, t; const float x = felt_v(s, e, b, r, n, f, t, moment); const Kin &k = s.kin[P.hand[s.bhand[b] >> 3]];
     return len2(f)*k.invm+dot(t, k.I*t)+x*x/ELBOW;
 }
-D void give_v(Shared &s, const EnvView &e, const Params &P, int b, V r, V j) {
+D void give_v(Shared &s, const EnvView &e, const Params &P, int b, V r, V j, V moment) {
     const uint8_t k = s.bkind[b];
     if (k == STATIC) return;
-    if (k == GRIPPER) { int g = s.bhand[b]; s.hv[g] += j*s.kin[b].invm; s.hw[g] += s.kin[b].I*cross(r, j); s.gapv[g] += dot(s.kin[b].axis, j)*s.kin[b].invg; }
-    else if (k == LINK && s.bhand[b]) { V f, t; const float x = felt_v(s, e, b, r, j, f, t); const Kin &K = s.kin[P.hand[s.bhand[b] >> 3]]; s.hv[s.bhand[b] >> 3] += f*K.invm; s.hw[s.bhand[b] >> 3] += K.I*t; s.swing[s.bhand[b] >> 3] += x/ELBOW; }
-    else push(s.kin[b], r, j);
+    if (k == GRIPPER) { int g = s.bhand[b]; s.hv[g] += j*s.kin[b].invm; s.hw[g] += s.kin[b].I*(cross(r, j)+moment); s.gapv[g] += dot(s.kin[b].axis, j)*s.kin[b].invg; }
+    else if (k == LINK && s.bhand[b]) { V f, t; const float x = felt_v(s, e, b, r, j, f, t, moment); const Kin &K = s.kin[P.hand[s.bhand[b] >> 3]]; s.hv[s.bhand[b] >> 3] += f*K.invm; s.hw[s.bhand[b] >> 3] += K.I*t; s.swing[s.bhand[b] >> 3] += x/ELBOW; }
+    else { push(s.kin[b], r, j); s.kin[b].w += s.kin[b].I*moment; }
 }
 
 D bool thick_b(const Body *body, const Params &P, int b) { return body[b].kind == LINK || (body[b].kind == GRIPPER && b == P.hand[body[b].hand]); }
@@ -253,12 +253,14 @@ D V unpack(unsigned short k) {
     const float u = ((k-2)/255)/127.f-1, v = ((k-2)%255)/127.f-1, x = .5f*(u+v), y = .5f*(u-v);
     return unit(v3(x, y, 1-fabsf(x)-fabsf(y)));
 }
-D void add_raw(Shared &s, Raw *raw, const Pass &q, V pa, V pb, V n, float sep, unsigned key, V keen = v3(0)) {
+D void add_raw(Shared &s, Raw *raw, const Pass &q, V pa, V pb, V n, float sep, unsigned key, V keen = v3(0), float curvature = -1) {
     if (!(len2(n) > .9f && sep < 1)) return;
     int i = atomicAdd(&s.nraw, 1);
     if (i >= s.max_raw) { s.overflow |= 2; return; }
     const unsigned short k = len2(keen) > 0 && len2(keen) < 2 ? pack(rot(conj(s.pose[min(q.a, q.b)].q), keen)) : pack(keen);
-    raw[i] = q.a < q.b ? Raw{pa, pb, n, sep, key, short(q.pair), k} : Raw{pb, pa, -n, sep, key, short(q.pair), k};
+    // Limit the local sphere to 50 mm on flats. Analytic rows have no mesh patch.
+    const float radius = curvature < 0 ? 0 : 1/fmaxf(20.f, curvature);
+    raw[i] = q.a < q.b ? Raw{pa, pb, n, sep, key, short(q.pair), k, radius} : Raw{pb, pa, -n, sep, key, short(q.pair), k, radius};
 }
 D void keep_bytes(void *to, const void *from, size_t bytes) {
     for (size_t i = threadIdx.x; i < bytes/4; i += THREADS) ((int *)to)[i] = ((const int *)from)[i];

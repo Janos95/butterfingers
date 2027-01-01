@@ -55,7 +55,7 @@ struct Params {
 struct Target { Pose pose; float gap; };                 // for a link of the arm: where it would be, and its joint's angle
 struct Dyn { V x, v, w; Q q; float angle, jf, jl; };
 struct Grip { Target cmd; float gap, gapv, jg; V js, jw; };   // command, jaw coordinate, servo impulses
-struct Warm { V la, n, t; float jn; int pair; unsigned key; float sep; };
+struct Warm { V la, n, t; float jn; int pair; unsigned key; float sep, spin; };
 struct Diag {
     float v[8];                      // cleared each tick
     float peak[2][3];                // since reset, linear and angular (error, mover, tick)
@@ -73,7 +73,7 @@ struct Tie {                                             // a body with others o
 struct ArmEnv { float q[7], null[7], swing, push, turned; int on; Ride ride[MAX_RIDE]; V by[7], turn[7]; float end[7], gone[7]; };   // by, turn: rate of every joint from the hand's velocity and spin; end: impulse at its ends; gone: how far it went
 //   // joint angles, their share in the swing, its rate, the impulse of its servo, how far it went
 struct Groove { float z; bool engaged; };               // nominal axial position at the last search, unwrapped by spin
-struct RowMeta { V la, lb; short pair; unsigned short keen; unsigned key; float sep; };
+struct RowMeta { V la, lb; short pair; unsigned short keen; unsigned key; float sep, radius; };
 template<int N, int BODY, int PAIR> struct EnvOf {
     Dyn dyn[BODY]; Grip grip[MAX_HAND]; Diag diag; float time;     // everything up to here is reported
     int nrow; Warm warm[N];

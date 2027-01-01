@@ -117,7 +117,7 @@ __device__ __noinline__ void choose_contacts(Shared &s, EnvView &e, Raw *raw, Jo
                 x = {};
                 x.a = uint8_t(PAIR(r.pair).a); x.b = uint8_t(PAIR(r.pair).b); x.n = r.n;
                 x.mu = PAIR(r.pair).mu;
-                e.meta[idx] = {inv(s.pose[x.a], r.p), inv(s.pose[x.b], r.q), r.pair, r.keen, r.key, 0.f};
+                e.meta[idx] = {inv(s.pose[x.a], r.p), inv(s.pose[x.b], r.q), r.pair, r.keen, r.key, 0.f, r.radius};
             }
         }
         sync128();
