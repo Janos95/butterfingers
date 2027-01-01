@@ -37,7 +37,7 @@ ff=$(python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
 
 Look closely at start, first contact, middle and end. Note what moves, what holds it, how large things are and what "done" looks like. Then follow [Your first sim](CONTRIBUTING.md#your-first-sim) step by step. Start from the finished sim that is closest to yours and reuse models from `models/`. Look at a picture after every change of the scene.
 
-Show the whole action with its hard part. Keep soft things soft and everything at its real size, and start with the hands clear of what they will touch.
+Show the whole action with its hard part. Where the person needs both hands, use two arms and leave the things lying and turned as they are in the video. A fixture that makes it work with one arm usually takes the hard part away. Keep soft things soft and everything at its real size, and start with the hands clear of what they will touch.
 
 On four processor cores a picture takes about 30 seconds, fitting the arm two to seven minutes and a film one to five, and up to an hour for cloth, paper, grains and long motions, even with a graphics card. Run these in the background if your shell cuts commands off, one at a time.
 
