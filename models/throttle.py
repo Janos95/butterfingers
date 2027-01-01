@@ -19,7 +19,18 @@ def casting():
 
 @K.model
 def throttle_bar():
-    return [turning('handlebar', [(8, 0), (11, 0), (11, 131), (10, 133), (8, 133)], alloy()),
+    black, metal = casting(), alloy()
+    red = K.material('handguard', (.66, .044, .023), .41)
+    return [K.disc('stem', .016, .010, .160, black, 24, at=mm((0, 0, -113)), rot=(-90, 0, 0)),
+            K.disc('perch', .019, -.133, -.094, black, 24),
+            K.box('pivot', mm((-46, -9, -109)), mm((0, 9, -80)), black, .004, 3),
+            K.sweep('brake lever', mm([(-39, 8, -95), (-55, 25, -78), (-66, 44, -55),
+                                       (-74, 56, -22), (-78, 61, 19), (-84, 64, 57)]),
+                    K.circle(.006, 16), metal, up=(0, 1, 0)),
+            K.sweep('guard', mm([(-12, 0, -121), (-62, 27, -113), (-101, 65, -84),
+                                 (-117, 84, -35), (-123, 91, 28), (-126, 93, 94)]),
+                    mm([(-24, -2), (24, -2), (24, 2), (-24, 2)]), red, up=(0, 1, 0)),
+            turning('handlebar', [(8, -150), (11, -150), (11, 131), (10, 133), (8, 133)], alloy()),
             turning('stop collar', [(11, 0), (14.5, 0), (14.5, 7.6), (14.1, 8), (11, 8)], alloy())]
 
 
@@ -63,8 +74,9 @@ def housing(left):
     parts = [sector('base', 15.5, 32, 0, 6.8), sector('lip', 24 if left else 15.5, 32, 22.5, 26)]
     for side in [-1, 1]:
         y = side*31
-        parts += [K.box('lug', mm((0, y-5, 2)), mm((12, y+5, 24)), black, .001, 2),
-                  K.disc('boss', .0046, .012, .014, metal, 12, at=mm((0, y, 13)), rot=(0, 90, 0))]
+        width = (38 if left else 29) if (side < 0) == left else 12
+        parts += [K.box('lug', mm((0, y-5, 2)), mm((width, y+5, 24)), black, .001, 2),
+                  K.disc('boss', .0046, width*.001, (width+2)*.001, metal, 12, at=mm((0, y, 13)), rot=(0, 90, 0))]
     if left:
         parts += [sector('wall', 27, 32, 6.8, 22.5, 90, 12), sector('wall', 27, 32, 6.8, 22.5, -12, -90)]
         for s in [-1, 1]:
@@ -75,13 +87,13 @@ def housing(left):
                          at=mm((0, 0, 14.5)), rot=(0, 90, 0)),
                   K.box('cable entry', mm((36, -10, 0)), mm((60, 10, 26)), black, .002, 2),
                   K.disc('ferrule', .007, .060, .066, metal, 16, at=mm((0, 0, 14.5)), rot=(0, 90, 0)),
-                  K.sweep('boot', mm([(66, 0, 14.5), (71, 0, 14.5), (76, -1, 14.5), (80, -4, 14.5),
-                                     (82, -9, 14.5), (82, -28, 14.5)]), K.circle(.005, 12), black, up=(0, 0, 1)),
-                  K.sweep('sheath', mm([(82, -28, 14.5), (82, -40, 14.5), (83, -58, 14.5),
-                                       (86, -73, 14.5)]), K.circle(.0034, 12), casting(), up=(0, 0, 1))]
+                  K.sweep('boot', mm([(66, 0, 14.5), (71, 0, 14.5), (76, 0, 13.5), (80, 0, 10.5),
+                                     (82, 0, 5.5), (82, 0, -14)]), K.circle(.005, 12), black, up=(0, 1, 0)),
+                  K.sweep('sheath', mm([(82, 0, -14), (82, 0, -26), (83, 0, -44),
+                                       (86, 0, -59)]), K.circle(.0034, 12), casting(), up=(0, 1, 0))]
         return [K.move(p, rot=(0, 0, 180)) for p in parts]
     return parts + [sector('wall', 27, 32, 6.8, 22.5),
-                    K.box('cover spine', mm((29, -13, 2)), mm((34, 13, 24)), black, .0015, 2)]
+                    K.box('cover spine', mm((29, -11, 0)), mm((48, 11, 26)), black, .0015, 2)]
 
 
 @K.model
