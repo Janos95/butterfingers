@@ -127,11 +127,6 @@ class Liquid:
     def nodes(self, env=0):
         return np.concatenate(self.drops(env), 1)
 
-    def dense(self, env=0):
-        """How much the most squeezed particle is squeezed, and how many rounds the solver has made since the start."""
-        x = self.get(env)[-8:]
-        return float(x[:4].view(np.float32)[0]), int(x[4:].view(np.int32)[0])
-
     def settled(self, env=0):
         """Where it is now, as `start` takes it."""
         return self.drops(env)[0]

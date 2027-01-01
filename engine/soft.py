@@ -10,8 +10,6 @@ A sheet starts flat, or where start=(n x 3 places of its nodes in the room) says
 pins=[numbers of nodes that stay where they are], as if nailed to the wall. stitches={'brim': [numbers]}: these are sewn to that moving thing, where they lie at the start. patches={'denim x3 sewn': [triangles]}: these are of another stuff, a waistband or a collar. loads=[kg that each node carries besides].
 """
 import ctypes as C
-import re
-from pathlib import Path
 
 import numpy as np
 
@@ -24,8 +22,6 @@ from engine.materials import AIR, SHEETS, WALLS
 
 STUFF = np.dtype([(k, 'f4') for k in 'along across both shear lock slow bends stuck'.split()]+[('rub', 'f4', 3), ('grow', 'f4'), ('bend', 'f4', 4), ('fold', 'f4')]+[(k, 'f4') for k in 'half core firm press least side mu yield air'.split()])
 GLUE = np.dtype([('side', 'i4'), ('hold', 'f4'), ('again', 'f4'), ('press', 'f4')])
-MAX_BODY = int(re.search(r'MAX_BODY = (\d+)', (Path(__file__).parent/'cuda/scene.h').read_text())[1])
-SENV = 4*4+MAX_BODY*8*4+MAX_BODY*7*4                     # bytes of SEnv (engine/cuda/soft.h), between places and speeds in a state
 
 
 class Soft:
@@ -355,35 +351,3 @@ class Soft:
 
     def set(self, env, x):
         self.e.check(self.e.lib.mesh_soft_state(self.e.h, env, 1, x.ctypes.data_as(C.c_void_p), C.byref(C.c_longlong())))
-
-    def push(self, nodes, v, env=0):
-        """Gives some nodes (numbers) speeds v: a hand that is not there."""
-        s, n = self.get(env), len(self.start)
-        s[24*n+SENV:][:16*n].view(np.float32).reshape(-1, 4)[nodes, :3] = v
-        self.set(env, s)
-
-    def nodes(self, env=0, name=None):
-        """Places of the nodes (n x 3) of one sheet, or of all."""
-        x = self.get(env)[:24*len(self.start)].view(np.float64).reshape(-1, 3)
-        return x[self.parts[self.names.index(name)]] if name else x
-
-    def pierced(self, env=0):
-        """{(body, triangle of the net): metres}: which rigid things the middle of a sheet runs through, and how deep. What starts like that hangs on it for good, however far the jaws open."""
-        z, s, x = np.load(self.e.path), self.e.state()[0][env], self.nodes(env)
-        P, out = x[self.arrays[1]['v']], {}
-        k = 8
-        within = np.array([(i, j, k-i-j) for i in range(k+1) for j in range(k+1-i)])/k
-        for b in np.unique(z['body']):
-            w = (z['pos'][z['body'] == b].reshape(-1, 3) @ quat_mat(s[b, 3:7]).T+s[b, :3]).reshape(-1, 3, 3)
-            for t in np.flatnonzero(((P.max(1) > w.min((0, 1))) & (P.min(1) < w.max((0, 1)))).all(1)):
-                near = w[((w.max(1) > P[t].min(0)) & (w.min(1) < P[t].max(0))).all(1)]
-                if not len(near):
-                    continue                             # no surface near: wholly outside, or it started inside
-                q = within @ P[t]
-                a, c, d = (w[None]-q[:, None, None]).transpose(2, 0, 1, 3)
-                l = [np.linalg.norm(y, axis=2) for y in (a, c, d)]
-                turn = np.arctan2((a*np.cross(c, d)).sum(2), l[0]*l[1]*l[2]+(a*c).sum(2)*l[2]+(c*d).sum(2)*l[0]+(d*a).sum(2)*l[1]).sum(1)/(2*np.pi)
-                q = q[turn > .5]
-                if len(q):
-                    out[self.e.names[b], int(t)] = max(far(p, w) for p in q)
-        return out
