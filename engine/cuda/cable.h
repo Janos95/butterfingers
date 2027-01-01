@@ -3,7 +3,7 @@
 #pragma once
 #include "physics.h"
 
-constexpr int MAX_NODE = 160, MAX_CROW = 320;
+constexpr int MAX_NODE = 240, MAX_CROW = 480;
 constexpr float SKIN_PITCH = .01f;                       // spacing of the nodes in the straight mesh
 
 struct Cord {

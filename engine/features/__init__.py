@@ -111,7 +111,7 @@ def registry():
 
 
 # Fields accepted by the scene compiler and the built-in mechanisms.
-SCENE_KEYS = set('title task objects views exposure arm hands head work floor holding back aside lean '
+SCENE_KEYS = set('title task objects views exposure lighting arm hands head work floor holding back aside lean '
                  'begins marks passing start_over metric_contacts physics cables sheets grains liquid '
                  'reel pin_chain pinboard moves called'.split())
 PHYSICS_KEYS = set('rigid_margin fixed_steps dt substeps searches contact_hz contact_zeta pad_hz contact_k '

@@ -770,7 +770,11 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     int stagnant = 0;
     for (int step = 0; step < budget && !good; step++) {
         linearize(true, step == 0);
-        if (large) for (int q = tid; q < 36*W.nblock; q += THREADS) W.pcgA[q/36][q%36] = W.block[q/36][q%36];
+        if (large) {
+            for (int q = tid; q < 36*W.nblock; q += THREADS) W.pcgA[q/36][q%36] = W.block[q/36][q%36];
+            sync128();
+            large_precond_rigid(ctx);
+        }
         float sums[3] = {}, &dd = sums[0], &dx = sums[1], &fall = sums[2];
         for (int k = tid; k < W.n; k += THREADS) { const int m = W.who[k]; for (int i = 0; i < 6; i++) W.d[m][i] = W.r[m][i]; }
         sync128();

@@ -134,5 +134,9 @@ __global__ void lens_kernel(Buffers g, const Camera *cams, const Lens lens, int 
         float4 q = in[min(h-1, max(0, y+j))*w+min(w-1, max(0, x+i))];
         v += v3(q.x, q.y, q.z)*(n*(i ? e : 1)*(j ? e : 1));
     }
+    if (lens.saturation != 1) {
+        const V grey = v3(dot(v, v3(.2126f, .7152f, .0722f)));
+        v = vmin(vmax(grey+(v-grey)*lens.saturation, v3(0)), v3(1));
+    }
     put(out, (size_t(blockIdx.z)*h+y)*w+x, v);
 }

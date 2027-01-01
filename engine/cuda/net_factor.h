@@ -24,6 +24,11 @@ __device__ __noinline__ bool net_factor(const SoftHere &H, float h) {
                 if (i == j) {
                     const float4 x = base[2*i], y = base[2*i+1];
                     A = {{x.x,x.y,x.z},{x.y,x.w,y.x},{x.z,y.x,y.y}};
+                    if (o.npatch && o.pof[i] >= 0) {
+                        const float4 *pl = H.of(o.pload, 4*o.n)+2*(o.n+i);
+                        const float4 p0 = pl[0], p1 = pl[1];
+                        A = A+M3{{p0.x,p0.y,p0.z},{p0.y,p0.w,p1.x},{p0.z,p1.x,p1.y}};
+                    }
                     // The original node block includes single-node static
                     // contacts. Add the diagonal of each remaining row,
                     // using the same weights and sliding tangent as touch.

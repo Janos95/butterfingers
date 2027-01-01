@@ -119,7 +119,7 @@ def run(name):
                 states, nodes, diagnostics = play(e, goals, at_reset=at_reset)
                 simulation = time.monotonic() - stepping
                 flags = diagnostics[:, :, DIAG.index('overflow')].astype(int) & ~SOLVE_WARNINGS
-                verdicts = [judge(Replay(e, states[:, i], nodes[:, i], t)) for i in range(4)]
+                verdicts = [judge(Replay(e, states[:, i], nodes[:, i], t, env=i)) for i in range(4)]
                 lost = np.bitwise_or.reduce(flags, axis=0)
             passed = sum(ok and not lost[i] for i, (ok, _) in enumerate(verdicts))
             solved = passed == 4

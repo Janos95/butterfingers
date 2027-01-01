@@ -128,7 +128,7 @@ class Group:
     def so_far(self, k):
         """The try of copy k until now, as rules see it."""
         x = self.nodes[k]
-        return Replay(self.e, np.array(self.states[k]), x if isinstance(x, Drops) else np.array(x), None)
+        return Replay(self.e, np.array(self.states[k]), x if isinstance(x, Drops) else np.array(x), None, env=k)
 
     # ---- episodes
     def lie(self):

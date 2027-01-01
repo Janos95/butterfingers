@@ -79,7 +79,8 @@ def path(keys, soft=.12):
 class Replay:
     """What happened in one environment, with the measurements success rules are made of."""
 
-    def __init__(self, e, states, nodes, t):
+    def __init__(self, e, states, nodes, t, env=0):
+        self.env = env
         self.e, self.states, self.nodes, self.t = e, states, nodes, t
         self.scene = e.sim.scene
 

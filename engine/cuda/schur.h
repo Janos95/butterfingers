@@ -35,7 +35,8 @@ D void register_mesh(WholeCtx &ctx) {
             c.body[c.nmove++] = b;
             // Count the two jaws and arm of one hand once, as in the search budget.
             if (!listed[part[0].mover]) { count++; listed[part[0].mover] = true; }
-            for (int j = 0; j < n; j++) ext_add_edge(s.ext, part[j].mover, part[j].mover);
+            for (int j = 0; j < n; j++)
+                for (int l = j; l < n; l++) ext_add_edge(s.ext, part[j].mover, part[l].mover);
         }
         if (count > MOVERS) { s.overflow |= 64; atomicMax(o.full+2, count); }
     }
@@ -226,6 +227,129 @@ D float mesh_precondition(const WholeCtx &ctx, const SoftHere &H, const float4 *
     if (o.nwall) rz = shell_answer(o, ctx.en, r, q);
     if (o.npatch) rz = patch_answer(o, ctx.en, r, q);
     return rz;
+}
+
+// Augment W.block (the rigid preconditioner, NOT W.pcgA) with the local Schur
+// stiffness of active mesh contacts and sewn roots so rigid DOFs match cloth load.
+struct BodyStiff { float s[21]; }; // upper-tri 6x6 symmetric wrench stiffness at s.kin[b].x
+static_assert(MAX_BODY*(sizeof(MeshMap)+sizeof(BodyStiff)) <= 4*NEAR_CORNERS*sizeof(SHard));
+D BodyStiff *mesh_stiff(const SoftHere &H) {
+    return reinterpret_cast<BodyStiff *>(mesh_columns(H)+MAX_BODY);
+}
+D void mesh_precond_rigid(WholeCtx &ctx) {
+    SoftShared &c = *ctx.ss;
+    if (!c.nmove) return;
+    const Soft &o = *ctx.soft;
+    const SoftHere H{o, size_t(ctx.en)};
+    Whole &W = *ctx.s->whole;
+    const int tid = threadIdx.x, lane = tid&31, rows = o.rows;
+    const SRow *row = H.rows(H.env().flip);
+    const float4 *press = H.of(o.press, 4*rows), *diag = H.of(o.diag, 2*o.n), *base = H.of(o.base, 2*o.n);
+    const int active = H.of(o.live, rows+1)[H.env().nrow];
+    BodyStiff *stiff = mesh_stiff(H);
+    auto add_k3 = [](float *s, V arm, const float k[6]) {
+        // K_vv = k, K_vw = -k*[arm]_x, K_ww = [arm]_x * k * [arm]_x^T
+        const V c0 = v3(k[0], k[1], k[2]), c1 = v3(k[1], k[3], k[4]), c2 = v3(k[2], k[4], k[5]);
+        const V e[6] = {
+            v3(1,0,0), v3(0,1,0), v3(0,0,1),
+            v3(0,-arm.z,arm.y), v3(arm.z,0,-arm.x), v3(-arm.y,arm.x,0)
+        };
+        int idx = 0;
+        for (int a = 0; a < 6; a++) {
+            const V ka = v3(dot(c0, e[a]), dot(c1, e[a]), dot(c2, e[a]));
+            for (int b = a; b < 6; b++) s[idx++] += dot(e[b], ka);
+        }
+    };
+    for (int k = tid/32; k < c.nmove; k += THREADS/32) {
+        const int b = c.body[k];
+        float loc[21] = {};
+        if (c.touched[b]) {
+            for (int j = lane; j < active; j += 32) {
+                const float4 z = press[3*rows+j];
+                if (short(__float_as_int(z.w)) != b) continue;
+                const float4 p = press[j], q = press[rows+j], r = press[2*rows+j];
+                const int k0 = __float_as_int(z.x), k1 = __float_as_int(z.y);
+                const int a[3] = {short(k0), k0>>16, short(k1)};
+                const float wa[3] = {q.y, q.z, q.w};
+                const V n = v3(p);
+                const float kn = p.w+q.x, kt = q.x;
+                float cn = 0, ct = 0;
+                for (int u = 0; u < 3; u++) if (a[u] >= 0 && wa[u] > 0) {
+                    const float4 *invD = diag+2*a[u];
+                    const float dn = dot(n, sym(invD, n));
+                    const float w2 = wa[u]*wa[u];
+                    const float sn = dn > 1e-30f ? 1.f/dn : 0.f;
+                    const float sn_oth = fmaxf(sn-w2*kn, 0.f);
+                    cn += sn_oth > 1e-12f ? w2/sn_oth : 1e12f;
+                    if (kt > 0) {
+                        const float dt = fmaxf(.5f*(invD[0].x+invD[0].w+invD[1].y-dn), 1e-30f);
+                        const float st = 1.f/dt;
+                        const float st_oth = fmaxf(st-w2*kt, 0.f);
+                        ct += st_oth > 1e-12f ? w2/st_oth : 1e12f;
+                    }
+                }
+                const float kn_eff = kn > 0 ? kn/(1.f+kn*cn) : 0.f;
+                const float kt_eff = kt > 0 ? kt/(1.f+kt*ct) : 0.f;
+                const V rad = v3(mesh_slip(H)[j]);
+                const float r2 = len2(rad);
+                float k3[6] = {kt_eff, 0, 0, kt_eff, 0, kt_eff};
+                add_outer(k3, n, n, kn_eff-kt_eff);
+                if (r2 > 0 && kt > 0) add_outer(k3, rad, rad, -(kt_eff/kt));
+                add_k3(loc, row[__float_as_int(r.w)].arm, k3);
+            }
+            if (o.parent) for (int i = lane; i < o.n; i += 32) if (o.parent[i] == b) {
+                const float m = o.node[i].mass*c.payout;
+                float4 b0 = base[2*i], b1 = base[2*i+1];
+                if (o.npatch && o.pof[i] >= 0) {
+                    const float4 *pl = H.of(o.pload, 4*o.n)+2*(o.n+i);
+                    b0.x += pl[0].x; b0.y += pl[0].y; b0.z += pl[0].z; b0.w += pl[0].w;
+                    b1.x += pl[1].x; b1.y += pl[1].y;
+                }
+                // Root moves rigidly with b; half its elastic diagonal approximates
+                // the series stiffness of the attached strip without over-stiffening.
+                const float k3[6] = {m+.5f*b0.x, .5f*b0.y, .5f*b0.z, m+.5f*b0.w, .5f*b1.x, m+.5f*b1.y};
+                add_k3(loc, lever(*ctx.s, H, i, b), k3);
+            }
+        }
+        for (int idx = 0; idx < 21; idx++) {
+            float v = loc[idx];
+            for (int off = 16; off; off >>= 1) v += __shfl_down_sync(~0u, v, off);
+            if (!lane) stiff[k].s[idx] = v;
+        }
+    }
+    meet();
+    const MeshMap *map = mesh_columns(H);
+    for (int blk = tid; blk < W.nblock; blk += THREADS) {
+        const int I = W.at[blk].i, J = W.at[blk].j;
+        if (W.still[I] || W.still[J]) continue;
+        const int ni = W.free[I], nj = W.free[J];
+        for (int k = 0; k < c.nmove; k++) {
+            if (!c.touched[c.body[k]]) continue;
+            const MeshMap &mp = map[k];
+            int pi = -1, pj = -1;
+            for (int u = 0; u < mp.n; u++) { if (mp.mover[u] == I) pi = u; if (mp.mover[u] == J) pj = u; }
+            if (pi < 0 || pj < 0) continue;
+            const float *s = stiff[k].s;
+            float S[6][6];
+            int idx = 0;
+            for (int a = 0; a < 6; a++) for (int b = a; b < 6; b++) S[a][b] = S[b][a] = s[idx++];
+            for (int cj = 0; cj < nj; cj++) {
+                const Twist &tj = mp.axis[mp.first[pj]+cj];
+                const float gj[6] = {tj.v.x, tj.v.y, tj.v.z, tj.w.x, tj.w.y, tj.w.z};
+                float sg[6];
+                for (int r = 0; r < 6; r++) {
+                    float sum = 0;
+                    for (int q = 0; q < 6; q++) sum += S[r][q]*gj[q];
+                    sg[r] = sum;
+                }
+                for (int ci = 0; ci < ni; ci++) {
+                    const Twist &ti = mp.axis[mp.first[pi]+ci];
+                    W.block[blk][6*ci+cj] += ti.v.x*sg[0]+ti.v.y*sg[1]+ti.v.z*sg[2]+ti.w.x*sg[3]+ti.w.y*sg[4]+ti.w.z*sg[5];
+                }
+            }
+        }
+    }
+    meet();
 }
 
 // Store the material part of the gradient for the line search and the
@@ -465,12 +589,11 @@ D void mesh_pcg(WholeCtx &ctx) {
     bool factored = c.net_status == 1;
     const int delay = o.net.delay;
     float rz = 0, beta = 0, tolerance = 0;
-    bool restart = true, refreshed = false;
+    bool restart = true, refreshed = !factored, late_ref = false;
     auto *best = refine_direction(H);
     float best_norm = INFINITY;
     constexpr int correction_budget = 64;
-    int round = 0;
-    for (;; round++) {
+    for (int round = 0;; round++) {
         if (round && nr) whole_precond_apply(W, rr, W.d);
         float sum[1] = {mesh_precondition(ctx, H, r, q)};
         for (int k = tid; k < nr; k += THREADS) {
@@ -479,11 +602,12 @@ D void mesh_pcg(WholeCtx &ctx) {
         }
         add_up(c, sum, 1);
         if (!round) {
-            const float relative = o.parent ? 1e-6f : o.nb && c.loaded ? 1e-5f : 1e-2f;
+            const bool stiff_mount = o.parent && o.nb;
+            const float relative = stiff_mount ? 1e-6f : o.nb && c.loaded ? 1e-5f : 1e-2f;
             // The initial right side is the current nonlinear residual.
             // Tighten its forcing fraction as the outer solve nears rest.
             const float eta2 = fminf(relative, sqrtf(sum[0]/fmaxf(1e-30f,c.mass)));
-            const float floor = HOLDS/(o.parent ? 25.f : 5.f);
+            const float floor = HOLDS/(stiff_mount ? 25.f : 5.f);
             tolerance = fmaxf(c.mass*(floor*floor), sum[0]*eta2);
         }
         // Refinement uses the same tolerance and requires another true
@@ -529,8 +653,10 @@ D void mesh_pcg(WholeCtx &ctx) {
             }
         }
         const bool check = sum[0] <= tolerance || round == PCG_GUARD;
-        if (!check && o.net.levels && !o.npatch && round >= delay && !c.net_status) {
+        if (!check && o.net.levels
+            && ((!c.net_status && round >= delay) || (factored && !refreshed && round >= 2*delay))) {
             factored = net_factor(H, ctx.h);
+            refreshed = true;
             ONCE c.net_status = factored ? 1 : -1;
             meet();
             // Never mix two preconditioners in one CG recurrence.
@@ -604,7 +730,7 @@ D void mesh_pcg(WholeCtx &ctx) {
                         }
                     }
                     meet();
-                    refreshed = restart = true;
+                    late_ref = refreshed = restart = true;
                     round = 0;
                     continue;
                 }
@@ -665,7 +791,7 @@ D void mesh_pcg(WholeCtx &ctx) {
     }
     add_up(c, line, 3);
     ONCE {
-        if (refreshed && isfinite(rz)) atomicOr(&ctx.s->overflow, SOLVE_RECOVERED);
+        if (late_ref && isfinite(rz)) atomicOr(&ctx.s->overflow, SOLVE_RECOVERED);
         c.slope = line[0]; c.curvature = line[1];
         ctx.s->ext->fall += line[2];
         c.residual = c.mass > 0 ? sqrtf(rz/c.mass) : 0;
@@ -708,9 +834,6 @@ D void mesh_advance(WholeCtx &ctx, float alpha) {
         sum[0] = fminf(sum[0], -len2(v3(d[i])));
     }
     least(c, sum, 1);
-    ONCE {
-        const float move = sqrtf(-sum[0]);
-        ctx.s->ext->max_res = fmaxf(ctx.s->ext->max_res, fmaxf(move, c.residual));
-    }
+    ONCE ctx.s->ext->max_res = fmaxf(ctx.s->ext->max_res, fmaxf(sqrtf(-sum[0]), c.residual));
     meet();
 }

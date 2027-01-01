@@ -433,9 +433,17 @@ def compile_scene(cfg, out, arm=False):
         for i, c in enumerate(cfg['cables']):
             d = cable_nodes(c, bodies)
             n = len(d['x'])
-            P, N, U = tube(first, n, c['radius'], ridge=c.get('ridge', 0.))
+            tex, lengths = -1, None
+            if 'jacket' in c:
+                image, repeat = c['jacket']
+                if repeat <= 0:
+                    raise ValueError('Cable jacket repeat must be positive')
+                tex = len(texs)
+                texs.append(image)
+                lengths = np.asarray(d['node'])[:-1, 2]/repeat
+            P, N, U = tube(first, n, c['radius'], ridge=c.get('ridge', 0.), lengths=lengths)
             lin = [(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4) for x in c.get('rgb', (.9, .9, .88))]
-            mats.append(dict(name=f'cable_{i}', rgb=lin, rough=c.get('rough', .45), metal=0., emit=np.zeros(3), image=None, tex=-1))
+            mats.append(dict(name=f'cable_{i}', rgb=lin, rough=c.get('rough', .45), metal=0., emit=np.zeros(3), image=None, tex=tex))
             tris.append((P, N, U, np.full(len(P), len(mats)-1), np.full(len(P), k), np.full(len(P), len(parts))))
             parts.append(dict(name=c.get('name', f'cable_{i}'), body=k, tris=len(P)))
             sets.append(d)

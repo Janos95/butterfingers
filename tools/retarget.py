@@ -317,7 +317,7 @@ def cut(name, goals, before=.5, still=1.):
     e, clear = patient(name, len(parts), bake=None), np.zeros((n, len(parts)), bool)
     s, x, _ = play(e, np.stack([np.concatenate([p, np.repeat(p[-1:], n-len(p), 0)]) for p in parts], 1),
                    lambda i: clear.__setitem__(slice(i, i+4), [not touching(e, k) for k in range(len(parts))]))
-    good = [k for k, p in enumerate(parts) if (keeps or clear[len(p)-30:len(p), k].all()) and judge(Replay(e, s[:len(p), k], x[:len(p), k], np.arange(len(p))/100))[0]]
+    good = [k for k, p in enumerate(parts) if (keeps or clear[len(p)-30:len(p), k].all()) and judge(Replay(e, s[:len(p), k], x[:len(p), k], np.arange(len(p))/100, env=k))[0]]
     e.close()
     return (parts[good[0]], first/100, ends[good[0]]/100) if good else None
 
@@ -343,7 +343,7 @@ def enter(name, goals, arm, fast=.25, turn=1.):
     g = np.stack([np.concatenate([np.repeat(w[:1], n-len(w), 0), w, goals]) for w in ways], 1)
     e.arm.near = np.tile(REST, (4, 1))
     s, x, _ = play(e, g)
-    good = [w for k, w in enumerate(('straight', 'from above', 'from behind', 'from above and behind')) if judge(Replay(e, s[:, k], x[:, k], np.arange(len(g))/100))[0]]
+    good = [w for k, w in enumerate(('straight', 'from above', 'from behind', 'from above and behind')) if judge(Replay(e, s[:, k], x[:, k], np.arange(len(g))/100, env=k))[0]]
     e.close()
     return good
 

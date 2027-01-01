@@ -86,7 +86,7 @@ LOOK = dict(soft=.6, room=0., lamp=.3, key=3.)
 
 
 class Lens(C.Structure):
-    _fields_ = [('soft', C.c_float), ('room', C.c_float), ('lamp', C.c_float)]
+    _fields_ = [(k, C.c_float) for k in ('soft', 'room', 'lamp', 'saturation')]
 
 
 def balance(strong, lights, work):

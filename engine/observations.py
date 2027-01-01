@@ -14,6 +14,7 @@ class Sheet:
         q = soft.names.index(name)
         x, part = r.e.sim.scene['sheets'][q], soft.parts[q]
         offset = len(r.e.cable['x']) if r.e.cable else 0
+        self.span = part
         self.r, self.i, self.x = r, i, r.nodes[:, offset+part.start:offset+part.stop]
         self.p = self.x[i].astype(float)                 # where each node is now
         net = x['net'] if 'net' in x else grid(x['size'], x['grid'])
@@ -22,6 +23,18 @@ class Sheet:
         self.half = np.array([soft.sheets[k]['half'] for k in soft.stuffs])[soft.arrays[0]['stuff'][part]]     # half the thickness at each node: a hem is thinner
         a, b, c = (self.flat if self.sewn else self.flat[self.tri]).transpose(1, 0, 2)
         self.area = abs((b-a)[:, 0]*(c-a)[:, 1]-(b-a)[:, 1]*(c-a)[:, 0]).sum()/2          # m2, spread out
+
+    def self_bonds(self):
+        """Nodes presently bonded to a triangle of this same sheet, and the three nodes of each triangle."""
+        if self.i != -1:
+            raise ValueError('bonds are available only at the end of a replay')
+        bonds = self.r.e.soft.bonds(self.r.env)
+        if bonds is None:
+            return np.empty(0, int), np.empty((0, 3), int)
+        own = bonds[self.span]
+        other = own['b']-self.span.start
+        held = (own['body'] == -1) & (other >= 0).all(1) & (other < len(own)).all(1)
+        return np.flatnonzero(held), other[held]
 
     # its own parts
     def part(self, name):

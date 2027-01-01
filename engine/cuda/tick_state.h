@@ -140,6 +140,7 @@ __device__ void large_restart(WholeCtx &c, bool restore);
 __device__ void small_restart(WholeCtx &c, bool restore);
 __device__ void large_pre_build(WholeCtx &c);
 __device__ void large_linearize(WholeCtx &c, bool slopes, float share, bool first);
+__device__ void large_precond_rigid(WholeCtx &c);
 __device__ void large_coupled_step(WholeCtx &c);
 __device__ void large_steep(WholeCtx &c, float alpha, float share);
 __device__ void large_advance(WholeCtx &c, float alpha, float share, bool take);

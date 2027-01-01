@@ -188,6 +188,9 @@ __device__ bool screw_contacts_dev(Shared &s, Raw *raw, const Pass &q, const Bod
 
 __device__ void whole_build_dev(WholeCtx &ctx, bool fresh, bool searched, bool tied) {
     Shared &s = *ctx.s;
+    if (!fresh && !searched && !tied && !ctx.cord && !s.mechanisms && !ctx.p->seated
+        && ctx.soft && !ctx.soft->bank.n && s.ext->use_pcg
+        && s.whole->n && s.whole->nmine == s.nrow) return;
     ext_table_clear(s.ext);
     if (ctx.cord) { cord_pre_build(ctx); sync128(); }
     if (ctx.soft && !ctx.soft->bank.n) { large_pre_build(ctx); sync128(); }

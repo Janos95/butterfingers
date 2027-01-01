@@ -30,13 +30,21 @@ D int glue_rows(Shared &s, SoftShared &c, const SoftHere &H, const int *first, S
         if (o.spot[i].v[1] >= 0) continue;
         const int a = o.spot[i].v[0]; const Glue &g = o.glue[a]; Bond &y = bond[a];
         if (!g.side || y.body >= -1) continue;
-        const bool first_time = y.body == UNGLUED;
+        const bool first_time = !g.hooks && y.body == UNGLUED;
         if (!first_time && g.again <= 0) continue;
         const V up = upwards(o, x, a);
         float best = first_time ? GLUE_NEAR : 0; int k = -1;
         for (int j = first[i]; j < first[i+1]; j++) {
             const SRow &r = now[j];
             if (dot(r.n, up)*g.side > -.3f) continue;
+            if (g.hooks) {
+                // A hook needs pressure even at reset. Only the exposed loop face can engage.
+                if (r.body >= 0 || r.area <= 0 || r.scale <= 0) continue;
+                const int side = o.glue[r.b[0]].loops;
+                if (!side) continue;
+                const V face = unit(cross(x[r.b[1]]-x[r.b[0]], x[r.b[2]]-x[r.b[0]]));
+                if (dot(r.n, face)*side < .3f) continue;
+            }
             if (first_time) {
                 const D3 p = x[a]; V q = v3(0);
                 if (r.body >= 0) q = v3(p)-s.pose[r.body]*r.lb; else for (int z = 0; z < 3; z++) q -= (x[r.b[z]]-p)*r.wb[z];
@@ -45,7 +53,7 @@ D int glue_rows(Shared &s, SoftShared &c, const SoftHere &H, const int *first, S
             } else { const float p = r.jn/(h*fmaxf(r.area, 1e-12f)); if (p > g.press && p > best) { best = p; k = j; } }
         }
         if (k >= 0) y = hold_here(s, x, now[k], first_time ? g.hold : g.again);
-        else if (first_time) y.body = LET_GO;
+        else if (y.body == UNGLUED) y.body = LET_GO;
     }
     meet();
     int *place = H.of(o.fill, o.n);                      // which of the rows is this node's

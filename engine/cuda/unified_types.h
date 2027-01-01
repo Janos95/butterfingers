@@ -8,16 +8,16 @@
 #pragma once
 #include "physics.h"
 
-constexpr int WHOLE_MAX_EXTRA  = 80;                         // up to 160 cable nodes packed 2 per 6-DOF mover
-constexpr int WHOLE_MAX_MOVER  = MAX_BODY + WHOLE_MAX_EXTRA; // 208 <= 255 (fits in uint8_t)
+constexpr int WHOLE_MAX_EXTRA  = 120;                         // up to 240 cable nodes packed 2 per 6-DOF mover
+constexpr int WHOLE_MAX_MOVER  = MAX_BODY + WHOLE_MAX_EXTRA; // 248 <= 255 (fits in uint8_t)
 constexpr int EXT_MAX_ELEM     = 64;                         // condensed soft components, banks, cable/clamp/mech elems
 constexpr int EXT_MAX_BODY     = 8;                          // max coupled movers per WholeExtElem
 constexpr int EXT_MAX_BLOCKS   = 384;                        // pool of 6x6 blocks in WholeExtTable (~55 KB)
 constexpr int EXT_MAX_EDGES    = 1024;                       // extra (mover_a, mover_b) sparsity edges before whole_build
 constexpr int OWNER_BAD_BIT    = 1 << 10;                    // 1024: contact dropped (0) or duplicated (>1) in d[...,6]
 constexpr int OWNER_MAX_SOFT   = 16384;                      // >= nspot*SPOT_ROWS + NEAR_CORNERS (1400*8 + 4096 = 15296)
-constexpr int OWNER_MAX_CABLE  = 320;                        // MAX_CROW
-constexpr int OWNER_MAX_MIXED  = 320;                        // 2 * MAX_NODE (160)
+constexpr int OWNER_MAX_CABLE  = 480;                        // MAX_CROW
+constexpr int OWNER_MAX_MIXED  = 480;                        // 2 * MAX_NODE (240)
 
 enum ExtKind : uint8_t {
     EXT_NONE           = 0,

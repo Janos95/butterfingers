@@ -66,7 +66,7 @@ def cable_tess(r):
     return sides, sub
 
 
-def tube(first, n, r, sides=None, sub=None, ridge=0.):
+def tube(first, n, r, sides=None, sub=None, ridge=0., lengths=None):
     """Exact contact-matched capsule chain over nodes first..first+n-1: straight segment cylinders
     plus geodesic joint/end spheres of radius r. The engine moves them in cable.cu."""
     auto_sides, auto_sub = cable_tess(r)
@@ -104,6 +104,15 @@ def tube(first, n, r, sides=None, sub=None, ridge=0.):
     cyl_p = np.stack([r00, r10, r11, r00, r11, r01], axis=3).reshape(-1, 3, 3)[:, ::-1]
     cyl_n = np.stack([n00, n10, n11, n00, n11, n01], axis=3).reshape(-1, 3, 3)[:, ::-1]
     cyl_u = np.stack([cyl_p[..., 0] / PITCH * .0075 / .02, np.arctan2(cyl_p[..., 2], cyl_p[..., 1]) / (2 * np.pi)], 2)
+    if lengths is not None:
+        # Longitudinal texture repeats in metres. Unwrap each individual
+        # triangle across the seam rather than stretching it around the tube.
+        at = np.r_[0., np.cumsum(lengths)]
+        rings = (seg_idx[:, None] + s_off).ravel()
+        arc = (at[:-1, None] + lengths[:, None] * u_vals).ravel()
+        cyl_u[..., 0] = np.interp(cyl_p[..., 0]/PITCH - first, rings, arc)
+        v = cyl_u[..., 1]
+        v += (np.ptp(v, axis=1)[:, None] > .5) & (v < 0)
     P.append(cyl_p); N.append(cyl_n); U.append(cyl_u)
 
     # Close each segment cylinder with flat end caps (hidden inside the node spheres at runtime)
@@ -127,6 +136,8 @@ def tube(first, n, r, sides=None, sub=None, ridge=0.):
     sph_p = sph_p.reshape(-1, 3, 3)
     sph_n = sph_n.reshape(-1, 3, 3)
     sph_u = np.stack([np.arctan2(sph_n[..., 2], sph_n[..., 1]) / (2 * np.pi), np.arcsin(np.clip(sph_n[..., 0], -1.0, 1.0)) / np.pi + 0.5], 2)
+    if lengths is not None:
+        sph_u[..., 0] = np.repeat(at, len(sph))[:, None]
     P.append(sph_p); N.append(sph_n); U.append(sph_u)
 
     return np.concatenate(P), np.concatenate(N), np.concatenate(U)

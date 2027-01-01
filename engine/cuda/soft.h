@@ -66,8 +66,11 @@ struct Bank {
     int stride;
     Clearance *clear;
 };
-struct Glue { int side; float hold, again, press; };      // of a node: which side of the sheet sticks (1: upper, -1: lower, 0: none); J/m2 that it takes to peel it off what it lies on at the start; the same for what it is
-                                                         // pressed on later (0: does not stick again); and how hard it has to be pressed on, Pa
+struct Glue {
+    int side;                         // active face, +1 upper, -1 lower, 0 inactive
+    float hold, again, press;         // initial and subsequent peel energies (J/m²), engagement pressure (Pa)
+    int hooks, loops;                 // restrict the active face to loops, signed loop face on this sheet
+};
 struct Bond { int body, b[3]; float wb[3], worth; V lb, pull; };      // what a node sticks to: a rigid thing, and where on it (lb); -1: a triangle, and how far from it (lb.x). pull: how hard the sheet draws on it, Pa
 constexpr int LET_GO = -2, UNGLUED = -3;                  // body of a bond: nothing holds; nothing yet, what it touches first will
 constexpr float GLUE_NEAR = .0003f;                      // m: what is so close at the start is stuck

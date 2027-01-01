@@ -21,7 +21,9 @@ from engine import shells
 from engine.materials import AIR, SHEETS, WALLS
 
 STUFF = np.dtype([(k, 'f4') for k in 'along across both shear lock slow bends stuck'.split()]+[('rub', 'f4', 3), ('grow', 'f4'), ('bend', 'f4', 4), ('fold', 'f4')]+[(k, 'f4') for k in 'half core firm press least side mu yield air'.split()])
-GLUE = np.dtype([('side', 'i4'), ('hold', 'f4'), ('again', 'f4'), ('press', 'f4')])
+GLUE = np.dtype([('side', 'i4'), ('hold', 'f4'), ('again', 'f4'), ('press', 'f4'), ('hooks', 'i4'), ('loops', 'i4')])
+
+BOND = np.dtype([('body', 'i4'), ('b', 'i4', 3), ('wb', 'f4', 3), ('worth', 'f4'), ('lb', 'f4', 3), ('pull', 'f4', 3)])
 
 
 class Soft:
@@ -130,6 +132,11 @@ class Soft:
                 part_ids = np.full(len(skin), part_cursor, np.int32)
                 part_cursor += 1
             normal = np.cross(pos[:, 1]-pos[:, 0], pos[:, 2]-pos[:, 0])
+            # Separate identical rest meshes when building the render tree.
+            # Otherwise a leaf can span every sheet as they move apart.
+            # bend_soft refits the tree to the actual nodes before tracing.
+            if q and 'bricks' not in x:
+                pos[..., 2] += q
             n = len(skin)
             skins['pos'].append(pos); skins['nrm'].append(np.repeat((normal/np.maximum(np.linalg.norm(normal, axis=1), 1e-30)[:, None])[:, None], 3, 1))
             uv = p[skin['node'], :2]
@@ -181,7 +188,16 @@ class Soft:
                 line = (g.pop('side'), g.pop('hold'), g.pop('again', 0.), g.pop('press', 1e4))
                 if g or line[0] not in (1, -1) or 'bricks' in x or 'strip' in x:
                     raise ValueError('glue: side (1 or -1), hold, again, press, nodes; of a sheet')
-                own[where] = line
+                own[where] = (*line, 0, 0)
+            if 'hook_loop' in x:
+                f = dict(x['hook_loop'])
+                hooks, loops = f.pop('hooks', 0), f.pop('loops', 0)
+                peel, press = f.pop('peel', 0.), f.pop('press', 1e4)
+                if (f or 'glue' in x or 'bricks' in x or 'strip' in x or hooks == loops or
+                        hooks not in (-1, 0, 1) or loops not in (-1, 0, 1) or
+                        not np.isfinite([peel, press]).all() or press <= 0 or (hooks and peel <= 0)):
+                    raise ValueError('hook_loop: hooks and/or loops on opposite sheet faces (+1 or -1), peel J/m² and press Pa')
+                self.glue[part] = (hooks, 0., peel, press, bool(hooks), loops)
         self.modes = scene if any('mode' in x for x in scene) else None
         if self.modes and any('mode' not in x for x in scene):
             raise ValueError('use either a bank of bending modes or full soft meshes')
@@ -348,6 +364,13 @@ class Soft:
         x = np.empty(n.value, np.uint8)
         self.e.check(self.e.lib.mesh_soft_state(self.e.h, env, 0, x.ctypes.data_as(C.c_void_p), C.byref(n)))
         return x
+
+    def bonds(self, env=0):
+        """Current per-node adhesive bonds, the last field of mesh_soft_state."""
+        if not self.glue['side'].any():
+            return None
+        n = len(self.start)
+        return self.get(env)[-BOND.itemsize*n:].view(BOND)
 
     def set(self, env, x):
         self.e.check(self.e.lib.mesh_soft_state(self.e.h, env, 1, x.ctypes.data_as(C.c_void_p), C.byref(C.c_longlong())))

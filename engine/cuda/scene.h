@@ -76,7 +76,7 @@ struct BodyMesh { int root, cluster0, nclusters, pad; V c; float r; };
 struct Glass { int root; V c; float r; };               // of one body only what is clear: its tree, and a sphere around it
 
 // The picture of a small real camera (engine/real.py): softness in pixels of the wrist camera and of those in the room, and lamps of `lamp` times their size, as bright.
-struct Lens { float soft, room, lamp; };
+struct Lens { float soft, room, lamp, saturation; };
 
 constexpr int MAX_BODY = 128;
 struct Bodies {                                          // some of the bodies, one bit each

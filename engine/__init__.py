@@ -89,7 +89,8 @@ class Engine:
         tex = [np.ascontiguousarray(z[f'tex{i}']) for i in range(self.meta['ntex'])]
         mats, lights = z['materials'].astype(np.float32), z['lights'].astype(np.float32)
         exposure = self.meta['exposure']
-        lighting.balance(lighting.LOOK['key'], lights, self.work())
+        look = {**lighting.LOOK, **self.sim.scene.get('lighting', {})}
+        lighting.balance(look['key'], lights, self.work())
         self.soft = Soft(self.sim.scene['sheets'], a, self.bodies, mats, tex) if self.sim.scene.get('sheets') else None
         if self.soft:
             mats = self.soft.mats
@@ -131,7 +132,7 @@ class Engine:
                                       self.names.index('sheets') if self.cable and self.soft else 0)
         if not self.h:
             raise RuntimeError(self.lib.mesh_error().decode())
-        self.see()
+        self.see(look)
         if followers:
             b = self.bodies[followers]
             spec = b['followers']
@@ -476,7 +477,7 @@ class Engine:
 
     def see(self, lens=None):
         l = lens or lighting.LOOK
-        self.lib.mesh_lens(self.h, C.byref(lighting.Lens(l['soft'], l['room'], l['lamp'])))
+        self.lib.mesh_lens(self.h, C.byref(lighting.Lens(l['soft'], l['room'], l['lamp'], l.get('saturation', 1.))))
 
     def texture(self, i, rgb, exact=True):
         """Another picture of the same size as texture i. exact: as at the start, else quicker."""

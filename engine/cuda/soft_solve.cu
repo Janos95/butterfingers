@@ -72,6 +72,7 @@ __device__ void large_linearize(WholeCtx &ctx, bool slopes, float share, bool fi
         ONCE ctx.ss->net_status = ok ? 1 : -1;
     }
 }
+__device__ void large_precond_rigid(WholeCtx &ctx) { mesh_precond_rigid(ctx); }
 __device__ void large_coupled_step(WholeCtx &ctx) { mesh_pcg(ctx); }
 __device__ void large_steep(WholeCtx &ctx, float alpha, float share) { mesh_steep(ctx, alpha); }
 __device__ void large_advance(WholeCtx &ctx, float alpha, float share, bool take) { mesh_advance(ctx, alpha); }

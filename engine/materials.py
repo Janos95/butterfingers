@@ -96,6 +96,11 @@ for name, weight, along, shear, bend, rub, grow, fold, half, core, firm in (
         ('trousers', .246, 2822., 88.8, 1.22e-5, (19.8, 1.74), 15.1, 8.92e-4, .000523, .000081, 579.),
         ('denim', .3536, 2527., 197.2, 2.68e-5, (17.7, 3.04), 15.1, 1.39e-3, .000418, .000116, 270.)):
     SHEETS[name] = dict(SHEETS['terry'], weight=weight, along=along, across=along, shear=shear, bend=(bend, bend), rub=(rub[0], *rub), grow=grow, fold=fold, half=half, core=core, firm=firm)
+
+# Estimated woven nylon backing with compressible pile on both faces.
+SHEETS['hook tape'] = dict(SHEETS['terry'], weight=.32, along=5500., across=4200.,
+                           shear=450., bend=(1.1e-5, 1.1e-5), half=.00064, core=.00027, firm=900., mu=.62)
+
 # The outermost row of a net is its hem, if there is one here: a towel has no loops there, but its ground fabric folded into three layers. Thickness 2 mm is a guess, by eye.
 SHEETS['terry hem'] = dict(SHEETS['terry'], half=.001, core=.00036)
 def layers(name, n, sewn=False):

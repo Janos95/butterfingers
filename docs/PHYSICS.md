@@ -19,12 +19,20 @@ Each substep solves rigid motion, joints, jaw motion, contacts and flexible part
 | Grains | Give each group in `grains` a grain type and either starting poses or a count and box. | [Chickpeas](../sims/chickpeas_to_bowl/chickpeas_to_bowl.py) |
 | Liquid | Set `liquid=dict(name='water', liquid='water', ml=100, inside=point)` with a point inside a vessel. | [Fill example](../engine/liquid.py) |
 
+For a printed cable, set `jacket=(image, repeat)` on the cable. The RGB image wraps around the circumference and repeats every `repeat` metres along the jacket. Its colours multiply the jacket colour.
+
+### Hook-and-loop tape
+
+Give a sheet `hook_loop=dict(hooks=-1, loops=1, peel=8., press=1000.)` for hooks underneath and loops on top. Omit either face for one-sided patches. The signs follow the sheet normal. These example properties are estimates.
+
+A hook node holds only on the loop face of a sheet, including another part of its own strip, after contact pressure exceeds `press` in Pa. Proximity at reset is insufficient. The attachment resists separation and shear at the point pressed, with the same edge peel law as an adhesive label. The energy per unit area to release it is `peel` in J/m². Press the faces together again to reattach them.
+
 ## Units and limits
 
 Use metres, kilograms, seconds, newtons and radians. Rigid object `yaw` and joint `angle` use degrees. Sheet `yaw` uses radians. Quaternions are xyzw. A scripted pose lasts 10 ms. Liquid `ml` is millilitres.
 
 - Up to two hands, 128 bodies, 4,096 candidate body pairs and 4,096 rigid contacts per copy. Count the robot too.
-- Up to 160 cable nodes and 320 cable contacts. Ordinary sheets share 1,400 nodes, soft brick solids up to 16,384.
+- Up to 240 cable nodes and 480 cable contacts. Ordinary sheets share 1,400 nodes, soft brick solids up to 16,384.
 - Use either grains (400 pieces, four shapes) or liquid (16,384 particles) with rigid bodies only. These scenes fit 32 bodies and 144 pairs.
 
 ## Coupled mesh solves
@@ -66,6 +74,7 @@ Cloth and cord nodes have no independent spin. Analytic screw contacts already d
 
 - Contact is searched to a depth of 6 mm. Solids that start deeper inside each other are not pushed apart, so check the first picture of a new scene.
 - Near a glued cable end, contact with its own housing is masked. The wire can enter the housing.
+- A tightly stretched sheet can pass through a thin cable under load. Check the full motion of a wrap for crossings. A closed loop in the last frame alone cannot rule this out.
 - Thick cloth can compress in contact while the picture still shows its full thickness.
 - Fast belts and cords still depend on the time step. With half the step, the drive belt moves by up to 15 mm and the [black cord](../sims/black_cord_knot/black_cord_knot.py) by up to 10 mm during the motion. Even at 10 versus 20 substeps per tick the [drive belt](../sims/drive_belt/drive_belt.py) differed by 13.9 mm at the peak. Neither motion is converged in time.
 - In one prolonged driver stall, a bit penetrated the socket wall by 0.13 mm.

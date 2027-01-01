@@ -298,7 +298,7 @@ extern "C" int mesh_soft(Sim *s, const Body *bodies, const int *count, const Stu
         bool has_sheet = false;
         for (int i = 0; i < o.nstuff; i++) has_sheet |= stuff[i].core >= 0;
         const bool sheet = has_sheet && !o.nb && !o.nwall && !o.paired && o.ntri >= 2;
-        if (sheet && !o.npatch) CHECK(plan_net(h, hinge, around, near, slice));
+        if (sheet) CHECK(plan_net(h, stuff, node, hinge, around, near, slice));
         o.ccd_cap = sheet ? 32768 : 0;
         if (o.ccd_cap) CHECK(apiece(h, o.ccd_pairs, B*size_t(o.ccd_cap)));
         CHECK(reserve_history(h));
