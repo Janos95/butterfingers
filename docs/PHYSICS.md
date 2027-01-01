@@ -29,31 +29,9 @@ Use metres, kilograms, seconds, newtons and radians. Rigid object `yaw` and join
 
 ## Coupled mesh solves
 
-The mesh and its moving supports share a Newton step. Conjugate gradients check the residual against the original matrix. Near convergence the inner solve tightens its residual target to at most 0.5 µm/s. The outer solve checks the full node velocity change before line search and the mesh residual after updating the contact forces. Both tests use a 5 µm/s threshold.
-
-When the rigid support is moving quickly and the mesh is almost still, single precision can lose the remaining correction. If the final inner solve stalls at 2,048 rounds after a verified residual below 5 µm/s, the solver returns to the best such direction. It recomputes the rigid part of the residual in double precision and solves for the remaining correction. The original residual target still applies. Failure to verify it within 64 additional rounds sets bit 16384.
-
-The residual is a mass-normalized estimate based on the preconditioner. It can miss motion shared by many nodes. In a sample from the tube drag, a direct solution of the coupled linear system after the last contact update still gave a maximum node correction of 11.3 µm/s. The 5 µm/s threshold therefore gives no upper bound on the error at an individual node.
-
-If four consecutive line searches make only tiny steps at the same penalty, with no appreciable decrease in the mesh residual and energy changes at round-off level, the solver can stop with warning 2048. The mesh residual must already be below 5 µm/s. The remaining rigid force checks still apply.
-
-For a slow inner solve, the engine factors the net's elastic tangent, inertia and single-node contacts with static surfaces and reuses the factor within a substep. A symbolic elimination at load time estimates fill, work and synchronization cost. If the full factor is too large, the engine bisects the net into patches for preconditioning. The residual still includes contact, moving supports and all edges crossing patch boundaries.
-
-Contact stiffness can change sharply as a net hits or leaves a surface. If a factored solve reaches 2,048 rounds without a direction eligible for the final precision correction, the engine rebuilds the factor once with the current contact diagonals and restarts from zero. Both attempts use the same target and iteration budget. A verified recovery sets bit 8192. A second failure sets bit 16384.
-
-## Time-step sensitivity
-
-The [drive belt](../sims/drive_belt/drive_belt.py) is **not converged in time**. The script uses five substeps per 10 ms tick. Even the runs with 10 and 20 substeps differ by 13.9 mm at their peak. Tightening a solve at a fixed time step cannot remove that difference.
-
-These measurements compare the same nodes at the same ticks from reset on the engine before the mesh solver changes. The contact search count increased in proportion to the substep count. Peak is the largest distance across all nodes and ticks in the interval. End is the largest distance at the last tick. All distances are in millimetres.
-
-| Scene | Last tick | Substeps | Standard vs 2×, peak / end | Standard vs 4×, peak / end | 2× vs 4×, peak / end |
-|---|---:|---:|---:|---:|---:|
-| [Drive belt](../sims/drive_belt/drive_belt.py) | 420 | 5, 10, 20 | 14.72 / 10.41 | 22.90 / 8.86 | 13.89 / 4.67 |
-| [Black cord](../sims/black_cord_knot/black_cord_knot.py) | 645 | 10, 20, 40 | 9.55 / 2.96 | 9.83 / 5.82 | 11.53 / 5.62 |
-| [Pipe](../sims/pipe_through_straps/pipe_through_straps.py) | 704 | 3, 6, 12 | 30.82 / 4.25 | 82.53 / 82.53 | 84.02 / 84.01 |
-
-The comparison includes incomplete solves. The pipe reached the old solver limit on 492, 81 and 0 ticks respectively. Both finer black cord runs finished without warnings. With the revised mesh solver at five substeps, the belt differed from the same 20-substep reference by 19.06 mm at the peak and 8.26 mm at tick 420.
+The mesh and its supports share a Newton step. Near convergence the inner linear solve checks its residual against the original matrix to 0.5 µm/s.
+The outer solve checks the full velocity correction before line search and the mesh residual after updating contact forces, both to 5 µm/s.
+Neither threshold bounds the final error at each node. A direct solve after the last contact update in the pipe drag still gave an 11.3 µm/s correction at one node.
 
 ## Reading a replay
 
@@ -80,8 +58,7 @@ The `overflow` diagnostic is a bit mask. Zero is clean. A replay can pass with 2
 - One contact point does not resist twisting. A thing that rests or is held on a single point can spin too freely about it.
 - Near a glued cable end, contact with its own housing is masked. The wire can enter the housing.
 - Thick cloth can compress in contact while the picture still shows its full thickness.
-- Mesh simulations can remain sensitive to the time step and the grip. See [time-step sensitivity](#time-step-sensitivity) above.
-- Fast belts and cords still depend on the time step. With half the step, the drive belt moves by up to 15 mm and the [black cord](../sims/black_cord_knot/black_cord_knot.py) by up to 10 mm during the motion. Neither is converged, so treat their exact path as approximate.
+- Fast belts and cords still depend on the time step. With half the step, the drive belt moves by up to 15 mm and the [black cord](../sims/black_cord_knot/black_cord_knot.py) by up to 10 mm during the motion. Even at 10 versus 20 substeps per tick the [drive belt](../sims/drive_belt/drive_belt.py) differed by 13.9 mm at the peak. Neither motion is converged in time.
 - In one prolonged driver stall, a bit penetrated the socket wall by 0.13 mm.
 - Screw heads without an explicit bearing can rely on ordinary mesh friction. The solver does not infer the stiffness of several loose parts clamped together.
 - Water waves die away too fast. Cloth and cable scenes usually take longer to replay than rigid ones.
