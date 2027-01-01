@@ -103,24 +103,6 @@ def ironing_room(board_z=.074, props=True):
 
 
 @K.model
-def square_spice_jar(w=.0445, h=.120):
-    """Square glass spice bottle with round brown screw cap, width = 44.5 mm (matches 44.9 mm recorded grip), height = 120 mm.
-    Origin at center-bottom when standing upright; label painted on body (zero extra shell)."""
-    glass = K.material('cereal_spice_body', (.74, .71, .60), .28)
-    cap_m = K.material('cereal_spice_cap', (.36, .18, .10), .35)
-    label_m = K.material('cereal_spice_label', (.88, .85, .74), .55)
-    hw = w / 2
-    body = _loft_box_dense('spice_body', (-hw, -hw, 0.), (hw, hw, h - .030), glass, .005, .0045)
-    K.paint(body, label_m, lambda c, n: .018 < c[2] < h - .038 and abs(n[2]) < .4)
-    # Narrow rounded screw cap (44.5 mm OD at crown) matching real lid so jar pivots under gravity when lifted by cap
-    cap = K.revolve('spice_cap', K.densify([
-        (0, h - .026), (.017, h - .026), (.0205, h - .020), (.0222, h - .015),
-        (.0222, h - .007), (.0195, h - .002), (.016, h), (0, h),
-    ], .0035), cap_m, 32)
-    return [body, cap]
-
-
-@K.model
 def ironing_blue_scoop(cup_r=.030, cup_h=.040, handle_l=.082, handle_w=.0115, handle_t=.0055):
     """Cyan-blue measuring scoop, rim 5.2 mm, handle 11.5 mm wide along +x; origin at cup center-bottom on z = 0."""
     cyan, grey = K.material('cereal_scoop_cyan', (.20, .70, .78), .28), K.material('cereal_scoop_grey', (.24, .26, .28), .45)

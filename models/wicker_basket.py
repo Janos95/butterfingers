@@ -72,64 +72,6 @@ def maple_wood_table(depth=.58, y0=-2.00, y1=0., ground=-.90):
 
 
 @K.model
-def green_tape_roll(r_out=.0442, r_in=.0394, height=.0475):
-    """Green painter's/masking tape roll (origin at bottom center, lying flat; smooth 64-sided rim for rolling)."""
-    green = K.material('wicker_tape_green', (.12, .52, .25), .45)
-    core = K.material('wicker_tape_core', (.86, .86, .84), .75)
-    # Single closed solid ring with dense vertical rings (~4.3 mm) and 64 segments (~4.3 mm) along rim
-    zs = [height * k / 11. for k in range(12)]
-    prof = [(r_in, 0.), (r_out, 0.)] + [(r_out, z) for z in zs[1:-1]] + [(r_out, height), (r_in, height)] + [(r_in, z) for z in reversed(zs[1:-1])]
-    roll = K.revolve('tape_roll', prof, green, 64)
-    r_mid = (r_in + r_out) * .5
-    K.paint(roll, core, lambda c, n: (c.x * c.x + c.y * c.y) ** .5 < r_mid and abs(n.z) < .5)
-    return [roll]
-
-
-@K.model
-def pen_mug(r=.0403, height=.092, rgb=(.66, .14, .09)):
-    """Red enamel/ceramic mug with side handle (origin at bottom center)."""
-    body_m = K.material('wicker_mug_red', rgb, .22)
-    wall = .0045
-    prof = [
-        (0., 0.), (r - .002, 0.), (r, .004), (r, height),
-        (r - wall, height), (r - wall, .007), (0., .007),
-    ]
-    body = K.revolve('mug_body', prof, body_m, 36)
-    h_pts = [
-        (r - .003, 0., height * .76),
-        (r + .022, 0., height * .74),
-        (r + .028, 0., height * .50),
-        (r + .022, 0., height * .26),
-        (r - .003, 0., height * .24),
-    ]
-    handle = K.sweep('mug_handle', h_pts, K.circle(.0055, 12), body_m)
-    return [body, handle]
-
-
-@K.model
-def wicker_basket(r_bot=.052, r_top=.070, height=.128):
-    """Small woven wicker pen/supply basket (origin at bottom center)."""
-    wicker = K.material('wicker_wicker', (.52, .37, .21), .72)
-    wall = .007
-    prof = [
-        (0., 0.), (r_bot, 0.), (r_top, height),
-        (r_top - wall, height), (r_bot - wall, .010), (0., .010),
-    ]
-    return [K.revolve('basket', prof, wicker, 32)]
-
-
-@K.model
-def wicker_pen(length=.145, r=.0050, rgb=(.10, .48, .22)):
-    """Cylindrical pen/marker lying along +x (origin at center, resting height = r)."""
-    mat = K.material('wicker_pen', rgb, .32)
-    pts = [(-length / 2 + length * k / 8., 0., 0.) for k in range(9)]
-    # Loft/revolve along z then rotate to lie along +x
-    prof = [(0., -length / 2), (r * .45, -length / 2 + .014), (r, -length / 2 + .020), (r, length / 2 - .004), (r * .7, length / 2), (0., length / 2)]
-    pen = K.revolve('pen', prof, mat, 16)
-    return [K.move(pen, rot=(0., 90., 0.))]
-
-
-@K.model
 def blue_game_pad():
     """Blue-and-black DualShock-style game controller (origin at bottom center, grips pointing toward -x, front bumper at +x, width along y = 0.156 m, height 0.062 m)."""
     blue = K.material('wicker_pad_blue', (.12, .26, .62), .30)
@@ -424,46 +366,6 @@ def purple_tumbler(r=.0235, height=.118):
     body = K.revolve('tumbler_body', prof, purple, 36)
     K.paint(body, lid_m, lambda c, n: c.z > body_h)
     return [body]
-
-
-@K.model
-def blue_fork(length=.175, handle_w=.0072, handle_t=.0055, tine_w=.023):
-    """Blue plastic fork lying flat along +x with realistic curved tine tips (origin at center-bottom, z=0; dense 4 mm vertices along gripped handle)."""
-    blue = K.material('wicker_fork_blue', (.28, .44, .74), .30)
-    # Handle along x in [-0.085, +0.030], head/tines along x in [+0.028, +0.090] with slight 3 mm upward scoop at tine tips
-    handle = K.box('fork_handle', (-.085, -handle_w / 2., 0.), (.030, handle_w / 2., handle_t), blue, .0012, 1)
-    _dense(handle, (-.085, -handle_w / 2., 0.), (.030, handle_w / 2., handle_t), (.0045, .0035, .0025))
-    head = K.box('fork_head', (.028, -tine_w / 2., 0.), (.052, tine_w / 2., handle_t * .9), blue, .0012, 1)
-    tines = []
-    for k, ty in enumerate((-.0085, -.0028, .0028, .0085)):
-        t = K.box(f'tine_{k}', (.050, ty - .0016, .0015), (.090, ty + .0016, .0050), blue, .0006, 1)
-        t_tip = K.box(f'tine_tip_{k}', (.072, ty - .0016, .0045), (.090, ty + .0016, .0090), blue, .0006, 1)
-        tines.append(K.join(t, t_tip))
-    return [handle, head] + tines
-
-
-@K.model
-def wicker_white_mug(r=.041, height=.096, upside_down=False):
-    """White ceramic mug with C-handle along +x (origin at bottom center; dense vertices on handle where jaws grip)."""
-    white = K.material('wicker_mug_white', (.91, .91, .89), .18)
-    wall = .005
-    prof = [(0., 0.), (r - .002, 0.), (r, .004), (r, height), (r - wall, height), (r - wall, .008), (0., .008)]
-    body = K.revolve('mug_body', prof, white, 36)
-    # Handle thickness ~18.4 mm along y (recorded 18.7 mm!), dense points along curve
-    h_pts = [
-        (r - .004, 0., height * .78),
-        (r + .018, 0., height * .76),
-        (r + .029, 0., height * .64),
-        (r + .031, 0., height * .50),
-        (r + .029, 0., height * .36),
-        (r + .018, 0., height * .24),
-        (r - .004, 0., height * .22),
-    ]
-    handle = K.sweep('mug_handle', K.smooth(h_pts, 4), K.circle(.0092, 16), white)
-    if upside_down:
-        for ob in (body, handle):
-            K.move(ob, (0., 0., height), rot=(180., 0., 0.))
-    return [body, handle]
 
 
 @K.model

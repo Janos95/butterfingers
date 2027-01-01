@@ -177,11 +177,6 @@ def _jug(at, turn, jug, cap, label):
     return [K.move(K.move(p, rot=(0, 0, turn)), (*at, .0004)) for p in parts]
 
 
-def _flask(at, yellow):
-    return K.move(K.revolve('flask', [(0, 0), (.040, 0), (.043, .004), (.043, .20), (.030, .225), (.026, .232), (.026, .262), (0, .262)], yellow, 40),
-                  (*at, .0004))
-
-
 def _lump(name, at, size, mat, wob=.12, n=40, slim=.45):
     loops = []
     for t in np.linspace(0, 1, 9):
@@ -189,14 +184,6 @@ def _lump(name, at, size, mat, wob=.12, n=40, slim=.45):
         loops.append([(at[0]+size[0]*w*x*(1+wob*sin(5*a+7*t)*sin(3*t+1)), at[1]+size[1]*w*y*(1+wob*sin(5*a+7*t)*sin(3*t+1)),
                        .0004+size[2]*t) for a, (x, y) in ((2*pi*k/n, q) for k, q in enumerate(K.oval(0, 0, 1, 1, 1, 3, n)))])
     return K.loft(name, loops, mat)
-
-
-@K.model
-def laundry_wash_things():
-    """What stands on the washers, one piece: big jug of detergent, bag, blue towel, yellow flask. In the arm's frame, z = 0 is the washers' top. The bag and towel are lumps."""
-    jug, cap, label, bag, navy, cream, yellow = _mats()
-    return _jug((.703, .271), np.degrees(np.arctan2(.3357-.2066, .7848-.6208))+180, jug, cap, label)+[
-        _lump('bag', (.80, .085), (.085, .125, .30), bag, .09), _lump('towel', (.90, -.115), (.10, .070, .13), navy), _lump('towel_end', (.755, -.105), (.042, .050, .07), cream), _flask((.985, -.232), yellow)]
 
 
 @K.model

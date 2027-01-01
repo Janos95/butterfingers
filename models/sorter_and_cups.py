@@ -3,41 +3,8 @@ from math import cos, pi, sin
 
 import numpy as np
 
-from models import kit as K, textures as T
+from models import kit as K
 from models.kitchen_robot_stand import _strips
-from models.motions import _ply
-
-
-@K.model
-def sorter_slide(size=.139, wall=.0065, deep=.008, hole=.0345, at=(-.030, .0215)):
-    """Shape-sorting box of birch plywood (139 mm cube) with a sliding lid joint along -y.
-    q = 0 is fully closed (lid flush with -y face); q > 0 slides the lid out towards -y (limits [0, 0.10]).
-    Grooves are cut into the +x, -x, and +y walls with 0.8 mm clearance so the lid clears the box body.
-    """
-    ply, a = _ply(), size/2
-    lid_t = .0060
-    z_top = size - deep
-    z_bot = z_top - lid_t
-    clr = .0008
-    c = K.box('sorter', (-a, -a, 0), (a, a, size), ply, .0012, 2)
-    K.cut(c, K.box('room', (-a+wall, -a+wall, wall), (a-wall, a-wall, size+.1), ply))
-    K.cut(c, K.box('mouth', (-a+wall-.0030, -a-.1, z_bot-clr), (a-wall+.0030, -a+wall+.02, size+.1), ply))
-    K.cut(c, K.box('groove', (-a+wall-.0030, -a-.02, z_bot-clr), (a-wall+.0030, a-wall+.0015, z_top+clr), ply))
-    K.join(c, K.box('ledge', (-a+wall-.002, -a+.0015, z_bot-.0040), (a-wall+.002, -a+.0050, z_bot-clr-.0004), ply))
-    side = lambda n, shape, u, v: K.cut(c, K.move(K.extrude(n, shape, -.01, .01, ply), (-a, u, v), (90, 0, -90)))
-    side('tri', [(-.018, -.012), (.018, -.012), (0, .018)], .030, .095)
-    side('oval', K.oval(0, 0, .024, .013, .013, 2, 32), -.030, .095)
-    side('diamond', [(0, -.021), (.017, 0), (0, .021), (-.017, 0)], .004, .045)
-    front = lambda n, shape, u, v: K.cut(c, K.move(K.extrude(n, shape, -.01, .01, ply), (u, -a, v), (90, 0, 0)))
-    front('five', K.circle(.017, 5), .030, .088)
-    front('cross', K.circle(.015, 6), -.032, .078)
-    front('tri2', [(-.016, -.014), (.016, -.014), (0, .016)], .004, .038)
-    lid = K.box('lid', (-a+wall-.0022, -a, z_bot), (a-wall+.0022, a-wall-.0004, z_top), ply, .0006, 1)
-    q = hole/2
-    K.cut(lid, K.extrude('square', K.rounded_rect((at[0]-q, at[1]-q), (at[0]+q, at[1]+q), .0022, 4), size-.05, size+.1, ply))
-    K.cut(lid, K.extrude('clover', [(.027+(.0158+.0036*cos(4*t+pi))*cos(t), .021+(.0158+.0036*cos(4*t+pi))*sin(t)) for t in (2*pi*k/72 for k in range(72))], size-.05, size+.1, ply))
-    K.cut(lid, K.extrude('triangle', [(-.027, -.013), (-.006, -.049), (.015, -.013)], size-.05, size+.1, ply))
-    return [K.box_uv(c, .2), K.box_uv(lid, .2)], dict(lid=dict(joint='slide', axis=[0., -1., 0.], limits=[0., .10], q0=0.))
 
 
 @K.model
@@ -89,15 +56,6 @@ def sorter_table(x0=.36, x1=.94, y0=-1.30, y1=1.30, ground=-.74, h=2.0):
     return parts
 
 
-def _dense_box(name, lo, hi, mat, step=.0045):
-    """Closed box with vertices spaced at most `step` m along all three axes (for held surfaces)."""
-    (x0, y0, z0), (x1, y1, z1) = lo, hi
-    ring = K.subdivide([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], step)
-    nz = max(2, int(np.ceil((z1 - z0) / step)) + 1)
-    zs = np.linspace(z0, z1, nz)
-    return K.loft(name, [[(x, y, float(z)) for x, y in ring] for z in zs], mat)
-
-
 @K.model
 def sorter_white_mug(r=.0410, height=.098, wall=.0034, reach=.022, thick=.0060, strap=.013):
     """Matte off-white cylindrical mug with an angular trapezoidal handle toward +x. Stands on z = 0."""
@@ -122,49 +80,6 @@ def sorter_white_mug(r=.0410, height=.098, wall=.0034, reach=.022, thick=.0060, 
     ], 4)
     ring = [(strap/2*cos(a), thick/2*sin(a)) for a in (2*pi*k/16 for k in range(16))]
     return [K.join(mug, K.sweep('handle', line, ring, mat, up=(0, 1, 0)))]
-
-
-@K.model
-def postit_box(w=.104, d=.112, h=.098, wall=.0055):
-    """White desktop tilt-out organizer box (104x112x106 mm) with a pale milky-clear bottom-hinged tilt bin
-    and a yellow sticky-note pad inside. Open front faces -y.
-    Hinge `flap` around x-axis at bottom-front (y = -d/2 + 0.012, z = 0.016):
-      angle = 0 deg -> flap completely shut;
-      angle > 0 deg (up to 65 deg) -> flap tilts outward towards -y.
-    """
-    white = K.material('sorter_org_white', (.89, .89, .88), .28)
-    clear = K.material('sorter_org_clear', (.76, .79, .82), .18)
-    band = K.material('sorter_org_band', (.85, .86, .86), .45)
-    note = K.material('sorter_org_note', (.90, .86, .52), .65)
-    orange = K.material('sorter_org_base', (.78, .30, .10), .6)
-
-    a, b = w/2, d/2
-    body = K.box('housing', (-a, -b, 0), (a, b, h), white, .0025, 2)
-    K.cut(body, K.box('cavity', (-a+wall, -b-.02, wall), (a-wall, b-wall, h-wall), white))
-    # Open front-top recess so fingers can pinch behind the clear tilt-out lip (matches real organizer)
-    K.cut(body, K.box('top_slot', (-a+wall, -b-.02, h-wall-.005), (a-wall, -b+.044, h+.02), white))
-
-    hy, hz = -b + .012, .016
-    bw = a - wall - .0025
-    bh = h - wall - hz - .0025
-    bd = .056
-    ft = .0032
-    # Dense meshes (~4.5 mm spacing) on all surfaces the jaws contact
-    flap = _dense_box('flap', (-bw, -.012, .000), (bw, -.012+ft, bh), clear, .0045)
-    K.join(flap, _dense_box('lip', (-.020, -.0152, bh-.008), (.020, -.0120, bh), clear, .004))
-    K.join(flap, K.box('band', (-bw+.001, -.0124, bh*.55), (bw-.001, -.0118, bh*.68), band))
-    K.join(flap, K.box('pocket_floor', (-bw, -.010, .004), (bw, .005, .008), clear))
-    K.join(flap, _dense_box('pocket_back', (-bw, -.012+bd-ft, .036), (bw, -.012+bd, bh-.008), clear, .0045))
-    cheek_poly = [(-.010, .004), (.005, .004), (-.012+bd, .036), (-.012+bd, bh-.010), (-.010, bh-.010)]
-    for sx in (-1, 1):
-        x0_ = bw - ft if sx > 0 else -bw
-        x1_ = bw if sx > 0 else -bw + ft
-        K.join(flap, K.extrude(f'cheek_{sx}', cheek_poly, x0_, x1_, clear, axes='yzx'))
-    K.join(flap, K.box('notes_base', (-.038, -.004, .0085), (.038, .028, .0125), orange))
-    K.join(flap, K.box('notes', (-.038, -.004, .0128), (.038, .028, .034), note, .001, 1))
-
-    flap.location = (0., hy, hz)
-    return [body, flap], dict(flap=dict(joint='hinge', axis=[1., 0., 0.], limits=[0., 1.38], q0=0.))
 
 
 @K.model
@@ -319,66 +234,3 @@ def sorter_expo_marker(length=.122, r=.0075, cap_rgb=(.32, .68, .85), body_rgb=(
     m = K.revolve('marker', prof, body, 32)
     K.paint(m, cap, lambda c, n: c.z > a - .032)
     return [K.move(m, (0, 0, r*1.04), (0, 90, 0))]
-
-
-@K.model
-def clear_lunch_box(size=(.212, .092, .062), wall=.0045):
-    """Rectangular clear/yellow bento lunchbox container (milky pale wall on top, yellow lower half). Stands on z = 0."""
-    L, W, H = size
-    a, b = L/2, W/2
-    clear = K.material('sorter_lunch_clear', (.86, .87, .85), .24)
-    yellow = K.material('sorter_lunch_yellow', (.88, .85, .10), .28)
-    box = K.box('lunch_box', (-a, -b, 0), (a, b, H), clear, .008, 3)
-    # Yellow lower tray fills bottom 70% inside clear upper rim (visible in video)
-    K.cut(box, K.box('cavity', (-a+wall, -b+wall, H-.014), (a-wall, b-wall, H+.01), clear, .005, 2))
-    K.paint(box, yellow, lambda c, n: c.z < H * .72)
-    return [box]
-
-
-@K.model
-def sorter_red_lid(size=(.218, .108, .0114)):
-    """Brick-red rectangular lunchbox lid with painted ArUco marker on top and 5 mm mesh spacing on held rim faces. Lies flat on z = 0."""
-    L, W, T = size
-    a, b = L/2, W/2
-    f = K.TEX/'sorter_red_lid_top.jpg'
-    if not f.exists():
-        from PIL import Image
-        im = np.full((256, 512, 3), [174, 42, 22], np.uint8)
-        # Subtle recessed inner border shading
-        im[28:228, 36:476] = [156, 36, 18]
-        # White square ArUco sticker slightly off-center toward +x (matching real lid)
-        im[46:210, 260:424] = [238, 238, 236]
-        im[62:194, 276:408] = [18, 18, 20]
-        # Simple 4x4 ArUco-style inner blocks
-        cells = [(0, 1), (1, 1), (1, 2), (2, 0), (2, 2), (3, 1), (3, 3)]
-        for r_, c_ in cells:
-            y0, x0 = 78 + r_*25, 292 + c_*25
-            im[y0:y0+25, x0:x0+25] = [238, 238, 236]
-        Image.fromarray(im).save(f, quality=92)
-    top_mat = K.material('sorter_red_lid_top', rough=.28, image=f)
-    red_mat = K.material('sorter_red_lid', (.68, .16, .08), .28)
-    lid = _dense_box('red_lid', (-a, -b, 0), (a, b, T), red_mat, .005)
-    # Assign planar UVs to the top face and paint top_mat
-    import bmesh
-    bm = bmesh.new()
-    bm.from_mesh(lid.data)
-    uv = bm.loops.layers.uv.verify()
-    for face in bm.faces:
-        for loop in face.loops:
-            co = loop.vert.co
-            loop[uv].uv = ((co.x + a) / L, (co.y + b) / W)
-    bm.to_mesh(lid.data)
-    bm.free()
-    K.paint(lid, top_mat, lambda c, n: n.z > .8)
-    return [lid]
-
-
-@K.model
-def sorter_green_bowl(r=.088, height=.078, foot=.050, wall=.004, rgb=(.34, .60, .10)):
-    """Bright lime-green plastic mixing bowl with small side handle tab. Stands on z = 0."""
-    mat = K.material('sorter_green_bowl', rgb, .26)
-    out = K.smooth([(foot, .0004), (foot+.008, .012), (r*.84, .034), (r*.96, .060), (r, height-.002)], 5)
-    inn = K.smooth([(r-wall, height-.002), (r*.96-wall, .060), (r*.84-wall, .036), (foot-.002, .010), (0, .006)], 5)
-    bowl = K.revolve('green_bowl', [(0, 0), (foot, 0)]+[tuple(p) for p in out]+[(r-wall/2, height)]+[tuple(p) for p in inn], mat, 64)
-    tab = K.box('tab', (r-.008, -.026, height-.010), (r+.032, .026, height), mat, .004, 2)
-    return [K.join(bowl, tab)]

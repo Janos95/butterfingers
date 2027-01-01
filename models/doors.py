@@ -15,7 +15,6 @@ def turned(name, profile, mat, at, n=64):
     return K.move(K.revolve(name, profile, mat, n), at, (90, 0, 0))
 
 
-
 def _washer_panel(path):
     """Printed control panel, 595 x 112 mm."""
     w, h = 2048, 384
@@ -764,45 +763,6 @@ def pale_round_table(r=.55, height=.74):
     return [K.box_uv(top, 1.3), foot]
 
 
-@K.model
-def folding_lamp(pivot=.227, elbow=(.105, .131), bulge=.014, skew=2., knob=.0058, q0=0.):
-    """Brushed steel desk lamp: round foot, tapered post, and an arm of two bent rods that turns about a pin on top of the post and carries a bullet shade.
-    The arm leans to +x; `elbow` is the far end of its rods seen from the pin, x and up. It folds down with a growing angle."""
-    steel, white, black = K.material('lamp_steel', (.80, .81, .82), .22, .85), K.material('lamp_bulb', (.95, .95, .92), .4), K.material('lamp_knob', (.05, .05, .055), .4)
-    foot = K.revolve('lamp_foot', [(0, 0), (.068, 0), (.071, .002), (.071, .017), (.068, .021), (0, .023)], steel, 72)
-    K.join(foot, K.revolve('lamp_post', [(0, .015), (.020, .015), (.018, .040), (.0125, .110), (.0080, pivot-.022), (.0070, pivot-.0068), (0, pivot-.0068)], steel, 40))
-    ex, ez = elbow
-    nx, nz = -ez/np.hypot(ex, ez), ex/np.hypot(ex, ez)
-    peak = (1/(1+skew))*(skew/(1+skew))**skew            # more skew bends the rods closer to the pin
-    arch = [(ex*t+nx*bulge/peak*t*(1-t)**skew, ez*t+nz*bulge/peak*t*(1-t)**skew) for t in np.linspace(0, 1, 17)]
-    along = lambda name, x, z, y0, y1, r, mat: K.move(K.revolve(name, [(0, y0), (r-.0006, y0), (r, y0+.0006), (r, y1-.0006), (r-.0006, y1), (0, y1)], mat, 24), (x, 0, z), (-90, 0, 0))
-    arm = along('arm', 0, 0, -.024, .024, .0052, steel)
-    for s in (-1, 1):
-        K.join(arm, K.sweep('lamp_rod', [(x, s*.0125, z) for x, z in arch], K.circle(.0038, 14), steel, (0, 1, 0)))
-    K.join(arm, along('lamp_bar', ex, ez, -.0175, .0175, .0046, steel))
-    K.join(arm, along('lamp_knob', ex, ez, .0015, .0110, knob, black))
-    d = np.array([.646, -.763])                          # the way the bulb points; the shade hangs beside the end of the arm
-    c = np.array(elbow)+.048*np.array([.763, .646])
-    a = 180-np.degrees(np.arcsin(d[0]))
-    K.join(arm, K.sweep('lamp_stub', [(ex, .006, ez), (c[0]-.012*.763, .006, c[1]-.012*.646)], K.circle(.0042, 14), steel, (0, 1, 0)))
-    tip = c-.030*d
-    shade = [(0, 0), (.010, .0008), (.019, .006), (.026, .016), (.0305, .030), (.0335, .046), (.0345, .060), (.0345, .063), (.0325, .0635), (.0325, .067), (.0310, .0675), (.0310, .071), (.0235, .0715), (0, .0715)]
-    bulb = [(0, .068), (.0230, .068), (.0235, .076), (.0262, .085), (.0288, .096), (.0290, .103), (.0275, .112), (.0225, .121), (.0140, .127), (.0060, .1294), (0, .1297)]
-    for part in (K.revolve('lamp_shade', shade, steel, 56), K.revolve('lamp_bulb', bulb, white, 48)):
-        K.join(arm, K.move(part, (tip[0], .006, tip[1]), (0, a, 0)))
-    return [foot, arm], {'arm': K.hinged(arm, (0, 0, pivot), (-.3, 1.75), q0, (0., 1., 0.))}
-
-
-@K.model
-def reading_lamp():
-    """Black lamp on a flat ring with a thin stalk that leans to +x and a cone shade."""
-    black = K.material('lamp_black', (.035, .035, .04), .4)
-    ring = K.revolve('ring_foot', [(.052, 0), (.070, 0), (.072, .003), (.070, .012), (.052, .012), (.050, .003)], black, 64)
-    K.join(ring, K.sweep('stalk', K.smooth([(.060, 0, .006), (.085, .004, .05), (.10, .010, .20), (.13, .015, .34), (.20, .02, .43)], 6), K.circle(.0065, 14), black, (0, 1, 0)))
-    cone = K.revolve('cone', [(0, 0), (.020, 0), (.024, .030), (.070, .190), (.068, .190), (.021, .034), (0, .030)], black, 48)
-    return [ring, K.move(cone, (.19, .02, .445), (0, 118, 0))]
-
-
 def _wipes_top(path):
     """Print on the lid of the wet wipes, 94 x 62 mm: a wordmark, a green strip and a red shield."""
     im = Image.new('RGB', (940, 620), (238, 243, 241))
@@ -869,14 +829,6 @@ def wet_wipes(q0=0., high=.0275, tilt=6., wide=.094, long=.060, edge=.0026):
     K.join(lid, K.extrude('tab', K.rounded_rect((-.0075, -long-.0070), (.0075, -long+.004), .002, 4), -edge/2+.0002, edge/2-.0002, white, .0005, 1))
     s = np.radians(tilt)
     return [pack, frame, label, *ink, lid], {'lid': K.hinged(lid, (0, 0, high), (-s, 3.4), q0, (-1., 0., 0.))}
-
-
-@K.model
-def lilac_vase():
-    """Pale lilac glass vase, a faceted cup on a stem, 190 mm."""
-    glass = K.material('lilac', (.76, .74, .86), .12)
-    return [K.revolve('vase', [(0, 0), (.038, 0), (.040, .002), (.036, .008), (.012, .018), (.007, .040), (.007, .090), (.016, .108), (.040, .128), (.046, .150), (.044, .178), (.050, .190),
-                               (.047, .190), (.041, .178), (.043, .150), (.037, .131), (0, .116)], glass, 8)]
 
 
 @K.model

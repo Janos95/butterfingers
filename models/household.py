@@ -229,26 +229,6 @@ def coral_vase(height=.165, r=.031, stems=17, spread=.075):
     return parts
 
 
-@K.model
-def party_cup(outside=(.74, .07, .06), inside=(.86, .74, .82), r=.0413, height=.079, foot=.0305, step=.0145):
-    """Coloured plastic party cup, white rolled lip, six flats around its foot. Stacked, the next one stands on a low step inside,
-    `step` higher, and the walls stay .6 mm apart."""
-    out, into, white = K.material('cup_%02d%02d%02d' % tuple(round(99*v) for v in outside), outside, .22), K.material('cup_in_%02d%02d%02d' % tuple(round(99*v) for v in inside), inside, .35), K.material('cup_lip', (.93, .92, .94), .3)
-    body, t, n = r-.0024, .0011, 96
-    side = lambda z: foot+(body-foot)*z/(height-.004)
-    section = [(foot-.0012, 0, 1), (side(.0010), .0010, 1), (side(step*.80), step*.80, 1), (side(step), step, 0), (side(height*.55), height*.55, 0), (side(height-.0052), height-.0052, 0),
-               (r-.0007, height-.0050, 0), (r-.0001, height-.0040, 0), (r, height-.0027, 0), (r-.0004, height-.0012, 0), (r-.0014, height-.0002, 0), (r-.0026, height, 0), (r-.0037, height-.0008, 0),
-               (side(height-.003)-t, height-.003, 0), (side(height*.55)-t, height*.55, 0), (side(step+.001)-t, step+.001, 0), (side(step)-t-.0006, step, 0), (foot-.0032, step, 0), (foot-.0040, step-.0006, 0),
-               (foot-.0062, .0030, 0), (foot-.0076, .0020, 0)]
-    loops = []
-    for q, z, flat in section:
-        f = [1-flat*.55*(1-cos(pi/6)/cos((a+pi/6) % (pi/3)-pi/6)) if flat else 1 for a in [2*pi*k/n for k in range(n)]]
-        loops.append([(q*g*cos(2*pi*k/n), q*g*sin(2*pi*k/n), z) for k, g in enumerate(f)])
-    cup = K.loft('cup', loops, out)
-    K.paint(cup, white, lambda c, m: c.z > height-.0052)
-    return [K.paint(cup, into, lambda c, m: c.z <= height-.0052 and (m.x*c.x+m.y*c.y < 0 or (m.z > .5 and c.z > .001)))]
-
-
 def _stag(path):
     """Black stag head with antlers on white."""
     from PIL import ImageDraw
@@ -410,25 +390,6 @@ def _limb(name, rows, mat, power=2.4, n=28):
 
 
 @K.model
-def wood_kettle(r=.0750, neck=.0500, height=.176):
-    """Polished steel kettle with a swan-neck spout towards -x, an ear-shaped wooden handle towards +x and a lid with a wooden ball.
-    It stands on the ring under its foot at z = 0; inside the ring is a hollow for the plinth of its base."""
-    steel, wood, dark = K.material('kettle_steel', (.80, .80, .80), .10, 1.), K.material('kettle_wood', (.79, .61, .44), .5), K.material('kettle_seam', (.10, .10, .11), .4)
-    body = K.revolve('kettle_body', [(0, .0130), (.0110, .0130), (.0120, .0120), (.0570, .0120), (.0580, .0110), (.0585, .0010), (.0595, 0), (.0690, 0), (.0725, .0010), (r-.0006, .0060), (r, .0140), (r-.0004, .030),
-                     (r-.0055, .070), (r-.0125, .110), (neck+.0050, .150), (neck+.0012, height-.004), (neck+.0005, height-.001), (neck-.0015, height), (0, height)], steel, 96)
-    curve = K.smooth([(.044, .160, .040, .031), (.060, .1625, .031, .031), (.080, .1635, .0245, .030), (.099, .1565, .0215, .028), (.1140, .1405, .0190, .026), (.1210, .118, .0180, .025),
-                      (.1190, .094, .0172, .024), (.1108, .072, .0165, .022), (.0985, .0535, .0155, .019), (.0860, .0395, .013, .016), (.0785, .0325, .009, .012)], 4)
-    ear = _limb('kettle_ear', curve, wood)
-    K.join(ear, K.move(K.revolve('kettle_button', [(0, -.006), (.0085, -.006), (.0085, .0015), (.0070, .0030), (0, .0036)], wood, 32), (.0850, 0, .1732), (0, 7, 0)))
-    K.join(body, ear)
-    K.join(body, _limb('kettle_spout', K.smooth([(-.066, .040, .030, .024), (-.086, .043, .021, .020), (-.101, .057, .017, .017), (-.1075, .082, .015, .015), (-.1115, .110, .0135, .0135), (-.1205, .134, .0120, .0120), (-.1370, .1475, .0105, .0105), (-.1530, .1500, .0095, .0095)], 4), steel, 2.))
-    seam = K.revolve('kettle_seam', [(0, height+.0002), (neck-.0025, height+.0002), (neck-.0025, height+.0014), (0, height+.0014)], dark, 72)
-    lid = K.revolve('kettle_lid', [(0, height+.0016), (neck-.0010, height+.0016), (neck, height+.0026), (neck-.0010, height+.0045), (neck*.90, height+.0125), (neck*.72, height+.0210), (neck*.45, height+.0275), (.0100, height+.0300), (0, height+.0300)], steel, 72)
-    K.join(lid, K.revolve('kettle_ball', [(0, height+.026), (.0075, height+.026), (.0066, height+.036), (.0086, height+.0405), (.0125, height+.0465), (.0138, height+.0530), (.0120, height+.0600), (.0070, height+.0650), (0, height+.0665)], wood, 40))
-    return [body, seam, lid]
-
-
-@K.model
 def kettle_base(r=.0760):
     """Round wooden base of the kettle: the kettle's foot rests on its rim at z = 0.014, around a low plinth with a black plug. Its flex lies on the table."""
     wood, black = K.material('kettle_oak', (.74, .60, .40), .5), K.material('kettle_plug', (.05, .05, .055), .4)
@@ -442,91 +403,6 @@ def kettle_base(r=.0760):
     return parts
 
 
-@K.model
-def desk_screen(size=(.735, .210), z=.055):
-    """Dark felt panel standing over the back edge of a desk on two white clamps. It faces -y; the desk's top is at z = 0."""
-    felt, white = K.material('felt_dark', (.115, .125, .145), .8), K.material('clamp_white', (.88, .88, .88), .4)
-    w, h = size
-    parts = [K.extrude('screen', K.rounded_rect((-w/2, z), (w/2, z+h), .022, 6), 0, .018, felt, .003, 2, 'xzy')]
-    for s in (-1, 1):
-        x = s*w*.36
-        parts += [K.box(f'clamp_{s}', (x-.019, -.006, .0002), (x+.019, .024, z-.0002), white, .003, 2), K.box(f'clamp_face_{s}', (x-.019, -.006, z), (x+.019, -.0002, z+.018), white, .002, 2)]
-    return parts
-
-
-@K.model
-def bow_bench(height=.74):
-    """Long white bench with a slightly bowed front and a rounded right end, two cable holes and a phone lying on it. Top at z = 0."""
-    white, leg, dark = K.material('desk_white', (.90, .91, .92), .38), K.material('leg_white', (.88, .88, .87), .4), K.material('phone_dark', (.05, .05, .06), .2)
-    edge = K.smooth([(-1.77, .10), (-1.1, .035), (-.6, .0), (-.2, -.020), (.2, -.010), (.48, .045), (.62, .115), (.665, .20), (.645, .33), (.56, .60), (.52, .665), (.45, .690)], 6)
-    top = K.extrude('bench', [(-1.80, .225)]+[(p[0], p[1]) for p in edge]+[(-.10, .575)], -.025, 0, white, .0015, 2)
-    parts = [top]
-    for i, (x, y) in enumerate(((.445, .570), (-.52, .400))):
-        parts.append(K.revolve(f'cable_hole_{i}', [(0, .0002), (.030, .0002), (.029, .0022), (0, .0022)], leg, 32))
-        K.move(parts[-1], (x, y, 0))
-        parts.append(K.move(K.revolve(f'cable_dark_{i}', [(0, .0024), (.013, .0024), (.013, .0030), (0, .0030)], dark, 24), (x+.006, y, 0)))
-    parts.append(K.move(K.extrude('phone', K.rounded_rect((-.036, -.075), (.036, .075), .010, 5), .0002, .0085, dark, .002, 2), (-.64, .24, 0), (0, 0, 8)))
-    for i, (x, y) in enumerate(((-1.35, .24), (.40, .16), (.42, .55), (-.60, .38), (-.55, .08))):
-        parts.append(K.box(f'bench_leg_{i}', (x-.022, y-.022, -height), (x+.022, y+.022, -.0252), leg, .003, 2))
-    return parts
-
-
-@K.model
-def white_kettle(r=.0610, height=.205, reach=.108):
-    """White plastic kettle on z = 0: a straight jug with a flat lid, a square handle towards +x and a small lip towards -x. Under its foot is a
-    shallow hollow with a cone-mouthed socket for the plug of its base."""
-    white, seam, dark = K.material('kettle_white', (.90, .905, .90), .28), K.material('kettle_gap', (.20, .20, .21), .5), K.material('kettle_socket', (.16, .16, .17), .5)
-    body = K.revolve('jug', [(0, .0195), (.0140, .0195), (.0143, .0190), (.0143, .0120), (.0215, .0042), (.0500, .0040), (.0505, .0035), (.0510, .0005), (.0515, 0), (r-.0030, 0), (r-.0008, .0008), (r, .0035),
-                             (r, height-.0085), (r-.0004, height-.0080), (0, height-.0080)], white, 112)
-    K.paint(body, dark, lambda c, n: (c.x**2+c.y**2)**.5 < .0215 and c.z < .030)
-    rows = K.smooth([(.052, .1885, .033, .029), (.078, .1885, .033, .029), (.0930, .1865, .033, .029), (.0985, .1755, .025, .029), (.0980, .1580, .020, .028), (.0980, .1150, .0195, .027), (.0980, .0850, .020, .027),
-                     (.0955, .0680, .027, .028), (.0850, .0560, .037, .029), (.052, .0530, .042, .029)], 4)
-    K.join(body, _limb('jug_handle', rows, white, 5., 36))
-    lip = K.loft('jug_lip', [[(-r+.004+d, y*w, z) for d, y in ((.004, -.016), (-.004, -.012), (-.0085-e, -.003), (-.0085-e, .003), (-.004, .012), (.004, .016))] for w, e, z in ((.45, -.007, height-.040), (.8, -.003, height-.022), (1., .002, height-.0085))], white)
-    K.join(body, lip)
-    gap = K.revolve('jug_gap', [(0, height-.0078), (r-.0030, height-.0078), (r-.0030, height-.0064), (0, height-.0064)], seam, 96)
-    lid = K.revolve('jug_lid', [(0, height-.0062), (r-.0010, height-.0062), (r-.0002, height-.0052), (r-.0004, height-.0022), (r-.0030, height-.0004), (r-.010, height), (0, height)], white, 112)
-    return [body, gap, lid]
-
-
-@K.model
-def white_kettle_base(r=.0625, top=.0180):
-    """Flat round white base with a dark plug in the middle, its white flex lying in a loop on the table."""
-    white, dark, flex = K.material('kettle_white', (.90, .905, .90), .28), K.material('kettle_socket', (.16, .16, .17), .5), K.material('flex_white', (.86, .87, .86), .45)
-    base = K.revolve('jug_base', [(0, 0), (r-.003, 0), (r, .003), (r, top-.0045), (r-.0035, top-.0008), (r-.0070, top), (.0190, top), (0, top)], white, 112)
-    plug = K.revolve('jug_plug', [(0, top+.0002), (.0136, top+.0002), (.0136, top+.0030), (.0126, top+.0055), (.0095, top+.0075), (.0055, top+.0080), (0, top+.0080)], dark, 48)
-    line = K.smooth([(.0640, .0, .0060), (.085, .001, .0045), (.120, .006, .0030), (.170, -.020, .0030), (.198, -.080, .0030), (.170, -.160, .0030), (.105, -.195, .0030), (.030, -.165, .0030), (-.015, -.110, .0030), (-.022, -.085, .0030)], 7)
-    return [base, plug, K.box('flex_plug', (.0630, -.0085, .0012), (.0850, .0085, .0150), white, .003, 3), K.sweep('flex', line[7:], K.circle(.0028, 10), flex, (0, 0, 1))]
-
-
-@K.model
-def open_glasses(width=.136, arm=.135):
-    """Black wire spectacles standing on the table on their lenses' lower edge, both arms open towards +y."""
-    black = K.material('specs_black', (.05, .05, .055), .35)
-    w, parts = width/2, []
-    for s in (-1, 1):
-        ring = [(s*.034+.0265*cos(2*pi*k/28), .0, .0216+.0200*sin(2*pi*k/28)) for k in range(28)]
-        outer = K.extrude(f'rim_{s}', [(x, z) for x, _, z in ring][::1], -.0012, .0012, black, axes='xzy')
-        K.cut(outer, K.extrude('hole', [(s*.034+.0245*cos(2*pi*k/28), .0216+.0180*sin(2*pi*k/28)) for k in range(28)], -.01, .01, black, axes='xzy'))
-        parts.append(outer)
-        parts.append(K.sweep(f'arm_{s}', K.smooth([(s*.0590, .0014, .0280), (s*w, .003, .0290), (s*w, .030, .0285), (s*w*.98, arm*.7, .0230), (s*w*.96, arm, .0022)], 5), K.circle(.0013, 8), black, (0, 0, 1)))
-    parts.append(K.sweep('bridge', K.smooth([(-.0090, .0, .0265), (0, -.001, .0295), (.0090, .0, .0265)], 5), K.circle(.0012, 8), black, (0, 1, 0)))
-    return parts
-
-
-@K.model
-def pale_table(size=(.95, .63), height=.74):
-    """Table with a pale blue top on white slanted legs, its top at z = 0, the origin in the middle."""
-    blue, leg = K.material('table_pale', (.62, .76, .79), .5), K.material('leg_white', (.88, .88, .87), .4)
-    a, b = size[0]/2, size[1]/2
-    parts = [K.extrude('pale_top', K.rounded_rect((-a, -b), (a, b), .006, 4), -.024, 0, blue, .002, 2)]
-    for s in (-1, 1):
-        for t in (-1, 1):
-            foot, head = K.Vector((s*(a-.02), t*(b-.02), -height)), K.Vector((s*(a-.10), t*(b-.08), -.0242))
-            parts.append(K.loft(f'pale_leg_{s}{t}', [[p+K.Vector((x, y, 0)) for x, y in K.rounded_rect((-q, -q), (q, q), .005, 3)] for p, q in ((foot, .016), (head, .026))], leg))
-    return parts
-
-
 def _smooth4(rows, n=4):
     """K.smooth for rows of four numbers."""
     return [(*p, *q) for p, q in zip(K.smooth([r[:2] for r in rows], n), K.smooth([r[2:] for r in rows], n))]
@@ -536,69 +412,6 @@ def _light_wood(path):
     """Pale straight-grained wood."""
     n = 1024
     return T._save(path, T._mix([.70, .55, .37], [.88, .75, .56], np.clip(.2+.9*(T._noise(n, n, (220, 3), 4)-.2), 0, 1)))
-
-
-@K.model
-def square_pan(size=(.205, .178, .0455), flare=.0050, wall=.0028, corner=.018):
-    """Mint sheet pan, longer along x, on z = 0. A short open spout in the middle of its +x side carries the wooden handle, which first
-    dips and then rises to a little above the rim; it ends .185 m from the pan. The handle has a
-    cavity because all parts of a body weigh the same per volume, and wood weighs a fifth of the metal."""
-    mint, wood, red, dark = K.material('pan_mint', (.56, .72, .69), .42), K.material('pan_wood', rough=.5, image=_light_wood(K.TEX/'light_wood.jpg')), K.material('pan_red', (.62, .10, .12), .5), K.material('pan_hole', (.13, .10, .07), .7)
-    a, b, h = size[0]/2, size[1]/2, size[2]
-    ring = lambda d, z: [(x, y, z) for x, y in K.rounded_rect((-a+d, -b+d), (a-d, b-d), max(corner-d*.5, .004), 8)]
-    side = lambda z: flare*(1-z/h)
-    body = K.loft('pan', [ring(flare+.0075, 0), ring(flare+.0035, .0009), ring(flare+.0008, .0036), ring(side(.008), .008), ring(side(h*.5), h*.5), ring(.0002, h-.0010), ring(.0012, h), ring(wall-.0010, h),
-                          ring(wall, h-.0010), ring(side(h*.5)+wall, h*.5), ring(side(.010)+wall, .010), ring(flare+wall+.0030, .0045), ring(flare+wall+.0075, .0030)], mint)
-
-    def spout(x, w, top, floor, under, t=.0030):
-        return [(x, y, z) for y, z in ((-w+.007, under), (w-.007, under), (w, under+.008), (w, top), (w-t, top), (w-t-.003, floor), (-w+t+.003, floor), (-w+t, top), (-w, top), (-w, under+.008))]
-    K.cut(body, K.box('gap', (a-.0065, -.0195, h-.0095), (a+.01, .0195, h+.01), mint))
-    K.join(body, K.loft('spout', [spout(a-.0038, .0265, h-.0004, h-.0095, .0100), spout(a+.008, .0225, h-.0008, h-.0090, .0125), spout(a+.022, .0210, h-.0012, h-.0075, .0130)], mint))
-    rows = _smooth4([(a+.0225, h-.0195, .0230, .0395), (.140, h-.0150, .0290, .0400), (.155, h-.0100, .0295, .0385), (.172, h-.0030, .0265, .0365), (.195, h+.0025, .0228, .0345), (.225, h+.0070, .0202, .0335), (.255, h+.0092, .0190, .0330), (.277, h+.0102, .0172, .0310),
-                     (.2860, h+.0104, .0140, .0260), (.2900, h+.0105, .0085, .0180)], 4)
-    handle = _limb('pan_handle', rows, wood, 3.4, 36)
-    K.cut(handle, _limb('core', [(x, z, t-.0052, w-.0052) for x, z, t, w in rows if a+.027 < x < .262], dark, 3.4, 36))
-    K.cut(handle, K.move(K.revolve('hole', [(0, -.03), (.0042, -.03), (.0042, .03), (0, .03)], dark, 24), (.270, 0, h+.010)))
-    K.box_uv(handle, .30)
-    tag = K.extrude('pan_tag', [(a+.0235, -.0075), (a+.0350, 0), (a+.0235, .0075)], h-.0120, h-.0035, red)
-    return [body, handle, tag]
-
-
-@K.model
-def gas_stove(size=(.330, .280, .093), rest=.1133):
-    """Portable gas stove on z = 0, front towards -y: white case, a black tray with burner and four prongs that hold a pan at height `rest`,
-    a flat lid over the cartridge on the right and a dark panel with a knob in front of it."""
-    white, black, steel = K.material('stove_white', (.89, .90, .90), .30), K.material('stove_black', (.022, .023, .025), .35), K.material('stove_steel', (.62, .62, .63), .25, 1.)
-    panel, knob, yellow, red, pale = K.material('stove_panel', (.10, .11, .115), .45), K.material('stove_knob', (.035, .035, .038), .4), K.material('stove_yellow', (.80, .68, .06), .5), K.material('stove_red', (.62, .06, .07), .5), K.material('stove_pale', (.75, .76, .76), .5)
-    a, b, h = size[0]/2, size[1]/2, size[2]
-    case = K.extrude('stove_case', K.rounded_rect((-a, -b), (a, b), .016, 6), .008, h, white, .005, 3)
-    cx, cy, u, v = -.015, .003, .115, .118                 # tray
-    K.cut(case, K.extrude('well', K.rounded_rect((cx-u, cy-v), (cx+u, cy+v), .014, 5), h-.022, h+.02, white))
-    K.cut(case, K.box('seam', (cx+u+.0060, -b-.01, h-.0018), (cx+u+.0074, b+.01, h+.01), panel))
-    parts = [case]
-    tray = K.extrude('stove_tray', K.rounded_rect((cx-u+.0006, cy-v+.0006), (cx+u-.0006, cy+v-.0006), .0134, 5), h-.0218, h+.0022, black, .0012, 2)
-    K.cut(tray, K.extrude('dish', K.rounded_rect((cx-u+.006, cy-v+.006), (cx+u-.006, cy+v-.006), .010, 5), h-.0180, h+.02, black, .006, 3))
-    parts.append(tray)
-    parts.append(K.move(K.revolve('burner', [(0, h-.0179), (.052, h-.0179), (.050, h-.0140), (.036, h-.0110), (.036, h+.0020), (.033, h+.0050), (.012, h+.0060), (0, h+.0060)], steel, 48), (cx, cy, 0)))
-    parts.append(K.move(K.revolve('burner_cap', [(0, h+.0062), (.021, h+.0062), (.020, h+.0090), (0, h+.0098)], black, 36), (cx, cy, 0)))
-    for i in range(4):
-        blade = K.extrude(f'prong_{i}', [(.041, h-.0178), (.104, h-.0178), (.104, rest-.006), (.099, rest), (.058, rest), (.050, rest-.004), (.041, h+.004)], -.0016, .0016, black, .0005, 1, axes='xzy')
-        parts.append(K.move(blade, (cx, cy, 0), (0, 0, 45+90*i)))
-    f = -b-.0085
-    face = K.extrude('stove_panel', K.rounded_rect((.0275, .038), (.1600, .0840), .004, 4), -.0082, 0, panel, .0015, 2, axes='xzy')
-    parts.append(K.move(face, (0, -b-.0002, 0)))
-    dial = K.extrude('knob', K.circle(.0205, 40), 0, .0120, knob, .0015, 2, axes='xzy')
-    K.join(dial, K.box('grip', (-.0050, .008, -.0195), (.0050, .0200, .0195), knob, .002, 2))
-    parts.append(K.move(dial, (.1230, f-.0002, .0600), (0, 0, 180)))
-    for name, lo, hi, m in (('mark_red', (.0850, .0440), (.0990, .0590), red), ('mark_yellow', (.1140, .0818), (.1320, .0834), yellow), ('mark_logo', (.0560, .0560), (.0720, .0720), pale), ('mark_o', (.0400, .0520), (.0500, .0640), red)):
-        parts.append(K.box(name, (lo[0], f-.0008, lo[1]), (hi[0], f-.0001, hi[1]), m))
-    parts.append(K.box('strip', (.0060, -b+.0060, h+.0001), (.0880, -b+.0165, h+.0005), yellow))
-    parts.append(K.move(K.revolve('badge', [(0, h+.0001), (.0100, h+.0001), (.0100, h+.0006), (0, h+.0006)], panel, 40), (.1330, -.099, 0)))
-    for i in range(4):
-        parts.append(K.box(f'note_{i}', (.1200, .010+.018*i, h+.0001), (.1460, .0125+.018*i, h+.0004), K.material('stove_grey', (.35, .36, .37), .6)))
-    for i, (s, t) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
-        parts.append(K.move(K.revolve(f'foot_{i}', [(0, 0), (.010, 0), (.0115, .0078), (0, .0078)], black, 20), (s*(a-.025), t*(b-.025), 0)))
-    return parts
 
 
 @K.model
@@ -687,34 +500,6 @@ def tea_bucket(size=(.172, .246, .225), top=.345, wide=.019, thick=.0032, lean=1
     for s in (-1, 1):
         hub = K.revolve('hub', [(0, 0), (.0125, 0), (.0125, .0058), (.0110, .0068), (0, .0068)], white, 32)
         K.join(body, K.move(hub, (s*(a-.0062), 0, z0), (0, 90*s, 0)))
-    return parts
-
-
-@K.model
-def open_carton(size=(.403, .287, .334), wall=.005):
-    """Empty brown shipping box with its four top flaps standing open and slightly splayed outward above the fold crease."""
-    x, y, z, zb = size[0]/2, size[1]/2, size[2], .200
-    hf, gap = z-zb, .004
-    kraft, edge, ink = K.material('box_kraft', (.52, .40, .25), .85), K.material('box_edge', (.38, .28, .17), .9), K.material('box_ink', (.17, .15, .14), .8)
-    box = K.box('box', (-x, -y, 0), (x, y, zb), kraft, .0020, 2)
-    K.cut(box, K.box('inside', (-x+wall, -y+wall, wall), (x-wall, y-wall, zb+.1), kraft))
-    K.paint(box, edge, lambda c, n: c.z > zb-.003 and n.z > .5)
-    def flap(name, lo, hi, pos, rot, side_axis):
-        f = K.box(name, lo, hi, kraft, .0008, 1)
-        K.paint(f, edge, lambda c, n: (c.z > hf-.002 and n.z > .5) or c.z < .002 or abs(getattr(n, side_axis)) > .8)
-        return K.move(f, pos, rot)
-    parts = [
-        box,
-        flap('flap_near', (-x+gap, -wall/2, -.001), (x-gap, wall/2, hf), (0, -y+wall/2, zb), (5, 0, 0), 'x'),
-        flap('flap_far', (-x+gap, -wall/2, -.001), (x-gap, wall/2, hf), (0, y-wall/2, zb), (-7, 0, 0), 'x'),
-        flap('flap_left', (-wall/2, -y+gap, -.001), (wall/2, y-gap, hf), (-x+wall/2, 0, zb), (0, -7, 0), 'y'),
-        flap('flap_right', (-wall/2, -y+gap, -.001), (wall/2, y-gap, hf), (x-wall/2, 0, zb), (0, 8, 0), 'y'),
-    ]
-    bars = [((.095, .045), (.133, .055)), ((.095, .068), (.133, .078)), ((.095, .091), (.133, .101)), ((.095, .0785), (.105, .0905)), ((.123, .0555), (.133, .0675)),
-            ((.145, .045), (.155, .101)), ((.1555, .091), (.183, .101)), ((.1555, .068), (.177, .078))]
-    for i, (p, q) in enumerate(bars):
-        parts.append(K.box(f'print_{i}', (p[0], -y-.0004, p[1]), (q[0], -y-.0001, q[1]), ink))
-    parts.append(K.box('seam', (x+.0001, -.02, .004), (x+.0004, .02, zb-.005), K.material('box_tape', (.66, .53, .35), .3)))
     return parts
 
 

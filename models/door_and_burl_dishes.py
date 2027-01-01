@@ -1,5 +1,4 @@
 """(DROID TRI modern rooms)."""
-from math import cos, pi, sin
 from pathlib import Path
 
 import numpy as np
@@ -8,64 +7,6 @@ from models import kit as K, textures as T
 
 TEX = Path(__file__).parent/'tex'
 model = K.model
-
-
-@model
-def white_lock_door(blade_t=.0106, blade_h=.036, blade_d=.026, floor_z=-1.03):
-    """White panelled room door in a purple-walled hallway with a rotating brass deadbolt thumbturn (`lock`).
-    Origin at the deadbolt thumbturn center (0, 0, 0), door face at y = +0.032, room toward -y, right wall toward +x.
-    `lock` hinges about [0, -1, 0] (positive = anticlockwise looking at the door from the room)."""
-    white = K.material('burl_door_white', (.91, .91, .90), .42)
-    purple = K.material('burl_wall_purple', (.17, .12, .34), .68)
-    wood = K.material('burl_floor_oak', rough=.46, image=T.planks(TEX/'burl_oak.png', 16))
-    brass = K.material('burl_ant_brass', (.46, .39, .26), .28, .85)
-    dark = K.material('burl_trim_dark', (.14, .14, .16), .5)
-
-    # Door slab (x: -0.74 to +0.06, y: 0.032 to 0.074, z: floor_z to floor_z+2.08)
-    z0, z1 = floor_z, floor_z+2.08
-    door = K.box('door', (-.74, .032, z0+.005), (.06, .074, z1), white, .002, 2)
-    # Recessed shaker panels (visual depth matching white 2-panel/6-panel door)
-    for (x0, x1, za, zb) in ((-.62, -.38, z0+.18, -.08), (-.30, -.06, z0+.18, -.08),
-                             (-.62, -.38, .08, .92), (-.30, -.06, .08, .92)):
-        K.cut(door, K.box('pan', (x0, .020, za), (x1, .042, zb), white))
-    # Door casing trim and jambs
-    jamb_r = K.box('jamb_r', (.062, .016, z0), (.155, .074, z1+.08), white, .002, 2)
-    jamb_l = K.box('jamb_l', (-.835, .016, z0), (-.742, .074, z1+.08), white, .002, 2)
-    jamb_t = K.box('jamb_t', (-.835, .016, z1+.002), (.155, .074, z1+.085), white, .002, 2)
-    # Purple wall flanking the door + double white light switch on the right
-    wall_r = K.box('wall_r', (.155, .030, z0), (1.85, .12, z1+.65), purple)
-    wall_l = K.box('wall_l', (-2.1, .030, z0), (-.835, .12, z1+.65), purple)
-    wall_t = K.box('wall_t', (-.835, .030, z1+.085), (.155, .12, z1+.65), purple)
-    base_r = K.box('base_r', (.155, .018, z0), (1.85, .032, z0+.12), white)
-    sw_plate = K.box('sw_plate', (.26, .022, .06), (.38, .032, .18), white, .002, 2)
-    sw_r1 = K.box('sw_r1', (.285, .014, .09), (.315, .024, .15), white, .001, 2)
-    sw_r2 = K.box('sw_r2', (.325, .014, .09), (.355, .024, .15), white, .001, 2)
-    # Floor and back/side walls so cameras see a closed room
-    floor = K.box('floor', (-2.1, -2.5, z0-.05), (1.85, .15, z0), wood)
-    wall_s = K.box('wall_side', (-2.1, -2.5, z0), (-1.95, .05, z1+.65), purple)
-    wall_b = K.box('wall_back', (-2.1, -2.5, z0), (1.85, -2.4, z1+.65), purple)
-    # Static brass doorknob 136 mm below deadbolt
-    knob_p = [(0, 0), (.033, 0), (.033, .008), (.020, .014), (.012, .018), (.012, .032),
-              (.028, .042), (.030, .056), (.022, .066), (0, .068)]
-    knob = K.move(K.revolve('knob', knob_p, brass, 36), (0, .032, -.136), (90, 0, 0))
-    # Static brass deadbolt escutcheon plate on door face (y = +0.016..+0.032)
-    escut = K.move(K.revolve('escut', [(0, 0), (.032, 0), (.032, .010), (.028, .016), (0, .016)], brass, 40),
-                   (0, .032, 0), (90, 0, 0))
-
-    # Moving brass deadbolt thumbturn (`lock`): vertical ridge at q=0, pinched across x (width = blade_t)
-    # Protrudes blade_d toward -y so fingertips turn it ~87 deg and slip cleanly off the front tip during 6.8-7.4 s
-    y_back, y_front = .015, .015 - blade_d
-    hub = K.move(K.revolve('lock', [(0, 0), (.014, 0), (.013, .009), (0, .009)], brass, 32),
-                 (0, y_back, 0), (90, 0, 0))
-    zb0, zb1 = -blade_h/2, blade_h/2
-    blade = K.box('blade', (-blade_t/2, y_front, zb0), (blade_t/2, y_back-.001, zb1), brass, .0016, 2)
-    K.bisect(blade, (-blade_t/2, y_front, zb0), (blade_t/2, y_back-.001, zb1), .005)
-    lock = K.join(hub, blade)
-
-    big = K.cut_up([wall_r, wall_l, wall_t, floor, wall_s, wall_b])
-    parts = [door, jamb_r, jamb_l, jamb_t, base_r,
-             sw_plate, sw_r1, sw_r2, knob, escut, *big, lock]
-    return parts, {'lock': dict(joint='hinge', axis=[0., -1., 0.], limits=[float(np.radians(-15.)), float(np.radians(105.))], q0=0.)}
 
 
 @model
@@ -92,21 +33,6 @@ def silver_bowl(r_top=.0941, r_foot=.048, height=.064, wall=.0032):
         (r_foot-.004, wall+.002), (0, wall+.002),
     ]
     return [K.revolve('silver_bowl', prof, steel, 64)]
-
-
-@model
-def burl_plate(r=.142, thick=.012, rim=.018):
-    """Rustic warm-brown wood burl charger plate under the silver bowl, flat inner bed at z = `thick`."""
-    burl = K.material('burl_burl_wood', (.34, .21, .11), .48)
-    n = 48
-    t = np.linspace(0, 2*pi, n, endpoint=False)
-    # Gentle organic burl lobes around perimeter
-    rad = lambda scale, z: [(float(r*scale*(1+.06*sin(5*a)+.04*cos(3*a+1))*cos(a)),
-                             float(r*scale*(1+.06*sin(5*a)+.04*cos(3*a+1))*sin(a)), z) for a in t]
-    # Build solid stepped disc with recessed flat center bed (r*0.72) at z = thick
-    bed = K.revolve('burl_plate', [(0, 0), (r*.72, 0), (r*.94, .003), (r, rim),
-                                       (r*.94, rim), (r*.76, thick), (0, thick)], burl, 48)
-    return [bed]
 
 
 @model
@@ -286,4 +212,3 @@ def white_door(width=.85, height=2.08, thick=.038, lever_r=.785, lever_t=.021, l
 
     big = K.cut_up([wall_l, wall_r, wall_t, hall_b, hall_l, hall_r, hall_t, floor, ceil])
     return [jamb_h, jamb_l, jamb_t, lamp_rm, lamp_hl, *big, door_ob], {'door': dict(joint='hinge', axis=[0., 0., 1.], limits=[-5., 95.], q0=0.)}
-

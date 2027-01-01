@@ -158,25 +158,6 @@ def range_kitchen(top=.022, grate=.0400, ground=-.72, wall=.998, turn=8., hood=.
     return parts, dict(dial=dict(joint='hinge', axis=[float(x) for x in m[:, 2]], limits=[-.02, radians(290)], q0=0.))
 
 
-@K.model
-def aluminium_saucepan(r=.0813, height=.090, wall=.0018, handle=.222, root=False, n=96):
-    """Worn aluminium saucepan, brown inside, with a flat black handle towards +x. `root`: the handle as seen from near: flared and deep where it meets the pan."""
-    out, brown, black = K.material('pan_alu', (.50, .47, .42), .42, .75), K.material('pan_burnt', (.50, .40, .26), .55, .3), K.material('pan_black', (.04, .04, .045), .5)
-    pot = K.revolve('saucepan', [(0, 0), (r-.012, 0), (r-.004, .004), (r-.0008, height-.004), (r+.0012, height-.0012), (r+.0008, height), (r-wall, height-.0008), (r-wall-.003, .008), (r-wall-.012, .0030), (0, .0030)], out, n)
-    K.paint(pot, brown, lambda c, n: .0025 < c.z < height-.001 and (n.xy.dot(c.xy) < -1e-6 or n.z > .5 and c.z < .02))        # only inside: outside the normal points away from the axis
-    grip = K.extrude('pan_handle', [(r-.0014, -.012), (r+.020, -.009), (handle-.012, -.013), (handle, -.008), (handle, .008), (handle-.012, .013), (r+.020, .009), (r-.0014, .012)], height-.022, height-.008, black, .003, 2)
-    if root:
-        shape = [(-.0014, .0188, .046), (.004, .0160, .044), (.008, .0141, .041), (.012, .0129, .037), (.016, .0122, .032), (.021, .0118, .028), (.026, .0117, .026), (.036, .0116, .024)]
-        shape += [(x, .0116+.0016*(x-.036)/.07, .024-.003*(x-.036)/.07) for x in (.090,)]+[(handle-r-.004, .0126, .021), (handle-r, .0085, .017)]
-        loops = []
-        for x, w, low in shape:                          # points every 4 to 6 mm up and down as well
-            z0, z1, c = height-low, height-.008, .0025
-            up = [(w-c, z0)]+[(w, z0+c+(z1-z0-2*c)*k/7) for k in range(8)]+[(w-c, z1)]
-            loops.append([(r+x, y, z) for y, z in up]+[(r+x, -y, z) for y, z in up[::-1]])
-        grip = K.loft('pan_handle', loops, black)
-    return [K.join(pot, grip)]
-
-
 def _stripes(path):
     """The tissue box's paper: wavy upright stripes, brown, grey and beige."""
     from models import textures as T
@@ -311,11 +292,3 @@ def white_rack(size=(.426, .298, .118), inset=.026, wall=.0030):
     for i, p in enumerate(parts[1:]):
         p.name = f'rack_{i}'
     return parts
-
-
-@K.model
-def grey_mat(size=(.200, .175, .009)):
-    """Grey quilted pot holder."""
-    a, b, h = size[0]/2, size[1]/2, size[2]
-    ring = lambda d, z: [(x, y, z) for x, y in K.rounded_rect((-a+d, -b+d), (a-d, b-d), .030, 6)]
-    return [K.loft('pot_mat', [ring(.003, 0), ring(0, h*.35), ring(.001, h*.8), ring(.006, h)], K.material('mat_grey', (.36, .34, .31), .9))]

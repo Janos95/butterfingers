@@ -4,7 +4,6 @@ from math import cos, pi, radians, sin
 import numpy as np
 
 from models import kit as K, textures as T
-from engine.shells import CAP, cap_edge
 
 
 def _pale_wood(path):
@@ -160,36 +159,3 @@ def coat_stand(first=(-145, -25, 95), second=(155, 35, -85), height=1.775, tube=
                 K.join(one, K.move(b, (c*end.x, s*end.x, end.y)))
             K.join(whole, one)
     return [whole]
-
-
-@K.model
-def dark_umbrella(cloth=.250, mouth=.055):
-    """Short black umbrella, closed but not wrapped, upright: grip with finger hollows and a pale round button on top, loose folds of cloth below. Origin where the hand takes it, 60 mm under the button.
-    The cloth is stiff here; the real one gives way in the hand. The strap is not part of it (see the note in the sim)."""
-    grip, button, fabric = K.material('umbrella_dark', (.10, .105, .115), .55), K.material('umbrella_button', (.72, .73, .74), .4), K.material('umbrella_black', (.035, .037, .045), .75)
-    r = lambda z: .0210-.0045*max(0, (.022-z)/.022)+(0 if z < .052 else -.0060*((z-.052)/.010)**2)
-    loops = []
-    for z in np.linspace(.0005, .062, 26):
-        dent = .0028*max(0, cos(2*pi*(z-.020)/.019)) if .010 < z < .050 else 0
-        loops.append([((r(z)-dent*max(0, cos(a))**2)*cos(a), r(z)*sin(a), z) for a in (2*pi*k/48 for k in range(48))])
-    handle = K.loft('grip', loops, grip)
-    K.join(handle, K.move(K.extrude('button', K.circle(.0115, 32), 0, .0022, button, .0006, 2), (0, 0, .0615)))
-    rows = [(-.0005, .0150, .05), (-.010, .0235, .10), (-.035, .0265, .13), (-.070, .0300, .18), (-.120, .0390, .22), (-.175, .0480, .24), (-.215, mouth, .22), (-cloth, mouth*.80, .20)]
-    loops = []
-    for z in np.linspace(rows[0][0], rows[-1][0], 45):
-        w, f = (np.interp(-z, [-q[0] for q in rows], [q[k] for q in rows]) for k in (1, 2))
-        loops.append([((w*(1+f*cos(8*a+z*22)+.35*f*cos(3*a+1+z*12)))*cos(a), (w*(1+f*cos(8*a+z*22)+.35*f*cos(3*a+1+z*12)))*sin(a), z) for a in (2*pi*n/96 for n in range(96))])
-    return [handle, K.loft('cloth', loops[::-1], fabric)]
-
-
-@K.model
-def cap_brim(reach=.068, thick=.0028):
-    """The stiff brim of a grey baseball cap, bent down at its sides; the crown is cloth (cap_crown in engine/shells.py), sewn to its inner edge. Origin: middle of the crown, height of its lower edge; x to the front."""
-    grey, loops = K.material('cap_grey', (.27, .26, .26), .95), []
-    for u in np.linspace(-1, 1, 25):
-        t = u*CAP['side']
-        inner = np.array([CAP['long']/2*cos(t)+.0008, CAP['wide']/2*sin(t)*1.005])
-        tip = inner+np.array([reach*(1-abs(u)**2.6)+.003, 0])
-        row = [inner, (inner*2+tip)/3, (inner+2*tip)/3, tip]
-        loops.append([(*p, cap_edge(p[1])) for p in row]+[(*p, cap_edge(p[1])+thick) for p in row[::-1]])
-    return [K.loft('brim', loops, grey)]

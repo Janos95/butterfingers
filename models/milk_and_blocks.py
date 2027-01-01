@@ -295,13 +295,6 @@ def sauce(r=.0178, shoulder=.0800, height=.1045):
     return [K.revolve('bottle', body+top, red, 40)]
 
 
-@K.model
-def milk_blue_cup(foot=.0185, rim=.0234, height=.0650, wall=.0013):
-    """Light blue plastic toy cup, a little wider at the top, on z = 0."""
-    blue = K.material('milk_blue', (.20, .42, .78), .4)
-    return [K.revolve('cup', [(0, .0006), (foot-.0030, .0006), (foot-.0025, 0), (foot-.0008, 0), (foot, .0010), (rim, height-.0006), (rim-.0006, height), (rim-wall, height-.0006), (foot-wall, .0025), (0, .0025)], blue, 48)]
-
-
 def _leopard(path, n=512):
     """Sandy plush with dark rosettes; the picture is .08 m wide."""
     from models import textures as T
@@ -380,54 +373,7 @@ def milk_orange_bowl(r=.0824, foot=.0560, height=.0400, wall=.0024):
 
 
 @K.model
-def red_cube(size=.0305, r=.0012):
-    """Red-orange toy cube, its middle over the origin, on z = 0; points every 5 mm on its sides, where the jaws hold it."""
-    red, n, out = K.material('milk_cube', (.80, .030, .008), .45), 6, []
-    for z, d in [(0, r), (r, 0)]+[(size*i/n, 0) for i in range(1, n)]+[(size-r, 0), (size, r)]:
-        a = size/2-d
-        out.append([(*p, z) for p in K.subdivide([(-a, -a), (a, -a), (a, a), (-a, a)], size/n)])
-    return [K.loft('cube', out, red)]
-
-
-@K.model
-def orange_pan(r=.0453, foot=.0385, height=.0353, wall=.0020, reach=.124):
-    """Small orange plastic frying pan with a grey handle along +x that rises a little, on z = 0."""
-    orange, grey = K.material('milk_orange', (1., .37, .0), .4), K.material('milk_handle', (.42, .44, .45), .45)
-    q = foot+.0035
-    slope = lambda z: q+(r-.0006-q)*(z-.007)/(height-.007)
-    rise = np.linspace(.007, height-.0012, 6)
-    pan = K.revolve('pan', [(0, 0), (foot-.0030, 0), (foot, .0010)]+[(slope(z), z) for z in rise]+[(r-.0006, height), (r-wall, height-.0003)]+[(slope(z)-wall, z) for z in rise[-2:0:-1]]+[(q-wall-.0006, .0060), (foot-.0040, .0024), (0, .0024)], orange, 56)
-    K.join(pan, K.box('lug', (r-.0022, -.0090, height-.0150), (r+.0110, .0090, height-.0010), orange, .003, 2))
-    line = [(r+.0060, 0, height-.0075), (r+.0180, 0, height-.0060), (r+.0400, 0, height-.0010), (reach-.0120, 0, height+.0060), (reach-.0030, 0, height+.0078)]
-    K.join(pan, K.sweep('handle', line, K.rounded_rect((-.0080, -.0030), (.0080, .0030), .0028, 4), grey, (0, 1, 0)))
-    return [pan]
-
-
-@K.model
-def grey_mouse():
-    """Grey plush mouse with pink ears lying along x, its head towards +x, on z = 0."""
-    grey, pink = K.material('milk_plush', (.17, .18, .20), .95), K.material('milk_ear', (.72, .33, .36), .9)
-    return [_lump('body', (-.0110, 0, .0112), (.0225, .0165, .0111), grey), _lump('head', (.0160, 0, .0098), (.0150, .0115, .0097), grey),
-            _lump('ear_0', (.0210, .0150, .0060), (.0070, .0085, .0040), pink), _lump('ear_1', (.0210, -.0150, .0060), (.0070, .0085, .0040), pink)]
-
-
-@K.model
 def grey_drum(r=.0221, height=.0610):
     """Dark grey round block on z = 0."""
     return [K.revolve('drum', [(0, 0), (r-.0010, 0), (r, .0010), (r, height-.0010), (r-.0010, height), (0, height)],
                       K.material('milk_drum', (.12, .125, .14), .6), 48)]
-
-
-@K.model
-def yellow_spool(r=.0155, height=.0470):
-    """Yellow round toy block with a waist, on z = 0."""
-    side = [(r-.0022*sin(pi*t)**2, .0015+t*(height-.0030)) for t in np.linspace(0, 1, 11)]
-    return [K.revolve('spool', [(0, 0), (r-.0012, 0)]+side+[(r-.0012, height), (0, height)], K.material('milk_yellow', (.95, .82, .0), .45), 40)]
-
-
-@K.model
-def black_bottle(r=.0130, height=.1160):
-    """Black toy bottle with a long neck and a lip, on z = 0."""
-    line = [(0, 0), (r-.0012, 0), (r, .0012), (r, .060), (.93*r, .068), (.70*r, .078), (.50*r, .088), (.46*r, height-.0100),
-            (.64*r, height-.0070), (.68*r, height-.0040), (.58*r, height), (0, height)]
-    return [K.revolve('bottle', line, K.material('milk_black_plastic', (.010, .010, .012), .35), 36)]

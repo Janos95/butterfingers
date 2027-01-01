@@ -8,8 +8,6 @@ import numpy as np
 
 from models import kit as K, textures as T
 
-mm = .001
-
 
 def _printed(name, rgb):
     return K.material(f'pegboard_{name}', rgb, .42)

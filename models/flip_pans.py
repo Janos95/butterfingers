@@ -114,46 +114,6 @@ def _ring(P, i, w, t):
 
 
 @K.model
-def black_gas_hob(rest=.035, wall=.30, ground=-.90):
-    """Black glass gas hob in a dark counter, one burner with its iron cross under the origin, which is on the glass; the iron's top is `rest` over it. Behind it, `wall` away, a wall. In the video hob and wall are black; lighter here, so that pan, pancake and turner can be told apart. Room and lamp too."""
-    glass, iron, cap, counter = K.material('skillet_hob_grey', (.095, .097, .105), .22), K.material('skillet_iron', (.035, .035, .038), .6), K.material('skillet_cap', (.10, .10, .11), .4), K.material('skillet_counter', (.62, .61, .60), .5)
-    paint, floor, lamp, knob = K.material('skillet_light_wall', (.66, .64, .60), .7), K.material('skillet_floor', (.46, .40, .34), .6), K.material('skillet_lamp', (1., .97, .92), .5, emit=14.), K.material('skillet_knob', (.62, .62, .63), .3, .7)
-    front = -.27
-    parts = [K.box('hob', (-.40, front, -.012), (.40, wall-.05, 0), glass, .002, 1),
-             K.box('counter_l', (-1.15, front-.03, -.040), (-.4005, wall, -.0005), counter), K.box('counter_r', (.4005, front-.03, -.040), (1.15, wall, -.0005), counter),
-             K.box('cupboard', (-1.15, front, ground), (1.15, wall, -.0405), K.material('skillet_front', (.72, .72, .71), .5)),
-             K.box('wall', (-2.2, wall+.0005, ground), (2.2, wall+.10, 1.7), paint), K.box('floor', (-2.2, -2.6, ground-.1), (2.2, wall, ground-.0005), floor),
-             K.box('lamp', (-.8, -1.4, 1.65), (.8, -.4, 1.69), lamp)]
-    for k, (x, y, s) in enumerate(((0, 0, 1.), (-.13, .205, .6), (.24, .17, .8))):
-        parts.append(K.move(K.revolve(f'burner{k}', [(0, .0004), (.040*s, .0004), (.040*s, .010), (.030*s, .016), (.028*s, .019), (0, .019)], cap, 32), (x, y, 0)))
-        for j in range(4):
-            q = radians(45+90*j)
-            a = K.box(f'iron{k}{j}', (.045*s, -.003, rest-.008), (.098*s, .003, rest), iron)
-            leg = K.box('leg', (.090*s, -.003, .0004), (.098*s, .003, rest-.004), iron)
-            K.join(a, leg)
-            parts.append(K.move(a, (x, y, 0), (0, 0, 45+90*j)))
-    for k in range(4):
-        parts.append(K.move(K.revolve(f'knob{k}', [(0, .0004), (.017, .0004), (.015, .022), (0, .022)], knob, 24), (.20+.045*k, front+.045, 0)))
-    return parts
-
-
-@K.model
-def white_salad_plate(r=.120):
-    """White plate with chopped onions, tomato and herbs, one fixed piece."""
-    white = K.material('skillet_plate', (.83, .82, .84), .3)
-    pic = K.material('skillet_salad', rough=.6, image=_spots(K.TEX/'skillet_salad.jpg', 700, (212, 209, 214), [(70, 10, 26, (120, 40, 82)), (70, 10, 26, (214, 74, 54)), (40, 6, 14, (70, 100, 46))], 5, 1))
-    plate = K.revolve('plate', [(0, .0004), (r*.58, .0004), (r*.70, .006), (r, .019), (r-.001, .021), (r*.70, .0095), (r*.60, .0055), (0, .0055)], white, 64)
-    heap = K.revolve('heap', [(0, .0050), (r*.50, .0050), (r*.40, .012), (0, .014)], pic, 32)
-    K.fit_uv(heap, (-r*.5, -r*.5), (r*.5, r*.5))
-    return [plate, heap]
-
-
-@K.model
-def flip_paper_roll(r=.058, h=.24):
-    return [K.revolve('roll', [(0, .0004), (r, .0004), (r, h), (.022, h), (.022, h-.01), (0, h-.01)], K.material('skillet_paper', (.86, .85, .86), .9), 48)]
-
-
-@K.model
 def tofu_pan():
     return dark_pan(r=.140, foot=.115, turn=241., wood=False, inside=(.105, .095, .090))
 

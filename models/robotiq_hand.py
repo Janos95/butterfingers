@@ -9,7 +9,7 @@ import bmesh
 import numpy as np
 
 from models import kit as K
-from models.robotiq import MESHES, OPEN, PAD, SHOWN, SHUT, linkage, spread
+from models.robotiq import MESHES, OPEN, PAD, SHUT, linkage, spread
 
 CAMERA = (.0048, -.073, .1357)                           # middle of the ZED mini on its bracket, fitted to the finger pins in wrist frames
 

@@ -6,8 +6,6 @@ from mathutils import Matrix
 
 from models import kit as K
 
-GROUND = -.74
-
 
 def _ring(line, z, f=1.):
     return [(x*f, y*f, z) for x, y in line]
@@ -20,65 +18,6 @@ def _stadium(long, wide, step=.005):
     arc = lambda x, t0: [(x+r*cos(t0+pi*k/14), r*sin(t0+pi*k/14)) for k in range(15)]
     side = [(a-2*a*k/n, r) for k in range(1, n)]
     return arc(a, -pi/2)+side+arc(-a, pi/2)+[(-x, -y) for x, y in side]
-
-
-@K.model
-def kidney_table(ground=GROUND):
-    """White dressing table with a kidney shaped top on two white columns and a foot board. Its top is z = 0, the long side along x, the hollow side towards -y; the origin is where the wearer of N21 has it."""
-    white, pale = K.material('vanity_table_table_white', (.86, .88, .88), .22), K.material('vanity_table_table_leg', (.80, .81, .80), .4)
-    edge = [(-.510, .200), (-.475, .330), (-.385, .425), (-.210, .505), (.000, .535), (.200, .510), (.350, .430), (.445, .300), (.475, .165), (.450, .055), (.355, -.010), (.220, -.005), (.080, .010),
-            (-.080, .010), (-.190, -.040), (-.300, -.065), (-.415, -.020), (-.485, .080)]
-    line = [(p.x, p.y) for p in K.smooth([(x, y, 0) for x, y in edge], 5, closed=True)][::-1]
-    cx, cy = -.01, .24
-    parts = [K.extrude('table_top', line, -.022, 0, white, .005, 3), K.extrude('under_top', [(cx+(x-cx)*.86, cy+(y-cy)*.80) for x, y in line], -.060, -.0222, white, .002, 2)]
-    for i, x in enumerate((-.26, .24)):
-        flute = lambda z, r: [(x+r*(1-.045*abs(sin(9*t)))*cos(t), .24+r*(1-.045*abs(sin(9*t)))*sin(t), z) for t in (2*pi*k/108 for k in range(108))]
-        parts.append(K.loft(f'column_{i}', [flute(ground+.0402, .085), flute(-.0602, .100)], pale))
-    parts.append(K.extrude('foot_board', [(cx+(x-cx)*.80, cy+(y-cy)*.72) for x, y in line], ground+.0002, ground+.040, white, .003, 2))
-    return parts
-
-
-@K.model
-def red_brush(length=.114, r=.0048):
-    """Red make-up brush lying along x, its pink hair towards +x: handle, metal ferrule in the middle, a flat fan of hair. The origin is the middle of its axis."""
-    red, metal, hair = K.material('vanity_table_brush_red', (.60, .13, .14), .3), K.material('vanity_table_ferrule', (.80, .50, .47), .25, .5), K.material('vanity_table_hair', (.88, .42, .50), .9)
-    a, n = length/2, 16
-    ring = lambda x, y, z: [(x, y*cos(2*pi*k/n), z*sin(2*pi*k/n)) for k in range(n)]
-    body = [ring(-a, .0010, .0010), ring(-a+.0008, .0024, .0024), ring(-a+.004, .0033, .0033), ring(-a+.020, .0042, .0042)]+[ring(x, r, r) for x in np.arange(-a+.036, a-.0285, .005)]
-    parts = K.loft('brush', body+[ring(a-.0280, r, r), ring(a-.0278, .0056, .0050), ring(a-.014, .0075, .0056), ring(a-.004, .0086, .0060), ring(a-.0008, .0080, .0054), ring(a, .0050, .0034)], red)
-    K.paint(parts, metal, lambda c, m: -a+.052 < c.x < a-.0279)
-    K.paint(parts, hair, lambda c, m: c.x > a-.0279)
-    return [parts]
-
-
-@K.model
-def black_compact(size=.060, height=.0145):
-    """Black powder box, square with round corners and bowed sides, a gold line on its lid. It lies on z = 0."""
-    black, gold = K.material('vanity_table_compact_black', (.045, .055, .050), .28), K.material('vanity_table_gold', (.74, .60, .30), .3, .8)
-    a = size/2
-    line = K.oval(0, 0, a, a, a, 7., 48)
-    h = height
-    low = K.loft('compact', [_ring(line, 0, .94), _ring(line, .0015, .985), _ring(line, .0050), _ring(line, h-.0040), _ring(line, h-.0018, .975)], black)
-    band = K.extrude('gold_line', _in(line, .90), h-.0040, h-.0014, gold)
-    lid = K.loft('lid_face', [_ring(line, h-.0040, .865), _ring(line, h-.0010, .865), _ring(line, h, .84)], black)
-    return [low, band, lid]
-
-
-def _in(line, f):
-    return [(x*f, y*f) for x, y in line]
-
-
-@K.model
-def eye_tin(r=.0225, height=.0200):
-    """Small round black tin with three fields of eye shadow, brown, beige and white. It stands on z = 0."""
-    black = K.material('vanity_table_tin_black', (.050, .045, .045), .35)
-    body = K.revolve('tin', [(0, 0), (r-.0015, 0), (r, .0012), (r, height-.0010), (r-.0010, height), (r-.0030, height), (r-.0034, height-.0016), (0, height-.0016)], black, 40)
-    parts, q = [body], r-.0040
-    for i, rgb in enumerate(((.50, .36, .31), (.82, .69, .62), (.90, .85, .82))):
-        t0 = 2*pi*i/3+.06
-        wedge = [(.0008*cos(t0+1.02), .0008*sin(t0+1.02))]+[(q*cos(t0+1.97*k/14), q*sin(t0+1.97*k/14)) for k in range(15)]
-        parts.append(K.extrude(f'shadow_{i}', wedge, height-.0016, height-.0008, K.material(f'vanity_table_shadow_{i}', rgb, .8)))
-    return parts
 
 
 @K.model

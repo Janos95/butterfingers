@@ -7,7 +7,6 @@ import numpy as np
 from models import kit as K
 
 TOP, FLOOR = -.0310, -.8000                              # the cloth on the table, the floor
-EDGE, TURN = (-.001, -.443), 38.4                        # corner of the table near the arm, and the way its long side runs
 
 
 def _plaid(path, n=512):

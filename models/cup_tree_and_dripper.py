@@ -130,9 +130,6 @@ def blender_foot():
     return [body, collar, K.revolve('drive', [(0, .1461), (.024, .1461), (.022, .158), (.010, .160), (0, .160)], dark, 24), knob]
 
 
-
-
-
 CONE = (.0100, .0020, .0580)                             # the dripper inside: radius of the hole, its height over the jug's rim, radius at the top; 60 degrees
 
 
@@ -209,24 +206,6 @@ def flat_soap():
     K.paint(b, label, lambda c, n: .03 < c.z < .125 and abs(c.x) < .026)
     K.join(b, K.revolve('cap', [(0, .1715), (.014, .1715), (.0135, .186), (.008, .190), (.007, .207), (0, .207)], cap, 24))
     b.name = 'soap'
-    return [b]
-
-
-@K.model
-def dark_grinder():
-    """A dark grinder with a waist and a red top."""
-    m, red = K.material('blender_dark', (.10, .09, .085), .25), K.material('blender_red', (.62, .13, .11), .35)
-    b = K.revolve('grinder', [(0, 0), (.038, 0), (.040, .003), (.040, .040), (.033, .085), (.031, .110), (.034, .125), (.036, .140), (.036, .165), (.030, .172), (0, .173)], m, 48)
-    K.paint(b, red, lambda c, n: c.z > .118)
-    return [b]
-
-
-@K.model
-def dark_tote():
-    """A canvas shopping bag, full, a dark flowered strip at its foot."""
-    m, dark = K.material('blender_canvas', (.78, .72, .62), .95), K.material('blender_flowers', (.10, .11, .16), .9)
-    b = K.loft('tote', [K.rounded_rect((-a, -d), (a, d), .03, 6) and [(x, y, z) for x, y in K.rounded_rect((-a, -d), (a, d), .03, 6)] for a, d, z in ((.14, .075, 0), (.145, .08, .01), (.148, .082, .07), (.150, .080, .16), (.150, .070, .27), (.149, .066, .28))], m)
-    K.paint(b, dark, lambda c, n: .01 < c.z < .07)
     return [b]
 
 

@@ -7,24 +7,6 @@ from PIL import Image, ImageDraw
 from models import kit as K
 
 
-from math import ceil
-
-def _grid(ob, step=.0045, axes='xyz'):
-    import bmesh
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    for i in ('xyz'.index(c) for c in axes):
-        lo, hi = (f(v.co[i] for v in bm.verts) for f in (min, max))
-        n = ceil((hi-lo)/step)
-        for k in range(1, n):
-            at, normal = [0, 0, 0], [0, 0, 0]
-            at[i], normal[i] = lo+(hi-lo)*k/n, 1
-            bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], dist=1e-5, plane_co=at, plane_no=normal)
-    bm.to_mesh(ob.data)
-    bm.free()
-    return ob
-
-
 @K.model
 def wide_mug(r=.0520, foot=.0350, height=.078, strap=.0146, inside=(.80, .77, .52)):
     """Wide cream mug, yellow inside, its ear towards +x. Points every 5 mm on the ear, where the jaws hold it."""
@@ -129,35 +111,6 @@ def triangle_table(half=(.350, .3375), ground=-.74):
         for j, y in enumerate((-b+.06, b-.06)):
             parts.append(K.box(f'leg_{i}{j}', (x-.015, y-.015, ground), (x+.015, y+.015, -.0222), black, .003, 2))
     return parts
-
-
-@K.model
-def glove_block(size=(.055, .030, .030), rgb=(.86, .74, .10)):
-    """Painted wooden toy block on z = 0, points every 5 mm."""
-    x, y, h = size
-    return [_grid(K.box('block', (-x/2, -y/2, 0), (x/2, y/2, h), K.material('glove_paint_%02x%02x%02x' % tuple(int(255*c) for c in rgb), rgb, .4), .0010, 2), .005)]
-
-
-@K.model
-def red_arch(size=(.0610, .030, .030), r=.0150, rise=.0120, rgb=(.70, .06, .04)):
-    """Red wooden toy bridge: a low arch cut through it along y; points every 5 mm."""
-    a, b, h = size[0]/2, size[1]/2, size[2]
-    ring = [(-a, 0)]+[(-r*cos(t), rise*sin(t)) for t in np.linspace(0, pi, 11)]+[(a, 0), (a, h), (-a, h)]
-    return [_grid(K.extrude('arch', ring, -b, b, K.material('glove_paint_red', rgb, .4), .0008, 2, 'xzy'), .005)]
-
-
-@K.model
-def round_bucket(r=.0761, foot=.0640, height=.125, wall=.0030):
-    """Round toy bucket of cardboard: pale outside with a green stripe and a blue-grey label, brown inside."""
-    pale, brown, green, blue = K.material('glove_card', (.86, .85, .74), .7), K.material('glove_card_in', (.42, .27, .15), .8), K.material('glove_stripe', (.60, .72, .40), .7), K.material('glove_label', (.58, .64, .70), .6)
-    at = lambda z: foot+(r-foot)*z/height
-    prof = [(0, .001), (foot-.004, .001), (foot-.003, 0), (foot, 0)]+[(at(z), z) for z in np.linspace(.010, height-.004, 9)]+[(r+.0012, height-.003), (r+.0012, height-.0008), (r, height), (r-wall, height), (r-wall-.0006, height-.002)]
-    prof += [(at(z)-wall, z) for z in (.085, .045, .008)]+[(foot-wall-.003, .0050), (0, .0050)]
-    b = K.revolve('bucket', prof, pale, 56)
-    K.paint(b, brown, lambda c, n: (c.x*n.x+c.y*n.y < -1e-6 or n.z > .9) and c.z < height-.003 and (c.x**2+c.y**2)**.5 < at(c.z)-wall/2)
-    K.paint(b, green, lambda c, n: c.x*n.x+c.y*n.y > 0 and .072 < c.z < .086)
-    K.paint(b, blue, lambda c, n: c.x*n.x+c.y*n.y > 0 and .020 < c.z < .060 and c.y < -abs(c.x)*.9)
-    return [b]
 
 
 def _wood(path):

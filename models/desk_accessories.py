@@ -1,7 +1,6 @@
 """Things that only the test-only sims (held-out recordings) use."""
 from math import cos, pi, sin
 
-import bmesh
 import numpy as np
 
 from models import kit as K
@@ -50,72 +49,6 @@ def column_lamp(r=.075, height=.46):
                       [(0, .040), (.012, .040), (.016, .036), (.022, .018), (.040, -.030), (.0385, -.030), (.0205, .016), (.0145, .033), (0, .0335)],
                       steel, 56)
     return [foot, arm, K.move(shade, (-.186, 0, height*.86-.041), (0, 14, 0))]
-
-
-@K.model
-def slim_cutter(width=.0090, height=.0125, length=.098):
-    """Small yellow snap-off cutter standing on its narrow side, along y, nose at +y: a slot with the blade's teeth along its upper side, a black slider in the slot's rear half and a black end cap."""
-    shell, black, steel = K.material('cutter_yellow', (.88, .80, .16), .38), K.material('cutter_black', (.030, .032, .034), .42), K.material('cutter_steel', (.46, .44, .40), .4, .6)
-    w, L = width/2, length/2
-    body = K.extrude('slim_cutter', [(-w, -L+.004), (w, -L+.004), (w, L-.004), (w-.003, L), (-w, L)], 0, height, shell, .0011, 3)
-    K.cut(body, K.box('slot', (-.0016, -L+.012, height-.0045), (.0016, L-.010, height+.01), black))
-    K.join(body, K.box('blade', (-.0004, -L+.014, height-.0060), (.0004, L-.011, height-.0016), steel))
-    K.join(body, K.extrude('cutter_cap', K.rounded_rect((-w-.0001, -L), (w+.0001, -L+.0095), .0032, 6), .0002, height+.0006, black, .0010, 2))
-    return [K.join(body, K.extrude('cutter_slider', K.rounded_rect((-.0026, -L+.014), (.0026, -L+.043), .0024, 6), height-.0040, height+.0032, black, .0008, 2))]
-
-
-@K.model
-def lined_box(width=.175, length=.235, wall=.044, t=.003):
-    """Open cardboard box, grey outside and yellow inside, with a grey flap in its far side (+y); its closed other half, a grey box of the same height, joins it at -y. Origin under the middle of the open part."""
-    grey, yellow, dark = K.material('board_grey', (.30, .31, .30), .75), K.material('board_yellow', (.90, .83, .16), .6), K.material('board_dark', (.115, .13, .135), .6)
-    x, y = width/2, length/2
-    box = K.box('lined_box', (-x-t, -y-t, 0), (x+t, y+t, wall+t), grey, .0008, 2)
-    K.cut(box, K.box('hollow', (-x, -y, t), (x, y, wall+.05), yellow))
-    K.paint(box, grey, lambda c, n: c.y > y-.0006 and n.y < -.5)                          # the far side shows its grey face
-    for a, b in ((-.020, .0065), (.030, .0045)):                                          # torn flap: two dark wedges in the floor
-        K.cut(box, K.extrude('tear', [(a-b, y+.0001), (a+b, y+.0001), (a, y-.034)], t-.0008, t+.0004, grey))
-    K.cut(box, K.box('gap', (-x+.012, -y+.0185, t-.0008), (x-.012, -y+.0200, t+.0004), dark))
-    return [box, K.box('closed_half', (-x-t, -y-t-.205, 0), (x+t, -y-t-.0004, wall+t+.002), dark, .0015, 2)]
-
-
-@K.model
-def wicker_table(size=(.56, .58), height=.48):
-    """Low table of dark cane: a woven rim round a lattice top on four legs, a shelf ring below. The top is z = 0, 12 mm below the rim's upper edge."""
-    cane, lath = K.material('cane', (.165, .15, .115), .55), K.material('cane_lath', (.30, .295, .27), .55)
-    x, y = size[0]/2, size[1]/2
-    ring = lambda d, z, r: _loop(K.rounded_rect((-x+d, -y+d), (x-d, y-d), .055-d, 8), z, r, cane)
-    parts = [ring(0, .001, .011), ring(.004, -.030, .008), ring(.014, -height+.12, .008)]
-    for layer, (u, z) in enumerate(((1, -.0030), (-1, -.0062))):                          # two layers of laths, across each other
-        span, n = (x+y)/2**.5, 17
-        for k in range(-n, n+1):
-            o = k*.0225
-            # the lath runs along (1, u)/sqrt2 at the distance o from the middle; cut it off inside the rim
-            c, d = np.array([1, -u])*o/2**.5, np.array([1, u])/2**.5
-            lim = [((s*(v-.012)-c[i])/d[i]) for i, v in ((0, x), (1, y)) for s in (1, -1)]
-            lo, hi = max(min(lim[0], lim[1]), min(lim[2], lim[3])), min(max(lim[0], lim[1]), max(lim[2], lim[3]))
-            if hi-lo > .10:
-                m, a = c+d*(lo+hi)/2, np.degrees(np.arctan2(d[1], d[0]))
-                parts.append(K.move(K.box(f'lath_{layer}_{k+n}', (-(hi-lo)/2+.014, -.0045, 0), ((hi-lo)/2-.014, .0045, .0030), lath), (*m, z), (0, 0, a)))
-    parts += [K.revolve(f'leg_{i}', [(0, -height), (.012, -height), (.013, -.020), (0, -.020)], cane, 14) for i in range(4)]
-    for p, (a, b) in zip(parts[-4:], ((1, 1), (1, -1), (-1, 1), (-1, -1))):
-        K.move(p, (a*(x-.022), b*(y-.022), 0))
-    return parts
-
-
-def _loop(outline, z, r, mat, n=10):
-    """Closed ring of round section along a flat outline."""
-    P = np.array(outline, float)
-    P = P[np.linalg.norm(P-np.roll(P, 1, 0), axis=1) > 1e-6]
-    T = np.roll(P, -1, 0)-np.roll(P, 1, 0)
-    T /= np.linalg.norm(T, axis=1)[:, None]
-    bm = bmesh.new()
-    rings = [[bm.verts.new((p[0]+r*cos(a)*t[1], p[1]-r*cos(a)*t[0], z+r*sin(a))) for a in np.linspace(0, 2*pi, n+1)[:-1]] for p, t in zip(P, T)]
-    for A, B in zip(rings, rings[1:]+rings[:1]):
-        for k in range(n):
-            bm.faces.new((A[k], A[(k+1) % n], B[(k+1) % n], B[k]))
-    bm.normal_update()
-    ob = K._object('ring', bm, mat)
-    return ob
 
 
 @K.model

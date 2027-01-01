@@ -7,19 +7,6 @@ from models import kit as K, textures as T
 from models.room import GROUND, ceiling, lamps
 
 
-def _walnut(path):
-    """Brown lacquered boards with long dark streaks, grain along v."""
-    n = 2048
-    r = np.random.default_rng(4)
-    y, x = np.mgrid[0:n, 0:n]
-    col = x*7//n
-    grain, streak = T._noise(n, n, (5, 260), 4), T._noise(n, n, (3, 46), 4)
-    t = np.clip(.45*r.random(7)[col]+.9*(streak-.3)+.35*(grain-.5), 0, 1)
-    rgb = T._mix([.62, .40, .20], [.36, .185, .07], t)*(.88+.24*grain)[..., None]
-    line = np.minimum(x % (n/7), n/7-x % (n/7))
-    return T._save(path, rgb*(.62+.38*np.clip(line/3, 0, 1))[..., None])
-
-
 def _tiles(path, k=2):
     """Pale polished floor tiles, k by k in one image."""
     n = 1024
@@ -98,23 +85,6 @@ def mini_fridge(w=.375, d=.385, h=.495):
 
 
 @K.model
-def walnut_table(x0=-.225, x1=.325, y0=.062, y1=.955, t=.018):
-    """Narrow brown wooden table on black hairpin legs."""
-    top, edge, iron = K.material('walnut', rough=.27, image=_walnut(K.TEX/'walnut.jpg')), K.material('walnut_edge', (.30, .17, .08), .5), K.material('hairpin', (.03, .03, .033), .4, .3)
-    slab = K.box('table_top', (x0, y0, -t), (x1, y1, 0), edge, .0016, 2)
-    K.fit_uv(K.paint(slab, top, lambda c, n: n.z > .9), (x0, y0), (x1, y0+.95))
-    parts = [slab]
-    for i, (x, y, sx, sy) in enumerate(((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1))):
-        px, py = x+sx*.085, y+sy*.085
-        fx, fy, z = px-sx*.045, py-sy*.045, GROUND+.0085
-        for j, (a, b, c, d) in enumerate(((px+sx*.045, py-sy*.02, fx+sx*.007, fy-sy*.003), (px-sx*.02, py+sy*.045, fx-sx*.003, fy+sy*.007))):
-            parts.append(K.sweep(f'hairpin_{i}{j}', [(a, b, -t-.0045), ((a+c)/2, (b+d)/2, (-t-.0045+z)/2), (c, d, z)], K.circle(.0050, 14), iron))
-        parts += [K.box(f'hairpin_foot_{i}', (fx-.015, fy-.015, GROUND+.0002), (fx+.015, fy+.015, GROUND+.0084), iron, .003, 2),
-                  K.box(f'plate_{i}', (px-.06, py-.06, -t-.0042), (px+.06, py+.06, -t-.0002), iron, .0008, 1)]
-    return parts
-
-
-@K.model
 def bright_office(x0=-2.7, x1=2.9, y0=-2.6, y1=2.05, h=2.25):
     """White office with a pale tiled floor, a black skirting, a tall grey cabinet and a screen on a stand against the back wall."""
     wall = K.material('office_white', (.86, .865, .87), .8)
@@ -129,34 +99,6 @@ def bright_office(x0=-2.7, x1=2.9, y0=-2.6, y1=2.05, h=2.25):
              K.box('cabinet_foot', (.42, y1-.50, GROUND+.0002), (.96, y1-.02, GROUND+.0198), black),
              K.box('cabinet_handle', (.44, y1-.545, .05), (.46, y1-.5203, .55), grey, .004, 2)]
     return parts+[ceiling(x0, x1, y0, y1, h)]+lamps(((-1.0, .35), (1.1, .60), (.1, -1.2)), h)
-
-
-@K.model
-def screen_stand():
-    """Black television on a wheeled stand, on z = 0, facing -y."""
-    black, glass = K.material('stand_black', (.035, .036, .04), .45), K.material('screen_dark', (.02, .022, .026), .08)
-    parts = [K.box('screen', (-.46, -.02, .92), (.46, .02, 1.46), black, .005, 2), K.box('panel', (-.445, -.0225, .935), (.445, -.0201, 1.445), glass),
-             K.box('post', (-.045, .0205, .09), (.045, .070, 1.30), black, .006, 2), K.box('tray', (-.20, -.16, .60), (.20, .0200, .62), black, .004, 2)]
-    for i, s in enumerate((-1, 1)):
-        parts.append(K.move(K.box(f'beam_{i}', (-.022, -.33, .055), (.022, .33, .0898), black, .005, 2), (s*.17, 0, 0), (0, 0, s*22)))
-        for j, y in enumerate((-.29, .29)):
-            a = radians(s*22)
-            parts.append(K.move(K.revolve(f'castor_{i}{j}', [(0, -.012), (.024, -.012), (.027, -.009), (.027, .009), (.024, .012), (0, .012)], black, 20),
-                                (s*.17-y*sin(a), y*cos(a), .0275), (90, 0, 90)))
-    parts.append(K.box('spine', (-.22, .012, .062), (.22, .052, .0895), black, .004, 2))
-    return parts
-
-
-@K.model
-def floor_tape(length=.62, width=.048):
-    """Black and yellow warning tape on the floor, along x."""
-    n = 512
-    im = np.zeros((64, n, 3), float)
-    y, x = np.mgrid[0:64, 0:n]
-    im[:] = np.where((((x+y) % 128) < 64)[..., None], [.90, .74, .10], [.05, .05, .055])
-    T._save(K.TEX/'hazard.png', im)
-    t = K.box('tape', (-length/2, -width/2, .0002), (length/2, width/2, .0012), K.material('hazard', rough=.5, image=K.TEX/'hazard.png'))
-    return [K.fit_uv(t, (0, -width/2), (.40, width/2))]
 
 
 @K.model
@@ -940,31 +882,6 @@ def lobby_dustpan(width=.210, depth=.188, wall=.060, pole=.430, lean=.030, turn=
 
 
 @K.model
-def lying_clip(width=.068, upper=.068, span=.165, length=.057, open=40, neck=.060, end=.044, t=.0016):
-    """Large steel bulldog clip lying on its side. Its mouth is along x at y = 0, two bars `span` long; the two handles reach back to -y, the lower
-    one flat on z = 0, the upper one `open` degrees above it. They are `width` and `upper` wide at the shoulders,
-    where the upper one's edges are rolled down."""
-    steel, dark = K.material('clip_steel', (.66, .68, .70), .22, .9), K.material('clip_spring', (.10, .10, .105), .4, .7)
-    e, L = end/2, length
-    parts = []
-    for i, (z, turn, wide) in enumerate(((0, 0, width), (.0088, -open, upper))):
-        n, w = min(neck, wide-.004)/2, wide/2-.0035*i
-        half = [(n, .0005), (n, -.013), (w-.002, -.018), (w, -.021), (w, -.029), (w-.0015, -.034), (w-.004, -.038), (e+.004, -.044), (e+.001, -L+.004), (e-.004, -L)]
-        outline = [(-x, y) for x, y in half]+[(x, y) for x, y in half[::-1]]
-        plate = K.extrude(f'handle_{i}', outline, 0, t, steel, .0004, 1)
-        if i:                                            # its edges are rolled down at the shoulders
-            lip = [(w-.0012, t-.0001), (w-.0002, t-.0001), (w+.0035, -.0035), (w+.0035, -.0060), (w+.0020, -.0060), (w-.0012, -.0010)]
-            for q in (lip, [(-x, y) for x, y in lip[::-1]]):
-                K.join(plate, K.extrude('lip', q, -.0300, -.0205, steel, axes='xzy'))
-        K.cut(plate, K.move(K.extrude('hole', K.circle(.0042, 20), -.01, .01, steel), (0, -L+.014, 0)))
-        parts.append(K.move(plate, (0, -.0036, z), (turn, 0, 0)))
-        bar = K.box(f'bar_{i}', (-span/2, -.0040, 0), (span/2, .0040, .0060), steel, .0018, 3)
-        parts.append(K.move(bar, (0, .0004, .0002+.0063*i)))
-    parts.append(K.move(K.revolve('spring', [(0, 0), (.0042, 0)]+[(.0042-.0005*(k % 2), .046*k/30) for k in range(1, 30)]+[(.0042, .046), (0, .046)], dark, 20), (-.023, -.0175, .0066), (0, 90, 0)))
-    return parts
-
-
-@K.model
 def wall_broom(length=.800, lean=19.4, r=.0098, width=.240, bristle=.046, rgb=(.88, .88, .86), hair=(.10, .10, .11), grip=.17):
     """Broom whose brush stands flat on z = 0 along x while its pole leans to +y by `lean` degrees. The origin is on the floor under the point
     where the pole's middle line meets it; `length` is measured along that line."""
@@ -984,47 +901,6 @@ def wall_broom(length=.800, lean=19.4, r=.0098, width=.240, bristle=.046, rgb=(.
     label = [(r+.0014, top+.020), (r+.0017, top+.0203), (r+.0017, top+.0497), (r+.0014, top+.050)]
     ring = K.revolve('label', label+[(r-.001, top+.050), (r-.001, top+.020)], K.material('broom_label', (.80, .45, .42), .5), 28)
     return [block, hairs]+[K.move(p, rot=(-lean, 0, 0)) for p in (pole, cap, hook, ring)]
-
-
-@K.model
-def round_flask(r=.04515, base=.0395, neck=.0120, collar=.050, height=.0755, cap=.0145, rgb=(.76, .62, .66)):
-    """Round bottle with a wooden stopper that widens upwards. The origin is the middle of the ball, the flat foot `base` below it."""
-    glass, wood = K.material('flask_pink', rgb, .08), K.material('flask_wood', (.48, .35, .24), .55)
-    foot, join = (r*r-base*base)**.5, (r*r-(neck+.004)**2)**.5
-    rows = [(0, -base+.0012), (foot-.007, -base+.0012), (foot-.005, -base), (foot-.0008, -base)]
-    for t in np.linspace(np.arcsin(-(base-.0006)/r), np.arcsin(join/r), 28):
-        rows.append((r*cos(t), r*sin(t)))
-    rows += [(neck+.0014, join+.0014), (neck, join+.0050), (neck, collar-.0002), (0, collar-.0002)]
-    lid = [(0, collar), (neck+.0012, collar), (neck+.0020, collar+.0008), (cap, height-.0015), (cap-.0010, height), (.0070, height), (.0062, height-.0008), (.0058, height-.007), (0, height-.007)]
-    return [K.revolve('flask', rows, glass, 48), K.revolve('stopper', lid, wood, 36)]
-
-
-@K.model
-def wide_rococo(scale=(1.5, 1.3, 1.0645)):
-    """The rococo dresser of the furniture file, wider and deeper, with its drawers shut and fixed. Origin as there."""
-    from models.furniture import rococo_dresser
-    parts, _ = rococo_dresser()
-    for p in parts:
-        p.data.transform(K.Matrix.Diagonal((*scale, 1)))
-    return parts
-
-
-@K.model
-def squeezed_clip(width=.068, span=.165, length=.057, thick=.0037, neck=.060, end=.044):
-    """The clip of lying_clip while a hand squeezes its handles together, which opens its mouth. The handles lie in the plane z = 0 and reach from the
-    mouth at y = 0 to -y; the two bars along x stand 5 mm apart."""
-    steel, dark = K.material('clip_steel', (.66, .68, .70), .22, .9), K.material('clip_spring', (.10, .10, .105), .4, .7)
-    n, w, e, L, h = neck/2, width/2, end/2, length, thick/2
-    half = [(n, .0005), (n, -.013), (w-.002, -.019), (w, -.022), (w, -.037), (w-.002, -.040), (e+.004, -.044), (e+.001, -L+.004), (e-.004, -L)]
-    outline = [(-x, y) for x, y in half]+[(x, y) for x, y in half[::-1]]
-    parts = []
-    for i, s in enumerate((-1, 1)):
-        plate = K.extrude(f'handle_{i}', outline, min(0, s*h), max(0, s*h), steel, .0004, 1)
-        K.cut(plate, K.move(K.extrude('hole', K.circle(.0042, 20), -.01, .01, steel), (0, -L+.014, 0)))
-        parts += [plate, K.box(f'bar_{i}', (-span/2, -.0036, min(s*.0025, s*.0085)), (span/2, .0044, max(s*.0025, s*.0085)), steel, .0018, 3)]
-        parts.append(K.box(f'web_{i}', (-neck/2+.002, -.0050, min(s*.0008, s*.0050)), (neck/2-.002, .0010, max(s*.0008, s*.0050)), steel, .0005, 1))
-    parts.append(K.move(K.revolve('spring', [(0, 0), (.0042, 0)]+[(.0042-.0005*(k % 2), .046*k/30) for k in range(1, 30)]+[(.0042, .046), (0, .046)], dark, 20), (-.023, -.0125, 0), (0, 90, 0)))
-    return parts
 
 
 @K.model

@@ -15,15 +15,12 @@ from engine.compile import mat_quat, quat_mat
 from models.scenes.robot_views import arm, base, views
 
 TOP = .0950                                              # the island's top in its own frame; see models/kitchen_island.py
-CAM2 = [.27295, -.53788, .45608, .848213, -.112498, .073561, -.512316]   # camera 2 -> base as fitted, in the recordings of 10:45 to 11:10
 WRIST = [.03646, -.07523, .13372, -.006722, .983782, .179228, -.002281], 366.6, 0.   # as TRI in models/scenes/robot_views.py, turned by 2.5 degrees
 #                  island in the level world          yaw    slopes            contents    tray moved
 KITCHEN = dict(
     spoon_in_drawer=([.7247, -.2363, -.0426], 4.18, (.0411, -.0125), 'spoon', 0.),
     spatula_in_drawer=([.7338, -.2395, -.0037], 3.98, (.0633, -.0069), 'spatula', .010),
 )
-# In those of 11:26 and 11:27 camera 2 stood elsewhere and camera 1 had been turned by .9 degrees; both fitted again, the arm at rest within 1-6 px in them.
-LATE = [.49642, .36166, .52526, -.011294, .933353, -.358193, -.02055], [.19189, -.60998, .44882, .806767, -.294794, .209524, -.46725]
 TRAVEL = .4065                                           # how far the drawer is open
 
 

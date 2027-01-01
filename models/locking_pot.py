@@ -6,7 +6,6 @@ import numpy as np
 from models import kit as K, textures as T
 from models.doors import _cushion
 from models.lab_tableware import Heap
-from models.copper_pot_kitchen import copper_stove  # noqa: F401  (its textures)
 from models.stove_and_spoon import round_stove
 from models.pot_and_towels import _black, _towel
 

@@ -651,22 +651,6 @@ def folded_cloth(size=(.20, .24), layers=3):
     return [K.box_uv(ob, .4)]
 
 
-@K.model
-def collar_driver(collar=.0077, rear=.100, front=.0195, tip=.068):
-    """Screwdriver along y with a yellow handle towards +y, a black collar and a flat steel tip towards -y. The origin is on the axis, in the collar."""
-    yellow, black, steel = K.material('driver_yellow', (.93, .68, .03), .4), K.material('driver_collar', (.05, .052, .058), .45), K.material('driver_steel', (.60, .61, .62), .3, .9)
-    r = collar
-    prof = [(0, -tip), (.0012, -tip), (.0016, -tip+.001), (.0029, -tip+.010), (.0029, -.0075), (r-.0012, -.0073), (r, -.0060), (r, .0140), (r-.0010, .0150), (r-.0010, front+.001), (0, front+.001)]
-    shaft = K.revolve('shaft', prof, black, 48)
-    K.paint(shaft, steel, lambda c, n: c.z < -.0074)
-    n, loops = 96, []
-    for z, q in [(front, .0100), (front+.0006, .0112), (front+.0040, .0112), (front+.0052, .0104)]+K.smooth([(front+.012, .0102), (front+.030, .0106), (rear-.030, .0103), (rear-.010, .0096), (rear-.004, .0083), (rear, .0050)], 4):
-        flute = .0006 if front+.006 < z < rear-.008 else 0
-        loops.append([((q-flute*(k % 12 in (0, 1, 11)))*cos(2*pi*k/n), (q-flute*(k % 12 in (0, 1, 11)))*sin(2*pi*k/n), z) for k in range(n)])
-    ob = K.join(K.loft('handle', loops, yellow), shaft)
-    return [K.move(ob, (0, 0, 0), (-90, 0, 0))]
-
-
 def _art(path, kind):
     """Prints of the photo frames, upright: bare trees, 'LOVE OF NATURE' over a leaf, a dark flower, a sprig."""
     import numpy as np
@@ -723,7 +707,6 @@ def _art(path, kind):
                     d.ellipse([q[0]-9, q[1]-9, q[0]+9, q[1]+9], fill=ink)
     im.save(path)
     return path
-
 
 
 @K.model
@@ -920,47 +903,6 @@ def tea_mug(r=.045, height=.105, wall=.0035):
 
 
 @K.model
-def swan_lamp():
-    """Brass table lamp: a mirror-bright disc, a tube that rises from the disc's rear edge in a wide C to the right and a patterned glass globe that hangs
-    from the C's end. Its cord is wound around the foot. The origin is on the desk under the middle of the disc; the C lies in the plane y = .045."""
-    brass, glass, line = K.material('swan_brass', (.86, .70, .42), .12, 1.), K.material('swan_glass', (.90, .92, .92), .22), K.material('swan_line', (.05, .06, .07), .5)
-    cord = K.material('cord', (.03, .03, .032), .5)
-    foot = K.revolve('foot', [(0, 0), (.068, 0), (.070, .002), (.070, .010), (.068, .012), (.064, .0115), (0, .0105)], brass, 96)
-    C = [(-.012, .006), (0, .0225), (.0400, .0480), (.0700, .0874), (.0837, .1357), (.0767, .1876), (.0442, .2320), (-.0002, .2640), (-.0500, .2763), (-.0980, .2770)]
-    neck = K.sweep('neck', [tuple(p) for p in K.smooth([(x, .045, z) for x, z in C], 8)], K.circle(.0040, 18), brass, (0, 1, 0))
-    x, y, z, r, t = -.0840, .045, .1430, .0740, .0022
-    a = np.linspace(.42, pi, 44)                         # a real shell, open at the top under the cap
-    ball = K.revolve('globe', [(r*sin(b), r*cos(b)) for b in a[:-1]]+[(0, -r), (0, -r+t)]+[((r-t)*sin(b), (r-t)*cos(b)) for b in a[-2::-1]], glass, 72)
-    rng, done = np.random.default_rng(4), []
-    for k in range(400):                                 # loops drawn on the glass
-        n, g, e = rng.normal(size=3), rng.uniform(.20, .46), rng.uniform(.6, 1.)
-        n /= np.linalg.norm(n)
-        if n[2] > .70 or n[2] < -.93 or any(np.arccos(np.clip(n @ m, -1, 1)) < g+h+.06 for m, h in done):
-            continue
-        done.append((n, g))
-        u = np.cross(n, (0, 0, 1)); u /= np.linalg.norm(u); v = np.cross(n, u)
-        q = [n*cos(g)+(u*cos(s)*e+v*sin(s))*sin(g) for s in np.linspace(0, 2*pi*.97, 28)]
-        K.join(ball, K.sweep('loop', [tuple(p/np.linalg.norm(p)*(r-.0002)) for p in q], K.circle(.0007, 6), line, tuple(n)))
-    cap = K.revolve('cap', [(0, .2100), (.034, .2100), (.0375, .2110), (.0370, .2140), (.0240, .2220), (.0150, .2360), (.0095, .2540), (.0085, .2560), (.0085, .2720), (.0070, .2738), (0, .2738)], brass, 56)
-    parts = [foot, neck, K.move(ball, (x, y, z)), K.move(cap, (x, y, 0))]
-    turns = [((.078+.0025*q/2/pi)*cos(q)-.004*q/2/pi, .074*sin(q), .0030+.0052*q/2/pi) for q in np.linspace(.3, 6*pi+2.6, 130)]        # the cord, loose turns round the foot
-    parts.append(K.sweep('cord', turns, K.circle(.0023, 10), cord, (0, 0, 1)))
-    return parts
-
-
-@K.model
-def white_caddy(size=(.150, .085, .085)):
-    """Rounded white box with four deep slots for pens."""
-    w, d, h = size
-    white = K.material('caddy_white', (.90, .90, .89), .35)
-    box = K.extrude('caddy', K.rounded_rect((-w/2, -d/2), (w/2, d/2), .022, 10), 0, h, white, .003, 3)
-    p = (w-.012)/4
-    for i in range(4):
-        K.cut(box, K.extrude('slot', K.rounded_rect((-w/2+.006+i*p+.0015, -d/2+.007), (-w/2+.006+(i+1)*p-.0015, d/2-.007), .010, 6), .006, h+.02, white))
-    return [box]
-
-
-@K.model
 def visor_lamp(lean=.008):
     """Black desk lamp: a flat drop-shaped foot with a round hole, a slim stem and a long tubular head that widens to a cone and looks down to +x. Its cord hangs
     in tied loops on the stem. The origin is on the desk under the foot of the stem, which reaches `lean` to the front at its top, .27 m up."""
@@ -1064,39 +1006,6 @@ def open_drawer_desk(width=.405, side=-.215, floor=-.304, back=.42, top=.133, li
     return parts
 
 
-def _faces(path):
-    """Cover of a small notebook: three pale faces scattered on black."""
-    from PIL import Image, ImageDraw
-    im = Image.new('RGB', (400, 600), (26, 27, 29))
-    d = ImageDraw.Draw(im)
-    for x, y, rgb in ((130, 330, (222, 176, 178)), (290, 380, (222, 176, 178)), (215, 150, (212, 212, 208))):
-        d.ellipse([x-44, y-52, x+44, y+52], fill=rgb)
-        d.polygon([(x-40, y-30), (x-34, y-88), (x-8, y-46)], fill=rgb)
-        d.polygon([(x+40, y-30), (x+34, y-88), (x+8, y-46)], fill=rgb)
-    for k in range(3):
-        d.arc([180, 230+42*k, 230, 268+42*k], 20, 300, fill=(212, 212, 208), width=7)
-    d.text((170, 520), 'memo', fill=(170, 170, 168))
-    im.save(path)
-    return path
-
-
-@K.model
-def ring_pad(size=(.082, .122), thick=.012):
-    """Small black notebook with a wire binding along its left side, lying on its back; origin under its middle."""
-    w, h = size[0]/2, size[1]/2
-    black, paper = K.material('pad_cover', rough=.45, image=_faces(K.TEX/'pad_faces.png')), K.material('pad_paper', (.90, .89, .85), .8)
-    card, wire = K.material('pad_card', (.05, .05, .055), .6), K.material('pad_wire', (.80, .80, .80), .3, .9)
-    cover = K.extrude('cover', K.rounded_rect((-w, -h), (w, h), .004, 5), thick-.0011, thick, card)
-    K.paint(cover, black, lambda c, n: n.z > .9)
-    K.fit_uv(cover, (-w, -h), (w, h))
-    parts = [cover, K.extrude('pages', K.rounded_rect((-w+.001, -h+.001), (w-.001, h-.001), .003, 4), .0013, thick-.0012, paper), K.extrude('back', K.rounded_rect((-w, -h), (w, h), .004, 5), 0, .0012, card)]
-    for k in range(13):
-        y = -h+.010+(2*h-.020)*k/12
-        ring = [(-w-.0048+.0068*cos(a), y, thick/2+.0008+.0068*sin(a)) for a in np.linspace(radians(62), radians(298), 15)]
-        parts.append(K.sweep(f'wire_{k}', ring, K.circle(.0007, 6), wire, (0, 1, 0)))
-    return parts
-
-
 def _heart(a, n=48):
     """Outline of a heart, 2a wide, its tip towards -y."""
     pts = []
@@ -1188,44 +1097,6 @@ def white_leg_table(width=.70, depth=1.40, height=.74):
 def _oak_boards():
     from models.office import _oak
     return _oak(K.TEX/'oak.jpg')
-
-
-def _smoked_oak(path):
-    """Brown wood with a fine lengthwise grain."""
-    n = 1024
-    t = .55*T._noise(n, n, (70, 3), 4)+.45*T._noise(n, n, (14, 2), 3)
-    return T._save(path, T._mix([.21, .15, .105], [.40, .30, .215], t))
-
-
-@K.model
-def hung_vanity(door=.345, tall=.375, top=.720, counter=.795, ends=(-.390, .412), depth=.46):
-    """Washbasin cabinet that hangs on the wall: a dark grey counter with a sunk white bowl, a wooden front with two plain doors without handles.
-    The right door turns about its right end. The origin is on the floor under the gap between the doors, y = 0 is the face of the closed doors, whose
-    upper edge is at z = `top`."""
-    wood = K.material('smoked_oak', rough=.42, image=_smoked_oak(K.TEX/'smoked_oak.jpg'))
-    stone, white, black = K.material('counter_grey', (.085, .095, .10), .38), K.material('hung_white', (.80, .82, .83), .45), K.material('channel_black', (.03, .03, .034), .35)
-    glaze, tap = K.material('basin_white', (.95, .955, .95), .08), K.material('tap_black', (.028, .03, .033), .28)
-    t, low, W = .018, top-tall, door+.0045
-    side, z0, z1 = W+.0125, low-.040, counter-.0202
-    sink = lambda d, z: [(x+.01, y, z) for x, y in K.rounded_rect((-.250+d, .105+d), (.250-d, .385-d), .080, 9)]
-    slab = K.box('counter', (ends[0], .008, counter-.020), (ends[1], depth, counter), stone, .002, 2)
-    K.cut(slab, K.loft('hole', [sink(-.0004, counter-.05), sink(-.0004, counter+.02)], stone))
-    shell = [sink(d, counter+z) for d, z in ((-.0002, -.0060), (0, -.0010), (.006, -.0010), (.010, -.008), (.016, -.065), (.034, -.098), (.070, -.106), (.110, -.108))]
-    parts = [slab, K.loft('bowl', [sink(d, counter+z) for d, z in ((.105, -.130), (.060, -.126), (.020, -.103), (.0006, -.040))]+shell, glaze)]
-    parts += [K.box_uv(K.box('apron', (-side+.0002, .010, top+.013), (side-.0002, .028, z1), wood, .0012, 2), .7), K.box('channel', (-side+.0002, .032, top+.004), (side-.0002, .050, top+.040), black, .001, 1),
-              K.box_uv(K.box('sill', (-side+.0002, .0, z0), (side-.0002, .018, low-.004), wood, .0012, 2), .7), K.box('bottom', (-side+.0002, .0184, z0), (side-.0002, depth-.0165, low-.006), white, .001, 1),
-              K.box('back', (-side+.0002, depth-.016, z0), (side-.0002, depth, z1), white, .001, 1), K.box('divider', (-.009, .060, low-.0056), (.009, depth-.0165, top-.13), white, .001, 1)]
-    for i, s in enumerate((-1, 1)):
-        p = K.box(f'side_{i}', (min(s*side, s*(side+t)), 0, z0), (max(s*side, s*(side+t)), depth, z1), wood, .0012, 2)
-        parts.append(K.paint(K.box_uv(p, .7), white, lambda c, n, s=s: n.x*s < -.9))
-    parts.append(K.box('crate', (.050, .090, low-.0055), (.300, .360, low+.17), K.material('crate_white', (.70, .73, .75), .5), .006, 2))
-    parts += [K.box('tap', (-.012, .400, counter+.0002), (.032, .440, counter+.150), tap, .004, 2), K.box('spout', (-.008, .300, counter+.105), (.028, .3998, counter+.123), tap, .003, 2), K.box('lever', (-.010, .370, counter+.1502), (.030, .445, counter+.160), tap, .003, 2)]
-    parts.append(K.box_uv(K.box('left_door', (-W+.0015, 0, low), (-.0015, t, top), wood, .0012, 2), .7))
-    h = W-.0045+.0015                                   # the hinge, 3 mm inside the right door's end and in the middle of its thickness
-    leaf = K.box('door', (.0015-h, -t/2, low), (.0030, t/2, top), wood, .0012, 2)
-    K.bisect(leaf, (.0015-h, -t/2, low), (.0030, t/2, top), (.012, .009, .045))
-    leaf.location = (h, t/2, 0)
-    return parts+[K.box_uv(leaf, .7)], {'door': dict(joint='hinge', axis=[0., 0., 1.], limits=[0., 1.9], q0=0.)}
 
 
 @K.model

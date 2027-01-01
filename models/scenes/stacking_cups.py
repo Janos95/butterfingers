@@ -5,7 +5,6 @@ from engine.materials import loose
 LENS = [.0315, -.0690, .1248, -.00175, -.98517, -.17138, .00779], 356.5, 0.       # AUTOLab's wrist camera, fitted on five recordings
 YELLOW, ORANGE, BLUE = (.80, .66, .025), (.93, .40, .04), (.13, .50, .74)
 CUP = .045                                               # kg, a guess: 86 mm high, 2.5 mm thick plastic
-STEP = .0205                                             # so much higher stands a cup inside another (38 to 40 mm for two, both recordings)
 
 
 def cup(name, rgb, x, y, z, takes=True):

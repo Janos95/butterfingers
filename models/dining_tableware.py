@@ -278,35 +278,6 @@ def wide_room(day=0., light=8., bins=2):
 
 
 @K.model
-def flat_cloth(size=(.655, .392), thick=.0030):
-    """Light blue waffle towel spread out flat, long side along y, its woven bands at both ends, a white tag at the +y end."""
-    blue, tag = K.material('towel_blue', rough=.95, image=_waffle(K.TEX/'towel_blue.jpg', [.35, .46, .59], [.50, .61, .74])), K.material('towel_tag', (.88, .88, .87), .7)
-    b, a = size[0]/2, size[1]/2
-    parts = [K.box_uv(K.extrude('towel', K.subdivide(K.rounded_rect((-a, -b), (a, b), .008, 4), .03), 0, thick, blue, .0012, 2), .30)]
-    band = K.material('towel_band', (.40, .51, .64), .9)
-    for i, s in enumerate((1, -1)):
-        for j, d in enumerate((.035, .050, .065)):
-            parts.append(K.box(f'band_{i}{j}', (-a+.004, s*(b-d)-.003, thick+.00005), (a-.004, s*(b-d)+.003, thick+.0005), band))
-    return parts+[K.box('tag', (a-.075, b+.0004, .0004), (a-.045, b+.022, .0016), tag)]
-
-
-@K.model
-def copper_mug(r=.0402, belly=.0470, height=.098, lip=.0022):
-    """Barrel-shaped mug, copper outside, brushed steel inside, with a brass handle towards +x."""
-    copper, inside, brass = K.material('mug_copper', (.80, .47, .34), .20, .95), K.material('mug_steel', (.56, .54, .50), .30, .95), K.material('mug_brass', (.80, .62, .30), .2, .95)
-    q = r-lip
-    out = [(0, 0), (.026, 0), (.031, .0010)]+[tuple(p) for p in K.smooth([(.0345, .0045), (.0425, .0200), (belly, .0450), (belly-.0008, .0640), (.0433, .0850), (r+.0003, height-.0030)], 5)]+[(r, height-.0012), (r-.0008, height), (q+.0008, height), (q, height-.0012)]
-    inn = [(q, z) for z in np.linspace(height-.008, .030, 9)]+[(q-.0010, .018), (q-.0060, .0080), (q-.0140, .0040), (0, .0036)]
-    pts = [(p[0], p[1]) for p in out]+inn
-    mug = K.revolve('mug', pts, copper, 96)
-    K.paint(mug, inside, lambda c, n: (n.x*c.x+n.y*c.y < 0 or n.z > .9) and c.z > .003 and (c.x**2+c.y**2)**.5 < q+.0002)
-    path = K.smooth([(belly-.0030, 0, .0675), (.0530, 0, .0680), (.0610, 0, .0708), (.0665, 0, .0685), (.0682, 0, .0570), (.0675, 0, .0455), (.0650, 0, .0325), (.0610, 0, .0195), (.0545, 0, .0125), (.0375, 0, .0135)], 6)
-    mug = K.join(mug, K.sweep('handle', path, [(.0039*a, .0026*b) for a, b in K.circle(1., 16)], brass, up=(0, 1, 0)))
-    mug.name = 'mug'
-    return [mug]
-
-
-@K.model
 def wrapped_sweet(length=.022, width=.0155, height=.0125, tail=.0085):
     """Hard sweet in white and yellow paper, twisted at both ends; lies along x on z = 0."""
     white, yellow = K.material('sweet_white', (.90, .88, .80), .45), K.material('sweet_yellow', (.92, .73, .02), .45)

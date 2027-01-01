@@ -5,7 +5,6 @@ import numpy as np
 
 from models import kit as K
 from models.ring_sorting_lab import ORANGE, _ring
-from models.pencil_pear_and_fries import wooden_disc                    # noqa: F401  (the same toy, another day)
 
 RED = (.78, .12, .01)
 
@@ -323,5 +322,3 @@ def stove_side_things():
     heap = K.loft('cloth', loops, cloth)
     K.paint(heap, aqua, lambda c, k: c.y < .455 and sin(45*c.x+30*c.y) > -.2)
     return out+[heap]
-
-

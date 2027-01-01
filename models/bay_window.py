@@ -7,7 +7,6 @@ from math import sin
 import numpy as np
 
 from models import kit as K
-from models.lab_tableware import Heap
 
 WIDE, LONG, GROUND = .820, 1.205, -.755
 

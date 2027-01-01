@@ -2,25 +2,6 @@
 from models import kit as K
 
 
-
-@K.model
-def microscope():
-    white=K.material('enamel',(.90,.86,.76),.45)
-    black=K.material('barrel',(.095,.09,.086),.4)
-    silver=K.material('post',(.65,.63,.58),.25,.75)
-    parts=[K.box('foot',(-.11,-.114,0),(.11,.16,.023),white,.009),
-           K.move(K.revolve('post', K.mm([(0,0),(14,0),(14,321),(0,321)]), silver, 64), (0,.124,.023)),
-           K.box('arm',(-.04,.025,.195),(.04,.15,.25),white,.01),
-           K.move(K.revolve('objective', K.mm([(0,135),(32,135),(32,160),(46,160),(46,249),(0,249)]), white, 64),(0,.046,0)),
-           K.move(K.revolve('focus', K.mm([(0,-91),(22,-91),(22,-64),(14,-64),(14,64),(22,64),(22,91),(0,91)]), black, 64), (0,.12,.22),(0,90,0)),
-           K.move(K.revolve('nose', K.mm([(0,112),(28,112),(28,139),(0,139)]), black, 64),(0,.046,0)),
-           K.move(K.revolve('head', K.mm([(0,-128),(43,-128),(58,-92),(58,-49),(0,-49)]), white, 64), (0,0,.337),(45,0,0))]
-    for i,x in enumerate([-.032,.032]):
-        tube=K.revolve(f'tube{i}', K.mm([(0,-51),(21,-51),(21,-17),(23,-17),(23,0),(15.16,0),(15.16,-46),(0,-46)]), black, 96)
-        parts.append(K.move(tube,(x,0,.337),(45,0,0)))
-    return parts
-
-
 @K.model
 def eyepiece():
     black=K.material('black anodized',(.1,.105,.11),.38,.55)

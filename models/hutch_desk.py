@@ -1,12 +1,10 @@
 """(glove-desk sims)."""
 from math import cos, pi, sin
-from pathlib import Path
 
 import numpy as np
 
 from models import kit as K
 
-TEX = Path(__file__).parent/'tex'
 model = K.model
 
 

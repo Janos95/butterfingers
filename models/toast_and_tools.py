@@ -316,22 +316,6 @@ def black_dish_rack():
         K.box(f'toast_rack_rail_{i}{k}', *(((i*(w-.004)-.003, -w+.005, z), (i*(w-.004)+.003, w-.005, z+.008)) if a else ((-w+.005, i*(w-.004)-.003, z), (w-.005, i*(w-.004)+.003, z+.008))), black, .001, 1) for i in (-1, 1) for a in (0, 1) for k, z in ((a, .012), (a+2, .055))]
 
 
-@model
-def pin_board():
-    """The soft board of the crocheted star (models/computer_and_blender.py) with its middle at the origin: upper face z = .010. The table under it is part of it."""
-    from models.computer_and_blender import soft_board
-    return [K.move(o, (0, 0, .010)) for o in soft_board()]
-
-
-@model
-def metal_needle(shaft=.028, thick=.00065):
-    """Hypodermic needle as pin_needle (tip at the origin, shaft along +x, 0.65 mm thick), its hub straight: 17.5 mm long, 5.2 mm wide, rim 7.2 mm."""
-    hub, steel = K.material('toast_hub', (.40, .83, .78), .4), K.material('metal_needle', (.45, .45, .46), .25, .9)
-    n = [(0, 0), (.0001, .0006), (thick/2, .0020)]+[(thick/2, .002+k*.005) for k in range(1, 6)]+[(thick/2, shaft+.002), (0, shaft+.002)]
-    s = shaft; h = [(0, s), (.0014, s), (.0018, s+.0008), (.0020, s+.0030), (.0026, s+.0042), (.0026, s+.0155), (.0036, s+.0159), (.0036, s+.0175), (.0021, s+.0175), (.0019, s+.0070), (0, s+.0070)]
-    return [K.move(K.revolve('shaft', n, steel, 8), rot=(0, 90, 0)), K.move(K.revolve('hub', h, hub, 24), rot=(0, 90, 0))]
-
-
 def _block(name, lo, hi, mat, r=0.):
     return K.box(name, tuple(v/1000 for v in lo), tuple(v/1000 for v in hi), mat, r/1000, 2)
 

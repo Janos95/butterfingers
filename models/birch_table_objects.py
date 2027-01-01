@@ -5,18 +5,6 @@ from models import kit as K, textures as T
 from models.lab_tableware import Heap, _oak_ply, _weave
 
 
-@K.model
-def white_bowl(r=.065, height=.058, wall=.0052, foot=.0285):
-    """Glazed white porcelain bowl, 130 mm wide, with a round lip and a foot ring."""
-    white = K.material('porcelain', (.80, .80, .70), .12)
-    inside = K.smooth([(0, .0092), (.014, .0094), (.026, .0125), (.0400, .0215), (.0505, .0340), (.0568, .0465), (r-wall-.0002, height-.0050)], 5)
-    lip = [(r-wall-.0002, height-.0022), (r-wall+.0009, height-.0005), (r-wall/2, height), (r-.0009, height-.0005), (r, height-.0022)]
-    outside = K.smooth([(r, height-.0050), (r-.0028, .0410), (.0560, .0275), (.0460, .0150), (.0360, .0075), (foot+.0012, .0050)], 5)
-    ring = [(foot+.0004, .0012), (foot-.0008, 0), (foot-.0030, 0), (foot-.0042, .0012), (foot-.0050, .0034), (0, .0038)]
-    line = [(0, .0092)]+[tuple(p) for p in inside[1:]]+lip+[tuple(p) for p in outside]+ring
-    return [K.revolve('white_bowl', line, white, 96)]
-
-
 def oak_table(name, corner, yaw, size, z, ground=-.838):
     """An oak table with black legs: `corner` is its corner towards -x and -y, in the arm's frame."""
     oak, black = K.material('oak_ply', rough=.33, image=_oak_ply(K.TEX/'oak_ply.jpg')), K.material('chair_black', (.018, .018, .02), .5)

@@ -98,50 +98,6 @@ def dining_chair_grey(height=.795, rim=.0112, rgb=(.64, .64, .61)):
 
 
 @K.model
-def tall_dustpan(width=.250, depth=.220, wall=.076, pole=.485, r_pole=.0100, rgb=(.40, .74, .69)):
-    """Turquoise long-handled lobby dustpan with flat standing pan base, aluminum pole and curved T-handle.
-    Origin on the floor at the outer back-bottom pivot edge (x=0, y=0, z=0); pan extends toward -x, pole rises along +z."""
-    teal = K.material('dustpan_teal', rgb, .32)
-    alu = K.material('dustpan_alu', (.72, .74, .76), .28, .85)
-    hy, t, rad = width / 2, .0040, .026
-    # Outer pan footprint in XY: x in [-depth, 0], y in [-hy, +hy], rounded back corners at x=0
-    def outline(d):
-        r = max(.006, rad - d)
-        return [
-            (-depth + d, -hy + d),
-            (-r, -hy + d),
-            *[(-r + r * cos(a), -hy + r + (r - d) * sin(a)) for a in [-pi / 2 + pi / 2 * k / 6 for k in range(1, 7)]],
-            *[( -r + r * cos(a),  hy - r + (r - d) * sin(a)) for a in [pi / 2 * k / 6 for k in range(7)]],
-            (-depth + d, hy - d),
-        ]
-    pan = K.extrude('pan', outline(0.), 0., wall, teal)
-    K.cut(pan, K.extrude('pan_hollow', outline(t), t, wall + .05, teal))
-    # Sloped top cutout toward front lip (-x) so it is an open dustpan
-    K.cut(pan, K.extrude('pan_slope', [
-        (-depth - .02, .012), (-depth * .55, .032), (-depth * .18, wall - .002),
-        (-depth * .18, wall + .05), (-depth - .02, wall + .05)
-    ], -hy - .02, hy + .02, teal, axes='xzy'))
-    # Pole centerline at x = -0.036 (so when rotated +90 deg around +y lying on back wall x=0,
-    # pole centerline sits 36 mm above floor, matching w160 grip height and clearing floor cleanly)
-    px = -.036
-    mount = K.box('pole_mount', (px - .015, -.016, t - .0005), (-.001, .016, .062), teal, .003, 2)
-    shaft = K.loft('pole', [
-        [(px + r_pole * cos(2 * pi * k / 20), r_pole * sin(2 * pi * k / 20), z) for k in range(20)]
-        for z in (.035, pole)
-    ], alu)
-    # Turquoise top collar + curved T-handle grip
-    collar = K.loft('collar', [
-        [(px + q * cos(2 * pi * k / 18), q * sin(2 * pi * k / 18), z) for k in range(18)]
-        for z, q in ((pole - .030, .0115), (pole + .018, .0135))
-    ], teal)
-    handle = K.sweep('handle', [
-        (px, -.055, pole + .016), (px, -.020, pole + .024), (px, .025, pole + .025),
-        (px, .070, pole + .016), (px, .095, pole + .004)
-    ], K.circle(.0115, 14), teal)
-    return [pan, mount, shaft, collar, handle]
-
-
-@K.model
 def wood_steps(width=1.80, depth=.56, height=.24):
     """Two-tier raised wooden platform/steps along the wall (origin on floor at front-center, extending +y)."""
     wood = K.material('step_wood', (.48, .37, .26), .60)
@@ -151,5 +107,3 @@ def wood_steps(width=1.80, depth=.56, height=.24):
     n1 = K.box('nose1', (-width / 2, -.002, height / 2 - .018), (width / 2, .012, height / 2 + .001), trim)
     n2 = K.box('nose2', (-width / 2, depth / 2 - .004, height - .018), (width / 2, depth / 2 + .010, height + .001), trim)
     return [s1, s2, n1, n2]
-
-

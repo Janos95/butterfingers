@@ -113,19 +113,6 @@ def shirt_on_hanger():
     return parts, joints
 
 
-# ---- small table and thin cloth (HiFi-UMI-2K spread_the_tablecloth__0225_583)
-TOP, TOP_Z = (.73, .65), .72
-
-
-@K.model
-def trolley_table():
-    """White plastic table, .73 x .65 by where the gloves held its edges, corners round; its height is guessed."""
-    white, grey = K.material('trolley_top', (.88, .89, .90), .45), K.material('trolley_legs', (.55, .56, .58), .5, .3)
-    x, y = TOP[0]/2, TOP[1]/2
-    top = K.extrude('top', K.rounded_rect((-x, -y), (x, y), .035), TOP_Z-.030, TOP_Z, white, .003, 2)
-    return [top]+[K.box(f'leg_{i}', (a*(x-.09)-.015, b*(y-.09)-.015, 0), (a*(x-.09)+.015, b*(y-.09)+.015, TOP_Z-.031), grey) for i, (a, b) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1)))]
-
-
 # ---- trumpet with an empty first valve casing, and its valve (YouTube nTpZ0CgPCB0, CC BY). Scale: the piston is 17.0 mm thick (standard part), everything else from full-size frames at 94 to 104 s, +- .5 mm.
 # Heights from the valve's shoulder (top of the piston) when it is seated: rim of the casing 31.5, ledge 3.5 (28 below the rim), floor of the groove 0, end of the piston -53.
 BORE, WIDE, RIM, LEDGE, GROOVE, SEAT = .0085+.000101, .0091, .0315, .0035, 25., .098     # bore: .075 mm of air all round (its 40 corners lie .026 further out than its flats); really about .03
@@ -253,37 +240,6 @@ def aluminium_stand():
             parts.append(K.extrude(f'leg{i}{k}', [(y0, .0301), (y1, .0301), (y1, low(y1)), (y0, low(y0))], x-.015, x+.015, alu, axes='yzx'))
         parts.append(K.box(f'foot{i}', (x-.015, -.10, 0), (x+.015, .13, .030), alu))
     return parts
-
-
-# ---- preserving jar with a hinged glass lid (HD-EPIC P02-20240211-120927, 2616 to 2621.5 s; only watched, nothing of the film is in here)
-@K.model
-def preserve_jar():
-    """Jar of 95 mm with jam, its glass lid open on the wire hinge and lying upside down beside it: rim 72, raised middle 54 wide and 3.4 high with a rounded edge. Origin: on the table under the middle of the open lid;
-    the jar stands at x = .082. Sizes from the width of a finger in the film, +- 8 %; the wire is drawn as far as it carries something."""
-    glass, jam, wire = K.material('trolley_glass', (.90, .97, .95), .06, clear=.93), K.material('trolley_jam', (.55, .10, .07), .35), K.material('trolley_wire', (.66, .66, .65), .25, .85)
-    m = lambda q: [(x/1000, z/1000) for x, z in q]
-    X = .082
-    at = lambda ob: K.move(ob, (X, 0, 0))
-    parts = [at(K.revolve('jar', m([(0, 0), (35, 0), (39, 4), (39, 73), (33.5, 83), (33.5, 88), (36, 89.5), (36, 95), (29.5, 95), (29.5, 82), (36, 72), (36, 5), (0, 5)]), glass, 64)),
-             at(K.revolve('jam', m([(0, 5.2), (35.7, 5.2), (35.7, 71.8), (29.2, 81.8), (0, 81.8)]), jam, 48)),
-             at(K.revolve('band', m([(33.6, 84.5), (35.4, 84.5), (35.4, 86.5), (33.6, 86.5)]), wire, 48))]
-    pin = K.revolve('pin', m([(0, -17), (1.3, -17), (1.3, 17), (0, 17)]), wire, 16)
-    parts.append(K.move(pin, (.041, 0, .0945), (90, 0, 0)))
-    for s in (-1, 1):
-        parts.append(K.box(f'arm{s}', (.0400, s*.0155-.0011, .0845), (.0475, s*.0155+.0011, .0945), wire))
-        parts.append(K.box(f'clip{s}', (X+.0345, s*.012-.0011, .050), (X+.0425, s*.012+.0011, .0865), wire))
-    parts.append(K.box('clasp', (X+.0403, -.0131, .0478), (X+.0425, .0131, .0500), wire))
-    lid = K.revolve('disc', m([(0, -7.8), (34, -7.8), (36, -6), (36, 0), (27, 0), (27, 2.6), (26.2, 3.4), (0, 3.4)]), glass, 56)
-    ears = [K.box(f'ear{s}', (.034, s*.010-.0025, -.0045), (.0395, s*.010+.0025, -.0005), glass) for s in (-1, 1)]
-    cover = K.group('lid', [K.move(q, (-.041, 0, 0)) for q in (lid, *ears)])
-    cover.location = (.041, 0, .095)
-    return [*parts, cover], dict(lid=dict(joint='hinge', axis=[0., 1., 0.], limits=[-.5, pi], q0=0.))
-
-
-@K.model
-def lid_rest():
-    """Block of wood of 46 x 52 x 87 under the open lid: it does what the other hand does in the film."""
-    return [K.box('block', (-.023, -.026, 0), (.023, .026, .0870), K.material('trolley_beech', (.62, .46, .30), .6), .002, 2)]
 
 
 # ---- quick-change tool post of a lathe, 40 teeth (PeerTube a2LhkWxg6TDunijHNKd5eV, 40 to 60 s; only watched, nothing of the film is in here). Millimetres; origin on the post's axis, holder towards +x.
@@ -454,10 +410,6 @@ def moka_pot():
                      K.smooth([(.030, 0, .054), (.045, 0, .055), (.058, 0, .049), (.060, 0, .034), (.056, 0, .016), (.053, 0, .008)], 5),
                      [(-.0035, -.006), (.0035, -.006), (.0035, .006), (-.0035, .006)], black, (0, 0, 1))
     return [collar, gasket, can, lid, knob, spout, handle, ridge('thread', r/1000, -.0014, .0022, .004, 1.75, 0., -.010, neck)]
-
-
-# ---- memory modules on a mainboard (HoloAssist R129-25Aug-RAM): standard module 133.35 x 31.25 x 1.27, four slots 9.5 apart, the board's upper face is z = 0
-DIMM_Z, DIMM_PITCH = .0061, .0095
 
 
 @K.model

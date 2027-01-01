@@ -4,7 +4,6 @@ from math import cos, pi, sin
 import numpy as np
 
 from models import kit as K
-from models.kitchen_robot_stand import _oak_floor
 
 HOB, RAIL, WIRE = .0645, .0795, .0950                    # the white top; the frame of the grates; the top of their fingers
 XS, YS = ((.363, .5835), (.5905, .817)), ((.003, .248), (-.430, -.185))

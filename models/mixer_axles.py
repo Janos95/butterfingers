@@ -50,24 +50,6 @@ def _disc(name, r, z, h, mat, x=0, y=0, bevel=0):
     return K.disc(name, r*.001, z*.001, (z+h)*.001, mat, 48, (x*.001, y*.001, 0), bevel=bevel*.001, segments=2)
 
 
-@K.model
-def assembly_workbench():
-    black, steel, blue, gold, white, red = palette()
-    birch = K.material('ivory_bench', (.78, .753, .564), .69)
-    light = K.material('light', (1., .99, .965), .5, emit=7.)
-    out = [_box('light', (-890, -760, 1240), (890, 660, 1250), light),
-           _box('bench', (-585, -363, -27), (586, 353, 0), birch, 3),
-           _box('edge', (-586, 353, -29), (586, 366, 2), red),
-           _box('studio', (-1100, 640, -800), (1100, 660, 1590), blue),
-           _box('guide', (-409, -190, 0), (-265, 27, .85), white),
-           _box('support', (-18, -58, 0), (18, 58, 14), steel, 1)]
-    for i in range(5):
-        out.append(_box('instruction', (-389, -155+31*i, .85), (-315, -148+31*i, .95), blue))
-    out += [_box('driver', (-330, 138, 0), (-281, 218, 29), _yellow(), 11),
-            _box('bit', (-308, 63, 12), (-303, 138, 17), steel)]
-    return out
-
-
 def teal():
     return K.material('kingfisher', (.025, .31, .41), .43)
 

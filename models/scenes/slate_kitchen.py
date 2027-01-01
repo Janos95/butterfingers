@@ -2,27 +2,7 @@
 import numpy as np
 
 from models.scenes.robot_views import arm, views
-from engine.materials import hinge, loose, slide
-
-TOP, YAW = .0932, -47.                                   # the slate kitchen: height of its counter, direction of its back wall
-
-
-def slate_scene(name, title, things=(), **more):
-    """The dark corner kitchen with the toaster of DROID TRI+52ca9b6a+2023-12-06-10h-43m-30s."""
-    at = lambda x, y, z=.0003: [x, y, round(TOP+z, 5)]
-    cup = lambda rgb: ('slate_party_cup', dict(rgb=rgb))
-    return dict(dict(title=title, task=name, exposure=1.0, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.024, full=True, points=.005))), objects=[
-        dict(name='toaster', model='lever_toaster', at=at(.5373, -.1271), yaw=21.7, joints={'lever': dict(slide(.035), friction=4., mu=.25)}),
-        dict(name='yellow_cup', model=cup((.80, .92, .12)), at=at(.083, .444), **loose('plastic', .035)),
-        dict(name='purple_cup', model=cup((.50, .12, .62)), at=at(.240, .506), **loose('plastic', .035)),
-        dict(name='orange_cup', model=cup((.93, .33, .04)), at=at(.308, .415), **loose('plastic', .035)),
-        *things,
-        dict(name='brita', model='brita', at=at(.432, .275), yaw=-120),
-        dict(name='towels', model='slate_towel_roll', at=at(.630, .375)),
-        dict(name='napkin', model=('block', dict(size=(.155, .150, .0006), r=.0002, rgb=(.90, .85, .76), rough=.9)), at=at(.436, -.020), yaw=3.),
-        dict(name='kitchen', model='slate_kitchen', at=[0, 0, TOP], yaw=YAW),
-        dict(name='stand', model='robot_stand', at=[0, 0, 0]),
-    ], views=views(name)), **more)
+from engine.materials import hinge, loose
 
 
 O, SINK_YAW = np.array([.5426, -.3943, .0950]), 21.8     # the white tiled kitchen (white_sink_room): where the front edges of both counters meet, and its direction

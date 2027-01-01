@@ -179,33 +179,6 @@ def remote_box_lid(size=(.334, .2036), height=.017, edge=.0140, r=.024, tub=.197
 
 
 @K.model
-def letter_block(c='A', size=.050, height=.046):
-    """Wooden block with the same large black letter on its top and on its four sides, standing on z = 0. No recording has it: made so that only the text tells which one is meant, and large enough to be read at 256 x 256.
-    Points every 5 mm on the sides."""
-    wood, letters, a = K.material('remote_block_wood', (.84, .70, .47), .55), K.material('remote_letters_big', rough=.5, image=_atlas(K.TEX/'remote_letters_big.png', (.86, .72, .49), 142)), size/2
-    zs = [.0008, *np.linspace(.005, height-.005, 9), height-.0008]
-    line = [(-a+.0008, -a), *[(x, -a) for x in np.linspace(-a+.005, a-.005, 9)], (a-.0008, -a)]
-    ring = [(x*cos(q)-y*sin(q), x*sin(q)+y*cos(q)) for q in (0, pi/2, pi, 3*pi/2) for x, y in line]
-    ins = lambda k, z: [(x*k, y*k, z) for x, y in ring]
-    ob = K.loft('letter_block', [ins(1-.0008/a, 0), *[ins(1, z) for z in zs], ins(1-.0008/a, height)], wood)
-    K.paint(ob, letters, lambda q, n: n.z > -.5)
-    i = LETTERS.index(c)
-    u0, v0, uv = i % 6/6, 1-(i//6+1)/5, ob.data.uv_layers.active or ob.data.uv_layers.new()
-    for f in ob.data.polygons:
-        n = f.normal
-        for li in f.loop_indices:
-            q = ob.data.vertices[ob.data.loops[li].vertex_index].co
-            if abs(n.z) > .5:
-                u, v = q.x/size+.5, q.y/size+.5
-            elif abs(n.x) > abs(n.y):
-                u, v = np.sign(n.x)*q.y/size+.5, q.z/height
-            else:
-                u, v = -np.sign(n.y)*q.x/size+.5, q.z/height
-            uv.data[li].uv = u0+min(max(u, .004), .996)/6, v0+min(max(v, .004), .996)/5
-    return [ob]
-
-
-@K.model
 def remote_water_bottle(height=.202, r=.0318, cap=.0142):
     """Empty half-litre water bottle of thin clear plastic, drawn milky, with grooves and a white screw cap that the jaws hold; z = 0 bottom."""
     milky, white = K.material('remote_bottle', (.66, .73, .76), .18), K.material('remote_bottle_cap', (.86, .87, .87), .4)

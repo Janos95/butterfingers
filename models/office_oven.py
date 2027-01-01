@@ -16,7 +16,6 @@ def _beech(path):
     return _strips(path, [.83, .70, .46], [.75, .61, .38], 5, 1, 12, .8)
 
 
-
 @K.model
 def wooden_office(table=(.285, 1.13, -.645, .60), wood='bamboo', back=1.18, left=1.55, right=-2.6, front=-2.0, ground=-.74,
                   h=1.75, board=True, wall_rgb=(.80, .82, .83), panel=None):
@@ -224,21 +223,6 @@ def meat_tin(size=(.097, .057, .082)):
     return [tin, K.loft('cover', [[(x, y, z) for x, y in ring(q)] for z, q in ((h-.0088, 0.), (h-.001, 0.), (h, .001), (h, .004), (h-.0015, .005))], green)]
 
 
-CABLES = dict(
-    black=(.0036, (.03, .03, .033), [(.860, .500), (.726, .447), (.610, .395), (.502, .340), (.417, .290), (.352, .262)]),
-    white=(.0019, (.86, .86, .86), [(.689, .294), (.607, .290), (.533, .285), (.469, .282), (.417, .310), (.390, .335), (.368, .370), (.352, .398)]),
-    left=(.0022, (.86, .86, .86), [(.843, .565), (.703, .596), (.561, .596), (.490, .572), (.420, .540)]))
-
-
-@K.model
-def table_cables():
-    """Three cables lying on a table, x and y those of the arm. z = 0 is the table."""
-    parts = []
-    for name, (r, rgb, line) in CABLES.items():
-        parts.append(K.sweep(name, K.smooth([(x, y, r+.0010+(.0075 if name == 'white' and i == 4 else 0)) for i, (x, y) in enumerate(line)], 8), K.circle(r, 10), K.material(f'office_oven_cable_{name}', rgb, .45), (0, 0, 1)))
-    return parts
-
-
 def _grey_cloth(path):
     n = 768
     g = .55*T._noise(n, n, (260, 260), 5)+.45*T._noise(n, n, (18, 7), 6)
@@ -434,29 +418,6 @@ def office_glass_lid(r=.0875, skirt=.0790, deep=.0100, top=.0300, knob=.0180, he
 
 
 @K.model
-def toy_toolbox(length=.262, plank=.060, top=.1040, nut=.0190, proud=.0150):
-    """Wooden toy tool box, one body: a pale plank with holes on top, a hexagon nut in its middle, two blue ends, a red handle bar before it and a red rail below. The open side faces -x, long side along y."""
-    pale, back = K.material('office_oven_plank', (.83, .72, .52), .55), K.material('office_oven_box_back', (.70, .58, .44), .6)
-    blue, red, steel = K.material('office_oven_box_blue', (.020, .115, .55), .40), K.material('office_oven_box_red', (.74, .10, .025), .35), K.material('office_oven_nut', (.36, .37, .38), .35, .7)
-    hole = K.material('office_oven_hole', (.20, .15, .10), .8)
-    y, x0, t = length/2, -plank/2, .010
-    a = K.box('toolbox', (x0, -y, top-.0085), (-x0, y, top), pale, .0008, 1)
-    for k, (u, v) in enumerate([(0, s*w) for s in (-1, 1) for w in (.035, .068)]):
-        K.cut(a, K.move(K.revolve('hole', [(0, top-.004), (.0050, top-.004), (.0050, top+.01), (0, top+.01)], hole, 20), (u, v, 0)))
-    side = [(-x0, .0050), (-x0, top-.0083), (x0+.004, top-.0083), (x0-.050, top-.036), (x0-.050, .0170), (x0-.010, .0050)]
-    for s in (-1, 1):
-        K.join(a, K.extrude('end', side, min(s*(y-.002), s*(y-.002-t)), max(s*(y-.002), s*(y-.002-t)), blue, .001, 1, axes='xzy'))
-    K.join(a, K.box('back', (-x0-.008, -y+.006, .0), (-x0-.001, y-.006, top-.0080), back))
-    K.join(a, K.box('floor', (x0-.006, -y+.006, .0), (-x0-.004, y-.006, .0070), back))
-    K.join(a, K.box('rail', (x0-.004, -y+.035, .0060), (x0+.012, y-.035, .0160), red, .001, 1))
-    K.join(a, K.move(K.revolve('bar', [(0, -y+.008), (.0075, -y+.008), (.0075, y-.008), (0, y-.008)], red, 24), (x0-.036, 0, top-.050), (90, 0, 0)))
-    n = K.extrude('nut', [(nut/3**.5*cos(pi*k/3), nut/3**.5*sin(pi*k/3)) for k in range(6)], top-.002, top+proud, steel, .0010, 1)
-    K.dense(n, .0040)
-    bore = K.revolve('bore', [(0, top+proud-.003), (.0048, top+proud-.003), (.0048, top+proud+.01), (0, top+proud+.01)], hole, 20)
-    return [K.join(a, K.cut(n, bore))]
-
-
-@K.model
 def mint_mug(r=.0445, height=.098):
     """Mint green steel mug with a bare steel rim and a black handle towards +x."""
     mint, steel = K.material('office_oven_mint', (.28, .60, .53), .4), K.material('office_oven_steel', (.62, .62, .61), .24, .9)
@@ -470,12 +431,3 @@ def mint_mug(r=.0445, height=.098):
                                    (r-.003, 0, height*.32)], 5), K.rounded_rect((-.0060, -.0032), (.0060,
                                    .0032), .0025, 3), black, (0, 1, 0))
     return [K.join(mug, ear)]
-
-
-@K.model
-def office_screwdriver():
-    """Short red screwdriver lying along x, tip towards +x; origin in the middle on the table."""
-    red, steel = K.material('office_oven_box_red', (.74, .10, .025), .35), K.material('office_oven_steel', (.62, .62, .61), .24, .9)
-    g = K.extrude('grip', [(.0095*cos(pi*k/4+pi/8), .0095*sin(pi*k/4+pi/8)) for k in range(8)], -.050, .012, red, .0015, 2)
-    K.join(g, K.revolve('blade', [(0, .010), (.0042, .010), (.0042, .044), (.0026, .050), (0, .050)], steel, 16))
-    return [K.move(K.move(g, (0, 0, 0), (0, 90, 0)), (0, 0, .0091))]

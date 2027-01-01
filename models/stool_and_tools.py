@@ -82,106 +82,12 @@ def stool_legs():
     return [a, b], dict(second=dict(joint='hinge', axis=[0., 0., 1.], limits=[radians(-30), radians(30)], q0=0.))
 
 
-BOX_L, BOX_W, BOX_H, BOX_R = .171, .119, .051, .030       # paper food box, 650 ml: outside of the rolled rim, height, corner radius
-
-
-def _rows(name, rows, mat, close=True, n=8, step=.010):
-    """Rounded rectangles (length, width, radius, z) skinned one after the other into one closed solid; the straight sides have points every `step`."""
-    out = []
-    for l, w, q, z in rows:
-        p = K.rounded_rect((-l/2, -w/2), (l/2, w/2), q, n)
-        ring = []
-        for i, (a, b) in enumerate(zip(p, p[1:]+p[:1])):
-            k = 1 if i % (n+1) != n else (max(1, round((BOX_L-2*BOX_R)/step)) if i//(n+1) % 2 == 0 else max(1, round((BOX_W-2*BOX_R)/step)))
-            ring += [(a[0]+(b[0]-a[0])*j/k, a[1]+(b[1]-a[1])*j/k, z) for j in range(k)]
-        out.append(ring)
-    return K.loft(name, out, mat)
-
-
-@model
-def paper_box(wall=.0004, roll=.0014):
-    """Brown paper food box, 650 ml, 171 x 119 x 51 mm at its rolled rim, 150 x 98 at the foot. True wall, .4 mm. Origin: middle, on the table."""
-    kraft = K.material('assembly_kraft', (.74, .56, .33), .6)
-    L, W, H, R, t = BOX_L-2*roll, BOX_W-2*roll, BOX_H-roll, BOX_R-roll, wall
-    foot = lambda d, z: (.150-2*d, .098-2*d, .024-d, z)
-    side = lambda f, d: (.150+(L-.150)*f-2*d, .098+(W-.098)*f-2*d, .024+(R-.024)*f-d, .001+(H-.001)*f)
-    rows = [(.10, .05, .010, .0008), foot(.004, .0008), foot(.0015, 0), foot(0, .0008), side(.25, 0), side(.5, 0), side(.75, 0), side(.93, 0)]
-    a = np.linspace(-pi*.62, pi*.88, 12)                 # the roll, seen in section: from under its outside over the top to the inside
-    rows += [(L+2*roll*cos(k), W+2*roll*cos(k), R+roll*cos(k), H+roll*sin(k)) for k in a]
-    rows += [side(.93, t), side(.75, t), side(.5, t), side(.25, t), foot(t, .0008+t), foot(.0015+t, t+.0003), foot(.004+t, .0008+t), (.10, .05, .010, .0008+t)]
-    return [_rows('box', rows, kraft)]
-
-
-@model
-def stool_clear_lid(t=.0003, snap=.0006, tabs=(3,)):
-    """Clear PET lid of the paper box: .3 mm sheet, middle 3 mm lower than the border, skirt 9 mm deep that is drawn in by `snap` under the rolled rim, small flange, a round tab at a corner (0 to 3, from +x+y on, counterclockwise).
-    Origin: middle, at the height of the rim's top: it lies on the box when both origins are BOX_H apart."""
-    pet = K.material('assembly_pet', (.97, .98, .98), .06, clear=.94)
-    L, W, R = BOX_L+.0006, BOX_W+.0006, BOX_R+.0003
-    prof = [(-.0210, -.0030), (-.0190, -.0028), (-.0172, .0002), (-.0160, .0008), (-.0030, .0008), (-.0008, .0004), (0, -.0008), (.0002, -.0028), (-snap-.0003, -.0046), (-.0002, -.0062), (.0004, -.0086), (.0016, -.0090)]      # distance out from the rim, height: underside
-    row = lambda o, z: (L+2*o, W+2*o, max(R+o, .004), z)
-    prof = [(o, z+0.) for o, z in prof]
-    P = np.array(prof)
-    T = np.gradient(P, axis=0)
-    T /= np.linalg.norm(T, axis=1, keepdims=True)
-    up = np.stack([-T[:, 1], T[:, 0]], 1)
-    under, over = P, P+t*up
-    mid = (.09, .04, .006)
-    rows = [(*mid, -.0030)]+[row(*p) for p in under]+[row(*p) for p in over[::-1]]+[(*mid, -.0030+t)]
-    lid = _rows('lid', rows, pet)
-    for k in tabs:
-        a = radians(45+90*k)
-        c = np.array([np.sign(cos(a))*(L/2-R), np.sign(sin(a))*(W/2-R)])+(R+.0010)*np.array([cos(a), sin(a)])
-        ear = K.extrude('ear', [(c[0]+.0075*cos(u), c[1]+.0075*sin(u)) for u in np.arange(20)*2*pi/20], -.0090, -.0090+t, pet)
-        K.cut(ear, _rows('inside', [(L+.0016, W+.0016, R+.0008, -.02), (L+.0016, W+.0016, R+.0008, .01)], pet))
-        K.join(lid, ear)
-    return [lid]
-
-
-TRAY_L, TRAY_W, TRAY_H = .205, .150, .032                 # bun tray: outside of its rim, height
-
-
-@model
-def bun_tray(wall=.0004):
-    """Clear thin tray for six buns, 205 x 150 mm at the rim, 188 x 133 at the foot, 32 mm deep, true wall. Origin: middle, on the table, long side along x."""
-    pp = K.material('assembly_tray', (.93, .94, .95), .25, clear=.80)
-    L, W, H, t = TRAY_L-.006, TRAY_W-.006, TRAY_H, wall
-    def row(l, w, q, z):
-        p = K.rounded_rect((-l/2, -w/2), (l/2, w/2), q, 6)
-        ring = []
-        for i, (a, b) in enumerate(zip(p, p[1:]+p[:1])):
-            k = 1 if i % 7 != 6 else (14 if i//7 % 2 == 0 else 10)
-            ring += [(a[0]+(b[0]-a[0])*j/k, a[1]+(b[1]-a[1])*j/k, z) for j in range(k)]
-        return ring
-    side = lambda f, d: row(L-.011*(1-f)-2*d, W-.011*(1-f)-2*d, .014+.004*f-d, .0015+(H-t-.0015)*f)
-    foot = lambda d, z: row(L-.014-2*d, W-.014-2*d, .012-d, z)
-    rows = [row(.10, .06, .01, 0), foot(.004, 0), foot(0, 0), side(0, 0), side(.5, 0), side(1, 0), row(L+.006, W+.006, .021, H-t), row(L+.006, W+.006, .021, H), side(1, t)[:0] or row(L-2*t, W-2*t, .018-t, H),
-            side(.5, t), side(0, t), foot(t, t), foot(.004, t), row(.10, .06, .01, t)]
-    return [K.loft('tray', rows, pp)]
-
-
-@model
-def bun(d=.065, h=.043):
-    """Steamed bun, 65 mm wide, with a pleated top. Origin: middle, on the table."""
-    dough = K.material('assembly_dough', (.93, .88, .70), .7)
-    r = d/2
-    prof = [(0, 0), (r*.45, 0), (r*.72, .0008), (r*.90, .006), (r, .016), (r*.98, .023), (r*.88, .031), (r*.68, .038), (r*.42, h-.0012), (r*.2, h), (r*.08, h-.002), (0, h-.0025)]
-    return [K.revolve('bun', prof, dough, 40)]
-
-
 @model
 def steel_rice_cooker():
     """Large black electric pot, 30 cm wide, steel body and black lid. Origin: middle, on the table. Only seen."""
     steel, black = K.material('assembly_steel', (.45, .44, .44), .35, .8), K.material('assembly_black', (.02, .02, .025), .25)
     return [K.revolve('pot', [(0, 0), (.138, 0), (.142, .006), (.142, .150), (0, .150)], steel, 64), K.revolve('lid', [(0, .1502), (.153, .1502), (.158, .160), (.156, .190), (.140, .215), (.095, .232), (.04, .238), (0, .238)], black, 64),
             K.box('panel', (-.055, -.160, .085), (.055, -.128, .148), black, .006, 3)]
-
-
-@model
-def plastic_bin(size=(.30, .22, .20)):
-    """Milky storage box with a blue lid. Origin: middle, on the table. Only seen."""
-    w, d, h = size
-    return [K.box('bin', (-w/2, -d/2, 0), (w/2, d/2, h), K.material('assembly_milky', (.70, .75, .82), .4), .02, 4), K.box('bin_lid', (-w/2-.008, -d/2-.008, h+.0002), (w/2+.008, d/2+.008, h+.025), K.material('assembly_blue', (.10, .28, .62), .4), .01, 3)]
 
 
 NECK, TIP = .0048, .0032                                  # whiteboard marker: radius of its neck and of the felt
@@ -226,110 +132,12 @@ def white_card(size=(.090, .062), t=.0006, rgb=(.93, .93, .92)):
     return [K.box('card', (-size[0]/2, -size[1]/2, 0), (size[0]/2, size[1]/2, t), K.material('white_card', rgb, .7))]
 
 
-LEAD, PENCIL_TALL, PENCIL_BORE = .00028, .150, .075       # half thickness of a 0.5 mm lead (really .56 mm); height of the open end over the table; depth down to where the lead stops
-
-
-@model
-def pencil_lead(long=.060):
-    """Lead for a mechanical pencil, size 0.5: a rod .56 mm thick and 60 mm long. Lies along x; origin: its middle, on its axis."""
-    rod = K.revolve('lead', [(0, -long/2), *[(LEAD, z) for z in np.linspace(-long/2, long/2, 25)], (0, long/2)], K.material('assembly_graphite', (.05, .05, .055), .35, .3), 10)
-    return [K.move(rod, rot=(0, 90, 0))]
-
-
-@model
-def mechanical_pencil(bore=.0024, inner=.0011):
-    """Blue mechanical pencil without cap and rubber, point down in a small pen stand. Open tube on top, 6 mm outside and 4.8 inside; 20 mm down it narrows to 2.2 mm, the lead's chamber. Origin: middle of the stand's foot."""
-    blue, clear, grey = K.material('assembly_pencil_blue', (.01, .07, .62), .25), K.material('assembly_pencil_clear', (.80, .86, .95), .15, clear=.90), K.material('assembly_pen_stand', (.16, .16, .17), .55)
-    T, b = PENCIL_TALL, PENCIL_BORE
-    ring = lambda r, a, c, n: [(r, z) for z in np.linspace(a, c, n)]
-    prof = [(0, .030), (.0048, .030), *ring(.0048, .040, T-.0125, 14), (.0046, T-.0115), (.0046, T-.0085), (.0040, T-.0080), (.0030, T-.0078), *ring(.0030, T-.007, T-.0003, 4), (.0028, T), (bore+.0002, T), *ring(bore, T-.0003, T-.020, 7), *ring(inner, T-.0235, T-b+.0005, 12), (inner-.0004, T-b), (0, T-b)]
-    pencil = K.revolve('pencil', prof, blue, 32)
-    clip = K.extrude('clip', [(.0052, -.0025), (.0070, -.0018), (.0074, 0), (.0070, .0018), (.0052, .0025), (.0045, 0)], T-.055, T-.012, blue)
-    K.join(pencil, clip)
-    stand = K.revolve('stand', [(0, 0), (.024, 0), (.025, .001), (.025, .010), (.0235, .012), (.0095, .020), (.0080, .040), (.0074, .041), (.0050, .041), (.0050, .0290), (0, .0290)], grey, 48)
-    return [pencil, stand]
-
-
 @model
 def rubber():
     """The pencil's white rubber, 10 mm long, on its side along x. Origin: on the table."""
     r = K.revolve('rubber', [(0, -.005), (.0021, -.005), (.0024, -.0047), (.0024, .0047), (.0021, .005), (0, .005)], K.material('rubber', (.92, .92, .90), .7), 20)
     K.move(r, rot=(0, 90, 0))
     return [K.move(r, (0, 0, .0024))]
-
-
-# ---- flatbreads turned over on an oven rack with tongs (HD-EPIC P02-20240211-182630, 1013 to 1021 s)
-TONG_BACK, TONG_FRONT = .100, .205                        # from the place where the hand holds them to the pivot and to the tips
-
-
-def _tong_arm(name, steel, silicone):
-    """One arm of the tongs, the upper one: from the pivot forward, shut (claws shut leave 1.2 mm: they meet at their rims). x forward, z up."""
-    line = [(-TONG_BACK+.004, .0075), (-.070, .0105), (-.040, .0125), (.030, .0125), (.100, .0110), (.130, .0090)]
-    p = line+[(.130, .0055), (.100, .0052), (.030, .0055), (-.040, .0055), (-.070, .0045), (-TONG_BACK+.004, .0040)]          # pressed steel, bent to a channel some 7 mm deep; closed here on its inside
-    arm = K.extrude(name, p, -.0105, .0105, steel, axes='xzy')
-    wide, x0, x1 = .023, .118, TONG_FRONT                 # claw: a scoop of silicone, 46 mm wide, its front a half circle with three waves, thin at the lip
-    rim = [(x0, -.014), (x0+.012, -.020), (x1-.040, -wide), (x1-.022, -wide+.001)]
-    front = [(x1-.022+(.022-.0012*(1-cos(6*a)))*cos(a), (wide-.001)*sin(a)) for a in np.linspace(-pi/2, pi/2, 15)[1:-1]]
-    outline = rim+front+[(x, -y) for x, y in rim[::-1]]
-    def ring(d, z, lift=0.):
-        c = ((x0+x1)/2, 0.)
-        return [(c[0]+(x-c[0])*(1-d), y*(1-1.6*d), z+lift*max(0., (x1-.028-x)/(x1-x0))) for x, y in outline]
-    claw = K.loft(name+'_claw', [ring(0, .0006), ring(0, .0046), ring(.10, .0066), ring(.30, .0085)], silicone)
-    return K.join(arm, claw)
-
-
-@model
-def steel_tongs():
-    """Kitchen tongs, 305 mm: two steel arms and red silicone claws. Origin: where the hand holds them, in the middle between the arms; x to the tips, z from the lower arm to the upper one.
-    `lower` turns about the pivot at the back: 0 is shut, more is open."""
-    steel, red = K.material('assembly_tong_steel', (.66, .66, .67), .28, .9), K.material('assembly_silicone', (.62, .02, .05), .5)
-    up, low = _tong_arm('tongs', steel, red), _tong_arm('lower', steel, red)
-    K.move(low, rot=(180, 0, 0))
-    pin = K.move(K.revolve('pin', [(0, -.009), (.0045, -.009), (.0045, .009), (0, .009)], steel, 12), rot=(90, 0, 0))
-    K.join(up, K.move(pin, (-TONG_BACK, 0, 0)))
-    K.join(up, K.box('cheek', (-TONG_BACK-.003, -.0098, .0030), (-TONG_BACK+.012, .0098, .0062), steel))
-    K.move(low, (TONG_BACK, 0, 0))                        # in the frame of its hinge
-    low.location = (-TONG_BACK, 0, 0)
-    return [up, low], dict(lower=dict(joint='hinge', axis=[0., 1., 0.], limits=[0., radians(24)], q0=0.))
-
-
-@model
-def stool_rack(size=(.450, .350), rod=.005, wire=.0026, gap=.025, lip=.057):
-    """Chromed oven rack: frame, a second rail behind the front one, wires from front to back whose tops are level with the frame. Origin: middle of the front rod, at the height of the tops; x to the back."""
-    chrome, (w, d), r = K.material('rack_chrome', (.78, .79, .79), .15, 1.), size, rod/2
-    c = [(0, -w/2+r), (d, -w/2+r), (d, w/2-r), (0, w/2-r)]
-    rack = K.sweep('rack', [(*c[3], -r), (*c[0], -r)], K.circle(r, 10), chrome, (0, 0, 1))
-    for i in range(3):
-        K.join(rack, K.sweep(f'side_{i}', [(*c[i], -r), (*c[i+1], -r)], K.circle(r, 10), chrome, (0, 0, 1)))
-    for x, y in c:
-        K.join(rack, K.move(K.revolve('knee', [(0, -r)]+[(r*cos(t), r*sin(t)) for t in np.linspace(-pi/2, pi/2, 7)[1:-1]]+[(0, r)], chrome, 10), (x, y, -r)))
-    K.join(rack, K.sweep('rail', [(lip, -w/2+r, -wire-r), (lip, w/2-r, -wire-r)], K.circle(r, 10), chrome, (0, 0, 1)))
-    n = round((w-rod)/gap)
-    for i in range(1, n):
-        y = -w/2+r+(w-rod)*i/n
-        K.join(rack, K.sweep(f'wire_{i}', [(0, y, -wire/2), (d, y, -wire/2)], K.circle(wire/2, 8), chrome, (0, 0, 1)))
-    return [rack]
-
-
-@model
-def white_oven(front=.100, wide=.470, deep=.400, low=-.150, high=.165, door=.44):
-    """White built-in oven with its door folded down, all fixed. Origin: the middle of the front rod of the pulled-out lower rack, at its top; x into the oven. front: from there to the oven's face."""
-    white, dark, black = K.material('assembly_oven_white', (.70, .71, .73), .35), K.material('assembly_enamel', (.035, .035, .04), .3), K.material('assembly_oven_black', (.02, .02, .022), .25)
-    glass, green, knob = K.material('assembly_oven_glass', (.30, .33, .29), .08), K.material('assembly_clock', (.05, .9, .5), .5, emit=1.5), K.material('assembly_oven_knob', (.85, .85, .84), .4)
-    f, W, t = front, .297, .02
-    parts = [K.box('panel', (f-.012, -W, high), (f+.02, W, high+.120), white, .004), K.box('cook_top', (f-.03, -W-.003, high+.1205), (f+.55, W+.003, high+.150), white, .008),
-             K.box('left_wall', (f, wide/2, low), (f+deep, W, high-.0005), dark), K.box('right_wall', (f, -W, low), (f+deep, -wide/2, high-.0005), dark),
-             K.box('back', (f+deep, -W, low), (f+deep+t, W, high-.0005), dark), K.box('ceiling', (f+.0205, -wide/2+.0005, high-.02), (f+deep-.0005, wide/2-.0005, high-.0005), dark),
-             K.box('bottom', (f, -W, low-t), (f+deep+t, W, low-.0005), dark), K.box('plinth', (f+.01, -W, -.4045), (f+deep, W, low-t-.0005), white)]
-    for i, y in enumerate((-wide/2, wide/2-.006)):        # the ledges that carry the racks
-        for k, z in enumerate((-.0110, .0590)):
-            parts.append(K.box(f'ledge_{i}{k}', (f+.012, y+.0003, z), (f+deep-.001, y+.0057, z+.0055), dark))
-    parts += [K.box('door', (f-door, -W, low-.034), (f-.004, W, low-.006), white, .006), K.box('door_glass', (f-door+.075, -W+.07, low-.0062), (f-.06, W-.07, low-.0032), glass, .001)]
-    z = high+.075
-    parts += [K.extrude('clock', [(y, z+b) for y, b in K.rounded_rect((.110, -.014), (.200, .014), .013, 6)], f-.0135, f-.0118, black, axes='yzx')]
-    for i in range(5):
-        parts.append(K.box(f'button_{i}', (f-.020, .185-.018*i-.005, z-.042), (f-.0115, .185-.018*i+.005, z-.032), knob, .002))
-    return parts
 
 
 TOWER = dict(rear=-.2175, front=.2175, side=.175, top=.169, bezel=.190, rail=.1669, ledge=.1580, tabs=(-.130, -.045, .045, .130))

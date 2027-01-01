@@ -22,24 +22,6 @@ def _olive_granite(path):
 
 
 @K.model
-def trail_mug(r=.0474, height=.086, wall=.0050):
-    """White mug that widens upwards, a round foot that sinks some mm into a mug below it; square handle to +x, a small round print. The wall has a point every 4 mm for the jaws."""
-    white, ink = K.material('trail_white', (.88, .88, .87), .25), K.material('trail_ink', (.05, .05, .055), .5)
-    foot = [(.0335, 0), (.0363, .0018), (.0380, .0044), (.0390, .0076), (.0399, .0120)]
-    side = [(.0399+(r-.0399)*(z-.012)/(height-.012), z) for z in np.linspace(.016, height-.0016, 18)]
-    line = [(0, .0012), (.030, .0012)]+foot+side+[(r-.0010, height), (r-wall+.0010, height)]+[(q-wall, z) for q, z in side[::-1]]+[(.0355, .0100), (.0300, .0060), (0, .0056)]
-    cup = K.revolve('mug', line, white, 56)
-    # The print sits a quarter turn from the handle, on the outside: a black disc under an arc of letters.
-    def print_(c, n):
-        a, q = np.arctan2(c.y, c.x)-radians(75), np.hypot(c.x, c.y)
-        u, v = a*q, c.z-.030
-        return q > .0399+(r-.0399)*(c.z-.012)/(height-.012)-.0012 and .013 < c.z < height-.004 and (np.hypot(u, v) < .0085 or (abs(np.hypot(u, v)-.0205) < .0023 and v > -.004 and int((np.arctan2(v, u)+7)*7) % 2 == 0))
-    K.paint(cup, ink, print_)
-    bow = K.sweep('bow', K.smooth([(.0440, 0, .074), (.058, 0, .0755), (.078, 0, .0745), (.0810, 0, .070), (.0785, 0, .028), (.0745, 0, .0225), (.056, 0, .0215), (.0400, 0, .023)], 5), K.oval(0, 0, .0075, .0038, .0038, 3.5, 20), white, up=(0, 1, 0))
-    return [K.join(cup, bow)]
-
-
-@K.model
 def white_tall_mug(r=.0426, height=.105, wall=.0036):
     """White straight mug with an ear to +x and three small letters."""
     white, ink = K.material('trail_white', (.88, .88, .87), .25), K.material('trail_ink', (.05, .05, .055), .5)

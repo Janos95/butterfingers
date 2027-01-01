@@ -1,5 +1,4 @@
 """Case and fittings. Sizes come from pictures of HoloAssist (CDLA-Permissive-2.0) and others, named at each model; nothing of the films is in here."""
-import math
 from math import cos, pi, radians, sin
 
 
@@ -187,133 +186,6 @@ def case_wood_table(lo=(-.30, -.75), hi=(1.35, .60), thick=.03, rgb=(.20, .085, 
     return p+_room(-2.4, hi[0]+.05, -2.4, 2.4, ground, 1.7, (.42, .38, .33), (.72, .74, .78), light)
 
 
-# --- t64: a wall cupboard with spice jars (HD-EPIC P01-20240203-184214, 452 to 454 s, CC BY-NC 4.0: NON-COMMERCIAL)
-def _feet(ob, step, low=.0003):
-    """Of the lowest ring only every `step`-th point stands on the ground: a jar touches the shelf in a few places."""
-    v = sorted((p for p in ob.data.vertices if p.co.z < 1e-5 and (p.co.x**2+p.co.y**2) > 1e-6), key=lambda p: math.atan2(p.co.y, p.co.x))
-    for i, p in enumerate(v):
-        if i % step:
-            p.co.z = low
-    return ob
-
-
-@K.model
-def glass_spice_jar(r=.0220, tall=.107, lid=.0215, high=.024, cap=(.93, .42, .05), label=(.90, .55, .20), fill=(.42, .20, .08), neck=.018, square=False):
-    """Glass spice jar with a screw lid, r and tall in m, the lid's radius and height; a paper label round it. The glass is drawn solid in the colour of what is in it."""
-    m = K.material(f'actuator_jar_{int(fill[0]*99)}_{int(fill[1]*99)}', fill, .15)
-    c = K.material(f'actuator_lid_{int(cap[0]*99)}_{int(cap[1]*99)}_{int(cap[2]*99)}', cap, .45, .7 if cap[0] == cap[1] == .7 else 0.)
-    l = K.material(f'actuator_label_{int(label[0]*99)}_{int(label[1]*99)}_{int(label[2]*99)}', label, .6)
-    s, t = tall-high, .004
-    if square:
-        def ring(h, z, q):
-            return [(x, y, z) for x, y in K.rounded_rect((-h, -h), (h, h), q, 4)]
-        levels = [(r-.0020, 0, .005), (r, .0030, .006)]+[(r, z, .006) for z in (.012, .024, .036, .048, .060)]+[(r, s-.012, .006), (r-.004, s-.004, .008), (neck, s-.002, .012), (neck, s+.004, .012)]
-        body = K.loft('jar', [ring(h, z, min(q, h-.0004)) for h, z, q in levels], m)
-        for p in body.data.vertices:                      # it stands on its four corners
-            if p.co.z < 1e-5 and abs(abs(p.co.x)-abs(p.co.y)) > .004:
-                p.co.z = .0003
-        top = K.loft('cap', [ring(h, z, .005) for h, z in ((lid-.0008, s+.0005), (lid, s+.0015), (lid, s+high/2), (lid, tall-.0015), (lid-.0015, tall))], c)
-        K.paint(body, l, lambda q, n: .014 < q.z < s-.014 and abs(n.z) < .2)
-        return [body, top]
-    zs = [z for z in (.012, .022, .032, .042, .052, .062, .072) if z < s-.018]
-    body = _feet(K.revolve('jar', [(0, .0012), (r-.006, .0012), (r-.004, 0), (r-.0012, .0006), (r, .0030)]+[(r, z) for z in zs]+[(r, s-.014), (r-.0025, s-.006), (neck, s-.001), (neck, s+.004), (0, s+.004)], m, 32), 4)
-    K.paint(body, l, lambda q, n: zs[0]-.001 < q.z < zs[-1]+.001 and abs(n.z) < .2)
-    top = K.revolve('cap', [(0, s+.0005), (lid-.0010, s+.0005), (lid, s+.0015), (lid, s+high*.35), (lid, s+high*.68), (lid, tall-.0018), (lid-.0016, tall), (0, tall)], c, 48)
-    return [body, top]
-
-
-@K.model
-def wall_cupboard(wide=.430, deep=.290, gap=.280, door=.46):
-    """White wall cupboard with dark blue front frame and its door open to the left, two compartments. The lower shelf's top is z = 0, its front edge y = 0, the compartment's left wall x = 0; what is farther back has larger y."""
-    white, blue = K.material('actuator_board', (.86, .84, .81), .55), K.material('actuator_navy', (.045, .065, .13), .5)
-    t, up = .018, .62
-    p = [K.box('shelf', (0, 0, -t), (wide, deep, 0), white),
-         K.box('shelf_2', (.0002, .012, gap), (wide-.0002, deep, gap+t), white, .001, 1),
-         K.box('left', (-t, 0, -t), (-.0002, deep, up), white),
-         K.box('right', (wide+.0002, 0, -t), (wide+t, deep, up), white),
-         K.box('back', (-t, deep+.0002, -t), (wide+t, deep+.008, up), white), K.box('top', (-t, 0, up+.0002), (wide+t, deep, up+t), white)]
-    p += [K.box('rail_low', (-.045, -.022, -.060), (wide+.045, -.0002, -.0085), blue, .002, 1),
-          K.box('stile_r', (wide+.004, -.022, -.0083), (wide+.045, -.0002, up+t), blue, .002, 1),
-          K.box('pelmet', (-t, -.0001, -.060), (wide+t, deep, -t-.0002), blue)]
-    p.append(K.move(K.box('door', (0, -.020, -.058), (door, 0, up+.01), white, .003, 1), (-.022, -.012, 0), (0, 0, -98)))
-    p.append(K.box('hinge', (-.0205, -.016, .055), (-.0005, .030, .085), K.material('actuator_steel', (.62, .62, .63), .28, .85), .002, 1))
-    return p
-
-
-@K.model
-def cupboard_things(wide=.430):
-    """What stands far back in the cupboard and on its upper shelf; nothing of it is in reach of the hand's way."""
-    c = lambda n, rgb, r=.5: K.material(f'actuator_{n}', rgb, r)
-    b = lambda n, lo, hi, m, r=.003: K.box(n, lo, hi, m, r, 1)
-    def tin(n, x, y, z, r, h, m, lid=None):
-        o = [K.move(K.revolve(n, [(0, 0), (r-.001, 0), (r, .001), (r, h-.018), (0, h-.018)], m, 32), (x, y, z))]
-        return o+[K.move(K.revolve(n+'_lid', [(0, h-.0178), (r-.002, h-.0178), (r-.002, h-.001), (r-.003, h), (0, h)], lid or m, 32), (x, y, z))]
-    p = [b('box', (.012, .205, .0002), (.085, .280, .115), c('box_red', (.75, .20, .10))), b('bag', (.095, .215, .0002), (.205, .285, .125), c('bag_brown', (.55, .36, .22)), .02)]
-    p += tin('red_jar', .285, .255, .0002, .024, .100, c('red_jar', (.55, .05, .06)), c('yellow', (.85, .62, .10)))+tin('green_jar', .392, .250, .0002, .025, .100, c('dark_jar', (.20, .13, .08)), c('green_lid', (.30, .50, .15)))
-    z = .2982
-    p += tin('coffee', .110, .115, z, .058, .205, c('coffee', (.40, .26, .14)), c('red_cap', (.80, .04, .12)))+tin('bottle', .200, .120, z, .030, .160, c('bottle', (.45, .38, .32)), c('cream', (.88, .70, .40)))
-    p += [b('packet', (.245, .060, z), (.262, .150, z+.190), c('packet', (.80, .80, .86)), .004), b('tub', (.290, .080, z), (.405, .200, z+.075), c('olives', (.48, .45, .16)), .008), b('tub_lid', (.286, .076, z+.0752), (.409, .204, z+.084), c('lid_white', (.86, .87, .88)), .003), b('green_bag', (.012, .06, z), (.045, .14, z+.10), c('green_bag', (.30, .52, .10)), .01)]
-    return p
-
-
-@K.model
-def case_kitchen(back=.299, low=-1.40, high=1.10, light=4.):
-    """A plain kitchen: worktop with units 50 cm below the wall cupboard, pale tiles, a tall white fridge at the left behind the door."""
-    white, wood, tile = K.material('actuator_unit', (.10, .13, .20), .5), K.material('actuator_worktop', (.55, .36, .20), .45), K.material('actuator_tile', (.80, .77, .72), .3)
-    p = _room(-1.9, 1.9, -2.8, back, low, high, (.36, .33, .30), (.80, .77, .72), light)
-    return p+[K.box('units', (-.45, back-.58, low+.0002), (1.6, back-.0002, -.5402), white), K.box('worktop', (-.45, back-.61, -.540), (1.6, back-.0002, -.500), wood, .003, 1), K.box('fridge', (-1.15, back-.62, low+.0002), (-.56, back-.0002, .35), K.material('actuator_fridge', (.88, .88, .88), .3), .02, 2)]
-
-
-# --- a stool taken to pieces, its small parts in a zip bag (HoloAssist z014, 94 to 121 s). The seat is taken as 320 mm across; the rest follows from it
-SEAT, SEAT_T = .160, .008
-
-
-@K.model
-def white_stool_seat(r=SEAT, t=SEAT_T, ring=.095, hole=.016, n=8):
-    """White round seat of a stool, upside down: a plate with eight holes of 32 mm, each with a low collar, and three short pegs."""
-    white = K.material('actuator_seat', (.90, .89, .86), .35)
-    p = K.revolve('seat', [(0, 0), (r-.004, 0), (r-.001, .001), (r, .003), (r, t+.0015), (r-.001, t+.0025), (r-.003, t+.0025), (r-.004, t), (0, t)], white, 96)
-    at = [(ring*cos(pi*(k+.5)*2/n), ring*sin(pi*(k+.5)*2/n)) for k in range(n)]
-    for x, y in at: p = K.join(p, K.move(K.revolve('collar', [(0, .001), (hole+.003, .001), (hole+.003, t+.0008), (hole+.002, t+.0015), (0, t+.0015)], white, 48), (x, y, 0)))
-    for x, y in at: p = K.cut(p, K.move(K.extrude('drill', K.circle(hole, 48), -.01, .02, white), (x, y, 0)))
-    for a in (180, 60, -60): p = K.join(p, K.move(K.revolve('peg', [(0, .001), (.004, .001), (.004, t+.010), (.003, t+.011), (0, t+.011)], white, 24), (.130*cos(radians(a)), .130*sin(radians(a)), 0)))
-    return [p]
-
-
-@K.model
-def stool_frame(half=.150, tall=.440, r=.011, bend=.055):
-    """Two white tubes, each bent to an upside-down U and crossed at the top: four legs on the corners of a square of 30 cm. The upper tube goes over the lower one; they are fixed here."""
-    white = K.material('actuator_tube', (.90, .90, .89), .3)
-    def tube(n, a, h):
-        c, s, d = cos(radians(a)), sin(radians(a)), half*2**.5
-        side = [(-d, .0002)]+[(-d, h*k/6) for k in range(1, 6)]+[(-d+bend-bend*cos(pi/2*k/8), h-bend+bend*sin(pi/2*k/8)) for k in range(9)]
-        line = side+[(0, h)]+[(-x, z) for x, z in side[::-1]]
-        return K.sweep(n, [(x*c, x*s, z) for x, z in line], K.circle(r, 20), white, up=(-s, c, 0))
-    return [tube('low', 45, tall-2*r-.0004), tube('high', 135, tall)]
-
-
-@K.model
-def case_bolt(length=.030, d=.006, head=.0065, high=.004):
-    """Zinc plated machine screw with a low round head, lying along x, its head at -x; the thread is not cut."""
-    zinc = K.material('actuator_zinc', (.68, .69, .70), .28, .9)
-    r = d/2; o = K.revolve('bolt', [(0, 0), (r-.0006, 0), (r, .0008), (r, length), (head, length), (head, length+.0015), (head-.0010, length+.0030), (head-.0028, length+high), (0, length+high)], zinc, 32)
-    return [K.move(o, (length/2, 0, head), (0, -90, 0))]
-
-
-@K.model
-def part_strip(a=.024, b=.013, r=.0022):
-    """Dark strip of small parts still joined, lying as a loop."""
-    dark = K.material('actuator_strip', (.06, .09, .085), .5)
-    n = 28; line = [(a*cos(2*pi*k/n), b*sin(2*pi*k/n)*(1+.25*cos(4*pi*k/n)), r) for k in range(n-1)]
-    return [K.sweep('strip', line, K.circle(r, 10), dark, up=(0, 0, 1))]
-
-
-@K.model
-def white_cap(r=.009, tall=.007, hole=.003):
-    """White plastic washer with a high rim."""
-    return [K.revolve('cap', [(hole, 0), (r-.0005, 0), (r, .0005), (r, tall-.0005), (r-.0005, tall), (r-.002, tall), (r-.002, .0025), (hole, .0025), (hole, 0)][:-1]+[(hole, 0)], K.material('actuator_white_part', (.92, .91, .88), .45), 32)]
-
-
 @K.model
 def screw_table(x0=-.55, x1=.40, y0=-.42, y1=.48, high=.74):
     """White laboratory table with a dark grey edge, in a plain dark room; the table's top is z = 0."""
@@ -324,48 +196,6 @@ def screw_table(x0=-.55, x1=.40, y0=-.42, y1=.48, high=.74):
          K.box('foot', (x0+.15, y0+.25, -high+.0002), (x1-.15, y1-.15, -.0282), dark)]
     p += [K.box('screen', (-.60, .62, -high+.0002), (.36, .66, .42), K.material('actuator_black_panel', (.02, .02, .025), .35), .004, 1)]
     return p+_room(-2.2, 2.2, -2.6, 1.2, -high, 1.7, (.30, .30, .31), (.70, .71, .72), 4.)
-
-
-# --- t81: a big double open-ended spanner and its place in a foam mat (Neocambrian-UMI-1000, episode 11875, CC BY-NC 4.0: NON-COMMERCIAL)
-@K.model
-def case_spanner(thick=.0080, head=.0105):
-    """Double open-ended spanner 24 x 27 (DIN 3110: 247 long, heads 52 and 57 wide): shaft 24 x 8, heads 10.5 thick, jaws turned by 15 degrees. Lies along y, middle of its under side at 0; one solid."""
-    from sims.spanner_in_foam.spanner_in_foam import HEADS, SHAFT
-    steel = K.material('actuator_chrome', (.60, .60, .61), .26, .95)
-    z0 = (head-thick)/2; y0, y1 = HEADS[1][0], HEADS[0][0]
-    o = K.bevel(K.box('shaft', (-SHAFT, y0, z0), (SHAFT, y1, z0+thick), steel), .0016, 2)
-    for i, (y, r, jaw, turn) in enumerate(HEADS):
-        s = 1 if y > 0 else -1; e = .0014
-        d = K.move(K.revolve('head', [(0, 0), (r-e-.0006, 0), (r-.0004, e), (r, e+.0008), (r, head-e-.0008), (r-.0004, head-e), (r-e-.0006, head), (0, head)], steel, 72), (0, y, 0))
-        neck = K.extrude('neck', [(-SHAFT, y-s*r*1.25), (SHAFT, y-s*r*1.25), (r*.80, y-s*r*.55), (r*.5, y), (-r*.5, y), (-r*.80, y-s*r*.55)][::s], z0*.6, head-z0*.6, steel)
-        o = K.join(K.join(o, neck), d)
-        a = K.circle(jaw/2, 32); a = [(x, -.004+min(0, q)) for x, q in a if q <= 1e-9]                  # the jaw's round ground, then straight out
-        a = sorted(a); u = a+[(jaw/2, .06), (-jaw/2, .06)]
-        slot = K.move(K.extrude('slot', u, -.01, .03, steel), (0, y, 0), (0, 0, (0 if s > 0 else 180)+turn)); o = K.cut(o, slot)
-    return [o]
-
-
-@K.model
-def case_foam_mat(size=(.340, .290), thick=.024):
-    """Dark grey foam mat with the pocket for the big spanner (its walls are left to the elastic foam: the hole here is wider by that) and the other tools, let in and fixed. Origin under the pocket's middle; top at `thick`."""
-    from sims.spanner_in_foam.spanner_in_foam import DEPTH, HEADS, WALL, contour
-    foam = K.material('actuator_mat', (.085, .085, .09), .9); x0 = -.105
-    m = K.box('mat', (x0, -size[1]/2, 0), (x0+size[0], size[1]/2, thick), foam)
-    m = K.cut(m, K.extrude('hole', [tuple(p) for p in contour(WALL+.0002)], thick-DEPTH, thick+.01, foam)); p = [m]
-    for i, (y, r, jaw, turn) in enumerate(HEADS):         # the post in each jaw
-        s = 1 if y > 0 else -1; w = jaw/2-.0012
-        post = K.extrude('post', [(-w, .004), (w, .004), (w, r-.006), (w*.6, r-.0025), (-w*.6, r-.0025), (-w, r-.006)], thick-DEPTH+.0002, thick, foam)
-        p.append(K.move(post, (0, y, 0), (0, 0, (0 if s > 0 else 180)+turn)))
-    steel, orange, black, green = K.material('actuator_chrome', (.60, .60, .61), .26, .95), K.material('actuator_orange', (.93, .23, .03), .42), K.material('actuator_rod', (.03, .03, .03), .4), K.material('actuator_green', (.02, .38, .12), .3)
-    top = thick+.0002
-    p += [K.box('t_grip', (-.098, .070, top), (-.034, .086, top+.007), orange, .003, 2), K.box('t_rod', (-.0685, -.085, top), (-.0635, .0698, top+.003), black, .001, 1), K.box('bolt', (-.078, .108, top), (-.055, .120, top+.005), steel, .002, 1)]
-    for n, x, l, w in (('small', .066, .125, .0065), ('middle', .118, .155, .0070)):
-        q = K.box(n, (x-w, -l/2+.01, top), (x+w, l/2-.01, top+.003), steel, .0008, 1)
-        for s in (-1, 1):
-            c = K.move(K.extrude('c', K.circle(w*2.1, 28), top, top+.004, steel), (x, s*(l/2-w), 0)); c = K.cut(c, K.move(K.box('j', (-w, -.002 if s > 0 else -.03, 0), (w, .03 if s > 0 else .002, .1), steel), (x, s*(l/2-w), 0), (0, 0, 15))); q = K.join(q, c)
-        p.append(q)
-    p += [K.box('driver_rod', (.1685, .012, top), (.1725, .090, top+.003), steel, .0008, 1), K.box('driver', (.162, -.065, top), (.179, .0118, top+.006), green, .0025, 2)]
-    return p
 
 
 # --- the last screw of a cast aluminium box (Unitree G1_Dex1_Install_The_Aluminum_Box episode 0, Apache-2.0)

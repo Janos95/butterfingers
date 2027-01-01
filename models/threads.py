@@ -86,29 +86,3 @@ def arc_ridge(name, radius, out, arc, pitch, turns, start, z0, mat, *, fade=None
                                     start=start, fade=fade_m, slope=slope,
                                     down=down, xy=xy, grid=grid, face=face, pilot=pilot, foot=foot))
     return ob
-
-
-@K.model
-def thermos_flask(r=.0213, wall=.0016, out=.0010, width=.0022, pitch=.0040, turns=1.5, first=.0075, foot=.0165, rgb=(.36, .55, .47)):
-    """The flask of hifi4_twist_the_thermos_cup_lid_tight__0021_758, measured in the left wrist film: z = 0 is its rim, it stands on z = -.168. The upper half of the neck is smooth, the thread begins `first` below the rim."""
-    steel, paint = K.material('flask_steel', (.62, .60, .57), .28, .9), K.material('flask_paint', rgb, .42, .35)
-    parts = [K.revolve('neck', [(r-wall, -.140), (.0330, -.140), (.0330, -.0285), (.0307, -.0212), (.0300, -.0192), (r+.0014, -foot-.0010), (r, -foot), (r, -.0005), (r-.0005, 0), (r-wall+.0004, 0), (r-wall, -.0005)], steel, 96),
-             K.revolve('body', [(0, -.168), (.0360, -.168), (.0374, -.1665), (.0389, -.124), (.0401, -.072), (.0404, -.052), (.0399, -.041), (.0375, -.0315), (.0341, -.0253), (.0311, -.0222), (0, -.1222)], paint, 96),
-             ridge('thread', r, out, width, pitch, turns, 0., -first-pitch*turns, steel)]
-    return parts
-
-
-@K.model
-def thermos_lid(r=.0213, wall=.0016, play=.0004, out=.0010, width=.0022, pitch=.0040, turns=1.25, skirt=.0165, high=.0260,
-                above=.0047, deep=.0115, outer=.0281, tip=.0338, rgb=(.66, .64, .61)):
-    """Its lid: a steel cup around a black plug with the thread inside, and a wire ring to hang it by, hinged on top. r, wall, out, pitch: those of the flask. z = 0 is where it comes to lie on the rim of the neck;
-    the plug reaches `deep` into it. The real plug has a soft seal, this one .6 mm of play instead."""
-    steel, black = K.material('lid_steel', rgb, .32, .9), K.material('lid_black', (.03, .03, .032), .5)
-    R, plug = r+out+play, r-wall-.0006                   # its thread reaches in to `play` from the smooth neck: the two threads overlap by `out` less the play
-    parts = [K.revolve('liner', [(R, -skirt+.0004), (outer-.0012, -skirt+.0004), (outer-.0012, .004), (0, .004), (0, -deep), (plug-.0025, -deep), (plug, -deep+.0025), (plug, 0), (R, 0)], black, 96),
-             K.revolve('cup', [(outer-.0014, -skirt), (outer-.0003, -skirt), (outer, -skirt+.0004), (outer, high-.006), (outer-.0012, high-.0025), (outer-.0045, high), (0, high), (0, .0035), (outer-.0014, .0035)], steel, 96),
-             ridge('thread', R, -out, width, pitch, turns, 0., -skirt+above, black), K.box('bracket', (-.0070, -.0022, high-.0005), (.0070, .0022, high+.0050), steel, .0006, 2)]
-    loop = [(-.0085, 0, 0), (-.0155, .0050, 0), (-.0170, .0160, 0), (-.0125, tip-.0055, 0), (0, tip, 0), (.0125, tip-.0055, 0), (.0170, .0160, 0), (.0155, .0050, 0), (.0085, 0, 0)]
-    ring = K.sweep('ring', K.smooth(loop, 5), K.circle(.0013, 8), steel, up=(0, 0, 1))
-    ring.location = 0, 0, high+.0030
-    return [*parts, ring], dict(ring=dict(joint='hinge', axis=[1., 0., 0.], limits=[-.05, 3.19], q0=0.))

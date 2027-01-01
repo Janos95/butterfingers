@@ -184,66 +184,6 @@ def tall_soap_bottle(r=.028, height=.175):
 
 
 @K.model
-def white_tiled_bar(size=(.68, 1.35), ground=-.76):
-    """Glossy white-tiled kitchen peninsula bar; z = 0 is the tile top surface."""
-    tile = K.material('oven_table_bar_tile', (.88, .88, .86), .18)
-    base = K.material('oven_table_bar_base', (.80, .80, .78), .45)
-    lx, ly = size[0] / 2., size[1] / 2.
-    return [
-        K.box('top', (-lx, -ly, -.035), (lx, ly, 0.), tile, .004, 2),
-        K.box('cabinet', (-lx + .03, -ly + .03, ground), (lx - .03, ly - .03, -.035), base),
-    ]
-
-
-@K.model
-def electric_kettle(r_bot=.078, r_top=.066, height=.215):
-    """Cordless black-and-glass electric kettle (drawn solid, dense rings every 5 mm on pushed body)."""
-    black = K.material('oven_table_kettle_black', (.06, .06, .065), .28)
-    glass = K.material('oven_table_kettle_glass', (.38, .40, .42), .14)
-    steel = K.material('oven_table_kettle_steel', (.70, .71, .72), .22, .85)
-    zs = list(np.linspace(.005, height - .015, 36))
-    def r_at(z):
-        t = z / height
-        return r_bot + (r_top - r_bot) * t
-    prof = [(0, 0), (r_bot - .004, 0)] + [(r_at(z), z) for z in zs] + [(r_top - .003, height), (0, height)]
-    body = K.revolve('kettle', prof, black, 72)
-    K.paint(body, glass, lambda c, n: .042 < c.z < height - .036)
-    K.paint(body, steel, lambda c, n: .028 < c.z <= .042)
-    # D-handle at +y (out of the way of -x push, matching video!)
-    path = K.smooth([
-        (0, r_top - .004, height - .025),
-        (0, r_top + .038, height - .030),
-        (0, r_bot + .042, height * .45),
-        (0, r_bot + .032, .055),
-        (0, r_bot - .004, .048),
-    ], 6)
-    sec = [(a * .009, b * .013) for a, b in K.circle(1., 14)]
-    kettle = K.join(body, K.sweep('handle', path, sec, black, (1, 0, 0)))
-    kettle.name = 'kettle'
-    return [kettle]
-
-
-@K.model
-def paper_towel_roll(r=.062, length=.275):
-    """White paper towel roll lying on its side along y (z=0 at bottom)."""
-    paper = K.material('oven_table_ptowel', (.90, .90, .88), .90)
-    core = K.material('oven_table_ptowel_core', (.48, .38, .28), .85)
-    ob = K.revolve('roll', [(0, .002), (.020, .002), (.020, 0), (r, 0), (r, length), (.020, length), (.020, length - .002), (0, length - .002)], paper, 36)
-    K.paint(ob, core, lambda c, n: np.hypot(c.x, c.y) < .024)
-    return [K.move(ob, (0, length / 2., r), (90, 0, 0))]
-
-
-@K.model
-def microwave_spice_jar(r=.023, height=.090):
-    """Small glass spice jar with dark lid."""
-    body_m = K.material('oven_table_spice_body', (.36, .34, .30), .30)
-    cap_m = K.material('oven_table_spice_cap', (.08, .08, .09), .40)
-    ob = K.revolve('jar', [(0, 0), (r, 0), (r, height - .018), (r * .82, height - .014), (r * .82, height), (0, height)], body_m, 28)
-    K.paint(ob, cap_m, lambda c, n: c.z > height - .016)
-    return [ob]
-
-
-@K.model
 def narrow_black_table(size=(.50, 1.05), ground=-.73):
     """Narrow matte-black kitchen table beside the gas stove; z = 0 is its top surface."""
     black = K.material('oven_table_btable', (.06, .06, .065), .55)

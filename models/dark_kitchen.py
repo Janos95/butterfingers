@@ -273,7 +273,6 @@ def fryer(half=.118, deep=.150, height=.31):
     return parts
 
 
-
 @K.model
 def salt_tub(r=.0425, height=.137):
     """Round cardboard tub of sea salt: dark blue, a light blue foot, white lid."""
@@ -284,21 +283,6 @@ def salt_tub(r=.0425, height=.137):
     K.paint(tub, light, lambda c, n: c.z < .0361)
     K.paint(tub, white, lambda c, n: c.z > height-.0088)
     return [tub]
-
-
-@K.model
-def clear_spray_bottle(half=.052, thick=.030, height=.262):
-    """Clear flat plastic bottle with a white trigger head and a white label; the trigger points to +x."""
-    clear, white, print_ = K.material('dark_kitchen_clear', (.66, .70, .70), .10), K.material('dark_kitchen_spray_white', (.92, .92, .91), .4), K.material('dark_kitchen_spray_label', (.86, .88, .88), .5)
-
-    def ring(z, a, b):
-        return [(x, y, z) for x, y in K.oval(0, 0, a, b, b, 3., 40)]
-    body = K.loft('spray', [ring(0, half*.94, thick*.92), ring(.004, half, thick), ring(.055, half, thick), ring(.110, half, thick), ring(.140, half*.90, thick*.92), ring(.165, half*.62, thick*.72), ring(.185, .0175, .0165), ring(.198, .0150, .0150)], clear)
-    K.paint(body, print_, lambda c, n: .012 < c.z < .110 and abs(n.y) > .6)
-    head = K.revolve('collar', [(0, .1985), (.0170, .1985), (.0172, .200), (.0165, .222), (0, .222)], white, 32)
-    top = K.box('head', (-.030, -.0105, .2222), (.046, .0105, height), white, .006, 3)
-    lever = K.sweep('trigger', K.smooth([(.026, 0, .2221), (.034, 0, .210), (.040, 0, .190), (.047, 0, .178)], 4), [(.0075*x, .0030*y) for x, y in K.circle(1., 10)], white, (0, 1, 0))
-    return [K.join(body, head), top, lever]
 
 
 def _flask(name, r, h, neck, shoulder, glass, cap, label=None, cap_h=.022, at=(0, 0)):
@@ -393,28 +377,6 @@ def steel_knob_lid(r=.1240, tall=.0490, cap=.0225, glass_top=.0180, n=48):
     lid = K.join(lid, head)
     lid.name = 'lid'
     return [lid]
-
-
-@K.model
-def tea_bottle(half=.0315, height=.212, cap=.0200):
-    """Square plastic bottle of iced tea, full, with a round neck, a black cap of 2*cap and a black label with a yellow stripe and a green leaf."""
-    tea, clear, black, label, yellow, green = K.material('dark_kitchen_tea', (.15, .050, .018), .10), K.material('dark_kitchen_tea_foam', (.62, .50, .40), .2), K.material('dark_kitchen_knob_black', (.045, .045, .052), .45), K.material('dark_kitchen_tea_label', (.030, .032, .030), .5), K.material('dark_kitchen_tea_yellow', (.80, .70, .25), .5), K.material('dark_kitchen_tea_green', (.10, .42, .22), .5)
-
-    def ring(z, a, p):
-        return [(x, y, z) for x, y in K.oval(0, 0, a, a, a, p, 48)]
-    z = height-.0215                                         # lower edge of the cap
-    body = K.loft('bottle', [ring(0, half*.90, 5.), ring(.004, half, 5.), ring(.020, half, 5.), ring(.055, half*.985, 5.), ring(.090, half*.985, 5.), ring(.122, half, 5.), ring(.132, half*.96, 4.), ring(.145, half*.74, 3.), ring(.160, .0175, 2.4), ring(.172, .0160, 2.), ring(z-.0003, .0160, 2.)], tea)
-    K.paint(body, clear, lambda c, n: c.z > .160)
-    K.paint(body, label, lambda c, n: .021 < c.z < .121)
-    top = K.revolve('cap', [(0, z), (cap-.0008, z), (cap, z+.0010), (cap, z+.0055), (cap, z+.0100), (cap, z+.0145), (cap, z+.0180), (cap-.0004, height-.0020), (cap-.0014, height-.0008), (cap-.0032, height), (.0090, height), (0, height)], black, 48)
-    parts = [K.join(body, top)]
-    for i in range(4):
-        b, t = half*.985, []
-        t.append(K.box(f'stripe_{i}', (-.022, -b-.0004, .108), (.022, -b+.0012, .118), yellow, .0002, 1))
-        t += [K.box(f'word_{i}_{k}', (-.016, -b-.0004, y), (.016, -b+.0012, y+.007), K.material('dark_kitchen_foil_white', (.88, .88, .86), .3), .0002, 1) for k, y in enumerate((.094, .083))]
-        t += [K.move(K.box(f'leaf_{i}_{k}', (-.005, -b-.0004, -.011), (.005, -b+.0012, .011), green, .0002, 1), (.009*k, 0, .060), rot=(0, 35*k, 0)) for k in (-1, 1)]
-        parts += [K.move(p, (0, 0, 0), rot=(0, 0, 90*i)) for p in t]
-    return parts
 
 
 @K.model

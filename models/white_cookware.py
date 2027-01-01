@@ -131,13 +131,6 @@ def blue_paper_cup(r=.0443, foot=.0300, height=.1090):
 
 
 @K.model
-def clear_tumbler(r=.0350, foot=.0260, height=.055):
-    """Small clear cup, drawn pale and solid."""
-    w = .0014
-    return [K.revolve('tumbler', [(0, .003), (foot-.004, .003), (foot-.003, 0), (foot-.001, 0), (foot, .001), (r, height-.0007), (r-.0007, height), (r-w, height-.0007), (foot-w, .0065), (foot-w-.002, .005), (0, .005)], K.material('tumbler_pale', (.80, .80, .76), .12), 48)]
-
-
-@K.model
 def round_red_spatula(r=.0075, flip=False, thin=None):
     """Spatula, 32 cm: round wooden handle of 15 mm from x = 0, a red silicone blade, its straight edge towards +y (flip: -y).
     thin: half the handle's thickness at its free end, if it tapers from r at the blade."""

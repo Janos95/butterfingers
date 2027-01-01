@@ -71,36 +71,6 @@ def painted_peg(r=.0130, height=.0640, rgb=(.80, .76, .03)):
     return [K.revolve('peg', [(0, 0), (r-.0006, 0)]+[(r, float(z)) for z in np.linspace(.0006, height-.0006, 14)]+[(r-.0006, height), (0, height)], m, 32)]
 
 
-def _letter(path, letter='B', ink=(38, 78, 56)):
-    from PIL import ImageFont
-    im = Image.open(_pine(K.TEX/'crate_pine.jpg')).convert('RGB').resize((512, 512))
-    d = ImageDraw.Draw(im)
-    d.rectangle([26, 26, 486, 486], outline=ink, width=34)
-    d.rectangle([84, 84, 428, 428], fill=tuple((2*c+190)//3 for c in ink))
-    try:
-        f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 320)
-    except OSError:
-        f = ImageFont.load_default(320)
-    d.text((256, 250), letter, fill=ink, anchor='mm', font=f)
-    im.save(path)
-    return path
-
-
-@K.model
-def pale_letter_cube(a=.0285, letter='B'):
-    """Toy cube of pale wood, a green letter on every side."""
-    m = K.material(f'crate_letter_{letter}', rough=.6, image=_letter(K.TEX/f'crate_letter_{letter}.png', letter))
-    c = _dense('letter_cube', (-a/2, -a/2, 0), (a/2, a/2, a), m)
-    uv = c.data.uv_layers.new(name='UVMap').data
-    for f in c.data.polygons:
-        k = max(range(3), key=lambda i: abs(f.normal[i]))
-        for li in f.loop_indices:
-            p = c.data.vertices[c.data.loops[li].vertex_index].co
-            u, v = [(p.y*np.sign(f.normal.x), p.z-a/2), (-p.x*np.sign(f.normal.y), p.z-a/2), (p.x, p.y*np.sign(f.normal.z))][k]
-            uv[li].uv = .5+u/a, .5+v/a
-    return [c]
-
-
 def _swirls(path, w=1400, h=560):
     """Print of the paper cup: brown swirls and dots, a green mug, a blue band at the foot."""
     r = np.random.default_rng(3)

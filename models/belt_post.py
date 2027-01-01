@@ -33,11 +33,3 @@ def belt_buckle():
     return [K.box('tongue', (-.0025, -.008, 0), (.0025, .008, .060), mat),
             K.box('neck', (.0025, -.0025, 0), (.010, .0025, .060), mat),
             K.box('grip', (.010, -.009, -.002), (.026, .009, .062), mat, .0015, 2)]
-
-
-@K.model
-def belt_bench():
-    from models.room import lamps
-    return [K.box('top', (-.5, -.8, -.05), (1.2, .8, 0), K.material('ivory', (.84, .81, .76))),
-            K.box('wall', (1.21, -2, -.8), (1.23, 2, 1.5), K.material('wall', (.87, .86, .85)))] + lamps(
-                [(-.23, -.2), (.50, .31), (1.06, -.18)], 1.7)

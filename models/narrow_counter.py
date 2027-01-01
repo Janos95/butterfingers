@@ -110,12 +110,6 @@ def _reamer():
     return K.move(ream, (0, 0, .0256), (0, 84, -35))
 
 
-@K.model
-def green_reamer():
-    """The green reamer alone, for a sim in which it may be pushed."""
-    return [_reamer()]
-
-
 def _first(out, m):
     """The top drawer, `out` metres open: a plywood box 256 mm wide and 108 mm deep inside, and what lay in it at 15h-00m."""
     front, steel, ply, black, white = (m[k] for k in ('front', 'steel', 'ply', 'black', 'white'))
@@ -211,12 +205,6 @@ def _jug(steel):
          K.sweep('jug_handle',
                  K.smooth([(-.0390, 0, .150), (-.062, 0, .152), (-.073, 0, .120), (-.062, 0, .060), (-.0410, 0, .045)], 5),
                  [(-.006, -.0015), (.006, -.0015), (.006, .0015), (-.006, .0015)], steel, (0, 1, 0))]
-
-
-@K.model
-def narrow_jug():
-    """The steel jug alone, 171 mm high, handle towards -x: for a sim in which it may be pushed."""
-    return _jug(_stuff()['steel'])
 
 
 @K.model
@@ -393,22 +381,6 @@ def narrow_room(light=5., side=True):
     parts += [K.box(f'lamp_{i}', (x-.14, y-.14, TOP-.02), (x+.14, y+.14, TOP-.0004), lamp, .01,
                     2) for i, (x, y) in enumerate(((.35, .20), (.35, 1.60), (1.1, -.40)))]
     return K.cut_up(parts)
-
-
-@K.model
-def pestle(crack=True):
-    """Wooden pestle, 295 mm long: a head of 39 mm, a neck of 28 mm, a thicker middle, a flared far end. It lies along +x, its axis at z = 0, the head's face at x = 0."""
-    wood, end = K.material('narrow_beech', rough=.6, image=_strips(K.TEX/'narrow_beech.jpg', [.80, .70, .54], [.71, .60, .43], 6, 1, 19, .9)), K.material('narrow_endgrain', (.50, .36, .18), .8)
-    prof = [(0, .0175), (.002, .0194), (.0205, .0194), (.024, .0180), (.0275, .0157), (.0310, .0142), (.036, .0140), (.060, .0140), (.085, .0147), (.115, .0156), (.15, .0161), (.19, .0160), (.22, .0153), (.243, .0146), (.255, .0147), (.272, .0162), (.285, .0178), (.2925, .0185), (.295, .0172)]
-    line = [(0., 0.)]
-    for (a, r), (b, s) in zip(prof[:-1], prof[1:]):
-        n = max(1, int(np.ceil((b-a)/.0045)))
-        line += [(r+(s-r)*k/n, a+(b-a)*k/n) for k in range(n)]
-    line += [(prof[-1][1], prof[-1][0]), (0., prof[-1][0])]
-    ob = K.revolve('pestle', line, wood, 40)
-    K.box_uv(ob, .35)
-    K.paint(ob, end, lambda c, n: abs(n.z) > .9)
-    return [K.move(ob, (0, 0, 0), (0, 90, 0))]
 
 
 HINGE, RISE = .2276, .2458                               # the white pail: the lid's pins over the counter, slope of its rim

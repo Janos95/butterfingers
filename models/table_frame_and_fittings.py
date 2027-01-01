@@ -189,59 +189,6 @@ def shelf_rail(x0=-.355, x1=.115, wall=.150, low=-.50):
     return cut_up(parts)
 
 
-# desk calendar with twin-loop wire: the origin of all its parts is on the table under its ridge, x along the wire, the front is -y
-PAGE, PITCH, LOOPS, PUNCH, EDGE = (.210, .148), .0254/3, 23, .004, .003      # a page; wire 3:1; pairs of wires; square holes; paper between hole and the page's upper edge
-LEAN, PANEL, WALL, RING, THIN, TWIN = 13.5, .167, .002, .0068, .00045, .0012  # degrees of each board from upright, its length, its thickness; loop's radius to the wire's middle, wire's radius, half the way between the two wires of a pair
-HIGH = PANEL*cos(radians(LEAN))
-RINGS = (0., HIGH+.0017)                                 # middle of the loops, y and z
-PILE = .0010                                             # the pages behind the free ones, five of .2 mm
-
-
-@model
-def calendar_stand():
-    """The calendar without its three free pages: red card stand, wire, the block of the pages below in front, the pages already turned behind."""
-    red, wire, paper = K.material('fittings_card', (.62, .02, .05), .55), K.material('fittings_wire', (.80, .80, .82), .3, .8), K.material('fittings_page', (.84, .85, .83), .6)
-    s, k, x = sin(radians(LEAN)), cos(radians(LEAN)), .1065
-    def slab(name, off, thick, u0, u1, wide, mat, side):        # off: its inner side, from the outer side of the board
-        q = [(-WALL/k-o*k-u*s, HIGH+o*s-u*k) for o, u in ((off, u0), (off, u1), (off+thick, u1), (off+thick, u0))]
-        return K.extrude(name, [(y*side, z) for y, z in q][::-side], -wide, wide, mat, axes='yzx')
-    parts = [slab('front', -WALL, WALL, 0, PANEL-.0032, x, red, 1), slab('back', -WALL, WALL, 0, PANEL-.0032, x, red, -1)]
-    half = WALL/k+PANEL*s
-    parts.append(K.box('foot', (-x, -half, 0), (x, half, WALL), red))
-    low = EDGE+PAGE[1]
-    parts += [slab('pile', .0001, PILE-.0002, .0015, low-.0005, PAGE[0]/2, paper, 1), slab('turned', .0001, .0012, .0015, low-.0005, PAGE[0]/2, paper, -1)]
-    for i in range(LOOPS):
-        for j in (-1, 1):
-            c = (i-(LOOPS-1)/2)*PITCH+j*TWIN
-            prof = [(RING+THIN*cos(2*pi*(m+.5)/6), THIN*sin(2*pi*(m+.5)/6)) for m in range(6)]
-            t = K.revolve(f'loop_{i}_{j}', prof, wire, 28)
-            parts.append(K.move(t, (c, *RINGS), (0, 90, 0)))
-    return parts
-
-
-@model
-def small_carton(size=(.10, .07, .03), rgb=(.1, .2, .5), top=(.8, .5, .4)):
-    """A small closed carton, a second colour on its upper side. Origin in the middle of its bottom."""
-    x, y, z = size
-    b = K.box('carton', (-x/2, -y/2, 0), (x/2, y/2, z), K.material('fittings_carton_'+'_'.join(f'{100*c:.0f}' for c in rgb), rgb, .5), .0008, 1)
-    K.paint(b, K.material('fittings_carton_top_'+'_'.join(f'{100*c:.0f}' for c in top), top, .5), lambda c, n: n.z > .9)
-    return [b]
-
-
-@model
-def pink_cloth_table(x=.75, y=.40, high=.74):
-    """Table with a pink cloth lying on it. Origin in the middle of its top."""
-    pink = K.material('fittings_pink', (.72, .52, .53), .95)
-    from models.lab_tableware import cut_up
-    return cut_up([K.box('top', (-x, -y, -.03), (x, y, 0), pink, .004, 2), K.box('front', (-x, -y, -.32), (x, -y+.004, -.0305), pink), K.box('legs', (-x+.05, -y+.05, -high+.001), (x-.05, y-.05, -.0305), K.material('fittings_under', (.10, .10, .11), .7))])
-
-
-@model
-def yellow_ball(r=.0335):
-    """Tennis ball. Origin at its lowest point."""
-    return [K.revolve('ball', [(0, 0), *[(r*sin(pi*i/24), r-r*cos(pi*i/24)) for i in range(1, 24)], (0, 2*r)], K.material('fittings_ball', (.62, .80, .06), .95), 40)]
-
-
 # bicycle hub with nine splines (Shimano HG) and its small sprocket. Built with the axle along z, out of the wheel; z = 0 is the front of the spacer on which the sprocket comes to lie. The wide groove points along +x.
 RIDGE, ROOT, SLIM, BROAD, BODY, PLAY = .0173, .0155, 8., 13., .0110, .00015     # radii of ridges and grooves; half widths of the eight equal grooves and of the wide one (degrees); how far the body sticks out; room on every side
 SPROCKET, TEETH13 = .0018, .0282                         # thickness; radius over the teeth

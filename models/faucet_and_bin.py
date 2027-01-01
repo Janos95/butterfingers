@@ -332,22 +332,6 @@ def faucet_sink_room(floor=-.90):
 
 
 @K.model
-def metal_spoon(length=.180, handle_w=.0080, handle_h=.0120, bowl_l=.052, bowl_w=.034, bowl_h=.014):
-    """Sturdy stainless kitchen spoon resting flat on z = 0, centered at handle grip point (0, 0), bowl along +x.
-    Handle has dense vertices every 4 mm so narrow 8 mm grips hold cleanly without jaw sinking."""
-    steel = K.material('faucet_sp_steel', (.72, .73, .75), .18, .92)
-    h_len = length - bowl_l
-    # Handle centered near x = 0: from x = -0.065 to x = +0.063
-    handle = _fine_box('sp_handle', (-h_len * .52, -handle_w / 2, 0.), (h_len * .48, handle_w / 2, handle_h), steel, step=.004)
-    # Tapered neck + shallow oval spoon bowl at +x end
-    bx0 = h_len * .48
-    bowl = K.box('sp_bowl', (bx0 - .002, -bowl_w / 2, 0.), (bx0 + bowl_l, bowl_w / 2, bowl_h), steel, .004, 2)
-    s = K.join(handle, bowl)
-    s.name = 'spoon'
-    return [s]
-
-
-@K.model
 def black_ladle(cup_l=.042, cup_w=.0226, cup_h=.036, handle_l=.052, handle_w=.013, handle_h=.008):
     """Small matte black plastic coffee scoop/ladle resting flat on z = 0 (Rank 2147).
     Origin centered on the grasped scoop cup (0, 0, 0); slender handle extends along +x.

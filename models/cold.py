@@ -360,16 +360,6 @@ def display_fridge(angle=115., shelves=(.843, .68, .562, .30), width=.39, depth=
 
 # ---- food and dishes
 
-@K.model
-def flat_rim_plate(r=.070, height=.017):
-    """Small white dish as thick as a mug's wall: a flat bowl with a sloping side and a narrow, nearly level rim. Its outer profile was read off its outline in the video."""
-    glaze = K.material('dish_white', (.94, .955, .95), .14)
-    e, h = r-.070, height
-    top = [(0, .0042), (e+.034, .0042), (e+.0385, .0050), (e+.044, .0076), (e+.050, .0114), (e+.0545, h-.0025), (e+.058, h-.0013), (e+.063, h-.0008), (r-.0020, h-.0002), (r-.0006, h-.0005)]
-    low = [(r, h-.0020), (r-.0004, h-.0042), (r-.0020, h-.0053), (e+.063, h-.0058), (e+.0595, h-.0067), (e+.055, h-.0088), (e+.050, h-.0114), (e+.0445, h-.0143), (e+.0415, h-.0158),
-           (e+.0395, .0004), (e+.0380, 0), (e+.0362, .0004), (e+.0345, .0016), (0, .0016)]
-    return [K.revolve('dish', K.smooth(top, 3)[:-1]+K.smooth(low, 3), glaze, 96)]
-
 
 @K.model
 def shallow_plate(r=.068, height=.015):
@@ -626,19 +616,3 @@ def white_room(x0=-3.0, x1=2.7, depth=4.2, h=2.2, floor=None, ledge=.53, pier=No
     for i, (y, z, r) in enumerate(((-.12, h-.20, .035), (-.22, h-.16, .022), (-.55, h-.14, .028))):
         parts.append(K.move(K.revolve(f'pipe_{i}', [(0, x0+.001), (r, x0+.001), (r, x1-.001), (0, x1-.001)], paint, 20), (0, y, z), (0, 90, 0)))
     return parts+[ceiling(x0, x1, -depth, back-.2, h)]+lamps([(x, y) for x in (x0+1.1, (x0+x1)/2, x1-1.0) for y in (-1.1, -2.9)], h-.05)
-
-
-@K.model
-def whiteboard(width=1.37, height=.88, base=.82):
-    """Black-framed whiteboard on two posts with feet. Stands on z = 0 and faces -y."""
-    black, face = K.material('board_black', (.04, .04, .045), .35), K.material('board_white', (.90, .92, .93), .12)
-    w, parts = width/2, []
-    parts.append(K.box('board', (-w+.012, -.006, base+.012), (w-.012, .010, base+height-.012), face))
-    frame = K.box('frame', (-w, -.011, base), (w, .012, base+height), black, .003, 2)
-    K.cut(frame, K.box('open', (-w+.0125, -.05, base+.0125), (w-.0125, .05, base+height-.0125), black))
-    parts.append(frame)
-    for i, s in enumerate((-1, 1)):
-        parts += [K.box(f'post_{i}', (s*(w+.0165)-.014, -.012, .04), (s*(w+.0165)+.014, .012, base+height), black, .003, 2),
-                  K.box(f'foot_{i}', (s*(w+.0165)-.018, -.30, .0), (s*(w+.0165)+.018, .30, .0395), black, .006, 2)]
-    parts.append(K.box('wiper', (w-.32, -.036, base+height-.24), (w-.20, -.0065, base+height-.195), black, .008, 3))
-    return parts

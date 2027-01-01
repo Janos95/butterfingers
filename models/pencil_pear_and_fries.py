@@ -3,7 +3,7 @@ from math import cos, pi, radians, sin
 
 import numpy as np
 
-from models import kit as K, textures as T
+from models import kit as K
 
 
 @K.model
@@ -19,38 +19,6 @@ def yellow_hex_pencil(length=.183, r=.0039):
     for m, lo, hi in ((pink, -a-1, -a+.0062), (green, -a+.0062, -a+.0182), (wood, a-.024, a-.006), (lead, a-.006, a+1)):
         K.paint(ob, m, lambda c, n, lo=lo, hi=hi: lo < c.x < hi)
     return [K.move(ob, (0, 0, r*cos(pi/6)))]
-
-
-def _wicker(path, light=(214, 190, 142), dark=(120, 92, 52)):
-    """Pale basket work: strands along u that go over and under the uprights."""
-    from PIL import Image
-    n = 768
-    v, u = np.mgrid[:n, :n]/n
-    row, col = np.floor(v*24), np.floor(u*16)
-    h = np.sin(pi*((v*24) % 1))*(.45+.55*np.abs(np.sin(pi*(u*16+row)/2)))
-    s = np.where(((row+col) % 2) == 0, 1., .90)*(.35+.65*h)*(.92+.08*T._noise(n, n, (60, 60), 5))
-    Image.fromarray((np.array(dark)+(np.array(light)-np.array(dark))*np.clip(s*1.25, 0, 1)[..., None]).astype(np.uint8)).save(path)
-    return path
-
-
-PEAR = [(-.0245, .0060), (-.0232, .0125), (-.0190, .0215), (-.0145, .0275), (-.0095, .0315), (-.0045, .0329), (0, .0332),
-        (.0045, .0325), (.0090, .0307), (.0135, .0279), (.0180, .0248), (.0225, .0219), (.0275, .0190), (.0330, .0166),
-        (.0385, .0146), (.0440, .0130), (.0500, .0104),
-        (.0540, .0070), (.0555, .0025)]                    # distance from the widest place towards the stem, radius
-
-
-@K.model
-def pear(up=51., flat=.0020):
-    """Yellow-brown pear with its stem, leaning as it stood: its axis rises `up` degrees towards +x. The widest place is over the origin; z = 0 is the underside, worn flat by `flat`, so that it stands. Points every 5 mm."""
-    skin, stem = K.material('pear', (.62, .37, .11), .5), K.material('toy_table_stem', (.12, .075, .04), .8)
-    a = radians(up)
-    ax, side = np.array([cos(a), 0, sin(a)]), np.array([-sin(a), 0, cos(a)])
-    ring = lambda s, r, n: [tuple(s*ax+r*(cos(2*pi*k/n)*np.array([0, 1, 0])+sin(2*pi*k/n)*side)) for k in range(n)]
-    ob = K.loft('pear', [ring(s, r, 40) for s, r in PEAR], skin)
-    low = min(v.co.z for v in ob.data.vertices)+flat
-    for v in ob.data.vertices:
-        v.co.z = max(v.co.z, low)
-    return [K.move(K.join(ob, K.loft('stem', [ring(s, r, 8) for s, r in ((.0535, .0020), (.062, .0016), (.0710, .0022))], stem)), (0, 0, -low))]
 
 
 def _fry(name, mat, length=.057, a=.0056):

@@ -206,21 +206,6 @@ def kaist_desk(ground=-.735, h=1.95):
 
 
 @model
-def stack_bin(foot=(.115, .150), rim=(.158, .205), lower=.160, upper=.212, rgb=(.008, .008, .010)):
-    """Two equal waste bins, one standing in the other, on z = 0: the lower one's rim at `lower`, the upper one's at `upper`, open at the top."""
-    m = K.material('vial_bin_%02x%02x%02x' % tuple(int(c*255) for c in rgb), rgb, .42)
-    lift, q = upper-lower, .030
-
-    def ring(z, h, out=0.):                              # the wall at height h of its own bin, drawn at height z
-        x, y = (foot[i]+(rim[i]-foot[i])*h/lower+2*out for i in (0, 1))
-        return [(a, b, z) for a, b in K.rounded_rect((-x/2, -y/2), (x/2, y/2), q, 6)]
-    tub = K.loft('bins', [ring(0, 0, -.004), ring(.004, .004), ring(lower-.018, lower-.018), ring(lower-.017, lower-.017, .003), ring(lower-.001, lower-.001, .004), ring(lower, lower, .0030), ring(lower+.0005, lower-lift+.0005, .0005),
-                          ring(upper-.018, lower-.018), ring(upper-.017, lower-.017, .003), ring(upper-.001, lower-.001, .004), ring(upper, lower, .0030)], m)
-    K.cut(tub, K.loft('hollow', [ring(lift+.006, .006, -.003), ring(upper, lower, -.0010), ring(upper+.004, lower, -.0010)], m))
-    return [tub]
-
-
-@model
 def flat_soap_bottle(w=.081, d=.043, shoulder=.108, top=.1750):
     """Flat hand soap bottle, milky white, with a white pump: its width along x, the nozzle towards -x, a blue-green oval label on the -y side, standing on z = 0. The pump does not move. Mesh points every 3 mm where the jaws hold collar and head (30 mm)."""
     milk, label = K.material('vial_soap_milk', (.80, .83, .82), .20), K.material('vial_soap_label', (.05, .33, .36), .45)

@@ -37,22 +37,6 @@ def power_strip(outlets=3, step=.053, height=.036):
 
 
 @K.model
-def charger(size=(.0178, .026, .032)):
-    """Phone charger, blades down, the cable leaves at the top. The origin is the middle of its lower face."""
-    white = K.material('charger_white', (.95, .95, .93), .22)
-    metal = K.material('blade', (.80, .72, .50), .25, .9)
-    x, y, z = size
-    body = K.extrude('charger', K.rounded_rect((-x/2, -y/2), (x/2, y/2), .004, 6), 0, z, white, .0022, 3)
-    boot = K.revolve('boot', [(0, 0), (.0046, 0), (.0046, .003), (.0034, .0045), (.0036, .0065), (.0029, .008),
-                              (.0031, .0100), (.0025, .0115), (.0025, .013), (0, .013)], white, 24)
-    K.join(body, K.move(boot, (0, 0, z-.0005)))
-    parts = [body]
-    for s in (-1, 1):
-        parts.append(K.box(f'blade_{s}', (-.0032, s*PITCH-.00075, -.016), (.0032, s*PITCH+.00075, .0005), metal, .0004, 2))
-    return parts
-
-
-@K.model
 def mains_plug():
     """Rubber plug at the end of a cord, blades down, the cord leaves at the top. The origin is the middle of its lower face."""
     black, metal = K.material('plug_black', (.05, .05, .055), .45), K.material('blade', (.80, .72, .50), .25, .9)

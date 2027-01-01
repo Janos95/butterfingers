@@ -1,5 +1,4 @@
 """(pegs, hooks, tools): PennPAL's play kitchen things, and props from related recordings."""
-from math import cos, pi, sin
 
 import numpy as np
 
@@ -340,54 +339,9 @@ def play_sink_things(sill=.3370):
 
 
 @K.model
-def tall_kettle(low=.0760, top=.0595, height=.2060, reach=.142):
-    """Tall electric kettle of brushed steel: a leaning body on a black foot, a flat lid with a dark knob, a big black handle towards +x with a water window under it. Standing on z = 0."""
-    steel, dark, black = K.material('play_kitchen_kettle_steel', (.60, .60, .60), .26, .9), K.material('play_kitchen_kettle_foot', (.03, .03, .035), .5), K.material('play_kitchen_kettle_black', (.025, .025, .028), .32)
-    f = lambda z: low+(top-low)*(z-.010)/(height-.010)
-    z = np.linspace(.0110, height-.0015, 36)
-    body = K.revolve('kettle', [(0, 0), (low-.0040, 0), (low+.0012, .0012), (low+.0012, .0085), (low, .0095)]+[(f(q), q) for q in z]+[(top-.0015, height), (top-.004, height+.0010), (.024, height+.0120), (0, height+.0125)], steel, 72)
-    K.paint(body, dark, lambda c, n: c.z < .0092 or (c.x**2+c.y**2 < .022**2 and c.z > height))
-    line = K.smooth([(f(height-.022)-.004, 0, height-.022), (f(height-.022)+.030, 0, height-.026), (reach-.026, 0, height-.055), (reach-.010, 0, height-.100), (reach-.026, 0, .058), (f(.030)+.012, 0, .026), (f(.024)-.004, 0, .022)], 5)
-    ring = [(.0125*abs(cos(a))**.7*(1 if cos(a) > 0 else -1), .0085*abs(sin(a))**.7*(1 if sin(a) > 0 else -1)) for a in (2*pi*k/20 for k in range(20))]
-    handle = K.sweep('handle', line, ring, black, up=(0, 1, 0))
-    spout = K.loft('spout', [[(f(q)-.004+d, s*w, q) for d, s in ((0, -1), (r, -.25), (r, .25), (0, 1))] for q, r, w in ((height-.034, .002, .010), (height-.012, .014, .018), (height-.001, .020, .020))], steel)
-    K.join(body, handle)
-    K.join(body, K.move(spout, rot=(0, 0, 180)))
-    return [body]
-
-
-@K.model
 def bean_bowl(rgb=(.85, .36, .0), level=.0100, r=.0570, h=.0440, low=.0395):
     """The child's bowl of checkerboard_lab.py with a thin layer of lentils and coffee beans on its floor, of one piece."""
     food = K.material('checkerboard_beans', rough=.6, image=_beans(K.TEX/'checkerboard_beans.jpg'))
     beans = K.revolve('beans', [(0, .0078), (low-.0030, .0078), (low-.0022, level-.0008), (low-.0030, level), (0, level)], food, 48)
     K.fit_uv(beans, (-.055, -.055), (.055, .055))
     return [kalas_bowl(rgb, r, h, low)[0], beans]
-
-
-@K.model
-def lab_things():
-    """What else stands on the workshop table with the kettle and is not moved, in the arm's frame with z = 0 on the table: two paper cups, the stacked bowls, a jar, a plush pumpkin on a red plate, a purple bottle, a beige cup, a coffee filter box, a bag of toy bricks, speakers, a red marker."""
-    m = lambda name, rgb, rough=.5, metal=0.: K.material('play_kitchen_l_'+name, rgb, rough, metal)
-    white, purple, black, beige, clear = m('white', (.90, .90, .88)), m('soap', (.10, .03, .22), .15), m('black', (.02, .02, .022), .4), m('beige', (.66, .62, .55)), m('clear', (.74, .72, .78), .15)
-    cup = lambda name, x, y, r=.0405, foot=.0280, h=.0970, mat=white: K.move(K.revolve(name, [(0, .003), (foot-.003, .003), (foot-.002, 0), (foot, 0), (r-.0012, h-.003), (r, h-.0015), (r-.0004, h), (r-.0022, h-.0005), (foot-.0015, .0055), (0, .0055)], mat, 48), (x, y, .0001))
-    dish = lambda name, z, rgb: K.move(K.revolve(name, [(0, .001), (.036, .001), (.037, 0), (.041, 0), (.0578, .0425), (.0575, .0432), (.0565, .0428), (.0400, .006), (0, .006)], m(name, rgb, .25), 64), (.5772, -.0399, z))
-    parts = [cup('cup_a', .3710, -.0472), cup('cup_b', .3702, -.1242), dish('green_bowl', .0001, (.13, .33, .09)), dish('plum_bowl', .0105, (.30, .06, .20)), cup('jar', .4616, -.1139, .0406, .0380, .0650), cup('beige', .605, -.262, .0460, .0330, .1200, beige),
-             K.move(K.revolve('soil', [(0, .030), (.0355, .030), (.0358, .044), (0, .046)], m('soil', (.05, .035, .025), .95), 40), (.4616, -.1139, .005))]
-    red = K.revolve('red_plate', [(0, 0), (.080, 0), (.084, .003), (.120, .013), (.1205, .016), (.112, .016), (.080, .006), (0, .006)], m('red', (.50, .018, .014), .25), 72)
-    orange = m('plush', (.78, .34, .0), .95)
-    parts += [K.move(red, (.7300, -.0350, .0001)), K.move(K.revolve('pumpkin', [(.068*max(np.cos(a), 0)**.75, .052+.0455*np.sin(a)) for a in np.linspace(-pi/2, pi/2, 21)], orange, 56), (.7300, -.0350, 0))]
-    parts += [K.move(K.revolve('soap', [(0, 0), (.0250, 0), (.0270, .002), (.0270, .1080), (0, .1080)], purple, 40), (.4387, -.1969, .0001)), K.move(K.revolve('soap_top', [(0, .1082), (.0270, .1082), (.0265, .116), (.014, .132), (.013, .150), (.0045, .151), (.0045, .170), (0, .170)], clear, 32), (.4387, -.1969, .0001)),
-              K.move(K.box('nose', (-.034, -.005, .1605), (.006, .005, .1695), white, .002, 1), (.4387, -.1969, .0101))]
-    box = K.box('filter_box', (0, 0, 0), (.112, .113, .160), m('carton', (.86, .85, .80), .7), .002, 1)
-    K.paint(box, m('carton_top', (.55, .60, .36), .7), lambda c, n: c.z > .156 or n.z > .5)
-    parts.append(K.move(box, (.5663, .3649, .0001), (0, 0, -23)))
-    toys = K.loft('toys', [[(x*a+.0, y*b, q) for x, y in K.rounded_rect((-1, -1), (1, 1), .45, 6)] for q, a, b in ((0, .110, .125), (.012, .120, .135), (.030, .118, .133), (.20, .090, .125), (.245, .050, .120), (.255, .045, .118))], m('toy_red', (.62, .08, .05), .3))
-    K.paint(toys, m('toy_orange', (.80, .30, .02), .3), lambda c, n: c.z < .03)
-    K.paint(toys, m('toy_green', (.10, .50, .14), .3), lambda c, n: c.z > .20)
-    K.paint(toys, m('toy_blue', (.05, .22, .62), .3), lambda c, n: .03 < c.z < .20 and int(np.floor(c.x/.04)+np.floor(c.y/.045)+np.floor(c.z/.045)) % 3 == 0)
-    K.paint(toys, m('toy_yellow', (.80, .62, .08), .3), lambda c, n: .03 < c.z < .20 and int(np.floor(c.x/.04)+np.floor(c.y/.045)+np.floor(c.z/.045)) % 3 == 1)
-    parts.append(K.move(toys, (.8000, .6200, .0001), (0, 0, 8)))
-    for i, (x, y) in enumerate(((.4180, -.3700), (.5100, -.3300))):
-        parts.append(K.move(K.box(f'speaker_{i}', (-.022, -.045, 0), (.022, .045, .180), black, .008, 2), (x, y, .0001), (0, 0, -24)))
-    return parts+[K.move(K.sweep('marker', [(0, 0, .0085), (.135, 0, .0085)], K.circle(.0083, 16), m('marker', (.70, .05, .04), .3), (0, 0, 1)), (.5072, .5661, .0001), (0, 0, -31))]

@@ -145,13 +145,6 @@ def breakfast_oven(rack='fixed', rack_q0=.0, door_limit=1.60, door_fixed=False):
 
 
 @K.model
-def chrome_oven_rack():
-    """Loose removable chrome wire rack for the breakfast toaster oven (0.156 x 0.204 m, z=0 is bottom of wire)."""
-    steel = _steel()
-    return [_wire_parts('oven_rack', -.078, .078, -.102, .102, .0022, steel, r_outer=.0022, r_inner=.0014)]
-
-
-@K.model
 def breakfast_table(depth=.82, y0=-1.10, y1=1.10, ground=-.72, h=1.80):
     """White PennPAL lab table (top z = 0, near edge at x = 0, extending to +depth) with grey pleated curtain and lab room."""
     white = K.material('breakfast_table_white', (.89, .89, .86), .35)

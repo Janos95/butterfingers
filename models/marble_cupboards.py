@@ -124,52 +124,6 @@ def lab_counter(width=.325, right=.325, rod=.0071, stand=.0300, ground=-.705, h=
 
 
 @K.model
-def marble_oven(tilt=8.2, rows=(.118, .179)):
-    """Black+Decker toaster oven on a slotted wooden crate. The front faces -x and leans back; glass door hinged at its lower edge, a grey bar handle hangs before its upper edge, two dials on the right.
-    As black_oven, but its door is shut for good and both knobs turn: joints `knob_low` and `knob_top`, 0 with the bar level, turning to the left (seen from before the oven) counts up, with a stop
-    3 degrees past level (12h-04m-34s turned one against it: it sprang back). Knobs measured anew in 11h-35m-45s: 61 mm apart, disc 40 mm, bar 10 mm thick, standing about 29 mm out.
-    Origin on the table under the lower front edge, y to the left when seen from the arm (-y is the dials' side)."""
-    grey, dark = K.material('office_oven_oven_grey', (.47, .49, .51), .32, .55), K.material('office_oven_oven_dark', (.10, .105, .11), .45)
-    inside, steel = K.material('office_oven_oven_inside', (.36, .38, .40), .35, .6), K.material('office_oven_oven_steel', (.66, .68, .70), .25, .85)
-    wood, slot = K.material('office_oven_crate', (.83, .67, .44), .5), K.material('office_oven_slot', (.16, .11, .07), .8)
-    glass = K.material('office_oven_oven_glass', (.20, .215, .225), .10)
-    t = radians(tilt)
-    x = lambda z: (z-.072)*np.tan(t)                      # the leaning front
-    side = [(.012, .072), (.200, .072), (.222, .100), (.222, .238), (.212, .252), (x(.252)+.010, .252), (x(.242), .242), (x(.080), .080)]
-    shell = K.extrude('shell', side, -.181, .199, grey, .004, 2, axes='xzy')
-    K.cut(shell, K.box('cavity', (-.05, -.100, .100), (.200, .168, .232), inside))
-    parts = [shell, K.box('crate', (.004, -.143, .0), (.205, .148, .0695), wood, .002, 1)]
-    for i, (z, a, b) in enumerate(((.044, -.100, .110), (.020, -.100, .110))):
-        parts.append(K.box(f'slot_{i}', (.0030, a, z), (.0039, b, z+.008), slot))
-    parts += [K.box(f'rack_{i}', (.022+.021*i, -.0995, .140), (.024+.021*i, .1675, .142), steel) for i in range(9)]
-    out = np.array([-cos(t), sin(t)])                    # away from the front, (x, z)
-    knobs, joints = [], {}
-    chrome, grip = K.material('marble_cupboards_chrome', (.80, .81, .82), .16, .95), K.material('marble_cupboards_knob', (.30, .31, .32), .4, .2)
-    for name, z in zip(('knob_low', 'knob_top'), rows):
-        parts.append(K.move(K.revolve(f'ring_{name}', [(.0212, .0004), (.0222, .0004), (.0222, .0009), (.0212, .0009)], dark, 40), (x(z), -.143, z), (0, -90+tilt, 0)))
-        d = K.revolve(name, [(0, .0008), (.0200, .0008), (.0200, .0085), (.0200, .0142), (.0192, .0150), (0, .0153)], grip, 40)
-        K.join(d, K.dense(K.box('bar', (-.0050, -.0190, .0100), (.0050, .0190, .0290), chrome, .0015, 1), .0045))
-        d.name = name
-        K.move(d, rot=(0, -90+tilt, 0))
-        knobs.append(d)
-        joints[name] = K.hinged(d, (x(z), -.143, z), (-4.9, .052), 0., (-cos(t), 0., sin(t)))
-    parts.append(K.move(K.box('lamp_field', (-.006, -.010, .0005), (.006, .010, .0015), K.material('office_oven_red', (.25, .03, .04), .3)), (x(.226), -.143, .226), (0, -90+tilt, 0)))
-    # the door, modelled upright around its hinge: z up along it, -x outwards
-    y0, y1, top = -.105, .1735, .171
-    door = K.box('door', (-.0060, y0, .010), (-.0025, y1, top), glass, .0008, 1)
-    K.join(door, K.box('sill', (-.0100, y0, .004), (-.0020, y1, .019), grey, .002, 2))
-    a, b, z0, z1 = -.030, .112, .1610, .1760
-    K.join(door, K.dense(K.box('plate', (-.0085, a, .1550), (-.0055, b, .1715), grey, .0008, 1)))
-    bar = K.dense(K.box('bar', (-.0465, a, z0), (-.0370, b, z1), grey, .0025, 2))
-    for y in (a+.0065, b-.0065):
-        K.join(bar, K.extrude('arm', [(-.0420, z0+.0006), (-.0070, .1575), (-.0070, .1705), (-.0420, z1-.0006)], y-.0065, y+.0065, grey, .001, 1, axes='xzy'))
-    K.join(door, bar)
-    K.move(door, rot=(0, tilt, 0))
-    K.move(door, (.0025, 0, .0820))
-    return parts+[door]+knobs, joints
-
-
-@K.model
 def black_stove_kitchen(ground=-.92, h=1.50, knobs=(-.1315, -.2095), foot=.050):
     """Black slide-in stove with coil burners between granite counters, with its kitchen; everything but two knobs is fixed. Origin: the arm's base; x goes to the wall, y to the left along it.
     The control panel at the front rises 30 degrees towards the wall: its edges, icons and lamp come from three frames of the moving wrist camera (1 to 3 mm). Joints `knob_left` and `knob_second`
@@ -337,20 +291,6 @@ def black_stove_kitchen(ground=-.92, h=1.50, knobs=(-.1315, -.2095), foot=.050):
 
 
 @K.model
-def tan_flask(r=.0440, height=.272, cap=.0211):
-    """Tan steel bottle, as yeti, whose small cap turns on the lid: joint `cap`, 0 as found, turning to the left (seen from above) counts up; stops at 150 degrees both ways. Carrying loop at +x."""
-    tan, lid = K.material('yeti_tan', (.80, .65, .45), .55), K.material('yeti_cap', (.82, .67, .47), .4)
-    b = K.revolve('flask', [(0, .0002), (r-.003, .0002), (r, .003), (r, .036), (r-.0006, .0366), (r-.0006, .0374), (r, .038), (r, .178), (r-.004, .190), (.034, .198), (.032, .200), (.0355, .202), (.0355, .232), (.0335, .2345), (.0215, .2360),
-                            (.0195, .2375), (0, .2375)], tan, 56)
-    K.paint(b, lid, lambda c, n: c.z > .200)
-    K.join(b, K.sweep('loop', K.smooth([(.0345, -.013, .214), (.050, -.013, .205), (.056, -.010, .186), (.056, .010, .186), (.050, .013, .205), (.0345, .013, .214)], 4), [(.0022*p, .0040*q) for p, q in K.circle(1., 10)], lid, up=(1, 0, 0)))
-    c = K.dense(K.revolve('cap', [(0, .0003), (cap-.0014, .0003), (cap, .0018), (cap, .0290), (cap-.0022, .0338), (0, .0342)], lid, 48), .0045)
-    K.join(c, K.box('mark', (.0060, -.0012, .0342), (.0150, .0012, .0345), K.material('yeti_mark', (.50, .36, .20), .6)))
-    c.name = 'cap'
-    return [b, c], {'cap': K.hinged(c, (0, 0, .2378), (-2.62, 2.62))}
-
-
-@K.model
 def marble_cupboards():
     """marble_counter whose two right wall cupboards open, each about its outer edge: joints `door_right` (the first from the right, hinge at its right) and `door_left` (the second, hinge at its left), from shut (0)
     outwards, as far as 105 degrees (cup hinges). Behind them a carcass with a wall between, a shelf and little in it (a guess). Of the painted flower only the petals that lie on one door are there."""
@@ -396,15 +336,3 @@ def marble_cupboards():
         joints[name] = K.hinged(d, (xf, hinge_y, 0), (0., 1.83), 0., (0., 0., float(side)))
         doors.append(d)
     return keep+doors, joints
-
-
-@K.model
-def marble_lever_tap(shut=44.9, stop=45.9, least=18., light_lever=False):
-    """white_lever_tap whose lever starts shut (degrees from upright towards the spout) and has its other end stop at `least`: with the water fully on it was seen at 19 to 23 degrees."""
-    from models.white_kitchen import white_lever_tap
-    parts, joints = white_lever_tap(shut, stop)
-    if light_lever:
-        lever = next(part for part in parts if part.name == 'lever')
-        lever.data.materials[0] = K.material('marble_cupboards_lever_satin', (.87, .85, .80), .46, .16)
-    joints['lever'] = {**joints['lever'], 'limits': [radians(least), radians(stop)]}
-    return parts, joints

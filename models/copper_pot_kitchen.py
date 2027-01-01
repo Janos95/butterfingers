@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from models import kit as K
-from models.birch_table_objects import _black_toaster, _oak_dark, _steel_toaster
+from models.birch_table_objects import _black_toaster, _oak_dark
 from models.room import lamps
 
 BURNERS = dict(front_left=(.1695, .2155, .0940, -.0094), front_right=(.143, -.231, .0733, -.0130),

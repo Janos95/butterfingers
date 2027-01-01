@@ -194,53 +194,6 @@ def clock_second_hand():
     return _hand('second', r, .0025, .0044, [(-.036, -.0018), (-.002, -.0015), (.002, -.0012), (.084, -.0004), (.084, .0004), (.002, .0012), (-.002, .0015), (-.036, .0018)], .0024, pads=(0,), deep=.0031, wide=.0004)
 
 
-# --- throttle of a dirt bike: archive.org youtube-Bm8P_ZxscXU, 266 to 346 s (CC BY 3.0). Bar 22.2 mm (standard), .24 mm a picture point: cam 7.7 thick, 51 across, elbow tube 17, its housing 26 along the bar, cable end 5 x 6 sticking out some 14 to 20 mm.
-THROTTLE = dict(bar=.0111, cam=.0275, pitch=.0245, thick=.00385, slit=.0011, notch=.0029, out=.0140, back=-.0360)
-
-
-@K.model
-def throttle_bar():
-    """TEST STAND: a piece of handlebar on two posts, along y, origin in its axis at the cam. Table 140 mm below."""
-    m, w = K.material('crank_alu', (.70, .71, .72), .35, .8), K.material('crank_stand', (.35, .05, .05), .5)
-    b = K.move(K.revolve('bar', [(0, -.140), (THROTTLE['bar'], -.140), (THROTTLE['bar'], .180), (0, .180)], m, 48), (0, 0, 0), (90, 0, 0))
-    return [b]+[K.box(f'post_{i}', (-.010, y-.010, -.1399), (.010, y+.010, -.0112), w, .001, 1) for i, y in enumerate((-.165, .125))]
-
-
-@K.model
-def throttle_cam():
-    """The white cam of the grip tube with its grip, turning on the bar about y. Two cheeks with a slit for the cable between them; on top a notch through both, open upwards, for the end piece of the cable."""
-    T = THROTTLE; white, rubber = K.material('crank_white', (.85, .85, .80), .5), K.material('crank_rubber', (.05, .05, .055), .8)
-    r, p, n = T['cam'], T['pitch'], T['notch']; i = .0114
-    def ring(name, a, y0, y1, mat, q=64):
-        return K.move(K.revolve(name, [(i, y0), (a, y0), (a, y1), (i, y1)], mat, q), (0, 0, 0), (-90, 0, 0))
-    parts = [ring('core', p-.0009, -T['slit']+.0001, T['slit']-.0001, white)]
-    for k, s in enumerate((-1, 1)):
-        y0, y1 = sorted((s*T['slit'], s*T['thick']))
-        parts.append(ring(f'cheek_{k}', r, y0, y1, white))
-        K.cut(parts[-1], K.box('notch', (-n, -.01, p-.0027), (n, .01, r+.005), white))
-    parts += [ring('neck', .0135, T['thick']+.0001, .0119, white), ring('flange', .0350, .0120, .0150, rubber), ring('grip', .0165, .0151, .1300, rubber, 48)]
-    g = K.group('tube', parts)
-    return [g], dict(tube=dict(joint='hinge', axis=[0., 1., 0.], limits=[-.3, 1.3], q0=0.))
-
-
-@K.model
-def throttle_end():
-    """The end piece of the cable: a small cylinder across it, along y, 5 x 6.6 mm."""
-    return [K.move(K.revolve('end', [(0, -.0033), (.0025, -.0033), (.0025, .0033), (0, .0033)], K.material('crank_zinc', (.72, .72, .70), .35, .8), 32), (0, 0, 0), (90, 0, 0))]
-
-
-@K.model
-def throttle_elbow():
-    """The half of the housing with the elbow. Origin on the line of the cable at the mouth, which looks to +x; the cam goes into the slot from below. The cable comes out of a small ferrule on a spring inside (the pull of the carburettor)."""
-    T = THROTTLE; black, steel = K.material('crank_black', (.05, .05, .055), .45), K.material('crank_steel', (.6, .6, .6), .3, .9)
-    b = K.box('elbow', (-.0460, -.0130, -.0260), (0, .0130, .0080), black, .0015, 2)
-    K.cut(b, K.box('slot', (-.0230, -.0050, -.0300), (.001, .0050, .0040), black))
-    K.cut(b, K.box('channel', (-.0440, -.0028, -.0028), (-.0220, .0028, .0028), black))
-    t = K.move(K.revolve('tube', [(0, .0128), (.0085, .0128), (.0085, .0550), (0, .0550)], black, 32), (-.0370, 0, -.0090), (90, 0, 0))
-    f = K.box('ferrule', (-.0060, -.0022, -.0022), (0, .0022, .0022), steel)
-    return [b, t, K.move(f, (T['back'], 0, 0))], dict(ferrule=dict(joint='slide', axis=[1., 0., 0.], limits=[0., .013], q0=0.))
-
-
 # --- the frame of a small trolley: HoloAssist z099-july-13-22-rashult_assemble (Microsoft, CDLA-Permissive-2.0), 24 to 260 s. By eye from pictures of 896 lines, with the ring taken for 38 x 28 cm: tubes 22 mm, 54 mm from middle to middle, a piece 32 cm.
 TROLLEY = dict(tube=.0110, plug=.0095, bore=.0098, half=.027, long=.320, deep=.036, peg=.033, shoulder=.050, lug=.0075, side=.140, end=.190)
 

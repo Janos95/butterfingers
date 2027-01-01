@@ -392,12 +392,3 @@ def grey_toaster_oven(open_door=False, riser=True):
         parts.append(K.move(K.revolve(f'dial_{i}', [(0, 0), (.016, 0), (.016, .016), (0, .016)], black, 18),
                             (-.012, -.142, kz), (0, -90, 0)))
     return parts
-
-
-@K.model
-def black_bookend(w=.125, h=.145, foot=.065, t=.004):
-    """Black bent-steel L-shaped bookend used as a scoop backstop on the table (origin at center-bottom of vertical wall facing -y)."""
-    black = K.material('bookend_black', (.08, .08, .09), .38, .40)
-    wall = K.box('wall', (-w / 2, 0., 0.), (w / 2, t, h), black, .001, 1)
-    base = K.box('base', (-w / 2, t, 0.), (w / 2, t + foot, t), black, .001, 1)
-    return [K.join(wall, base)]

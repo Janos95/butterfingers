@@ -40,11 +40,3 @@ def dry_erase_marker(length=.121, r=.0088):
     K.paint(m, white, lambda c, n: c.z > L-.0298 or -.050 < c.z < -.042)
     print_ = [K.box(f'print_{i}', (x, -.0016, 2*r-.0003), (x+.004, .0016, 2*r+.0002), white) for i, x in enumerate((-.030, -.023, -.016, -.009))]
     return [K.move(m, (0, 0, r+.0004), (0, 90, 0))]+[K.move(p, (0, 0, .0004)) for p in print_]
-
-
-@K.model
-def deep_lemon(width=.054, length=.070):
-    """Toy lemon lying along x on z = 0, deep yellow (the library's lemon turns pale in this lab's light)."""
-    a, r = length/2, width/2
-    line = [(-a, .0025), (-a+.0025, .0050), (-a+.0065, .0085)]+[(x*(a-.010), r*(1-abs(x)**2.3)**.55) for x in (-.93+1.86*k/20 for k in range(21))]+[(a-.0065, .0085), (a-.0025, .0050), (a, .0025)]
-    return [K.loft('lemon', [[(x, b*cos(2*pi*j/48), r+b*sin(2*pi*j/48)) for j in range(48)] for x, b in line], K.material('bedroom_lemon_peel', (.93, .84, .02), .45))]

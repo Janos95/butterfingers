@@ -1,5 +1,5 @@
 """Things opened, turned and carried by a handle that the jaws hold: a wall cupboard, a fridge, a drawer, a knob, four lids."""
-from math import cos, degrees, hypot, pi, radians, sin
+from math import cos, hypot, pi, radians, sin
 
 from mathutils import Matrix
 import numpy as np
@@ -289,65 +289,6 @@ def cracker_box(size=(.134, .194, .054)):
     x, y, z = size
     ob = K.box('box', (-x/2, -y/2, 0), (x/2, y/2, z), K.material('brush_crackers', rough=.42, image=_crackers(K.TEX/'brush_crackers.png')), .0012, 1)
     return [K.fit_uv(ob, (-x/2, -y/2), (x/2, y/2))]
-
-
-# ---- the laundry of TRI on 11 December 2023, pots on the dryer (N231); machines, shelf and room are those of models/crate_and_blocks.py
-def _lid_top(q, r=.1196):
-    """Upper side of the green lid at q from its middle: a flat, slightly sunken middle (the finger tips of the recording go down to there), a swelling, a shallow slope, a thin edge."""
-    return float(np.interp(q, (0, .042, .056, .066, .080, .098, .112, r), (.0108, .0108, .0128, .0134, .0128, .0098, .0066, .0040)))
-
-
-@K.model
-def dark_green_lid(r=.1196, knob=.0268, top=.0305):
-    """Dark green enamel lid, 24 cm, shallow, a leaf pattern pressed into it, a round black knob on a stem. Lies on its edge, z = 0."""
-    green, black = K.material('brush_enamel', (.022, .200, .115), .12), K.material('brush_lid_knob', (.012, .012, .012), .5)
-    over = [(q, _lid_top(q)) for q in (r-.0010, .1150, .1100, .1040, .0980, .0920, .0860, .0800, .0740, .0680, .0620, .0560, .0490, .0420, .0300)]
-    under = [(0, .0070), (.0420, .0070), (.0560, .0088), (.0680, .0092), (.0800, .0082), (.0880, .0068), (.0960, .0052), (.1060, .0024), (.1130, 0), (r-.0012, 0), (r, .0012), (r, .0028)]
-    stem = [(.0155, .0108), (.0140, .0124), (.0140, .0186), (.0170, .0196), (knob-.0022, .0200)]
-    cap = [*rows((knob, .0218), (knob, top-.0020), .0035), (knob-.0014, top-.0004), (knob-.0040, top), (.0120, top-.0004), (0, top-.0004)]
-    lid = K.revolve('lid', under+over+stem+cap, green, 96)
-    K.paint(lid, black, lambda c, n: hypot(c.x, c.y) < knob+.002 and c.z > .01085)
-    for i in range(8):                                        # the leaves: low ribs like the fingers of a shell
-        a0 = 2*pi*i/8
-        for k, (a, q0, q1) in enumerate(((-.17, .078, .098), (0., .072, .106), (.17, .078, .098))):
-            line = [((q)*cos(a0+a*(1.25-q*4)), (q)*sin(a0+a*(1.25-q*4)), _lid_top(q)-.0006) for q in np.linspace(q0, q1, 6)]
-            K.join(lid, K.sweep(f'rib_{i}{k}', line, K.circle(.0020, 8), green, (0, 0, 1)))
-    return [lid]
-
-
-@K.model
-def dark_pot(r=.0916, height=.1190, reach=.243):
-    """Dark grey saucepan, straight sides, a long black handle to +x that rises a little, two rivets inside. Stands on z = 0."""
-    grey, inside, black, steel = K.material('brush_pot', (.060, .062, .062), .42, .3), K.material('brush_pot_in', (.022, .021, .020), .5), K.material('brush_pot_handle', (.014, .014, .015), .4), K.material('brush_pot_steel', (.62, .62, .60), .3, .8)
-    out = [(0, 0), (.0740, 0), (.0850, .0040), (.0915, .0140), *rows((.0935, .0260), (r, height-.0015), .0090), (r-.0008, height), (r-.0030, height)]
-    pot = K.revolve('pot', out+[*rows((r-.0040, height-.0010), (r-.0040, .0150), .0110), (r-.0120, .0060), (0, .0050)], grey, 80)
-    K.paint(pot, inside, lambda c, n: hypot(c.x, c.y) < r-.0036 and c.z > .0045)
-    for s in (-1, 1):
-        K.join(pot, K.move(K.revolve('rivet', [(0, -.001), (.0050, -.001), (.0045, .0016), (0, .0024)], steel, 16), ((r-.0042)*cos(.16*s), (r-.0042)*sin(.16*s), height-.022), (0, -90, degrees(.16*s))))
-    K.join(pot, K.box('bracket', (r-.0036, -.0130, height-.0340), (r+.0200, .0130, height-.0120), steel, .002, 2))
-    line = K.smooth([(r+.010, 0, height-.0200), (r+.045, 0, height-.0120), (r+.095, 0, height+.0010), (reach, 0, height+.0110)], 4)
-    return [K.join(pot, K.sweep('handle', line, [(.0100*c, .0085*s) for c, s in K.circle(1., 16)], black, (0, 1, 0)))]
-
-
-@K.model
-def black_pan(r=.1034, height=.0340, reach=.262):
-    """Small black frying pan, its handle to +x, rising. Stands on z = 0."""
-    black, inside = K.material('brush_pan', (.022, .021, .020), .45, .2), K.material('brush_pan_in', (.016, .016, .017), .25)
-    pan = K.revolve('pan', [(0, 0), (.0700, 0), (.0790, .0040), (.0930, .0200), (r, height-.0010), (r-.0010, height), (r-.0032, height), (.0900, .0212), (.0750, .0060), (.0680, .0040), (0, .0040)], black, 72)
-    K.paint(pan, inside, lambda c, n: n.z > .2 and c.z > .0035)
-    line = K.smooth([(.0960, 0, .0240), (.1200, 0, .0350), (.1600, 0, .0480), (.2100, 0, .0580), (reach, 0, .0600)], 4)
-    return [K.join(pan, K.sweep('handle', line, [(.0110*c, .0075*s) for c, s in K.circle(1., 16)], black, (0, 1, 0)))]
-
-
-@K.model
-def wire_ledge(length=.300, deep=.050, height=.0400):
-    """The wire foot that sticks out before the basket on the washer: two wires along x, one at the table, one above it at y = 0, joined by hoops that go back to y = -deep."""
-    wire = K.material('crate_rim_wire', (.40, .38, .36), .35, .7)
-    a, w = length/2, .0021
-    parts = [K.sweep('front', [(x, 0, height-w) for x in np.linspace(-a, a, 61)], K.circle(w, 10), wire, (0, 1, 0)), K.sweep('low', [(-a, -.012, w), (a, -.012, w)], K.circle(w, 10), wire, (0, 1, 0))]
-    for i, x in enumerate(np.linspace(-a+.004, a-.004, 9)):
-        parts.append(K.sweep(f'hoop_{i}', K.smooth([(x, -.012, 2*w+.0018), (x, -.004, height*.6), (x, -.0045, height-w), (x, -deep, height-w)], 3), K.circle(.0016, 8), wire, (1, 0, 0)))
-    return parts
 
 
 # ---- the white tray with small steel pots in REAL's meeting room, 19 May 2023 (N229); most things on it are those of folding_chair_and_dishes.py and cafe_cookware.py

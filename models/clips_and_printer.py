@@ -79,51 +79,7 @@ def cable_clip(long=.089, wide=.028, thick=.003):
     return [clip, h, s]
 
 
-# --- All-in-one printer with a document feeder (HoloAssist R087-27July-SmallPrinter, 28 to 54 s, CDLA-Permissive-2.0).
-# x right along feeder, y back, z = 0 table; x = 0 feeder cover edge, y = 0 front edge of opening.
-DECK, FLOOR = .231, .217      # top height, feeder floor height
-OPEN = .115, .235             # opening between cover and flap (x, y)
 MOUTH, IN = .005, .078        # gap under cover, sheet insertion depth
-SIDES = .0085, .2260          # inner faces of paper guides
-FLAP = .100, 23.              # flap length and slope (deg)
-
-
-@K.model
-def paper_printer():
-    dark, blue, black = K.material('printer_pr_body', (.075, .072, .070), .45), K.material('printer_pr_flap', (.10, .13, .17), .32), K.material('printer_pr_black', (.018, .018, .020), .25)
-    pale, glow, red, brown = K.material('printer_pr_sign', (.80, .80, .78), .5), K.material('printer_pr_screen', (.34, .37, .44), .3, emit=.25), K.material('printer_pr_red', (.70, .06, .05), .4), K.material('printer_pr_lever', (.20, .18, .16), .5)
-    lo, hi, (w, d) = (-.165, -.115), (.326, .281), OPEN
-    body = K.extrude('printer', K.rounded_rect(lo, hi, .045, 8), .004, DECK, dark)
-    slope = (-.020, DECK), (-.115, .185)                  # the panel in front leans
-    K.cut(body, K.extrude('panel_cut', [(-.02, DECK), (-.13, DECK-.1158*(DECK-.185)/.1), (-.13, DECK+.05), (-.02, DECK+.05)], -.3, .5, black, axes='yzx'))
-    K.cut(body, K.box('open', (0, 0, FLOOR), (w+.004, d, DECK+.02), dark))
-    K.cut(body, K.box('mouth', (-IN, .003, FLOOR), (.001, d-.003, FLOOR+MOUTH), black))
-    K.cut(body, K.box('under_flap', (w+.0039, 0, .195), (.272, d, DECK+.02), black))
-    parts = [body, K.box('rim', (w-.003, .0005, FLOOR+.0001), (w+.003, d-.0005, FLOOR+.004), dark, .001, 2)]
-    l, a = FLAP
-    parts.append(K.move(K.box('flap', (0, .0010, -.0028), (l, d-.0010, 0), blue, .0008, 2), (w+.009, 0, FLOOR+.006), (0, -a, 0)))
-    for i, y in enumerate((.035, .075, .115, .155, .200)):
-        parts.append(K.move(K.extrude(f'dent_{i}', [(.010, y), (.020, y-.004), (.032, y+.002), (.022, y+.006)], .0001, .0003, black), (w+.009, 0, FLOOR+.006), (0, -a, 0)))
-    for n, y, s in (('front', SIDES[0], -1), ('back', SIDES[1], 1)):       # an upright wall with a lip that reaches over the sheet
-        wall = K.box(f'guide_{n}', (.010, min(y, y+s*.0025), FLOOR+.0001), (.070, max(y, y+s*.0025), FLOOR+.0125), dark)
-        parts.append(K.join(wall, K.box('lip', (.010, min(y-s*.0055, y+s*.0025), FLOOR+.0110), (.070, max(y-s*.0055, y+s*.0025), FLOOR+.0126), dark)))
-    parts.append(K.box('lever', (-.018, .080, DECK+.0001), (-.0005, .150, DECK+.0030), brown, .001, 2))
-    t = float(np.degrees(np.arctan2(DECK-.185, .095)))
-    lay = lambda ob: K.move(ob, (0, -.020, DECK+.0001), (t, 0, 0))
-    parts.append(lay(K.box('panel', (-.085, -.100, 0), (.235, -.006, .0005), black)))
-    parts.append(lay(K.box('screen', (.040, -.085, .0006), (.115, -.030, .0010), glow)))
-    for i, (x, y, m) in enumerate(((-.040, -.040, pale), (-.040, -.075, pale), (-.010, -.040, pale), (.150, -.040, pale), (.150, -.075, pale), (.190, -.040, red), (.190, -.075, pale))):
-        parts.append(lay(K.extrude(f'key_{i}', [(x+p, y+q) for p, q in K.circle(.0055, 20)], .0006, .0012, m)))
-    for i, (x, y) in enumerate(((-.12, -.07), (.28, -.07), (-.12, .23), (.28, .23))):
-        parts.append(K.box(f'foot_{i}', (x-.01, y-.01, 0), (x+.01, y+.01, .0039), black))
-    return parts
-
-
-@K.model
-def printer_pad(long=.297, wide=.210, thick=.006):
-    """Yellow writing pad with a few white sheets on it. Origin under its middle, long side along y."""
-    yellow, white = K.material('printer_pad', (.88, .80, .22), .7), K.material('printer_sheets', (.90, .90, .88), .6)
-    return [K.box('pad', (-wide/2, -long/2, 0), (wide/2, long/2, thick), yellow, .0006, 2), K.box('sheets', (-wide/2-.016, -long/2+.022, thick+.0001), (wide/2-.016, long/2-.004, thick+.0011), white)]
 
 
 # --- Paper roller of a laser printer in its holder (youtube yUvwojNCfz8, 28 to 48 s, CC BY).

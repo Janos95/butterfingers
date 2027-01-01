@@ -8,47 +8,6 @@ from models.kitchen_robot_stand import _strips
 
 
 @K.model
-def olive_pump(r=.0374, neck=.135, rgb=(.115, .13, .02)):
-    """Pump bottle of dark olive glass with small white print, standing, nozzle towards -x."""
-    from PIL import Image, ImageDraw, ImageFont
-    glass, black, white = None, K.material('pump_black', (.035, .037, .035), .32), K.material('pump_stem', (.90, .90, .88), .4)
-    f = K.TEX/'olive_pump.jpg'
-    if not f.exists():
-        im = Image.new('RGB', (1024, 512), tuple(int(255*c) for c in rgb))
-        d = ImageDraw.Draw(im)
-        for i in range(21):                              # lines of print; they cannot be read in the video either
-            y = 150+i*14
-            x = 350
-            while x < 670-(i*37 % 90):
-                w = 3+(x*7+i*31) % 9
-                d.rectangle([x, y, x+w, y+5], fill=(120, 126, 96))
-                x += w+3
-        im.save(f, quality=93)
-    glass = K.material('olive_glass', rough=.12, image=f)
-    body = [(0, .0030), (r-.012, .0030), (r-.008, 0), (r-.002, .0025), (r, .008)]+[(r, .008+(neck-.032)*k/10) for k in range(1, 11)]
-    body += [(r*.985, neck-.0195), (r*.93, neck-.0145), (r*.80, neck-.0095), (r*.60, neck-.0058), (.0150, neck-.0035),
-             (.0140, neck-.002), (.0140, neck), (0, neck)]
-    bottle = K.revolve('bottle', body, glass, 72)
-    uv = bottle.data.uv_layers.active.data
-    for face in bottle.data.polygons:
-        for li in face.loop_indices:                     # around 0..1, height 0..1
-            v = bottle.data.vertices[bottle.data.loops[li].vertex_index].co
-            uv[li].uv = uv[li].uv[0]-.25, v.z/(neck+.012)
-    collar = K.revolve('collar', [(0, neck+.0002), (.0168, neck+.0002), (.0172, neck+.001), (.0172, neck+.024),
-                                  (.0160, neck+.0255), (.0120, neck+.0262), (.0120, neck+.0335),
-                                  (0, neck+.0335)], black, 48)
-    stem = K.revolve('stem', [(0, neck+.0337), (.0050, neck+.0337), (.0050, neck+.0425), (0, neck+.0425)], white, 24)
-    head = K.revolve('head', [(0, neck+.0427), (.0068, neck+.0427), (.0062, neck+.060), (0, neck+.060)], black, 28)
-    loops = []
-    for x, z, w, h in ((.0095, .0655, .0050, .0035), (.0070, .0660, .0085, .0060), (0, .0660, .0092, .0066),
-                       (-.014, .0665, .0080, .0056), (-.030, .0665, .0064, .0046), (-.042, .0645, .0052, .0038),
-                       (-.047, .0628, .0044, .0032)):
-        loops.append([(x, w*cos(2*pi*k/20), neck+z+h*sin(2*pi*k/20)) for k in range(20)])
-    nozzle = K.loft('nozzle', loops, black)
-    return [bottle, collar, stem, K.join(head, nozzle)]
-
-
-@K.model
 def curved_table(half=(.400, .305), bow=.022, height=.74):
     """Light oak office table with slightly bowed sides and white steel legs, origin in the middle of the top."""
     from models import kitchen, furniture  # noqa: F401  (their textures)
@@ -72,52 +31,6 @@ def curved_table(half=(.400, .305), bow=.022, height=.74):
     for i in (-1, 1):
         for j in (-1, 1):
             parts.append(K.box(f'leg_{i}_{j}', (i*(a-.05)-.02, j*(b-.05)-.02, -height), (i*(a-.05)+.02, j*(b-.05)+.02, -.0252), steel, .003, 2))
-    return parts
-
-
-@K.model
-def tree_rack(pegs=((1.385, 42, 32, .095), (1.505, 118, 20, .110)), height=1.70, r=.0190, peg=.0105, legs=(-103, -6, 128), spread=.27):
-    """Coat rack of reddish wood: a pole on three legs. pegs: (height at the pole's axis, azimuth, rise in degrees, length from the axis). Origin on the floor under the pole."""
-    wood, pale = K.material('rack_wood', (.42, .17, .085), .38), K.material('rack_end', (.62, .36, .20), .5)
-    zs = [.115+(height-.125)*k/24 for k in range(25)]
-    taper = lambda z: r*(1.10-.22*max(0, z/height-.45))
-    pole = K.revolve('pole', [(0, .105), (r*.9, .105)]+[(taper(z), z) for z in zs]+[(r*.80, height-.003), (r*.5, height), (0, height)], wood, 32)
-    parts = [pole]
-    for i, (z, a, up, length) in enumerate(pegs):
-        d = (cos(radians(a))*cos(radians(up)), sin(radians(a))*cos(radians(up)), sin(radians(up)))
-        rows = [0, .3, .45, .6, .75, .88, .975]
-        path = [(d[0]*length*u, d[1]*length*u, z+d[2]*length*u) for u in rows]
-        one = K.sweep(f'peg_{i}', path+[(d[0]*length, d[1]*length, z+d[2]*length)], K.circle(peg, 20), wood, (-sin(radians(a)), cos(radians(a)), 0))
-        K.join(pole, one)
-    for i, a in enumerate(legs):
-        c, s = cos(radians(a)), sin(radians(a))
-        path = [(c*x, s*x, z) for x, z in ((0, .16), (.05, .145), (.13, .095), (spread-.03, .032), (spread, .013))]
-        K.join(pole, K.sweep(f'leg_{i}', K.smooth(path, 4), K.rounded_rect((-.013, -.011), (.013, .011), .004, 3), wood, (-s, c, 0)))
-    K.paint(pole, pale, lambda c, n: False)
-    return parts
-
-
-@K.model
-def loose_umbrella(r=.0150, handle=.094, cloth=.205, rgb=(.53, .66, .76)):
-    """Short folding umbrella, closed but not wrapped, hanging: straight handle up, loose folds of cloth down. Origin at the handle's lower end. The strap is a cord of the scene."""
-    grip, black, fabric = K.material('umbrella_grip', tuple(min(1, 1.12*c) for c in rgb), .45), K.material('umbrella_hub', (.03, .032, .035), .4), K.material(f'umbrella_cloth_{rgb[0]:.2f}', rgb, .8)
-    ring = K.material('umbrella_ring', (.75, .80, .82), .25, .6)
-    prof = [(0, 0), (r-.002, 0), (r, .002)]+[(r-.0012*k/8, .002+(handle-.006)*k/8) for k in range(1, 9)]+[(r-.0030, handle-.0008), (r-.006, handle), (0, handle)]
-    parts = [K.revolve('handle', prof, grip, 48)]
-    button = K.move(K.extrude('button', K.circle(.0085, 28), 0, .0022, ring, .0006, 2), rot=(90, 0, 0))
-    parts.append(K.move(button, (0, -r+.0010, .024)))
-    parts[0] = K.join(parts[0], parts.pop())
-    parts.append(K.revolve('hub', [(0, -.022), (.0125, -.022), (.0135, -.015), (.0125, -.008), (.0125, -.0003), (0, -.0003)], black, 28))
-    rows = [(-.0225, .0140, .06), (-.030, .0170, .16), (-.050, .0195, .22), (-.085, .0215, .26), (-.125, .0220, .28), (-.160, .0200, .26), (-.190, .0150, .20), (-cloth-.012, .0085, .08)]
-    loops = []
-    for i in range(29):                                  # eight folds, twisting a little downwards
-        t = i/28*(len(rows)-1)
-        k = min(int(t), len(rows)-2)
-        z, w, f = (rows[k][j]+(rows[k+1][j]-rows[k][j])*(t-k) for j in range(3))
-        aside = .008*min(1, max(0, (-.0225-z)/.04))           # what it hangs against pushes the cloth to +y
-        loops.append([((w*(1+f*cos(8*a+z*30)+.10*cos(3*a+1+z*12)))*cos(a), aside+(w*(1+f*cos(8*a+z*30)+.10*cos(3*a+1+z*12)))*sin(a), z) for a in (2*pi*n/96 for n in range(96))])
-    parts.append(K.loft('cloth', loops[::-1], fabric))
-    parts.append(K.move(K.revolve('tip', [(0, -cloth-.030), (.003, -cloth-.029), (.0045, -cloth-.0125), (0, -cloth-.0125)], black, 20), (0, .008, 0)))
     return parts
 
 
@@ -418,23 +331,6 @@ def lemon(width=.060, length=.074):
 
 
 @K.model
-def coupe_dish(r=.136, height=.0145, foot=.100):
-    """Flat white plate with a low rim turned up."""
-    glaze = K.material('dish_white', (.94, .955, .95), .14)
-    top = [(0, .0042), (foot+.004, .0044), (foot+.013, .0100), (r-.012, .0122), (r-.004, height-.0008), (r-.0018, height)]
-    low = [(r-.0002, height-.0008), (r, height-.0022), (r-.003, height-.0050), (foot+.016, .0072), (foot+.006, .0010),
-           (foot, 0), (foot-.006, 0), (foot-.009, .0016), (0, .0016)]
-    return [K.revolve('coupe_dish', K.smooth(top, 3)[:-1]+[tuple(p) for p in top[-1:]]+low, glaze, 112)]
-
-
-@K.model
-def earbud_case(size=(.047, .055, .0215)):
-    """Small white box with very round edges, lying."""
-    a, b, h = size
-    return [K.box('case', (-a/2, -b/2, 0), (a/2, b/2, h), K.material('case_white', (.90, .90, .89), .2), .0095, 6)]
-
-
-@K.model
 def hutch_desk(ground=-.6795, h=1.75, mic=(.752, .172, 8., .228, .272)):
     """Light desk along a wall with a two-storey hutch at the back, a black mat, a curved screen on a stand at the left, a microphone (its foot, the turn and reach of its neck, its height), and the room around. Origin on the
     desk's top 31 cm before its front edge; x runs to the wall, y to the left."""
@@ -631,50 +527,6 @@ def lab_sink(sink=((-.3285, -.188), (-.0606, .188)), front=-.480, left=.4365, ri
     parts.append(lever)
     return parts, dict(spout=dict(joint='hinge', axis=[0., 0., 1.], limits=[-.3, 3.45], q0=0.),
                        lever=dict(joint='hinge', axis=[.0504, .3054, -.9509], limits=[0., 1.2], q0=0.))
-
-
-def _gingham(path):
-    n = 512
-    y, x = np.mgrid[0:n, 0:n]
-    a, b = (x//32) % 2, (y//32) % 2
-    return T._save(path, np.where(((a+b) == 2)[..., None], [.66, .07, .05], np.where(((a+b) == 1)[..., None], [.86, .42, .36], [.95, .92, .88])))
-
-
-@K.model
-def toy_kitchen_table(depth=.80, y0=-1.45, y1=1.05, ground=-.70, h=1.75):
-    """White table (z = 0, near edge along y at x = 0) with things that stay where they are: a black roasting tray, a basket of cloth fruit, a pale blue toy oven, a grey plate, cups; the
-    room with a grey curtain behind. The place (.35..60, -.20...20) is free."""
-    white, black = K.material('white_table', (.90, .90, .86), .35), K.material('tray_black', (.035, .037, .045), .3)
-    grey, leg = K.material('curtain_grey', (.40, .41, .41), .9), K.material('leg_dark', (.10, .10, .11), .5)
-    parts = [K.box('table', (0, y0, -.030), (depth, y1, 0), white, .003, 2)]
-    parts += [K.box(f'leg_{i}', (x-.02, y-.02, ground+.0002), (x+.02, y+.02, -.0302), leg) for i, (x, y) in enumerate(((.05, y0+.05), (.05, y1-.05), (depth-.05, y0+.05), (depth-.05, y1-.05)))]
-    ring = lambda d, z, r=.030: [(x, y, z) for x, y in K.rounded_rect((.062+d, .062+d), (.206-d, .306-d), r-d*.5, 6)]
-    parts.append(K.loft('tray', [ring(.014, .0003), ring(.004, .030), ring(-.004, .036), ring(-.004, .040), ring(.006, .040), ring(.010, .030), ring(.018, .0045)], black))
-    cloth = K.material('gingham', rough=.85, image=_gingham(K.TEX/'gingham.png'))
-    ring = lambda d, z: [(x, y, z) for x, y in K.rounded_rect((.012+d, .345+d), (.196-d, .575-d), .012, 4)]
-    b = K.loft('basket', [ring(.010, .0003), ring(0, .084), ring(.007, .084), ring(.016, .008)], cloth); K.box_uv(b, .11); parts.append(b)
-    for i, (x, y, z, r, rgb) in enumerate(((.066, .410, .060, .040, (.80, .05, .05)), (.140, .400, .056, .038, (.90, .45, .05)), (.105, .470, .088, .042, (.92, .50, .08)), (.062, .520, .062, .035, (.86, .20, .18)), (.142, .505, .052, .033, (.25, .10, .38)))):
-        c = K.material(f'fruit_{i}', rgb, .8)
-        ball = K.revolve(f'fruit_{i}', [(r*sin(pi*k/20), -r*.93*cos(pi*k/20)) for k in range(21)], c, 32)
-        parts.append(K.move(ball, (x, y, z)))
-    blue, glass, steel = K.material('oven_blue', (.47, .68, .74), .4), K.material('oven_dark', (.05, .06, .07), .12), K.material('toy_steel', (.62, .63, .65), .3, .8)
-    oven = [K.box('toy_oven', (-.085, 0, .008), (.085, .300, .185), blue, .012, 4), K.box('toy_oven_lid', (-.062, .020, .1852), (.062, .215, .194), steel, .004, 2), K.box('toy_oven_door', (-.0872, .022, .032), (-.0852, .205, .150), glass, .0008, 1)]
-    oven += [K.move(K.revolve(f'knob_{i}', [(0, 0), (.014, 0), (.013, .012), (0, .013)], glass, 24), (-.0852, .255, .055+.045*i), (0, -90, 0)) for i in range(3)]
-    parts += [K.move(o, (.583, .625, 0), (0, 0, 56)) for o in oven]
-    parts += [K.box('foot', (.33, .62, .0003), (.40, .69, .0075), glass)]
-    slate, green = K.material('slate_plate', (.20, .24, .25), .5), K.material('cup_green', (.05, .42, .16), .35)
-    parts.append(K.move(K.revolve('grey_plate', [(0, .0003), (.075, .0003), (.112, .018), (.110, .021), (.074, .005), (0, .005)], slate, 64), (.62, -.46, 0)))
-    parts.append(K.move(K.revolve('cups', [(0, .0003), (.030, .0003), (.040, .095), (.037, .095), (.028, .006), (0, .006)], green, 40), (.44, -.36, 0)))
-    X, Y0, Y1 = -1.8, y0-.9, y1+.9
-    n = 180
-    wave = [(depth+.32+.018*sin(2*pi*k/6)+.008*sin(2*pi*k/17), Y0+(Y1-Y0)*k/n) for k in range(n+1)]
-    parts.append(K.extrude('curtain', wave[::-1]+[(depth+.40, Y0), (depth+.40, Y1)], ground+.01, h-.001, grey))
-    dark = K.material('kitchen_floor', (.20, .20, .20), .7)
-    wall = K.material('lab_wall_grey', (.55, .55, .55), .9)
-    parts += [K.box('floor', (X-.1, Y0-.1, ground-.08), (depth+.5, Y1+.1, ground), dark), K.box('wall_l', (X, Y1+.0003, ground), (depth+.5, Y1+.1, h), wall), K.box('wall_r', (X, Y0-.1, ground), (depth+.5, Y0-.0003, h), wall),
-              K.box('wall_front', (X-.1, Y0-.1, ground), (X-.0003, Y1+.1, h), wall), K.box('wall_rear', (depth+.4003, Y0, ground), (depth+.5, Y1, h), wall), K.box('ceiling', (X-.1, Y0-.1, h), (depth+.5, Y1+.1, h+.08), K.material('lab_ceiling', (.86, .86, .85), .9))]
-    lamp = K.material('lab_lamp', (1., .99, .97), .5, emit=15.)
-    return parts+[K.box(f'lamp_{i}', lo, hi, lamp) for i, (lo, hi) in enumerate((((-.25, -.75, h-.04), (.35, -.15, h-.0005)), ((-.25, .35, h-.04), (.35, .95, h-.0005)), ((-1.3, -.2, h-.04), (-.7, .4, h-.0005))))]
 
 
 @K.model
@@ -1106,22 +958,6 @@ def green_spray(r=.0236, body=.123, collar=.0258, top=.1915):
     z = body+.0175
     return [K.join(b, K.revolve('pump', [(0, z), (.0108, z), (.0108, z+.0105), (.0088, z+.0125), (.0078, z+.0135),
             (.0078, z+.0270), (.0068, z+.0280), (.0068, top-.002), (.0055, top), (0, top)], clear, 40))]
-
-
-@K.model
-def pump_cap(low=.0130, high=.0099, height=.0565, wall=.0013, see=0.):
-    """Clear, slightly conical cap of a pump bottle, closed above, open below. Drawn milky, since the camera sees mostly its edges; or clear, see: how clear a wall is (.9)."""
-    clear = K.material('cap_clear', (.95, .96, .97), .2, clear=see) if see else K.material('cap_milky', (.80, .83, .86), .12)
-    k = height-.0025
-    return [K.revolve('pump_cap', [(0, height-wall), (high-wall-.0010, height-wall), (high-wall, k-.002), (low-wall, 0), (low, 0), (high+.0004, k-.002), (high-.0006, height-.0004), (high-.0022, height), (0, height)], clear, 48)]
-
-
-@K.model
-def toy_bowl(r=.042, height=.028, foot=.020, wall=.0022, rgb=(.86, .82, .60)):
-    """Small cream toy bowl."""
-    q = [(foot, 0), (r*.72, height*.30), (r*.93, height*.68), (r, height)]
-    cream = K.material('toy_cream', rgb, .4)
-    return [K.revolve('toy_bowl', [(0, 0)]+q+[(r-wall, height)]+[(x-wall*1.05, z+wall*.5) for x, z in q[2:0:-1]]+[(foot-.002, wall), (0, wall)], cream, 64)]
 
 
 def _tub(lo, hi, z0, z1, r, mat, n=8):

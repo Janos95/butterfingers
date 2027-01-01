@@ -267,29 +267,6 @@ def dishwasher_kitchen(q0=.88, dw_w=.59, dw_h=.68, depth=.64, counter_h=.86):
 
 
 @K.model
-def purple_spoon(length=.185, handle_l=.115, handle_r=.0030):
-    """Silver metal spoon with cylindrical purple plastic handle (origin at handle-neck junction, +x along handle, -x toward bowl, z=0 bottom of handle)."""
-    purple = K.material('island_spoon_purple', (.42, .16, .58), .34)
-    silver = K.material('island_spoon_silver', (.74, .76, .78), .18, .92)
-    # Cylindrical handle along +x with dense ~5 mm rings so jaws never sink in
-    pts = [(handle_l * k / 24, 0., handle_r) for k in range(25)]
-    h_prof = [(0., 0.)] + [(handle_r * (.85 + .15 * sin(pi * k / 24)), handle_l * k / 24) for k in range(25)] + [(0., handle_l)]
-    handle = K.revolve('spoon', h_prof, purple, 18)
-    K.move(handle, rot=(0., 90., 0.))
-    K.move(handle, (0., 0., handle_r))
-    # Neck + oval silver bowl along -x
-    neck = K.box('s_neck', (-.028, -.004, handle_r - .002), (.004, .004, handle_r + .002), silver)
-    bowl_l = length - handle_l - .022
-    bowl = K.revolve('s_bowl', [(0., 0.), (.017, .002), (.019, .006), (.015, .008), (0., .006)], silver, 20)
-    sx = bowl_l / .038
-    for v in bowl.data.vertices:
-        v.co.x *= sx
-    K.move(bowl, (-.026 - bowl_l / 2, 0., handle_r - .004))
-    ob = K.join(K.join(handle, neck), bowl)
-    return [ob]
-
-
-@K.model
 def woven_basket(r_bot=.080, r_top=.108, h=.056, wall=.006, n=16):
     """Shallow round golden-straw woven basket (origin at bottom center z=0)."""
     straw = K.material('island_straw', (.76, .62, .34), .68)

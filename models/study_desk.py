@@ -5,7 +5,7 @@ import numpy as np
 from models import kit as K, textures as T
 from models.doors import _cushion
 from models.kitchen_robot_stand import _pine
-from models.locking_pot import _glass_window, _turn
+from models.locking_pot import _glass_window
 
 GROUND = -.86                                             # the floor below the arm's foot
 FRONT, HIGH = -.235, -.099                                # the plane of the drawers' fronts and the top of the desk, in the arm's frame

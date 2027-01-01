@@ -129,25 +129,6 @@ def washer_bench(size=(1.4, .8), height=.74):
                           leg) for i, (x, y) in enumerate(((-w+.05, -d+.05), (w-.05, -d+.05), (-w+.05, d-.05), (w-.05, d-.05))))]
 
 
-@K.model
-def bow_frame(size=.310, bar=.024, deep=.012, wall=1.6):
-    """A frame of beech for practising bows, hung on a white wall by two white plastic hooks; two clear hooks with a wire below it. x right, y into the wall, the front of the cloth at y = 0, z = 0 the frame's middle."""
-    beech, white, paint = K.material('audio_beech', (.72, .50, .28), .5), K.material('audio_hook', (.86, .87, .87), .3), K.material('audio_wall', (.80, .78, .76), .9)
-    clear, steel = K.material('audio_clear', (.85, .87, .88), .15, clear=.7), K.material('audio_steel', (.75, .75, .77), .25, .9)
-    a, y = size/2, .0012
-    parts = [K.box('top', (-a, y, a-bar), (a, y+deep, a), beech, .001, 1), K.box('bottom', (-a, y, -a), (a, y+deep, -a+bar), beech, .001, 1)]
-    parts += [K.box(f'side_{i}', (min(s*a, s*(a-bar)), y, -a+bar+.0001), (max(s*a, s*(a-bar)), y+deep, a-bar-.0001), beech, .001, 1) for i, s in enumerate((-1, 1))]
-    back = y+deep+.006
-    parts.append(K.box('wall', (-wall/2, back, -.55), (wall/2, back+.08, 1.1), paint))
-    for i, s in enumerate((-1, 1)):
-        x = s*.115
-        parts.append(K.box(f'hook_{i}', (x-.010, back-.0055, a+.0003), (x+.010, back-.0001, a+.030), white, .001, 1))
-        parts.append(K.box(f'lip_{i}', (x-.010, y+.001, a+.0003), (x+.010, back-.0056, a+.003), white, .0005, 1))
-        parts.append(K.box(f'plate_{i}', (x-.011, back-.004, -a-.065), (x+.011, back-.0001, -a-.018), clear, .001, 1))
-        parts.append(_wire(f'pin_{i}', _round([(x, back-.0065, -a-.030), (x, back-.0065, -a-.060), (x, back-.016, -a-.060), (x, back-.016, -a-.050)], .004, 4), .0012, steel, up=(1, 0, 0)))
-    return parts
-
-
 HEAD, NOZZLE = ((.0079, .0085, .0086), (0, 0, 0)), ((.0045, .0045, .0043), (-.0055, -.0020, .0010))
 STEM = (.0025, .0045, .0031, -.0222)                     # x, y, radius, lower end; all from the middle of the head
 
@@ -388,18 +369,7 @@ def bolt_stand():
     return out
 
 
-
 CHIP = (.0390, .0033)                                    # diameter, thickness
-
-
-@K.model
-def flat_chip(body=(.72, .10, .10), spot=(.90, .89, .86), n=20):
-    """Clay poker chip lying flat, origin in its middle: coloured edge with six light spots, a printed middle."""
-    r, t = CHIP[0]/2, CHIP[1]/2
-    main, light = K.material('audio_chip_%02x%02x%02x' % tuple(int(255*c) for c in body), body, .5), K.material('audio_chip_spot', spot, .5)
-    ob = K.revolve('chip', [(0, -t), (.62*r, -t), (r, -t), (r, t), (.62*r, t), (0, t)], main, n)
-    K.paint(ob, light, lambda c, m: np.hypot(c[0], c[1]) < .5*r or (np.hypot(c[0], c[1]) > .62*r and (np.degrees(np.arctan2(c[1], c[0])) % 90) < 360/n*.9))
-    return [ob]
 
 
 CHIP_COLOURS = dict(orange=((.055, .050, .055), (.80, .30, .09)), blue=((.05, .20, .46), (.82, .50, .30)),

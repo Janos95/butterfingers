@@ -443,32 +443,6 @@ def wire_dish_rack(cutlery=((-.052, 'spoon', 8), (-.062, 'spoon', 20), (.012, 'f
 
 
 @K.model
-def frosted_cup(rgb=(.72, .10, .26), rim=.0355, foot=.0262, height=.085, wall=.0016):
-    """Tapered plastic cup, open at the top, with a point every 4 mm where the jaws hold it."""
-    m = K.material(f'fc_{rgb[0]:.2f}', rgb, .45)
-    side = lambda z: foot+(rim-foot)*z/height
-    zs = [.0030]+[.0070+.0042*i for i in range(18)]+[height-.0012]
-    out = [(0, .0010), (foot-.0050, .0010), (foot-.0030, 0), (foot-.0008, .0006)]+[(side(z), z) for z in zs]+[(rim-wall/2, height)]
-    inner = [(side(z)-wall, z) for z in (height-.0012, .060, .035, .012)]+[(foot-.0040, .0040), (0, .0034)]
-    return [K.revolve('cup', out+inner, m, 48)]
-
-
-@K.model
-def drawer_tray():
-    """Grey plastic cutlery tray with five compartments and some cutlery; origin under its middle, long side along x."""
-    grey, steel = K.material('dt_grey', (.20, .21, .22), .5), K.material('ts_steel', (.60, .59, .57), .28, .85)
-    a, b, h, t = .152, .118, .048, .003
-    body = K.extrude('tray', K.rounded_rect((-a, -b), (a, b), .014, 6), 0, h, grey, .002, 2)
-    holes = [((-a+t+.003, .0415), (.055, b-t-.003)), ((-a+t+.003, -.0365), (.055, .0385)), ((-a+t+.003, -b+t+.003), (.055, -.0395)), ((.058, .0015), (a-t-.003, b-t-.003)), ((.058, -b+t+.003), (a-t-.003, -.0015))]
-    for i, (p, q) in enumerate(holes):
-        K.cut(body, K.extrude(f'hole_{i}', K.rounded_rect(p, q, .009, 5), .003, h+.01, grey))
-    parts = [body]
-    for i, (y, kind, z) in enumerate(((.060, 'fork', 0), (.086, 'spoon', 0), (-.012, 'spoon', 0), (.016, 'fork', 0), (-.078, 'fork', 0))):
-        parts.append(K.move(_spoon_part(f'{kind}_{i}', steel, .172, fork=kind == 'fork'), (-.134, y, .0036)))
-    return parts
-
-
-@K.model
 def blue_scoop(r=.041, height=.036):
     """Light blue measuring cup, its flat handle along +x."""
     m = K.material('bs_blue', (.10, .50, .66), .4)

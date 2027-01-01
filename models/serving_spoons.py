@@ -228,48 +228,6 @@ def white_meeting_room(table_z=-.218, ground=-.92, yaw=-10., again=False):
 
 
 @K.model
-def blue_round_table(r=.37, ground=-.78):
-    """Round table covered in a dark-blue woven tablecloth (z = 0 top, origin at table center)."""
-    blue = K.material('serving_cloth_blue', rough=.92, image=_weave(K.TEX / 'serving_blue_cloth.jpg', [.10, .16, .30], [.06, .10, .20], 8))
-    parts = [
-        K.extrude('table_top', K.circle(r, 64), -.040, 0., blue, .006, 2),
-        K.extrude('table_skirt', K.circle(r - .002, 48), ground + .06, -.0404, blue),
-    ]
-    return K.cut_up(parts)
-
-
-@K.model
-def yellow_room(ground=-.86):
-    """Bright IRIS office corner with yellow back wall, whiteboard, wooden stool, and dark grey carpet."""
-    yellow = K.material('serving_wall_yellow', (.76, .58, .08), .80)
-    wall = K.material('serving_wall_offwhite', (.78, .77, .74), .85)
-    wb = K.material('serving_wb_big', (.88, .90, .92), .30)
-    floor = K.material('serving_carpet', (.22, .22, .24), .90)
-    orange = K.material('serving_tile_orange', (.72, .28, .06), .85)
-    wood = K.material('serving_stool_wood', (.46, .36, .20), .45)
-    ceil = K.material('serving_ceil_y', (.88, .88, .86), .9)
-    lamp = K.material('serving_lamp_y', (1., .98, .94), .4, emit=20.)
-
-    g, h = ground, 1.60
-    parts = [
-        K.box('floor', (-1.8, -1.8, g - .08), (2.2, 1.8, g), floor),
-        K.box('orange_mat', (.55, -.95, g + .004), (1.35, -.35, g + .009), orange),
-        K.box('ceiling', (-1.8, -1.8, h), (2.2, 1.8, h + .08), ceil),
-        K.box('wall_px', (2.10, -1.8, g), (2.20, 1.8, h), wall),
-        K.box('wall_nx', (-1.80, -1.8, g), (-1.70, 1.8, h), wall),
-        K.box('wall_ny', (-1.7, -1.80, g), (2.1, -1.70, h), yellow),
-        K.box('wall_py', (-1.7, 1.70, g), (2.1, 1.80, h), wall),
-        K.box('wall_wb', (.1, -1.688, .15), (1.9, -1.674, 1.15), wb),
-        # Wooden stool to the right-back of the round table
-        K.move(K.extrude('stool_top', K.circle(.17, 28), -.025, 0., wood, .003, 1), (1.30, -.38, -.28)),
-        K.move(K.extrude('stool_leg', K.circle(.06, 16), g, -.306, wood), (1.30, -.38, 0.)),
-        K.box('lamp_0', (-.2, -.6, h - .03), (1.0, .6, h - .0005), lamp),
-        K.box('lamp_1', (-1.2, -.4, h - .03), (-.4, .4, h - .0005), lamp),
-    ]
-    return K.cut_up(parts)
-
-
-@K.model
 def serving_wood_table(ground=-.66):
     """Light natural wood corner table with flat white paper doily and folded dark-blue cloth off to the side.
 

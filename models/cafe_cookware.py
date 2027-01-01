@@ -3,7 +3,7 @@
 All table objects have z = 0 at their resting bottom (except steel_silver_lid where z = 0 is
 the lower face of its outer rim and its inner centering ring extends to z = -0.0035).
 """
-from math import cos, pi, radians, sin
+from math import cos, pi, sin
 
 import numpy as np
 
@@ -351,40 +351,6 @@ def cafe_black_spoon(length=.30, thin=False):
                      [(a-.10 + .05 * (1 + cos(w)), .032 * sin(w)) for w in np.linspace(0, 2 * pi, 32, endpoint=False)],
                      .001, .016, K.material('cafe_pot_spoon_bowl', (.05, .05, .055), .38) if thin else black, .004, 2)
     return [K.join(K.join(handle, collar), bowl)]
-
-
-@K.model
-def blue_box(length=.205, width=.150, height=.170, open_deg=0., stop_deg=170.):
-    """Teal corrugated cardboard box (~20.5 x 15.0 x 17.0 cm) with hinged top lid along -y edge.
-
-    Closed at q = 0 (lid extends from hinge y = -width/2 to y = +width/2); positive q rotates
-    around +x so the lid swings up (+z) and back (-y). Origin is at bottom center of box.
-    """
-    teal = K.material('cafe_pot_box_teal', (.16, .52, .60), .68)
-    card = K.material('cafe_pot_box_card', (.52, .39, .24), .88)
-    white_edge = K.material('cafe_pot_box_edge', (.88, .88, .86), .75)
-    lx, ly, t = length / 2., width / 2., .0045
-    bot = K.box('bottom', (-lx, -ly, 0), (lx, ly, t), card)
-    checkerboard_front = K.box('checkerboard_front', (-lx, -ly, t), (-lx + t, ly, height), teal)
-    checkerboard_back = K.box('checkerboard_back', (lx - t, -ly, t), (lx, ly, height), teal)
-    checkerboard_right = K.box('checkerboard_right', (-lx + t, -ly, t), (lx - t, -ly + t, height - .002), teal)
-    checkerboard_left = K.box('checkerboard_left', (-lx + t, ly - t, t), (lx - t, ly, height - .002), teal)
-    for w, ncheck in ((checkerboard_front, lambda c, n: n.x > .5), (checkerboard_back, lambda c, n: n.x < -.5),
-                      (checkerboard_right, lambda c, n: n.y > .5), (checkerboard_left, lambda c, n: n.y < -.5)):
-        K.paint(w, card, ncheck)
-        K.paint(w, white_edge, lambda c, n: n.z > .5)
-    # Hinged lid in local frame around hinge (0, -ly, height + .003), subdivided every 5 mm along perimeter
-    lid_t = .0045
-    lid_poly = K.subdivide([(-lx + .001, .003), (lx - .001, .003), (lx - .001, width - .002), (-lx + .001, width - .002)], .005)
-    lid = K.extrude('lid', lid_poly, 0., lid_t, teal)
-    K.paint(lid, card, lambda c, n: n.z < -.5)
-    # Short front tuck lip at free edge (y = width - .002) extending slightly down so gripper hooks it cleanly
-    lip_poly = K.subdivide([(-lx + .006, width - .005), (lx - .006, width - .005), (lx - .006, width - .001), (-lx + .006, width - .001)], .005)
-    lip = K.extrude('lid_lip', lip_poly, -.010, .001, teal)
-    lid = K.join(lid, lip)
-    lid.name = 'lid'
-    joint = K.hinged(lid, (0., -ly, height + .0025), (0., radians(stop_deg)), radians(open_deg), axis=(1., 0., 0.))
-    return [bot, checkerboard_front, checkerboard_back, checkerboard_right, checkerboard_left, lid], {'lid': joint}
 
 
 @K.model

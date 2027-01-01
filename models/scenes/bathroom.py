@@ -7,7 +7,6 @@ Left out: a red toothbrush that stands in the mug, a plastic bag of cotton buds,
 """
 import numpy as np
 
-from engine.compile import mat_quat, quat_mat                                                                              # noqa: F401
 from models.scenes.robot_views import IRIS, arm, views
 from engine.materials import loose
 
@@ -20,33 +19,7 @@ def at(x, y, z=0.):
     return (O+R@np.array([x, y, z])).tolist()
 
 
-def leaning(x, y, z, yaw, up):
-    """Place and turn of a thing that stands with its foot at x, y, z of the vanity, its top towards `up`."""
-    up = np.array(up, float)/np.linalg.norm(up)
-    a = np.array([np.cos(np.radians(yaw)), np.sin(np.radians(yaw)), 0]); a -= up*(a@up); a /= np.linalg.norm(a)
-    return dict(at=at(x, y, z), quat=mat_quat(R@np.stack([a, np.cross(up, a), up], 1)).tolist())
-
-
-def back(p):
-    """Points of the world in the vanity's frame."""
-    return (np.asarray(p)-O)@R
-
-
 JAR, BRUSH, MUG = loose('plastic', .075), loose('plastic', .13), loose('plastic', .16)
-
-
-def lying(flat, cap):
-    """A small tube that lies on the stone: the middle of its flat end and the end of its cap, x and y of the vanity."""
-    f, c = np.array(flat, float), np.array(cap, float); d = (c-f)/np.linalg.norm(c-f); o = (f+c)/2+.004*d
-    return dict(at=at(*o, .0004), yaw=YAW+float(np.degrees(np.arctan2(d[1], d[0]))))
-
-
-def cap_down(foot, up, wide):
-    """A small tube that stands on its cap: the cap's end, the way up to the flat end, and the direction (degrees) its flat end is wide in."""
-    up = np.array(up, float)/np.linalg.norm(up)
-    y = np.array([np.cos(np.radians(wide)), np.sin(np.radians(wide)), 0]); y -= up*(y@up); y /= np.linalg.norm(y)
-    o = np.array(foot, float)+.050*up; z = np.cross(-up, y); o -= .010*z
-    return dict(at=at(*o), quat=mat_quat(R@np.stack([-up, y, z], 1)).tolist())
 
 
 def in_mug(r, name):

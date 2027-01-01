@@ -228,47 +228,6 @@ def brick_office(x0=-3.2, x1=2.2, y0=-3.0, y1=.645, pole=-1.52, beam=1.60, h=2.3
 
 
 @K.model
-def capped_pen(length=.137, cap=.0104, barrel=.0098, split=.074):
-    """Capped marker along z, standing on its rounded foot at z = 0. The cap (smoky below, black above) starts at z = split; its clip points to +x."""
-    black, smoke = K.material('pen_black', (.055, .058, .065), .30), K.material('pen_smoke', (.13, .115, .09), .16)
-    print_, end = K.material('pen_print', rough=.35, image=_marker(K.TEX/'marker.png')), K.material('pen_end', (.35, .36, .37), .5)
-    R, r = cap/2, barrel/2
-    side = [(0, 0), (r*.45, .0002), (r*.72, .0016), (r*.88, .0050), (r*.96, .0100), (r, .0160)]
-    side += [(r, z) for z in (.030, .045, .060, split-.0002)]+[(R-.0003, split), (R, split+.0004)]
-    side += [(R, z) for z in (split+.012, split+.024, split+.034, split+.0345, length-.012)]+[(R*.98, length-.0012), (R*.90, length), (R*.62, length), (R*.58, length-.0006), (0, length-.0006)]
-    pen = K.revolve('pen', side, black, 48)
-    K.paint(pen, print_, lambda c, n: .012 < c.z < split-.0001)
-    K.paint(pen, smoke, lambda c, n: split < c.z < split+.034)
-    K.paint(pen, end, lambda c, n: c.z > length-.0009)
-    uv = pen.data.uv_layers['UVMap'].data
-    for f in pen.data.polygons:
-        if f.material_index == 1:
-            for li in f.loop_indices:
-                uv[li].uv = uv[li].uv[0], 1-pen.data.vertices[pen.data.loops[li].vertex_index].co.z/split
-    line = [(R-.0016, length+.0002), (R+.0008, length+.0007), (R+.0019, length-.0020), (R+.0020, length-.012), (R+.0016, length-.026), (R+.0013, length-.034), (R+.0013, length-.037)]
-    clip = K.sweep('clip', [(x, 0, z) for x, z in K.smooth(line, 3)], K.rounded_rect((-.0016, -.0006), (.0016, .0006), .0004, 2), black, (0, 1, 0))
-    pen = K.join(pen, clip)
-    return [K.join(pen, K.box('clip_foot', (R-.0012, -.0011, length-.0364), (R+.0015, .0011, length-.0340), black, .0003, 1))]
-
-
-@K.model
-def letter_holder(width=.073, depth=.0745, rim=.0985, back=.155, wall=.0040):
-    """Taupe leatherette pen box, open at the top, its back panel standing higher than the other sides."""
-    hide, cut = K.material('taupe', (.285, .262, .235), .62), K.material('taupe_edge', (.47, .43, .385), .7)
-    felt = K.material('holder_lining', (.030, .032, .034), .95)
-    x, y = width/2, depth/2
-    # Seen from the side the box is an L: low body, tall back.
-    box = K.extrude('letter_holder', [(-y, 0), (y, 0), (y, back), (y-wall, back), (y-wall, rim), (-y, rim)], -x, x, hide)
-    # The outline (y, z) was drawn in the plane and raised along z; turn it so that it is raised along x.
-    from mathutils import Matrix
-    box.data.transform(Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
-    K.cut(box, K.extrude('cavity', K.rounded_rect((-x+wall, -y+wall), (x-wall, y-wall-.0002), .0008, 2), .0040, rim+.05, felt))
-    K.bevel(box, .0009, 2, 60)
-    K.paint(box, cut, lambda c, n: n.z > .5 and c.z > rim-.002)
-    return [box]
-
-
-@K.model
 def oak_desk(x0=-.19, x1=.755, y0=.090, y1=1.045, bow=(.017, .035), oak=True):
     """Brown wood table with softly bowed sides and grey steel legs."""
     top, edge = (K.material('oak', rough=.42, image=_oak(K.TEX/'oak.jpg')),
@@ -296,32 +255,6 @@ def phone(size=(.0745, .1565, .0082)):
     black, glass = K.material('phone_case', (.03, .032, .036), .4), K.material('phone_glass', (.012, .013, .016), .06)
     body = K.extrude('phone', K.rounded_rect((-w/2, -l/2), (w/2, l/2), .0095, 8), 0, t, black, .0014, 3)
     return [K.paint(body, glass, lambda c, n: n.z > .95)]
-
-
-@K.model
-def arm_lamp(rgb=(.80, .81, .82)):
-    """Desk lamp: a heavy round foot, a leaning post and a bent arm with a small bell shade, pointing to -x."""
-    steel, white, black = K.material('lamp_steel', rgb, .22, .85), K.material('lamp_bulb', (.95, .95, .92), .4), K.material('cord', (.03, .03, .032), .5)
-    foot = K.revolve('foot', [(0, 0), (.068, 0), (.072, .002), (.072, .008), (.064, .014), (.022, .020), (.012, .030), (.012, .040), (0, .040)], steel, 64)
-    post = K.sweep('post', [(0, 0, .032), (.02, .02, .19), (.045, .045, .34)], K.circle(.0095, 20), steel)
-    arm = K.sweep('arm', [(.045, .045, .335), (-.02, .035, .395), (-.10, .02, .405), (-.165, .005, .37)], K.circle(.005, 14), steel)
-    arm2 = K.sweep('arm_low', [(.040, .040, .305), (-.02, .035, .365), (-.10, .02, .375), (-.155, .005, .345)], K.circle(.004, 14), steel)
-    shade = K.revolve('shade', [(0, .052), (.016, .050), (.020, .040), (.026, .024), (.040, 0), (.0385, 0), (.0245, .024), (.0185, .038), (.015, .046), (0, .047)], steel, 48)
-    bulb = K.revolve('bulb', [(0, -.018), (.012, -.015), (.020, -.004), (.021, .004), (.016, .016), (.010, .026), (.010, .0478), (0, .0478)], white, 32)
-    for ob in (shade, bulb):
-        K.move(ob, (-.170, .004, .325), (0, 25, 0))
-    return [foot, post, arm, arm2, shade, bulb]
-
-
-@K.model
-def ring_lamp():
-    """Black clip-on lamp: a post on a small foot with a flat ring head."""
-    black = K.material('lamp_black', (.035, .035, .04), .4)
-    parts = [K.revolve('foot', [(0, 0), (.030, 0), (.032, .003), (.030, .010), (0, .012)], black, 40),
-             K.sweep('post', [(0, 0, .008), (.004, .02, .16), (.03, .05, .34), (.05, .05, .40)], K.circle(.007, 16), black)]
-    ring = K.revolve('ring', [(.042, 0), (.062, 0), (.064, .004), (.062, .010), (.042, .010), (.040, .004)], black, 64)
-    return parts+[K.move(ring, (.02, -.075, .020), (12, 0, 0)),
-                  K.sweep('hook', [(.0, .0, .06), (.005, -.012, .055), (.012, -.026, .030)], K.circle(.004, 12), black)]
 
 
 @K.model
@@ -363,14 +296,6 @@ def work_bench(w=.95, d=.55, h=.74):
         z = .24 if i == 3 else h
         parts.append(K.box(f'bench_box_{i}', (x-a/2, y-b/2, z+.0002), (x+a/2, y+b/2, z+c), m, .004, 2))
     return parts
-
-
-@K.model
-def bucket(r=.125, height=.30, rgb=(.05, .19, .26)):
-    """Plastic waste bucket."""
-    m = K.material('bucket', rgb, .5)
-    return [K.revolve('bucket', [(0, 0), (r*.80, 0), (r*.82, .003), (r, height-.012), (r+.005, height-.010),
-                                 (r+.005, height), (r-.002, height), (r*.80, .006), (0, .006)], m, 56)]
 
 
 @K.model
@@ -449,37 +374,6 @@ def cream_table(r=.44):
     return parts+[K.box(f'post_{i}', (x-.045, -.025, GROUND+.0121), (x+.045, .025, -.0251), black, .003, 2) for i, x in enumerate((-.10, .10))]
 
 
-@K.model
-def power_box():
-    """White floor socket block with a lead."""
-    white = K.material('socket_white', (.86, .87, .87), .4)
-    line = K.smooth([(0, -.09, .012), (.02, -.16, .004), (.10, -.24, .004), (.17, -.30, .004), (.24, -.42, .004), (.24, -.60, .004)], 6)
-    return [K.box('block', (-.035, -.09, 0), (.035, .09, .035), white, .004, 3), K.sweep('lead', line, K.circle(.0035, 10), white)]
-
-
-def _merge(name, parts):
-    """Several closed solids as one part."""
-    import bmesh
-    import bpy
-    bm, mats = bmesh.new(), []
-    uv = bm.loops.layers.uv.new('UVMap')
-    for ob in parts:
-        before, slots = len(bm.faces), []
-        for m in ob.data.materials:
-            if m not in mats:
-                mats.append(m)
-            slots.append(mats.index(m))
-        bm.from_mesh(ob.data)
-        bm.faces.ensure_lookup_table()
-        for f in bm.faces[before:]:
-            f.material_index = slots[f.material_index]
-        bpy.data.objects.remove(ob)
-    out = K._object(name, bm, mats[0])
-    for m in mats[1:]:
-        out.data.materials.append(m)
-    return out
-
-
 def _keypad(path, w, l):
     """Key tops of a desk calculator, seen from above: a plan of w x l millimetres, 10 pixels per millimetre."""
     im = Image.new('RGB', (w*10, l*10), (18, 19, 22))
@@ -507,163 +401,6 @@ _KEYS = _keys()
 
 
 @K.model
-def calculator(scale=1., rise=27., t=.0126, shell=0., overhang=.020):
-    """Twelve-digit desk calculator. The origin is under the middle of its key end, +y runs to the display, whose panel is raised by `rise` degrees
-    and stands out over the battery foot below it. t is the thickness of the case, of which `shell` is a lower half set back by 1.2 mm."""
-    case, foot = K.material('calc_case', (.030, .031, .036), .38), K.material('calc_foot', (.045, .05, .055), .55)
-    lens = K.material('calc_display', (.17, .19, .16), .12)
-    tops = K.material('calc_keys', rough=.42, image=_keypad(K.TEX/'calc_keys.png', 134, 106))
-    width, keys, panel = .134*scale, .106*scale, .060*scale
-    a, w = rise*pi/180, width/2
-    lo, hi = .0020, .0020+.0035*scale                                # height of the case's underside at the key end and at the bend
-    y1, z_end = keys+panel*cos(a), hi+panel*sin(a)
-    def layer(name, z0, z1, d, mat):
-        """The case between the heights z0 and z1 above its underside, d smaller all round."""
-        at = lambda y, z, h: (y-h*sin(a), z+h*cos(a))
-        profile = [(d, lo+z0), (keys-z0*sin(a)*.5, hi+z0), at(y1-d*cos(a), z_end-d*sin(a), z0),
-                   at(y1-d*cos(a), z_end-d*sin(a), z1), (keys-z1*sin(a)*.5, hi+z1), (d, lo+z1)]
-        body = _side(name, profile, -w+d, w-d, mat, min(.0022, (z1-z0)*.25))
-        return K.boolean(body, K.extrude('corners', K.rounded_rect((-w+d, -.012), (w-d, y1), .009, 4), -.01, .10, mat), 'INTERSECT')
-    body = layer('calculator', shell, t, 0, case)
-    if shell:
-        K.join(body, layer('shell', 0, shell+.0008, .0012, foot))
-    # Battery foot: from the bend to `overhang` short of the display's edge, 7 mm in from either side, down to the table.
-    ya, yb = keys-.030*scale, keys+(panel-overhang)*cos(a)
-    ha, hb = lo+(hi-lo)*ya/keys, hi+(panel-overhang)*sin(a)
-    base = _side('foot', [(ya, 0), (yb-.003, 0), (yb, .004), (yb, hb+.0008), (keys, hi+.0008), (ya, ha+.0008)], -w+.007, w-.007, foot, .0012)
-    pads = [K.box(f'pad_{i}', (x-.006, .004, 0), (x+.006, .012, .0030), foot, .0006, 1) for i, x in enumerate((-w+.014, w-.014))]
-    # Display window and a strip for the solar cell, 0.6 mm proud of the panel.
-    def on_panel(ob):
-        for v in ob.data.vertices:
-            x, y, z = v.co
-            v.co = x, keys+y*cos(a)-(z+t)*sin(a), hi+y*sin(a)+(z+t)*cos(a)
-        return ob
-    window = on_panel(K.box('window', (-w+.008, .024*scale, -.0010), (w-.008, .053*scale, .0006), lens, .0004, 1))
-    cell = on_panel(K.box('cell', (-w+.008, .010*scale, -.0010), (w-.048*scale, .019*scale, .0005), K.material('calc_cell', (.05, .035, .05), .2), .0004, 1))
-    slope, k = (hi-lo)/keys, 1e-3*scale
-    caps = []
-    for i, (x0, q0, x1, q1, *_) in enumerate(_KEYS):
-        cap = K.extrude(f'key_{i}', K.rounded_rect((x0*k-w, q0*k), (x1*k-w, q1*k), .0026*scale, 2), -.0010, .0032, tops, .0008, 1)
-        for v in cap.data.vertices:
-            v.co.z += lo+t+v.co.y*slope
-        caps.append(cap)
-    pad = K.fit_uv(_merge('keys', caps), (-w, 0), (w, keys))
-    return [body, base, window, cell, pad]+pads
-
-
-@K.model
-def black_box(size=(.31, .125, .075)):
-    """Black carton with a lid."""
-    w, d, h = size
-    lid, low = K.material('box_black', (.025, .025, .03), .5), K.material('box_dark', (.06, .055, .075), .6)
-    return [K.box('carton', (-w/2+.002, -d/2+.002, 0), (w/2-.002, d/2-.002, h-.030), low, .001, 1),
-            K.box('lid', (-w/2, -d/2, h-.0295), (w/2, d/2, h), lid, .0015, 2),
-            K.box('label', (-w*.05, -d*.30, h+.0001), (w*.30, d*.30, h+.0006), K.material('box_label', (.16, .16, .17), .4), .0002, 1)]
-
-
-def _cutter(path, w, l):
-    """Seen from above, w x l millimetres at 10 pixels per millimetre: pale blue plastic with a handwritten paper label."""
-    im = Image.new('RGB', (w*10, l*10), (108, 164, 190))
-    d = ImageDraw.Draw(im)
-    x0, y0, x1, y1 = 145, l*10-425, 275, l*10-165
-    d.rectangle([x0, y0, x1, y1], fill=(203, 182, 208))
-    ink = (52, 40, 66)
-    for k, strokes in enumerate((((2, 2, 8, 1), (5, 0, 2, 8), (3, 4, 9, 8), (7, 0, 5, 8), (11, 1, 9, 5), (10, 3, 14, 8)),
-                                 ((1, 3, 13, 3), (7, 0, 7, 9), (7, 3, 2, 8), (7, 3, 12, 8), (3, 1, 5, 2)),
-                                 ((2, 0, 2, 9), (2, 0, 12, 0), (12, 0, 12, 9), (2, 3, 12, 3), (2, 6, 12, 6), (7, 0, 7, 9)))):
-        for a, b, c, e in strokes:
-            d.line([x0+22+a*6, y0+18+k*78+b*7, x0+22+c*6, y0+18+k*78+e*7], fill=ink, width=5)
-    im.save(path)
-    return path
-
-
-@K.model
-def safety_cutter(length=.117, width=.031, far=.0235, t=.0175):
-    """Pale blue plastic knife with a hidden blade, lying flat along y: round and wide at -y, narrower at +y where a hanging hole goes through it.
-    Its upper face is flat with a broad bevel on the -x side. The origin is on the table under its middle."""
-    blue, top = K.material('cutter_blue', (.425, .645, .745), .32), K.material('cutter_top', rough=.34, image=_cutter(K.TEX/'cutter.png', 34, 122))
-    half, L, n = width/2, length/2, 40
-    # Cross-section for half width 1 and thickness 1, rounded.
-    ring = K.rounded_rect((-1, 0), (1, 1), .16, 4)
-    ring = [(x, z) for x, z in ring]
-    def section(y):
-        u = (y+L)/length
-        w = half*(1-max(0, u-.30)/.70*(1-far/width))
-        near, end = half*.98, .0100
-        if y < -L+near:
-            w *= max(1-((near-(y+L))/near)**2, 0)**.5
-        if y > L-end:
-            w *= .40+.60*max(1-((end-(L-y))/end)**2, 0)**.5
-        h = t*(1-.35*max(0, 1-(y+L)/.012)**2-.25*max(0, 1-(L-y)/.008)**2)
-        out = []
-        r = min(.0042, w*.7)
-        for x, z in K.rounded_rect((-w, 0), (w, h), r, 5):
-            cut = z-(h-max(0, (-w*.18)-x)*.62)                      # the bevel falls away towards -x
-            out.append((x, y, z-max(cut, 0)))
-        return out
-    ys = [-L+.0002, -L+.0008, -L+.002, -L+.004, -L+.007, -L+.011, -L+.016]+list(np.linspace(-L+.022, L-.014, 12))+[L-.010, L-.007, L-.0045, L-.0025, L-.0010, L-.0003]
-    body = K.loft('cutter', [section(y) for y in ys], blue)
-    K.box_uv(body)
-    K.paint(body, top, lambda c, m: m.z > .9)
-    K.fit_uv(body, (-.017, -.061), (.017, .061))
-    hole = K.smooth([(-.0006, L-.0045), (-.0034, L-.0070), (-.0026, L-.0105), (.0008, L-.0135), (.0036, L-.0095), (.0032, L-.0060)], 4, True)
-    K.cut(body, K.extrude('hole', hole, -.01, .03, blue))
-    button = K.revolve('button', [(0, -.002), (.0052, -.002), (.0050, .0002), (.0040, .0009), (0, .0011)], blue, 28)
-    return [K.join(body, K.move(button, (.0035, -.002, t-.0002)))]
-
-
-@K.model
-def dried_vase(branches=26, seed=5):
-    """White lumpy vase with a bush of dried red twigs."""
-    from random import Random
-    R = Random(seed)
-    white, twig = K.material('lumpy_white', (.93, .92, .87), .5), K.material('twig_red', (.42, .17, .13), .8)
-    line = [(0, 0), (.030, 0), (.043, .006), (.049, .020), (.044, .033), (.036, .038), (.042, .046), (.043, .056), (.036, .068), (.026, .073), (.024, .070), (.024, .030), (0, .030)]
-    pot = K.revolve('vase', line[:2]+[p for p in K.smooth(line[1:11], 4)][1:]+line[11:], white, 56)
-    for v in pot.data.vertices:
-        a = np.arctan2(v.co.y, v.co.x)
-        k = 1+.10*np.cos(2*a)*(1 if v.co.z < .069 and np.hypot(v.co.x, v.co.y) > .026 else 0)
-        v.co.x, v.co.y = v.co.x*k, v.co.y*k
-    parts = [pot]
-    for i in range(branches):
-        a, s = 2.399963*i, (i+.5)/branches
-        out, up = .030+.105*s**.8, .235-.115*s+.02*R.random()
-        base = (.012*s*cos(a), .012*s*sin(a), .0296)
-        top = (.021*s*cos(a), .021*s*sin(a), .075)
-        tip = (out*cos(a), out*sin(a), .06+up)
-        path = K.smooth([base, top, (top[0]*.6+tip[0]*.4+R.uniform(-.006, .006), top[1]*.6+tip[1]*.4+R.uniform(-.006, .006), (top[2]+tip[2])/2), tip], 3)
-        parts.append(K.sweep(f'twig_{i}', path, K.circle(.0011, 6), twig))
-        for j in range(5):
-            p = np.array(path[-2-j]) if j < len(path)-3 else np.array(path[-2])
-            b, l = a+R.uniform(-1.6, 1.6), R.uniform(.022, .048)
-            q = p+np.array([l*.7*cos(b), l*.7*sin(b), l*R.uniform(.25, .9)])
-            parts.append(K.sweep(f'side_{i}_{j}', [tuple(p), tuple((p+q)/2+[0, 0, .003]), tuple(q)], K.circle(.0009, 5), twig))
-    return parts
-
-
-@K.model
-def lid_jar(r=.042, height=.165, rgb=(.80, .84, .85)):
-    """Clear jar with a white screw lid."""
-    glass, white = K.material('jar_glass', rgb, .10), K.material('jar_lid', (.93, .93, .92), .4)
-    jar = K.revolve('jar', [(0, .004), (r*.7, .004), (r*.78, 0), (r-.003, .002), (r, .008), (r, height-.045), (r-.004, height-.036), (r-.004, height-.0290), (0, height-.0290)], glass, 64)
-    lid = K.revolve('jar_lid', [(0, height-.0288), (r, height-.0288), (r+.001, height-.027), (r+.001, height-.003), (r-.002, height), (0, height)], white, 64)
-    tab = K.box('tab', (r-.002, -.006, height-.016), (r+.011, .006, height-.010), white, .002, 2)
-    return [jar, K.join(lid, tab)]
-
-
-@K.model
-def wiping_cloth(size=(.165, .165), rgb=(.075, .20, .74)):
-    """Microfibre cloth folded twice, one corner turned back."""
-    cloth = K.material('microfibre', rgb, .95)
-    a, b = size[0]/2, size[1]/2
-    parts = []
-    for i, (outline, z0, z1) in enumerate((([(-a, -b), (a*.92, -b*.90), (a, b*.62), (-a*.96, b*.80)], 0, .008), ([(-a*.02, -b*.97), (a*.90, -b*.84), (a*.98, b*.66), (a*.80, b*1.12), (a*.10, b*.60)], .0083, .016))):
-        ob = K.extrude(f'cloth_{i}', K.subdivide(K.smooth([p for q, r in zip(outline, outline[1:]+outline[:1]) for p in (q, ((q[0]+r[0])/2, (q[1]+r[1])/2))], 4, True), .01), z0, z1, cloth, .0032, 3)
-        parts.append(ob)
-    return parts
-
-
-@K.model
 def snap_cutter(length=.100, width=.0168, tip=.0128, t=.0098, rgb=(.90, .74, .10)):
     """Slim snap-off cutter lying along y, blade drawn in at +y, a black end cap at -y with a black slider bar in front of it. Origin on the table under its middle."""
     shell, black = K.material('snap_shell', rgb, .38), K.material('snap_black', (.035, .037, .04), .42)
@@ -680,33 +417,6 @@ def snap_cutter(length=.100, width=.0168, tip=.0128, t=.0098, rgb=(.90, .74, .10
     K.join(body, cap)
     bar = K.extrude('slider', K.rounded_rect((-.0024, -L+.008), (.0024, -L+.043), .0023, 6), t-.0006, t+.0018, black, .0006, 2)
     return [K.join(body, bar)]
-
-
-@K.model
-def lattice_cup(r=.036, foot=.031, height=.098, wall=.0024, cols=26, rows=9, rgb=(.86, .66, .63)):
-    """Plastic pen cup with rows of small square holes all round."""
-    import bmesh
-    mat = K.material('lattice_cup', rgb, .5)
-    n, (z0, z1) = cols*2, (.012, height-.010)
-    zs = [0, z0]+[z0+(z1-z0)*(k+f)/rows for k in range(rows) for f in (.62, 1)]+[height]
-    bm = bmesh.new()
-    at = lambda i, k, d: (lambda R, a: bm.verts.new((R*cos(a), R*sin(a), zs[k])))(foot+(r-foot)*zs[k]/height-d, 2*pi*(i+(.18 if i % 2 else 0))/n)
-    out, inn = [[[at(i, k, d) for i in range(n)] for k in range(len(zs))] for d in (0, wall)]
-    hole = lambda i, k: i % 2 == 1 and 1 <= k < len(zs)-2 and k % 2 == 1
-    for k in range(len(zs)-1):
-        for i in range(n):
-            j = (i+1) % n
-            if hole(i, k):                               # the four sides of a hole
-                bm.faces.new((out[k][i], inn[k][i], inn[k][j], out[k][j])); bm.faces.new((out[k+1][j], inn[k+1][j], inn[k+1][i], out[k+1][i]))
-                bm.faces.new((out[k+1][i], inn[k+1][i], inn[k][i], out[k][i])); bm.faces.new((out[k][j], inn[k][j], inn[k+1][j], out[k+1][j]))
-            else:
-                bm.faces.new((out[k][i], out[k][j], out[k+1][j], out[k+1][i])); bm.faces.new((inn[k][j], inn[k][i], inn[k+1][i], inn[k+1][j]))
-    for i in range(n):
-        j = (i+1) % n
-        bm.faces.new((out[-1][i], out[-1][j], inn[-1][j], inn[-1][i])); bm.faces.new((out[0][j], out[0][i], inn[0][i], inn[0][j]))
-    bm.normal_update()
-    cup = K._object('lattice_cup', bm, mat)
-    return [K.join(cup, K.revolve('cup_floor', [(0, .0012), (foot-wall*.4, .0012), (foot-wall*.4+.0002, .0040), (0, .0040)], mat, n))]
 
 
 def _tape_core(path):
@@ -849,88 +559,6 @@ def twin_marker(barrel=.0105, body=(22, 24, 27), cap_rgb=(.045, .05, .055)):
     K.join(pen, clip)
     K.join(pen, K.box('clip_foot', (R-.0008, -.0012, .0590), (R+.0009, .0012, .0612), black, .0003, 1))
     return [K.move(pen, rot=(0, -90, 0))]
-
-
-def _doodles(path):
-    """White board with a few faint pen strokes; 1.0 x .9 m."""
-    im = Image.new('RGB', (2000, 1800), (214, 222, 224))
-    d = ImageDraw.Draw(im)
-    ink = (52, 56, 62)
-    for k in range(12):
-        d.line([170+k*17, 300+(k*k)//9, 160+k*17, 372+(k*k)//9], fill=ink, width=4)
-    d.arc([150, 270, 420, 460], 190, 350, fill=ink, width=5)
-    d.arc([110, 110, 380, 300], 200, 340, fill=ink, width=4)
-    d.ellipse([330, 190, 400, 240], outline=ink, width=4)
-    for a in (0, 26, 60):
-        d.arc([1300, 300+a, 1880, 640+a], 215, 320, fill=(110, 116, 122), width=4)
-    d.line([1560, 210, 1660, 420], fill=(110, 116, 122), width=4)
-    d.line([1640, 200, 1590, 410], fill=(110, 116, 122), width=4)
-    im.save(path)
-    return path
-
-
-@K.model
-def board_stand(x0=-.42, x1=.545, height=.86, tray=(-.142, .289), depth=.054):
-    """Whiteboard on a wheeled black stand, facing -y. The face of the board is the plane y = 0; the floor of its pen tray, an open steel channel in front of
-    the board's lower rail, is z = 0."""
-    white, black, wheel = K.material('board_white', rough=.12, image=_doodles(K.TEX/'doodles.png')), K.material('board_black', (.035, .037, .04), .42), K.material('castor', (.10, .10, .11), .5)
-    zb, r = .012, .011                                       # lower edge of the white face, half width of the frame's bars
-    panel = K.box('panel', (x0+.012, 0, zb-.004), (x1-.012, .012, height-.004), white)
-    K.fit_uv(panel, (x0, zb), (x1, height), (0, 2))
-    parts = [panel]
-    for name, lo, hi in (('rail_low', (x0+.0225, -.0050, zb-.0265), (x1-.0225, .020, zb-.0045)), ('rail_top', (x0+.0225, -.0050, height-.0035), (x1-.0225, .020, height+.020)),
-                         ('post_left', (x0-.012, -.0050, -.60), (x0+.0115, .020, height+.020)), ('post_right', (x1-.0115, -.0050, -.60), (x1+.012, .020, height+.020)),
-                         ('cross', (x0+.0120, -.004, -.42), (x1-.0120, .019, -.397))):
-        parts.append(K.box(name, lo, hi, black, .002, 2))
-    for i, x in enumerate((x0, x1)):
-        parts.append(K.box(f'leg_{i}', (x-.014, -.27, -.655), (x+.014, .27, -.6005), black, .003, 2))
-        for j, y in enumerate((-.25, .25)):
-            parts.append(K.move(K.revolve(f'castor_{i}{j}', [(0, -.011), (.030, -.011), (.034, -.008), (.034, .008), (.030, .011), (0, .011)], wheel, 28), (x, y, -.7000), (0, 90, 0)))
-            parts.append(K.box(f'fork_{i}{j}', (x-.018, y-.012, -.6650), (x+.018, y+.012, -.6555), black, .002, 1))
-    d, t = depth, .0016                                      # the tray's section: front lip, floor, back
-    y1 = -.0056
-    section = [(y1-d, .0085), (y1-d, -t), (y1, -t), (y1, .016), (y1-t, .016), (y1-t, 0), (y1-d+t, 0), (y1-d+t, .0085)]
-    parts.append(_side('tray', section, tray[0], tray[1], black, .0005))
-    return parts
-
-
-@K.model
-def magnet(rgb=(.05, .55, .10), r=.0145, t=.0085):
-    """Round board magnet, its back on the plane y = 0, standing out to -y."""
-    return [K.move(K.revolve('magnet', [(0, 0), (r-.0006, 0), (r, .0006), (r, t-.003), (r-.003, t), (0, t)],
-                             K.material('magnet_%d_%d' % (rgb[0]*100, rgb[1]*100), rgb, .35), 40), rot=(90, 0, 0))]
-
-
-def _sketch(path):
-    """A small botanical drawing on white card."""
-    im = Image.new('RGB', (600, 460), (232, 234, 234))
-    d = ImageDraw.Draw(im)
-    for k in range(9):
-        a = -1.2+.3*k
-        x, y = 300+120*sin(a), 230-95*cos(a)
-        d.line([300, 340, x, y], fill=(70, 74, 78), width=3)
-        for r in (10, 20, 28):
-            d.ellipse([x-r, y-r*.7, x+r, y+r*.7], outline=(60, 64, 68), width=2)
-    im.save(path)
-    return path
-
-
-@K.model
-def photo_frame(size=(.157, .120), depth=.0175, bar=.0115, panel=.0062, stand=False):
-    """Black picture frame lying on its face at z = 0, long side along x. Its back is open: behind a border `bar` wide the brown backing lies in a recess,
-    `panel` above the glass. stand: with a strut for standing upright, leaning back by 12 degrees."""
-    black, kraft, card = K.material('frame_black', (.030, .030, .032), .32), K.material('frame_kraft', (.64, .50, .36), .8), K.material('frame_card', rough=.10, image=_sketch(K.TEX/'sketch.png'))
-    x, y = size[0]/2, size[1]/2
-    ob = K.box('photo_frame', (-x, -y, 0), (x, y, depth), black, .0012, 2)
-    face = .0010
-    K.cut(ob, K.box('recess', (-x+bar, -y+bar, face+panel), (x-bar, y-bar, .1), black))
-    K.cut(ob, K.box('front', (-x+bar*.75, -y+bar*.75, -.1), (x-bar*.75, y-bar*.75, face), black))
-    K.paint(ob, kraft, lambda c, n: n.z > .95 and abs(c.z-face-panel) < 1e-4)
-    K.paint(ob, card, lambda c, n: n.z < -.95 and abs(c.z-face) < 1e-4)
-    K.fit_uv(ob, (-x+bar, -y+bar), (x-bar, y-bar), flip=True)
-    if stand:
-        K.join(ob, K.sweep('strut', [(0, -.005, face+panel-.001), (0, .070, .050)], K.rounded_rect((-.014, -.0010), (.014, .0010), .0006, 2), black))
-    return [ob]
 
 
 def _linen(path, rgb=(.245, .300, .315)):
@@ -1232,108 +860,3 @@ def shelf_table(r=.26, height=.50, shelf=.155, drop=.28):
                 ((r*.72+(r*.26)*(drop+.0222)/height)*c, (r*.72+(r*.26)*(drop+.0222)/height)*s, -drop-.0222)], K.rounded_rect((-.008, -.010),
                 (.008, .010), .002, 2), leg, (0, 0, 1)))
     return parts
-
-
-@K.model
-def open_hutch(depth=.20, widths=(.300, .304, .235), tall=.545, shelves=(-.203, -.203, -.263)):
-    """The grey oak desk and hutch of `ledge_hutch`, but with one wide open bay below the left and the middle shelf."""
-    from models.furniture import ledge_hutch
-    parts = ledge_hutch(depth=depth, widths=widths, tall=tall, shelves=shelves, lined=True)
-    parts = [p for p in parts if p.name != 'grommet']
-    post = next(p for p in parts if p.name == 'upright_1')
-    K.cut(post, K.box('bay', (-.05, -.05, -tall-.05), (.05, depth+.05, shelves[0]-.0152), post.data.materials[0]))
-    x0 = -.016
-    parts.append(K.box_uv(K.box('back_joint', (x0+.0001, depth-.0100, -tall+.0002), (-.0001, depth-.0006, shelves[0]-.0154), post.data.materials[0]), .7))
-    parts.append(K.move(K.revolve('grommet', [(0, 0), (.022, 0), (.020, .004), (0, .004)], K.material('cable_hole', (.88, .88, .86), .5), 32), (.03, depth-.0102, -tall+.095), (90, 0, 0)))
-    return parts
-
-
-@K.model
-def red_table(size=(.90, .70), drop=.24):
-    """Folding table under a red cloth that hangs over its edges; the origin is its middle, on top."""
-    red, steel = K.material('red_cloth', rough=.92, image=_linen(K.TEX/'red_cloth.jpg', (.52, .055, .075))), K.material('leg_steel', (.33, .34, .35), .4, .6)
-    (a, b), n = (size[0]/2, size[1]/2), 200
-    base = K.subdivide(K.rounded_rect((-a, -b), (a, b), .020, 6), .02)
-    ring = lambda z, out, wave=0.: [(x*(1+out/a+wave*np.sin(.9*i)*.012/a), y*(1+out/b+wave*np.sin(.9*i)*.012/b), z) for i, (x, y) in enumerate(base)]
-    skirt = K.loft('cloth', [ring(-drop, .012, 1.), ring(-drop*.6, .008, .6), ring(-drop*.25, .004, .2), ring(-.006, .001), ring(-.0015, -.0006), ring(0, -.003)], red)
-    parts = [K.box_uv(skirt, .16)]
-    return parts+[K.box(f'leg_{i}{j}', (i*(a-.07)-.015, j*(b-.07)-.015, GROUND), (i*(a-.07)+.015, j*(b-.07)+.015, -drop-.0002), steel, .003, 2) for i in (-1, 1) for j in (-1, 1)]
-
-
-@K.model
-def cell_tray(size=(.177, .181, .115), strip=.057, mid=.084, short=.122, wall=.0070, floor=.006):
-    """Open wooden desk box with four cells, its middle at the origin: a strip along the far (+y) side, one long cell on the left, two small ones on the right.
-    `strip`, `short`: middle of the cross walls from the far side, `mid`: middle of the long wall from the left."""
-    oak, edge = K.material('pale_oak', rough=.5, image=_oak(K.TEX/'oak.jpg')), K.material('tray_edge', (.74, .60, .46), .55)
-    x, y, h, w = size[0]/2, size[1]/2, size[2], wall/2
-    ob = K.box('tray', (-x, -y, 0), (x, y, h), oak, .0008, 2)
-    cells = [((-x+wall, y-strip+w), (x-wall, y-wall)), ((-x+wall, -y+wall), (-x+mid-w, y-strip-w)), ((-x+mid+w, y-short+w), (x-wall, y-strip-w)), ((-x+mid+w, -y+wall), (x-wall, y-short-w))]
-    for i, (p, q) in enumerate(cells):
-        K.cut(ob, K.box(f'cell_{i}', (*p, floor), (*q, h+.02), oak))
-    K.box_uv(ob, .35)
-    K.paint(ob, edge, lambda c, n: n.z > .9 and c.z > h-.004)
-    return [ob]
-
-
-@K.model
-def bell_lamp(high=.390, lean=.010, tail=.095, r=.0280, tilt=40., q0=0., cords=.150):
-    """Black desk lamp: a flat drop-shaped foot with a round hole towards +x, a slim stem and a head, one long tube that widens to an obliquely cut bell. The
-    head turns about a pin that the stem, `high` tall, carries just below the tube; at zero its tail points back (-x) and `tilt` degrees up, and it
-    tips over backwards with a growing angle. The cord hangs in tied loops on the stem, `cords` high. The origin is under the foot of the stem."""
-    black, inner, cord = K.material('visor_black', (.030, .032, .035), .42), K.material('visor_white', (.86, .86, .84), .5), K.material('cord', (.03, .03, .032), .5)
-    rr, cx, tip = .052, .097, -.020                      # the foot: a circle at the front, a small round tip behind the stem
-    q = np.arccos(rr/(cx-tip-.012))
-    drop = [(cx+rr*cos(a), rr*sin(a)) for a in np.linspace(-(pi-q), pi-q, 60)]+[(tip+.012+.012*cos(a), .012*sin(a)) for a in np.linspace(pi-q, pi+q, 14)]
-    foot = K.extrude('foot', drop, 0, .012, black, .002, 3)
-    K.cut(foot, K.move(K.revolve('hole', [(0, -.01), (.043, -.01), (.043, .03), (0, .03)], black, 64), (cx+.001, 0, 0)))
-    K.join(foot, K.sweep('stem', [(0, 0, .008), (lean*.5, 0, high*.5), (lean*(1-.013/high), 0, high-.013)], K.circle(.00525, 24), black, (0, 1, 0)))
-    K.join(foot, K.move(K.revolve('stem_tip', [(0, -.0140), (.00525, -.0140), (.00525, -.0128), (.0024, -.0064), (0, -.0064)], black, 24), (lean, 0, high)))
-    turns = []                                           # the cord: long loops beside the stem, tied at the top
-    for s in np.linspace(0, 6*pi, 150):
-        w = .5-.5*cos(s)
-        turns.append((.0040*cos(s*.5)+.0075*sin(s)*w, .0100+.0014*s/pi+.018*w, cords-.022-.095*w-.004*s/pi))
-    K.join(foot, K.sweep('cord', turns, K.circle(.0024, 8), cord, (0, 1, 0)))
-    for k, z in enumerate((cords-.030, cords-.021)):
-        K.join(foot, K.sweep(f'tie_{k}', [(.0095*cos(a), .0045+.0140*sin(a), z+.0012*a) for a in np.linspace(0, 1.9*pi, 30)], K.circle(.0021, 8), cord, (0, 0, 1)))
-
-    def ring(x0, z0, x1, z1, half, inset=0.):            # a round section through its top and bottom point, the tube along +x with its middle at z = r+.0015
-        cx, cz, ux, uz = (x0+x1)/2, (z0+z1)/2, (x0-x1)/2, (z0-z1)/2
-        f = 1-inset/half
-        return [(cx+f*ux*cos(a), f*half*sin(a), cz+f*uz*cos(a)+r+.0015) for a in np.linspace(0, 2*pi, 64, endpoint=False)]
-
-    def bell(t, inset=0.):
-        return ring(.030+.154*t, r+(.024-r)*t+.010*sin(pi*t), .030+.055*t, -r-(.082-r)*t**1.25, r+(.0715-r)*t**1.1, inset)
-    tube = lambda x, d=0.: ring(x, r-d, x, -r+d, r-d)
-    steps = np.linspace(0, 1, 12)
-    head = K.loft('head', [tube(-tail, .0015), tube(-tail+.0015), tube(.0140), tube(.0146, .0008), tube(.0156, .0008), tube(.0162)]+[bell(t) for t in steps]+[bell(t, .0016) for t in steps[::-1]]+[tube(.020, .0016)], black)
-    bulb = K.move(K.revolve('bulb', [(0, 0), (.013, 0), (.013, .030), (.020, .055), (.0215, .070), (.018, .088), (.009, .098), (0, .100)], inner, 32), (.0190, 0, r+.0015), (0, 90, 0))
-    pin = K.move(K.revolve('pin', [(0, -.010), (.0040, -.010), (.0045, -.0095), (.0045, .0095), (.0040, .010), (0, .010)], black, 24), (0, 0, 0), (90, 0, 0))
-    for y in (-.0085, .0085):                            # two ears hold the pin under the tube
-        K.join(pin, K.box(f'ear_{y}', (-.0040, y-.0014, 0), (.0040, y+.0014, .0050), black, .0004, 1))
-    for ob in (bulb, pin):
-        K.join(head, ob)
-    head.data.transform(__import__('mathutils').Matrix.Rotation(np.radians(tilt), 4, 'Y'))
-    head.location = (lean, 0, high)
-    return [foot, head], {'head': dict(joint='hinge', axis=[0, -1, 0], limits=[-.3, 2.6], q0=q0)}
-
-
-@K.model
-def trough_case(size=(.145, .046, .030), wall=.0016, crown=.0080, q0=0.):
-    """White leatherette case for glasses: a trough along x with round-headed ends and a curved lid hinged along the top of its back (+y). The origin is on the table under the
-    middle of its front; at zero the lid is shut."""
-    skin, felt = K.material('case_white', (.85, .85, .80), .5), K.material('case_felt', (.55, .57, .56), .9)
-    (l, d, h), r = size, .010
-    arc = lambda x, z, a0, a1, rr: [(x+rr*cos(a), z+rr*sin(a)) for a in np.linspace(a0, a1, 7)]
-    trough = lambda t: [(t, h), *arc(r, r, pi, 1.5*pi, r-t), *arc(d-r, r, 1.5*pi, 2*pi, r-t), (d-t, h)]
-    base = K.extrude('case', trough(0), -l/2, l/2, skin, axes='yzx')
-    K.cut(base, K.extrude('inside', [(wall, h+.01), *trough(wall)[1:-1], (d-wall, h+.01)], -l/2+wall, l/2-wall, felt, axes='yzx'))
-    s = np.linspace(0, 1, 21)
-    for e in (-1, 1):                                    # the ends reach up under the lid
-        head = [(.0030+(d-.0060)*u, h-.0010+.0010+(crown-.0022)*4*u*(1-u)) for u in s]
-        a, b = sorted((e*(l/2-.0002), e*(l/2-wall+.0002)))
-        K.join(base, K.extrude(f'end_{e}', [(.0030, h-.004), (d-.0030, h-.004)]+head[::-1], a, b, skin, axes='yzx'))
-    pin = (d+.0008, h+.0012)
-    out = [(-(d+.0010)*u, wall+crown*4*u*(1-u)) for u in s]
-    lid = K.extrude('lid', [(y, z) for y, z in out[::-1]]+[(y, z-wall) for y, z in out], -l/2+.0002, l/2-.0002, skin, axes='yzx')
-    lid.location = (0, *pin)
-    return [base, lid], {'lid': dict(joint='hinge', axis=[-1, 0, 0], limits=[0, 2.82], q0=q0)}

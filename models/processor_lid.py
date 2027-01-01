@@ -151,26 +151,3 @@ def biscuit():
     holes = [K.move(K.revolve(f'hole_{k}', mm([(0, 6.7), (1.1, 6.7), (1.1, 7.05), (0, 7.05)]), dark, 10), (r*cos(a)/1e3, r*sin(a)/1e3, 0)) for k,
              (r, a) in enumerate([(0, 0)]+[(10, pi*j/3) for j in range(6)])]
     return [K.fit_uv(ob, (-.03, -.03), (.03, .03)), *holes]
-
-
-def _stone(path, n=1024):
-    """Speckled brown and grey laminate, 40 cm x 40 cm."""
-    from PIL import Image, ImageFilter
-    if not path.exists():
-        r = np.random.default_rng(8)
-        a = np.asarray(Image.fromarray(r.integers(0, 256, (n, n), np.uint8)).filter(ImageFilter.GaussianBlur(1.6)), float)
-        b = np.asarray(Image.fromarray(r.integers(0, 256, (n, n), np.uint8)).filter(ImageFilter.GaussianBlur(3.)), float)
-        a, b = (a-a.mean())/a.std(), (b-b.mean())/b.std()
-        c = np.full((n, n, 3), (150., 138., 128.))
-        for m, q in ((a > .8, (188, 178, 166)), (a < -.8, (104, 92, 86)), (b > 1.3, (206, 198, 188)), (b < -1.4, (72, 64, 62))):
-            c[m] = q
-        Image.fromarray(np.uint8(c)).filter(ImageFilter.GaussianBlur(.8)).save(path, quality=88)
-    return path
-
-
-@K.model
-def speckled_counter(x0=-.7, x1=.7, y0=-.32, y1=.42):
-    """Speckled worktop, z = 0, on a white cupboard, with a low white window sill behind it."""
-    stone, white = K.material('workshop_stone', rough=.45, image=_stone(K.TEX/'workshop_stone.jpg')), K.material('workshop_sill', (.85, .85, .84), .4)
-    return [K.box_uv(K.box('top', (x0, y0, -.038), (x1, y1, 0), stone, .003, 2), .4), K.box('cupboard', (x0+.01, y0+.03, -.88), (x1-.01, y1-.005, -.0382), white),
-            K.box('sill', (x0, y1+.0005, -.03), (x1, y1+.05, .06), white, .004, 2)]

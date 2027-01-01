@@ -5,64 +5,6 @@ import numpy as np
 
 from models import kit as K
 
-# --- two pulleys on a steel breadboard and a rubber belt (belt_on_pulley) ------------------------------------------------
-# Frame of the pulleys: the middle of the plate, z = 0 the board's top. The board: a hole at (0, 0), the front pulley at (0, .05). SPOOL: from the lower flange's top to the upper flange's underside.
-SPOOL = dict(front=(.022, .048), rear=(.037, .0635))
-FLANGE, HUBR = .0297, .0250
-
-
-@K.model
-def black_spool(which='front'):
-    """A printed black pulley with two flanges on a square foot, held by two bolts. The rear one stands 15 mm higher, on a neck."""
-    black, bolt = K.material('knife_print', (.055, .055, .06), .55), K.material('knife_bolt', (.62, .62, .63), .3, .9)
-    lo, hi = SPOOL[which]
-    foot = K.box('foot', (-.030, -.030, 0), (.030, .030, .008), black, .001, 2)
-    neck = [(.0195, .0081), (.0195, lo-.005)] if which == 'rear' else [(.0285, .0081), (.0285, lo-.005)]
-    r = [(.010, .0081), *neck, (FLANGE-.0005, lo-.005), (FLANGE, lo-.0045), (FLANGE, lo-.0006), (FLANGE-.0006, lo), (HUBR, lo), (HUBR, hi), (FLANGE-.0006, hi), (FLANGE, hi+.0006), (FLANGE, hi+.0044), (FLANGE-.0006, hi+.005), (.010, hi+.005)]
-    parts = [foot, K.revolve('pulley', r, black, 72)]
-    for i, s in enumerate((-1, 1)):
-        parts.append(K.move(K.revolve(f'bolt_{i}', [(0, 0), (.0045, 0), (.0045, .0045), (.0040, .0050), (.0022, .0050), (.0022, .0025), (0, .0025)], bolt, 20), (s*.025, -s*.025, .0081)))
-    return parts
-
-
-@K.model
-def steel_breadboard():
-    """Steel optical table with a green sheet of the screen's light on it: holes for M6 every 25 mm, 5 mm deep here. Its near edge lies 14 cm before the front pulley."""
-    steel, green, dark = K.material('knife_table', (.56, .58, .58), .35, .6), K.material('knife_table_green', (.13, .36, .26), .4, .2), K.material('knife_hole', (.10, .11, .11), .5, .5)
-    import bmesh
-    bm, step, n = bmesh.new(), .025, 12
-    x = [-.3375+step*i for i in range(28)]; y = [-.0875+step*i for i in range(33)]
-    V = {}
-    def v(*p):
-        k = tuple(round(1e6*c) for c in p)
-        if k not in V:
-            V[k] = bm.verts.new(p)
-        return V[k]
-    for i in range(len(x)-1):
-        for j in range(len(y)-1):
-            cx, cy = (x[i]+x[i+1])/2, (y[j]+y[j+1])/2
-            corner = [v(x[i+1], y[j+1], 0), v(x[i], y[j+1], 0), v(x[i], y[j], 0), v(x[i+1], y[j], 0)]
-            ring = [[bm.verts.new((cx+.0033*cos(2*pi*(k+.5)/n), cy+.0033*sin(2*pi*(k+.5)/n), z)) for k in range(n)] for z in (0, -.005)]
-            q = [min(range(n), key=lambda k: (cos(2*pi*(k+.5)/n)-a)**2+(sin(2*pi*(k+.5)/n)-b)**2+1e-6*k) for a, b in ((.7, .72), (-.72, .7), (-.7, -.72), (.72, -.7))]
-            for c in range(4):
-                a, b = q[c], q[(c+1) % 4]
-                k = a
-                while k != b:
-                    bm.faces.new((corner[c], ring[0][(k+1) % n], ring[0][k]))
-                    k = (k+1) % n
-                bm.faces.new((corner[c], corner[(c+1) % 4], ring[0][b]))
-            for k in range(n):
-                bm.faces.new((ring[0][k], ring[0][(k+1) % n], ring[1][(k+1) % n], ring[1][k]))
-            bm.faces.new(ring[1])
-    z = -.058
-    for a, b in [((x[i], y[0]), (x[i+1], y[0])) for i in range(len(x)-1)]+[((x[-1], y[j]), (x[-1], y[j+1])) for j in range(len(y)-1)]+[((x[i+1], y[-1]), (x[i], y[-1])) for i in range(len(x)-1)]+[((x[0], y[j+1]), (x[0], y[j])) for j in range(len(y)-1)]:
-        bm.faces.new((v(*b, 0), v(*a, 0), v(*a, z), v(*b, z)))
-    bm.faces.new([v(*p, z) for p in [(c, y[0]) for c in x[:-1]]+[(x[-1], c) for c in y[:-1]]+[(c, y[-1]) for c in x[:0:-1]]+[(x[0], c) for c in y[:0:-1]]][::-1])
-    top = K._object('board', bm, steel)
-    K.paint(top, green, lambda c, m: c.z > -1e-4 and -.2375 < c.x < .1875 and -.0625 < c.y < .4625)
-    K.paint(top, dark, lambda c, m: -.0051 < c.z < -.0001)
-    return [top]
-
 
 # --- coloured pencils and their tin (pencils_in_tin) --------------------------------------------------------------------
 # Frame of the tin: its middle, x across the 24 grooves (0 on the left), y along them, tips up; z = 0 its underside. A groove is a flat 3.6 mm wide with steep walls, the ridges between are 1.2 mm wide.

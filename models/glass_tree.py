@@ -43,12 +43,3 @@ def glass_tree():
         b = K.revolve(f'knob_{k}', [(.0032*sin(pi*i/8), -.0032*cos(pi*i/8)) for i in range(9)], gold, 12)
         parts.append(K.move(b, p[-1]))
     return parts
-
-
-@K.model
-def white_booth(x=.80, y0=-.33, y1=.50, high=.75):
-    """White table top in a booth of three grey walls. The table's top is z = 0."""
-    top, wall, leg = K.material('grinder_top', (.90, .90, .88), .5), K.material('grinder_grey', (.66, .66, .70), .8), K.material('grinder_leg', (.10, .10, .11), .5)
-    parts = [K.box('top', (-x, y0, -.03), (x, y1, 0), top, .002, 1), K.box('back', (-x-.02, y1+.001, -.03), (x+.02, y1+.021, high), wall),
-             K.box('left', (-x-.021, -.10, -.03), (-x-.001, y1, high), wall), K.box('right', (x+.001, -.10, -.03), (x+.021, y1, high), wall)]
-    return parts+[K.box(f'leg_{i}{j}', (a-.025, b-.025, -.7497), (a+.025, b+.025, -.0301), leg) for i, a in enumerate((-x+.05, x-.05)) for j, b in enumerate((y0+.05, y1-.05))]

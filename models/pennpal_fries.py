@@ -137,24 +137,6 @@ def fry_table_things():
 
 
 @K.model
-def fry_saucepan(r=.0555, height=.0800, wall=.0030, foot=.0490):
-    """Small black toy saucepan with a flat grey handle towards +x (star-shaped eye at .1145) and a short grey tab opposite. Handle measured in the wrist picture (23 mm wide, end at .1295); points every 4 mm along it for the jaws."""
-    black, grey = K.material('toy_pot_black', (.030, .030, .036), .22), K.material('toy_grey', (.50, .51, .54), .45)
-    pot = K.revolve('saucepan', [(0, 0), (foot-.006, 0), (foot-.0015, .0012), (foot+.0012, .0050), (r-.0004, height-.010), (r, height-.0012), (r-.0008, height), (r-wall+.0006, height), (r-wall, height-.0012), (r-wall-.0004, height-.010),
-                                 (foot+.0012-wall, .0075), (foot-.0045, .0040), (foot-.009, .0030), (0, .0030)], black, 72)
-    half = [(r-.0010, .0205), (.0600, .0175), (.0650, .0155), (.0700, .0140), (.0750, .0132), (.0790, .0127), *((x, w) for x, w in zip(np.arange(.0830, .1191, .0040), (.0122, .0119, .0117, .0116, .0115, .0115, .0115, .0116, .0117, .0118))),
-            (.1220, .0112), (.1250, .0100), (.1275, .0080), (.1290, .0052), (.1295, .0020)]
-    rim = [(x, -w) for x, w in half]+[(x, w) for x, w in half[::-1]]
-    inset = [(x-(.0008 if x > .12 else 0), w-np.sign(w)*.0008) for x, w in rim]
-    top = height-.0067
-    grip = K.loft('grip', [[(x, w, top-.0085) for x, w in inset], [(x, w, top-.0077) for x, w in rim], [(x, w, top-.0042) for x, w in rim], [(x, w, top-.0008) for x, w in rim], [(x, w, top) for x, w in inset]], grey)
-    K.cut(grip, K.move(K.extrude('eye', K.circle(.0032, 10), 0, .2, grey), (.1145, 0, 0)))
-    tab = K.extrude('tab', [(-r+.0010, -.0150), (-r-.0100, -.0110), (-r-.0165, -.0085), (-r-.0200, 0), (-r-.0165, .0085), (-r-.0100, .0110), (-r+.0010, .0150)][::-1], top-.0070, top, grey, .0008, 1)
-    K.cut(tab, K.move(K.extrude('eye', K.circle(.0030, 10), 0, .2, grey), (-r-.0110, 0, 0)))
-    return [K.join(K.join(pot, grip), tab)]
-
-
-@K.model
 def fry_tray(height=.0340):
     """Black oven tray with bowed ends, long side along x, 257 x 153 mm at the rim (outline measured in three wrist pictures and a room picture), with the ribs on one half of its floor."""
     black = K.material('breakfast_tray_black', (.04, .042, .048), .28)
@@ -171,23 +153,3 @@ def fry_tray(height=.0340):
                             ring(0, height-.0035), ring(.0008, height-.0008), ring(.0040, height),
                             ring(.0110, height-.0016), ring(.0135, height-.0050), ring(.0215, .0055),
                             ring(.0245, .0040)], black), *ribs]
-
-
-@K.model
-def fry_table():
-    """What else lay on the table on 20 June 2023 and is not touched, one still life; x and y are the arm's, z = 0 the table: a red plate with a cream bowl of a green pepper and a banana, a blue plate for the burger, a small can on its side,
-    a scrap of dark card, a toy fry at the edge and marks of black tape."""
-    M = K.material
-    red, blue, tape = M('penn_red', (.74, .035, .012), .28), M('penn_blue', (.012, .20, .30), .3), M('penn_tape', (.016, .016, .018), .7)
-    dish = lambda n, r, h, m: K.revolve(n, [(0, 0), (r*.70, 0), (r-.0008, h-.0015), (r-.0012, h), (r-.0030, h), (r*.68, .0030), (0, .0030)], m, 48)
-    parts = [K.move(dish('red_plate', .0560, .0120, red), (.812, -.262, .0002)), K.move(dish('blue_plate', .0800, .0120, blue), (.424, -.338, .0002)), K.move(small_cream_bowl()[0], (.829, -.255, .0034))]
-    egg = lambda n, a, b, m: K.revolve(n, [(0, -a), (b*.5, -a*.87), (b*.87, -a*.5), (b, 0), (b*.87, a*.5), (b*.5, a*.87), (0, a)], m, 20)
-    parts += [K.move(egg('pepper', .034, .017, M('penn_pepper', (.03, .50, .12), .3)), (.823, -.243, .0440), (80, 0, 70)), K.move(egg('banana', .024, .014, M('penn_banana', (.80, .58, .03), .4)), (.848, -.268, .0395), (75, 0, 20))]
-    can = K.revolve('can', [(0, -.0180), (.0115, -.0180), (.0123, -.0172), (.0123, .0172), (.0115, .0180), (0, .0180)], M('penn_can', (.70, .55, .16), .4), 28)
-    K.paint(can, M('penn_can_end', (.10, .10, .11), .4), lambda c, n: abs(c.z) > .0172)
-    parts.append(K.move(can, (.474, -.274, .0126), (90, 0, 8)))
-    parts.append(K.move(K.extrude('card', [(-.036, -.016), (.036, -.018), (.030, .016), (-.030, .018)], .0002, .0045, M('penn_card', (.055, .055, .070), .7), .0008, 1), (.713, -.203, 0), (0, 0, 80)))
-    parts.append(K.move(toy_fry(.050, .013)[0], (.3465, -.1700, .0007), (0, 0, 101)))
-    for i, (x, y, a, b, t) in enumerate(((.2595, -.0965, .052, .0490, 2), (.2875, -.1475, .1085, .0480, 2), (.2420, .1925, .0340, .0500, 5))):
-        parts.append(K.move(K.box(f'tape_{i}', (-a/2, -b/2, .0001), (a/2, b/2, .0006), tape), (x, y, 0), (0, 0, t)))
-    return parts

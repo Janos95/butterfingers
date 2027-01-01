@@ -52,28 +52,6 @@ def workshop_table(length=2.30, width=.78, ground=-.78, right=None):
 
 
 @K.model
-def workshop_orange_bowl(r=.064, foot=.044, height=.055, wall=.0035):
-    """Orange plastic bowl filled halfway with rigid dark-brown dry seeds/beans (heavy enough to slide cleanly when pushed)."""
-    org = K.material('wob2_org', (.86, .34, .06), .28)
-    beans = K.material('wob2_beans', (.30, .20, .12), .85)
-    # Bowl shell + solid recessed fill at z = 0.022 with dense profile points every ~5 mm along wall
-    prof = [(0., 0.), (.022, 0.), (foot, 0.)]
-    for i in range(1, 10):
-        f = i / 10
-        rr = foot + (r - foot) * (f ** .75)
-        prof.append((rr, f * (height - .003)))
-    prof += [(r, height - .002), (r - .001, height), (r - wall, height)]
-    for i in range(9, 2, -1):
-        f = i / 10
-        rr = foot + (r - foot) * (f ** .75) - wall
-        prof.append((rr, f * (height - .003)))
-    prof += [(foot + .002, .022), (.022, .022), (0., .022)]
-    ob = K.revolve('bowl', prof, org, 48)
-    K.paint(ob, beans, lambda c, n: c.z < .026 and n.z > .6)
-    return [ob]
-
-
-@K.model
 def workshop_paper_cup(r=.041, foot=.029, height=.102, wall=.0025, rgb=(.93, .93, .91)):
     """Handleless white disposable paper cup (matching real DROID WEIRD workshop paper cup)."""
     mat = K.material('wpc_white', rgb, .55)

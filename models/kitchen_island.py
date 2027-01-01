@@ -24,7 +24,6 @@ def mat(m):
     return K.material(*m)
 
 
-
 def lay(parts, a, b, roll=0.):
     """From its own frame (end of the handle at 0, the tip along +x, z up) to lie from a to b."""
     a, b = np.array(a, float), np.array(b, float)
@@ -476,18 +475,3 @@ def kitchen_island_counter(which='spoon'):
     d += [Heap([(.344, .305), (.326, .375), (.312, .470), (.420, .478), (.522, .460), (.565, .380), (.560, .270), (.456, .212)], (.44, .345), .035, 5).mesh('cloth', K.material('cloth_blue', (.12, .28, .62), .85))]
     K.move(d[-1], (0, 0, TOP+.0003))
     return d
-
-
-@K.model
-def loose_fork():
-    return fork('fork', .200, .0105, .0135)
-
-
-@K.model
-def butter_knife():
-    return table_knife('knife')
-
-
-@K.model
-def slotted_spoon():
-    return flat_spoon('slotted', .353, .158, r=.0098)

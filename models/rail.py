@@ -4,7 +4,6 @@ from math import cos, pi, radians, sin
 import numpy as np
 
 from models import kit as K, textures as T
-from models.lab_tableware import Heap, _weave
 
 
 def _walnut(path):
@@ -69,17 +68,6 @@ def small_lid(r=.0489, knob=.0087, tall=.0138, n=96):
             (k*.98, z+.0085), (k, z+.0100), (k, z+.0114), (k*.94, z+tall-.0012), (k*.72, z+tall-.0004),
             (k*.35, z+tall-.0001), (0, z+tall)]
     return [K.join(lid, K.revolve('knob', line, mat, 40))]
-
-
-
-@K.model
-def green_cloths(outline, mid, h=.040, seed=3, pads=(), folds=5, blue=False):
-    """A green or blue microfibre cloth thrown on a table, as a stiff lump; pads: black sewn tabs as (x, y, z, length, yaw)."""
-    green = K.material('blue_cloth', rough=.95, image=_weave(K.TEX/'blue_cloth.jpg', [.42, .78, .84], [.28, .64, .72], 8)) if blue else K.material('green_cloth', rough=.95, image=_weave(K.TEX/'green_cloth.jpg', [.36, .78, .30], [.25, .62, .21], 7))
-    parts = [Heap(outline, mid, h, seed, folds).mesh('cloth', green)]
-    for i, (x, y, z, l, yaw) in enumerate(pads):
-        parts.append(K.move(K.box(f'tab_{i}', (-l/2, -.007, 0), (l/2, .007, .005), K.material('tab_black', (.03, .03, .032), .7), .002, 2), (x, y, z), (0, 0, yaw)))
-    return parts
 
 
 @K.model

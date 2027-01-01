@@ -88,24 +88,3 @@ def steel_sink():
     bar = _bar_handle('handle', .235,.389,-.0105,-.092,chrome)
     return K.cut_up(parts)+[K.gather('door', [door, bar])], dict(
         door=dict(joint='hinge', axis=[0,0,-1], limits=[0.,radians(90)], q0=0.))
-
-
-@K.model
-def steel_sink_mixer():
-    """May 24 IRIS kitchen. The lever pivots at the crown, toward the sink."""
-    from models.valve_and_sink import white_sink_kitchen
-    parts, _ = white_sink_kitchen(plate=False)
-    parts = [p for p in parts if p.name not in ('tap_base', 'tap_lever', 'tap')]
-    chrome = K.material('mixer', (.81,.82,.83), .17, .93)
-    parts.append(K.revolve('valve', [(0,0),(.029,0),(.029,.008),(.024,.012),
-        (.024,.103),(.021,.116),(.016,.12),(0,.12)], chrome, 32))
-    line = K.smooth([(0,-.019,.067), (0,-.08,.085), (0,-.205,.116),
-                     (0,-.249,.117), (0,-.261,.093)], 6)
-    parts.append(K.move(K.sweep('spout', line, K.circle(.012, 18), chrome,
-                               up=(0,0,1)), rot=(0,0,9)))
-    cap = K.revolve('hub', [(0,0),(.024,0),(.026,.005),(.026,.020),
-                            (.022,.023),(0,.023)], chrome, 32)
-    grip = K.box('paddle', (-.018,-.104,.015),(.018,-.002,.023),chrome,.0038,3)
-    lever = K.gather('lever', [cap, grip])
-    return parts+[lever], dict(lever=K.hinged(lever, (0,0,.121),
-        (0.,radians(21)), radians(21), (-1.,0.,0.)))

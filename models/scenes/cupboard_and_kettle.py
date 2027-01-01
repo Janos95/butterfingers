@@ -3,7 +3,6 @@ import numpy as np
 
 from models.scenes.robot_views import IRIS, arm, views
 from engine.materials import hinge, loose, slide
-from models.scenes.press_and_knife import SHELF, Laundry, knife_scene
 
 # ---- the wall cupboards of the WEIRD kitchen, 29 November 2023 (cup_door_*)
 WEIRD, WEIRD_YAW = np.array([.283, -.140, .029]), -91.7  # the counter's front edge below the kitchen's x = 0
@@ -85,41 +84,6 @@ def seated(lid, pot, seat, near, apart=.12, pushed=.06):
                     pot_stands=r.tilt(pot) < 2 and np.linalg.norm(b[-1]-b[0]) < pushed, let_go=np.linalg.norm(r.points(lid)-r.frame('hand')[1], axis=1).min() > .03, put_down=r.falls(lid) < 1.,
                     still=max(r.speed(lid), r.speed(pot)) < .03, off_mm=1e3*np.linalg.norm((a[-1]-b[-1])[:2]), pot_moved_mm=1e3*np.linalg.norm(b[-1]-b[0]))
     return rule
-
-
-# ---- pots on the dryer of TRI's laundry, 11 December 2023 (green_lid_*); the machines and what stands on the shelf are those of models/scenes/press_and_knife.py
-WASH = Laundry((.1037, -.4497, .1215), 10.5)
-POT = .665, -.201, 64.7                                  # middle and the handle's direction
-GREEN = .6047, -.4267, -72., 10.1                         # the lid: middle, the way it rises, by how many degrees
-GREEN_SEAT = .1190-.0060                                 # its edge above the pot's foot when it lies on the pot
-
-
-def pots_scene(name, title):
-    top = WASH.at[2]
-    keep = 'orange_knife', 'sweet', 'folex', 'jar', 'tube', 'black', 'filters'
-    shelf = []
-    for o in knife_scene(name, title)['objects']:
-        if o['name'] in keep:                             # there in the frame of the machines, which stood square before the arm
-            x, y = o['at'][0]+.012, o['at'][1]+.252
-            shelf.append(dict({k: v for k, v in o.items() if k in ('name', 'model', 'quat')}, at=WASH(x, y, SHELF+.0002), yaw=round(o.get('yaw', 0)+WASH.yaw, 1)))  # never moves here
-    a, tilt = np.radians(GREEN[2]), np.radians(GREEN[3])
-    up = np.array([np.cos(a), np.sin(a)])
-    q = [up[1]*np.sin(tilt/2), -up[0]*np.sin(tilt/2), 0., np.cos(tilt/2)]
-    ledge = np.array(GREEN[:2])+.108*up
-    return dict(
-        title=title, task=name, exposure=1.0, arm=dict(arm(), hand=('robotiq_hand', dict(grip=.0530, full=True, points=.005))),
-        objects=[
-            dict(name='lid', model='dark_green_lid', at=[*GREEN[:2], round(float(top+.1196*np.sin(tilt)+.0006), 4)], quat=[round(float(v), 5) for v in q], **loose('plastic', .62)),
-            dict(name='pot', model='dark_pot', at=[*POT[:2], round(float(top+.0002), 4)], yaw=POT[2], **loose('metal', .95)),
-            dict(name='pan', model='black_pan', at=[.6462, .1031, round(float(top+.0002), 4)], yaw=187., **loose('metal', .55)),
-            dict(name='knife', model='butter_knife', at=[.4882, -.3415, round(float(top+.0030), 4)], yaw=62., **loose('metal', .060)),
-            dict(name='spoon', model='tablespoon', at=[.6250, -.0700, round(float(top+.0002), 4)], yaw=200., **loose('metal', .045)),
-            dict(name='fork', model='loose_fork', at=[.4700, -.0350, round(float(top+.0002), 4)], yaw=10., **loose('metal', .045)),
-            dict(name='ledge', model=('wire_ledge', dict(height=.0350)), at=[*map(lambda v: round(float(v), 4), ledge), round(float(top+.0042), 4)], yaw=round(GREEN[2]-90+180, 1)),
-            dict(name='basket', model='bottle_basket', at=[.7380, -.6590, round(float(top+.0042), 4)], yaw=21.),
-            *shelf, *WASH.fixed(keys=False),
-        ],
-        views=views(name), start_over='path start')
 
 
 # ---- REAL's round table with a white tray, 19 May 2023 (tray_lid_*)

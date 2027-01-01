@@ -6,7 +6,7 @@ import bmesh
 import numpy as np
 
 from models import kit as K
-from models.copper_pot_kitchen import BURNERS, _lump, copper_pot, copper_stove
+from models.copper_pot_kitchen import BURNERS, copper_pot, copper_stove
 
 
 @K.model

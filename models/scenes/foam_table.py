@@ -63,20 +63,3 @@ def stays(r, names, far=.03):
     """These have not moved."""
     import numpy as np
     return all(np.linalg.norm(r.track(n)[-1]-r.track(n)[0]) < far for n in names)
-
-
-def last_places(loose_ones, **where):
-    """What stood on the table at 18:19, when the holes were filled (peach roll and blue ring as they stand at the start)."""
-    top = dict(peach_roll=block('peach_roll', 'roll', PEACH, (.5107, -.0856), 100.9), blue_ring=block('blue_ring', 'ring', BLUE, (.4594, -.0129), 8.4), blue_square=block('blue_square', 'square', BLUE, (.6331, -.0292), 77.3),
-               purple_ring=block('purple_ring', 'ring', PURPLE, (.6644, -.1348), 84.2), yellow_roll=block('yellow_roll', 'roll', YELLOW, (.6644, -.1348), 0.), green_bridge=block('green_bridge', 'bridge_flat', GREEN, (.5698, .1963), 178.8),
-               peach_arch=block('peach_arch', 'arch', PEACH, (.6868, .0786), 5.), yellow_triangle=block('yellow_triangle', 'triangle', YELLOW, (.3566, .0591), 200.2), green_arch=block('green_arch', 'arch_flat', GREEN, (.5386, -.2106), 224.1),
-               purple_arch=block('purple_arch', 'arch_flat', PURPLE, (.5888, -.2675), 37.), purple_bar=block('purple_bar', 'bar', PURPLE, (.6605, -.3169), 51.9),
-               orange_bowl=bowl('orange_bowl', ORANGE_BOWL, (.5239, -.3663)), green_bowl=bowl('green_bowl', GREEN_BOWL, (.5239, -.3663), True, .0125))
-    top['red_roll'] = dict(block('red_roll', 'long_roll', RED, (.7687-.0021, .0030+.0745), z=.0190), quat=[.7068, .0197, 0., .7071])
-    top['red_roll'].pop('yaw')
-    top.update(where)
-    out = [o if n in loose_ones else fast(o) for n, o in top.items() if o]
-    return out+[dict(name='tape', model='produce_tape_dispenser', at=[.827, .320, .0002], yaw=109.)]
-
-
-LAST = dict(FIRST, top=.1085)                            # and the table then

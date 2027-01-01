@@ -253,17 +253,6 @@ def pizza_peel(blade=.330, wide=.302, thick=.008, handle=.125):
 
 
 @K.model
-def pizza(r=.130, thick=.006, rim=.010):
-    """Raw pizza, 260 mm across: pale dough with a thicker rim, tomato and white cheese inside. Only its shape at rest: the dough is to be soft. Origin in the middle of its under side."""
-    dough, sauce = K.material('pipette_dough', (.90, .80, .60), .75), K.material('pipette_sauce', (.60, .05, .03), .35)
-    a = K.revolve('dough',
-                  [(0, 0), (r-.006, 0), (r-.001, .002), (r, .005), (r-.004, rim-.001), (r-.012, rim), (r-.026, thick+.001), (r-.036, thick), (0, thick)],
-                  dough, 72)
-    line = [((.086+.004*sin(5*t)+.003*sin(3*t+1))*cos(t), (.086+.004*sin(5*t)+.003*sin(3*t+1))*sin(t)) for t in np.linspace(0, 2*pi, 73)[:-1]]
-    return [a, K.extrude('sauce', line, thick-.0005, thick+.0010, sauce, .0004, 1)]
-
-
-@K.model
 def pizza_topping(kind='egg'):
     """egg: a third of a boiled egg; cube: fried aubergine or potato, 17 mm; leaf: a dark piece of mushroom; cheese: a white crumb. Origin in the middle of the under side."""
     if kind == 'egg':

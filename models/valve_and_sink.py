@@ -471,27 +471,6 @@ def valve_tongs():
     return [tongs]
 
 
-@K.model
-def clear_pitcher():
-    """Translucent frosted plastic container/pitcher (~160x105x100 mm) lying on its side with open mouth toward +x.
-    Solid pale-grey material (no transparency in renderer). Top rim has 5.5 mm wall with 4.5 mm vertex spacing."""
-    pale = K.material('valve_pitcher_pale', (.82, .84, .85), .32)
-    green = K.material('valve_pitcher_lbl', (.26, .48, .28), .55)
-    L, w, h, t = .160, .105, .095, .0055
-    # Closed base at x=-L/2, open mouth at x=+L/2; top wall (gripped by jaws!) is _grid_box with 4.5 mm spacing
-    bot = K.box('p_bot', (-L / 2, -w / 2, 0.), (L / 2, w / 2, t), pale)
-    back = K.box('p_back', (-L / 2, -w / 2, t + .0002), (-L / 2 + t, w / 2, h - t - .0002), pale)
-    wl = K.box('p_wl', (-L / 2 + t + .0002, w / 2 - t, t + .0002), (L / 2, w / 2, h - t - .0002), pale)
-    wr = K.box('p_wr', (-L / 2 + t + .0002, -w / 2, t + .0002), (L / 2, -w / 2 + t, h - t - .0002), pale)
-    top = _grid_box('p_top', (-L / 2, -w / 2, h - t), (L / 2, w / 2, h), pale, step=.005)
-    lbl = K.box('p_lbl', (-.025, -w / 2 - .0006, .025), (.025, -w / 2, .068), green)
-    ob = top
-    for p in (bot, back, wl, wr, lbl):
-        ob = K.join(ob, p)
-    ob.name = 'pitcher'
-    return [ob]
-
-
 # ---------------------------------------------------------------------------
 # Room D (2023-05-18): White kitchen unit with top-right drawer & mint lid
 # ---------------------------------------------------------------------------
@@ -712,19 +691,3 @@ def red_pen():
         ob = K.join(ob, p)
     ob.name = 'pen'
     return [ob]
-
-
-@K.model
-def staples_box():
-    """Black Bostitch staples box (~105 mm long along +x, 37.6 mm gripped width along y matching 37.9 mm measured DROID gap,
-    24 mm tall). Grid-subdivided sides so jaws never sink in."""
-    black = K.material('valve_st_black', (.05, .05, .06), .48)
-    white = K.material('valve_st_white', (.84, .84, .82), .55)
-    body = _grid_box('st_body', (-.052, -.0188, 0.), (.052, .0188, .024), black, step=.006)
-    band = K.box('st_band', (-.040, -.0180, .024), (.040, .0180, .0246), white)
-    ob = K.join(body, band)
-    ob.name = 'staples_box'
-    return [ob]
-
-
-

@@ -195,29 +195,6 @@ def sneaker(side=1, wall=.0075, bow=True, pair='blue'):
 
 
 @K.model
-def shoe_table_things():
-    """What stands on the dining table beside the rack and is not touched, in the rack's frame."""
-    white, red, glass = K.material('rolltop_tub_lid', (.92, .92, .92), .5), K.material('rolltop_tub', (.62, .05, .07), .35), K.material('rolltop_jar', (.60, .62, .66), .3)
-    black, lime, steel = K.material('rolltop_black', (.05, .05, .055), .4), K.material('rolltop_ball', (.66, .80, .16), .9), K.material('rolltop_steel', (.62, .64, .66), .35, .6)
-    cream, dark, green = K.material('rolltop_oven', (.86, .85, .80), .35), K.material('rolltop_oven_glass', (.05, .035, .03), .2), K.material('rolltop_tin', (.07, .45, .32), .5)
-    parts = [K.box('oven', (1.00, .02, -.0032), (1.22, .42, .205), cream, .012, 3), K.box('oven_door', (.9940, .125, .030), (.9998, .400, .170), dark, .002, 1), K.sweep('oven_handle', [(.985, .14, .178), (.985, .385, .178)], K.circle(.007, 10), cream, up=(0, 0, 1))]
-    parts += [K.move(K.revolve(f'oven_knob_{i}', [(0, 0), (.017, 0), (.014, .016), (0, .017)], cream, 20), (.9998, .072, z), (0, -90, 0)) for i, z in enumerate((.055, .110, .165))]
-    parts.append(K.move(K.revolve('tub', [(0, 0), (.055, 0), (.062, .080), (0, .080)], red, 36), (.660, .075, -.0036)))
-    parts.append(K.move(K.revolve('tub_lid', [(0, .0802), (.066, .0802), (.066, .104), (0, .106)], white, 36), (.660, .075, -.0036)))
-    parts.append(K.move(K.revolve('jar', [(0, 0), (.045, 0), (.047, .07), (.032, .10), (0, .10)], glass, 32), (.500, .110, -.0036)))
-    parts.append(K.move(K.revolve('can', [(0, 0), (.034, 0), (.034, .085), (.030, .085), (.030, .004), (0, .004)], black, 32), (.330, .200, .0004)))
-    parts.append(K.move(K.revolve('mug', [(0, 0), (.036, 0), (.040, .085), (.036, .085), (.032, .005), (0, .005)], black, 32), (.560, .245, -.0036)))
-    parts.append(K.move(K.revolve('lid', [(0, 0), (.022, 0), (.022, .010), (0, .010)], steel, 28), (.215, .405, .0004)))
-    parts.append(K.sweep('spoon', [(.262, .345, .004), (.275, .400, .004)], K.oval(0, 0, .003, .002, .002, n=10), steel, up=(0, 0, 1)))
-    for i, (x, y) in enumerate(((.235, .330), (.300, .385), (.340, .440))):
-        parts.append(K.move(K.revolve(f'nut_{i}', [(0, 0), (.008, 0), (.008, .006), (0, .006)], steel, 6), (x, y, .0004)))
-    a = K.box('keyboard', (-.075, -.22, 0), (.075, .22, .020), black, .004, 2)
-    parts.append(K.move(a, (.660, .640, -.0036), (0, 0, 8)))
-    parts.append(K.move(K.box('packet', (-.06, -.025, 0), (.06, .025, .012), green, .004, 2), (.50, .575, -.0036), (0, 0, 35)))
-    return parts
-
-
-@K.model
 def shoe_dining_room(ground=-.760):
     """The dining room round the table, in the world's frame: grey-green walls, brown carpet, a white hutch under the window, chairs, picture frames, a door."""
     wall, carpet = K.material('rolltop_dining_wall', (.70, .69, .63), .9), K.material('rolltop_dining_carpet', (.33, .27, .22), .95)

@@ -6,7 +6,6 @@ from mathutils import Matrix
 
 from models import kit as K, textures as T
 from models.doors import _maple as _grain
-from models.lab_tableware import _weave
 from models.valve_and_sink import valve_green_kitchen
 from models.closet_and_drawers import _face
 

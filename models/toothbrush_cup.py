@@ -29,48 +29,6 @@ def _dense_box(name, lo, hi, mat, step=.0045, bevel=.001, seg=1, faces=('x', 'y'
 
 
 @K.model
-def blue_toothbrush(length=.186, grip_w=.0126, handle_r=.0056):
-    """Blue-and-white adult toothbrush standing along +z (z=0 handle butt, z=length head tip).
-    Dense ~4.5 mm rings on the upper neck and head where the Robotiq jaws pinch (width 12.6 mm)."""
-    white = K.material('dental_tb_white', (.92, .93, .94), .30)
-    blue = K.material('dental_tb_blue', (.10, .28, .72), .34)
-    bristle = K.material('dental_tb_bristle', (.22, .48, .88), .60)
-    # Cross-sections (z, rx, ry, x_off): handle tapers to neck then widens to oval head (width=grip_w)
-    hw = grip_w / 2.0
-    rows = [
-        (0.000, .0030, .0025, 0.0),
-        (0.004, .0048, .0042, 0.0),
-        (0.025, .0058, .0048, 0.0),
-        (0.055, .0062, .0052, 0.0),
-        (0.085, .0056, .0048, 0.0),
-        (0.105, .0046, .0042, 0.0),
-    ]
-    # Dense 4.5 mm rings from z=0.110 to 0.184 (upper neck + head where jaws grip)
-    z = 0.110
-    while z <= length - 0.003:
-        if z < 0.145:
-            # Neck widening gently toward head
-            t = (z - 0.110) / 0.035
-            rx = .0045 + .0016 * t
-            ry = .0040 + .0020 * t
-        else:
-            # Oval head + rigid bristle block: width = grip_w (12.6 mm) across both axes
-            t = (z - 0.145) / max(length - 0.148, 1e-3)
-            s = max(0.35, (1.0 - max(0.0, 2.0 * t - 1.0) ** 2) ** 0.5) if t > 0.65 else 1.0
-            rx = hw * s
-            ry = hw * 0.96 * s
-        rows.append((z, rx, ry, 0.0))
-        z += 0.0045
-    rows.append((length, .0020, .0018, 0.0))
-    n = 24
-    loops = [[(xo + rx * cos(2 * pi * k / n), ry * sin(2 * pi * k / n), zz) for k in range(n)] for zz, rx, ry, xo in rows]
-    body = K.loft('toothbrush', loops, white)
-    K.paint(body, blue, lambda c, nrm: c.z < .098)
-    K.paint(body, bristle, lambda c, nrm: c.z > .152 and c.y > 0.0)
-    return [body]
-
-
-@K.model
 def small_floss_box(sx=.042, sy=.052, sz=.022):
     """Small bright-blue dental floss dispenser resting on z=0."""
     blue = K.material('dental_floss_blue', (.08, .28, .78), .28)
@@ -143,22 +101,6 @@ def toothbrush_black_cup(r=.0425, height=.098, wall=.0055, reach=.032, strap=.01
     sec = [(strap / 2 * cos(2 * pi * k / 12), thick / 2 * sin(2 * pi * k / 12)) for k in range(12)]
     handle = K.sweep('handle', line, sec, black, (0, 1, 0))
     return [K.join(mug, handle)]
-
-
-@K.model
-def silver_sharpie(r=.0062, length=.136):
-    """Silver-grey Sharpie marker with bright blue cap, along +z (z=0 bottom butt, z=length cap tip)."""
-    silver = K.material('dental_sh_silver', (.70, .72, .74), .32, .25)
-    blue = K.material('dental_sh_blue', (.06, .18, .72), .30)
-    dark = K.material('dental_sh_ink', (.12, .14, .18), .40)
-    prof = [
-        (0., 0.), (r * .75, 0.), (r * .88, .004), (r, .015), (r, .088),
-        (r * 1.06, .090), (r * 1.04, .124), (r * .85, .134), (r * .55, length), (0., length),
-    ]
-    pen = K.revolve('sharpie', prof, silver, 28)
-    K.paint(pen, blue, lambda c, nrm: c.z > .089)
-    K.paint(pen, dark, lambda c, nrm: .035 < c.z < .072)
-    return [pen]
 
 
 @K.model

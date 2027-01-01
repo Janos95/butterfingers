@@ -5,67 +5,6 @@ import numpy as np
 from mathutils import Vector
 
 from models import kit as K
-from models.vegetable_basket import _tail
-
-
-@K.model
-def play_eggplant(long=.0240, wide=.0310, up=.0345, held=.0262):
-    """Plush toy eggplant, purple with a green end, 7 cm long, in the shape it has between the jaws: its thick end is a short ball round the origin; from x = +.005 on it is pressed flat to `held`
-    between y = +-held/2, as the jaws squeeze the soft thing; ours is stiff and has this flat place from the start. Points every 4 mm there. Flat below, above and at the sides: plush does not roll on."""
-    skin, cap = K.material('vegetable_purple', (.20, .070, .36), .95), K.material('vegetable_cap', (.10, .42, .16), .9)
-    h, rows = held/2, [(-long, .0060, .0070, .0070, 2.)]
-    for k in range(1, 10):
-        x = -long*cos(pi*k/20)
-        a = (1-(x/long)**2)**.5
-        rows.append((x, wide*a, up*a, up*a, 2.2))
-    rows += [(-.0010, .0290, up, up, 2.2), (.0012, .0225, up, up, 2.3), (.0032, h+.0040, up, up, 2.6)]
-    rows += [(x, h+(.0008 if x < .007 else 0), u, u, 3.8) for x, u in ((.0052, up-.0002), (.0090, up-.0006), (.0130, up-.0012), (.0170, up-.0020), (.0210, up-.0032), (.0250, up-.0048), (.0290, up-.0068), (.0330, up-.0092), (.0370, up-.0122), (.0400, up-.0150))]
-    rows += [(.0425, h-.0020, .0160, .0160, 3.), (.0442, h-.0060, .0120, .0120, 2.4), (.0450, .0025, .0060, .0060, 2.)]
-    body = _tail(rows, 'eggplant', skin)
-    for i, (n, d) in enumerate((((0, 0, -1), up-.0015), ((0, 0, 1), up-.0015), ((0, -1, 0), wide-.0010), ((0, 1, 0), wide-.0010), ((0, -1, -1), .0305), ((0, 1, -1), .0305), ((0, -1, 1), .0305), ((0, 1, 1), .0305), ((-1, 0, 0), long-.0015))):
-        off = K.box(f'off_{i}', (-.05, -.05, d), (.05, .05, d+.02), skin)
-        K.move(off, rot=[degrees(a) for a in Vector((0, 0, 1)).rotation_difference(Vector(n).normalized()).to_euler()])
-        body = K.cut(body, off)
-    K.paint(body, cap, lambda c, n: c.x > .0385)
-    return [body]
-
-
-def _rings(outline, t, b, step=.005):
-    """A block from an outline: rounded edges (b) and points every `step` up its sides, so that jaws find them."""
-    cx, cy = sum(p[0] for p in outline)/len(outline), sum(p[1] for p in outline)/len(outline)
-    q = K.subdivide(outline, step)
-    small = lambda d: [(cx+(x-cx)*(1-d), cy+(y-cy)*(1-d)) for x, y in q]
-    n = max(2, round((t-2*b)/step))
-    return [[(x, y, 0.) for x, y in small(.04)]]+[[(x, y, b+(t-2*b)*k/n) for x, y in small(0)] for k in range(n+1)]+[[(x, y, t) for x, y in small(.04)]]
-
-
-@K.model
-def square_wedge(leg=.0715, t=.0350, rgb=(.90, .60, .06), tag='yellow'):
-    """Toy building block: half a square, a triangle with a right angle, lying flat. Origin under the middle of the triangle, the legs along +x and +y."""
-    c = leg/3
-    return [K.loft('wedge', _rings([(-c, -c), (leg-c, -c), (-c, leg-c)], t, .0012), K.material(f'play_shape_wood_{tag}', rgb, .6))]
-
-
-@K.model
-def play_brick(size=(.0760, .0350, .0340), rgb=(.72, .075, .020), tag='red'):
-    """Toy building block, a plain brick, long along x, z = 0 its underside."""
-    x, y = size[0]/2, size[1]/2
-    return [K.loft('brick', _rings([(-x, -y), (x, -y), (x, y), (-x, y)], size[2], .0012), K.material(f'play_shape_wood_{tag}', rgb, .6))]
-
-
-@K.model
-def round_bridge(size=(.0700, .0350, .0340), r=.0175, rgb=(.02, .50, .22), tag='green'):
-    """Toy building block with a half round hollow in its top, long along x."""
-    x, y, h = size[0]/2, size[1]/2, size[2]
-    line = [(-x, 0), (x, 0), (x, h), (r, h)]+[(r*cos(pi*k/12), h-r*(1-(k/6-1)**2)**.5) for k in range(1, 12)]+[(-r, h), (-x, h)]
-    return [K.extrude('bridge', line, -y, y, K.material(f'play_shape_wood_{tag}', rgb, .6), axes='xzy')]
-
-
-@K.model
-def half_disc(r=.0180, t=.0300, rgb=(.86, .50, .16), tag='orange'):
-    """The half round piece that was sawn out of the bridge, flat side up."""
-    line = [(r*cos(pi+pi*k/14), r+r*0+r*-1*(1-(k/7-1)**2)**.5) for k in range(15)]
-    return [K.extrude('half_disc', line, -t/2, t/2, K.material(f'play_shape_wood_{tag}', rgb, .6), axes='xzy')]
 
 
 @K.model

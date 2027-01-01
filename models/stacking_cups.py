@@ -62,32 +62,6 @@ def stacking_paper_cup(count=1, step=.0091, n=20, rings=0):
 
 
 @K.model
-def stacking_bowl(r=.0846, height=.0605, foot=.045, wall=.0028, step=.0035, rgb=(.028, .029, .031), rough=.5, n=40):
-    """Matt plastic bowl: a wide flat foot, a round side that is steep at the rim. The next one inside stands on the floor, `step` high: for the lower of two
-    bowls thicker than the real one's, whose walls wedge; the one the jaws hold needs the true floor (3.5 mm), or they press on it."""
-    m = K.material('stacking_bowl_'+_name(rgb), rgb, rough)
-    k, h = (r-foot)/.0396, height/.0605
-    s = lambda a, z: (foot+(a-.045)*k, z*h)              # drawn for the bowl of 169 mm
-    low = [tuple(p) for p in K.smooth([s(.0450, .0010), s(.0550, .0062), s(.0640, .0155), s(.0715, .0270), s(.0765, .0355)], 2)]
-    top = [s(a, z) for a, z in ((.0790, .0405), (.0810, .0455), (.0826, .0505), (.0839, .0555))]
-    out = [(0, .0010), (foot-.0040, .0010), (foot-.0022, 0)]+low+top+[(r, height-.0012), (r-.0005, height-.0002), (r-wall/2, height)]
-    side = low+top+[(r, height)]
-
-    def at(z):
-        for (a, u), (b, v) in zip(side, side[1:]):
-            if u <= z <= v:
-                return a+(b-a)*(z-u)/(v-u)
-    inn = [(r-wall+.0005, height-.0002), (r-wall, height-.0012)]
-    for z in [q[1] for q in top[::-1]]:
-        d = (at(z+.001)-at(z-.001))/.002
-        inn.append((at(z)-wall*(1+d*d)**.5, z))
-    low = [z for z in (.0360, .0300, .0240, .0180, .0130, .0085, .0055) if z > step+.0022]
-    inn += [(at(z)-wall*(1+((at(z+.0005)-at(z-.0005))/.001)**2)**.5, z) for z in low]
-    inn += [(inn[-1][0]-.0045, step), (0, step)]         # a flat floor: the bowl inside stands on it
-    return [K.revolve('bowl', out+inn, m, n)]
-
-
-@K.model
 def stacking_block(size=(.029, .029, .029), rgb=(.09, .22, .50), r=.0022):
     """Painted wooden toy block."""
     a, b, c = size

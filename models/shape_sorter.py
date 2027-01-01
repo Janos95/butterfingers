@@ -193,17 +193,3 @@ def shape_blue_bowl(r_bot=.050, r_top=.082, h=.068, wall=.004):
     ob = K.revolve('blue_bowl', prof, blue, 32)
     K.paint(ob, fill, lambda c, n: c.z < h*.64 and n.z > .5 and (c.x**2+c.y**2)**.5 < r_top-.012)
     return [ob]
-
-
-@K.model
-def block_tower(side=.026, n=6, h=.026):
-    """Wooden letter blocks standing on each other, the lowest and the middle one with a red mark (z = 0 is the desk)."""
-    wood, red = K.material('sorter_tower_wood', (.84, .78, .60), .58), K.material('sorter_tower_red', (.70, .16, .12), .5)
-    s = side/2
-    return [K.box(f'block{i}', (-s, -s, i*h+.0002), (s, s, (i+1)*h), red if i == 1 else wood, .001, 1) for i in range(n)]
-
-
-@K.model
-def blue_cylinder(r=.016, length=.066):
-    """Blue wooden cylinder lying on z = 0 along x."""
-    return [K.move(K.revolve('blue_cyl', [(0, 0), (r, 0), (r, length), (0, length)], K.material('sorter_cyl_blue', (.03, .12, .52), .45), 28), (-length/2, 0, r), (0, 90, 0))]
