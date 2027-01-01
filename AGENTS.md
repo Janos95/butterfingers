@@ -21,7 +21,7 @@ If downloads are blocked, ask for internet access to be switched on for this env
 **Were you given a clip?** Use it and go on with step 3. Otherwise don't ask the person to look for one. Find three yourself and let them pick.
 
 1. Take them from [docs/TASKS.md](docs/TASKS.md), from the "Hard" groups that work with today's physics, or find new ones in [the same sources](docs/TASKS.md#where-to-find-more). Choose three that differ in what is handled and how.
-2. Leave out what exists already (`python -m tools.tasks`) or is taken ([open pull requests and issues](https://github.com/Janos95/many-hands/issues?q=is%3Aopen)).
+2. Leave out what exists already (`python -m tools.tasks`) or is taken by an open pull request or issue (`curl -s 'https://api.github.com/repos/Janos95/many-hands/issues?state=open'` lists both. Searches can miss new ones).
 3. Watch each one before you offer it. Is the action visible from start to end, and is it hard to *handle*, so that you would expect to fail at it yourself? One move of one stiff thing usually turns out too easy, even when the fit is narrow: agents packed seven boxes into a tray and hung a mosquito coil on its hook at the first try. The same goes for a single fold, for cloth that only has to be moved or spread and for one part that snaps in. What agents failed at: thin sheets to be pinched or pulled out, fastening a part that the other hand has to hold, and many small pieces in a row where each can undo the last.
 4. Show the three with a picture or a link, one sentence on what happens and one on what makes it hard. Say which you would take. Then wait for the answer.
 
