@@ -96,3 +96,23 @@ def _ico_sphere(sub):
     out[flip] = out[flip, ::-1]
     _SPHERE_CACHE[sub] = out
     return out
+
+
+def subdivide(tri, limit, clip=None, rounds=None):
+    """Halve the longest edge of every triangle wider than `limit` until none remain."""
+    t, done = tri, []
+    for _ in range(rounds) if rounds is not None else iter(int, 1):
+        if clip is not None:
+            lo, hi = clip
+            t = t[((t.max(1) > lo) & (t.min(1) < hi)).all(1)]
+        side = np.linalg.norm(t-np.roll(t, -1, 1), axis=2)
+        i, big = side.argmax(1), side.max(1) > limit
+        done.append(t[~big])
+        if not big.any():
+            break
+        r = t[big][np.arange(big.sum())[:, None], (i[big, None]+np.arange(3)) % 3]
+        m = (r[:, :1]+r[:, 1:2])/2
+        t = np.concatenate([np.concatenate([r[:, :1], m, r[:, 2:]], 1), np.concatenate([m, r[:, 1:]], 1)])
+    else:
+        done.append(t)
+    return np.concatenate(done) if done else tri[:0]

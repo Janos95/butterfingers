@@ -11,6 +11,7 @@ import numpy as np
 
 from engine.compile import quat_mat
 from engine.materials import LIQUIDS
+from engine.mesh_geometry import subdivide
 
 MOST = 16384                                   # as in liquid.h
 FULL = 1.0338                                            # the sum of the kernel over a regular grid of particles
@@ -25,16 +26,7 @@ def filled(n, d, inside, tri):
     for wide in (.04, .08, .16, .32):
         k = 2*int(wide/d)                                # the grid on which a way is looked for is twice as fine: from one place to the next it must not lead through a wall
         lo, hi = inside-k*d/2-d, inside+k*d/2+d
-        t = tri
-        while True:                                      # the walls as points: large triangles are cut in halves, and what lies outside is dropped
-            t = t[((t.max(1) > lo) & (t.min(1) < hi)).all(1)]
-            side = np.linalg.norm(t-np.roll(t, -1, 1), axis=2)
-            i, long = side.argmax(1), side.max(1) > 4*d
-            if not long.any():
-                break
-            r = t[long][np.arange(long.sum())[:, None], (i[long, None]+np.arange(3)) % 3]
-            m = (r[:, :1]+r[:, 1:2])/2
-            t = np.concatenate([t[~long], np.concatenate([r[:, :1], m, r[:, 2:]], 1), np.concatenate([m, r[:, 1:]], 1)])
+        t = subdivide(tri, 4*d, (lo, hi))
         u, v = np.meshgrid(np.arange(21)/20, np.arange(21)/20)
         u, v = u[u+v <= 1+1e-9], v[u+v <= 1+1e-9]
         dots = np.einsum('kc,ncx->nkx', np.stack([1-u-v, u, v], 1), t).reshape(-1, 3)

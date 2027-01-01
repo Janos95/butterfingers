@@ -1,5 +1,6 @@
 """Measure cloth, grains and liquid for scene success rules."""
 import numpy as np
+from engine.mesh_geometry import subdivide
 from engine.soft import far, grid
 
 
@@ -173,14 +174,7 @@ class Hollow:
         self.lo = lo-2*c
         n = np.ceil((hi-self.lo)/c).astype(int)+2
         self.wall = np.zeros(n, bool)
-        while True:                                      # triangles in halves until all are small
-            side = np.linalg.norm(tri-np.roll(tri, -1, 1), axis=2)
-            i, long = side.argmax(1), side.max(1) > 6*c
-            if not long.any():
-                break
-            r = tri[long][np.arange(long.sum())[:, None], (i[long, None]+np.arange(3)) % 3]
-            m = (r[:, :1]+r[:, 1:2])/2
-            tri = np.concatenate([tri[~long], np.concatenate([r[:, :1], m, r[:, 2:]], 1), np.concatenate([m, r[:, 1:]], 1)])
+        tri = subdivide(tri, 6*c)
         u, v = np.meshgrid(np.arange(17)/16, np.arange(17)/16)
         u, v = u[u+v <= 1+1e-9], v[u+v <= 1+1e-9]
         w = np.stack([1-u-v, u, v], 1)

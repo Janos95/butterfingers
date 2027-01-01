@@ -32,6 +32,7 @@ import numpy as np
 
 import models
 from engine.compile import load, load_model, quat_mat
+from engine.mesh_geometry import subdivide
 from engine import patient
 from engine.limits import SOLVE_LIMIT, SOLVE_RECOVERED, SOLVE_WARNINGS
 from engine.franka import FLIP, GAP, HIGH, LOW, REST, SPEED, Arm, base_pose, follow, gap, links, matrix, places, poses, rank, reaches
@@ -82,16 +83,8 @@ class Furniture:
         a, b, c = t[:, 0], t[:, 1], t[:, 2]
         long = np.max([np.linalg.norm(b-a, axis=1), np.linalg.norm(c-b, axis=1), np.linalg.norm(a-c, axis=1)], 0)
         t = t[(t.max(1) > self.lo).all(1) & (t.min(1) < self.lo+self.n*CELL).all(1) & (long > 0)]
-        for _ in range(30):                              # halve the longest edge until all are shorter than half a cell
-            e = np.linalg.norm(t-np.roll(t, -1, 1), axis=2)
-            i, r = e.argmax(1), np.arange(len(t))
-            big = e[r, i] > CELL/2
-            self.fill(t[~big].mean(1))
-            t, i, r = t[big], i[big], np.arange(big.sum())
-            if not len(t):
-                break
-            p, q, s = t[r, i], t[r, (i+1) % 3], t[r, (i+2) % 3]
-            t = np.concatenate([np.stack([p, (p+q)/2, s], 1), np.stack([(p+q)/2, q, s], 1)])
+        if len(t):
+            self.fill(subdivide(t, CELL/2, rounds=30).mean(1))
 
     def fill(self, p):
         i = np.floor((p-self.lo)/CELL).astype(int)
