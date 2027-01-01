@@ -1,7 +1,7 @@
 """Scenes of that several sims share."""
 import numpy as np
 
-from models.scenes.robot_views import IRIS, arm, views
+from models.scenes.robot_views import AUTOLAB, IRIS, arm, clear, views
 from engine.materials import hinge, loose, slide
 
 # ---- the wall cupboards of the WEIRD kitchen, 29 November 2023 (cup_door_*)
@@ -56,11 +56,10 @@ def straw_scene(name, title, moves=(3,), at={3: AJAR}):
 
 # ---- AUTOLab's workshop table, 23 July 2023 (kettle_lid_on*)
 BENCH = -.032                                            # its top; its four screw holes, seen in both room cameras, say where it stands
-AUTO_LENS = [.0315, -.0690, .1248, -.00175, -.98517, -.17138, .00779], 356.5, 0.       # as in models/scenes/stacking_cups.py
 KETTLE_SEAT = .0695                                      # the lid's foot above the kettle's when it is shut
 
 
-def kettle_scene(name, title, lid=(.4383, -.0249), kettle=(.6255, -.0700), kettle_yaw=0., wrist=AUTO_LENS):
+def kettle_scene(name, title, lid=(.4383, -.0249), kettle=(.6255, -.0700), kettle_yaw=0., wrist=AUTOLAB):
     return dict(
         title=title, task=name, exposure=.6, arm=dict(arm(wrist=wrist), hand=('robotiq_hand', dict(grip=.0259, full=True, points=.005))),
         objects=[
@@ -81,7 +80,7 @@ def seated(lid, pot, seat, near, apart=.12, pushed=.06):
     def rule(r):
         a, b = r.track(lid), r.track(pot)
         return dict(lid_on=np.linalg.norm((a[-1]-b[-1])[:2]) < near and abs(a[-1][2]-b[-1][2]-seat) < .003 and r.tilt(lid) < 3, was_beside=np.linalg.norm((a[0]-b[0])[:2]) > apart,
-                    pot_stands=r.tilt(pot) < 2 and np.linalg.norm(b[-1]-b[0]) < pushed, let_go=np.linalg.norm(r.points(lid)-r.frame('hand')[1], axis=1).min() > .03, put_down=r.falls(lid) < 1.,
+                    pot_stands=r.tilt(pot) < 2 and np.linalg.norm(b[-1]-b[0]) < pushed, let_go=clear(r, lid) > .03, put_down=r.falls(lid) < 1.,
                     still=max(r.speed(lid), r.speed(pot)) < .03, off_mm=1e3*np.linalg.norm((a[-1]-b[-1])[:2]), pot_moved_mm=1e3*np.linalg.norm(b[-1]-b[0]))
     return rule
 
@@ -131,6 +130,6 @@ def toy_seated(lid, pot, near=.009, apart=.10, pushed=.05):
         a, b = r.track(lid), r.track(pot)
         high = a[-1][2]-b[-1][2]
         return dict(lid_on=np.linalg.norm((a[-1]-b[-1])[:2]) < near and .0301 < high < .0431, flat=r.tilt(lid) < 7, was_beside=np.linalg.norm((a[0]-b[0])[:2]) > apart,
-                    pot_stands=r.tilt(pot) < 4 and abs(b[-1][2]-b[0][2]) < .004 and np.linalg.norm(b[-1]-b[0]) < pushed, let_go=np.linalg.norm(r.points(lid)-r.frame('hand')[1], axis=1).min() > .03,
+                    pot_stands=r.tilt(pot) < 4 and abs(b[-1][2]-b[0][2]) < .004 and np.linalg.norm(b[-1]-b[0]) < pushed, let_go=clear(r, lid) > .03,
                     put_down=r.falls(lid) < 1., still=max(r.speed(lid), r.speed(pot)) < .03, off_mm=1e3*np.linalg.norm((a[-1]-b[-1])[:2]), height_mm=1e3*high, pot_moved_mm=1e3*np.linalg.norm(b[-1]-b[0]))
     return rule

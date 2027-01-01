@@ -18,6 +18,12 @@ DATA = Path(os.environ.get('SIM_DATA', Path(__file__).resolve().parents[2]/'data
 # The ZED mini at the hand, left eye, fitted to the finger pins in wrist frames: pose in the hand frame, focal length at a width of 640, no fisheye.
 TRI = [.0366, -.0746, .1346, -.01467, .98283, .18245, -.02337], 366.6, 0.
 IRIS = [.0344, -.0715, .1368, -.00548, .98724, .15815, -.01798], 366.8, 0.
+AUTOLAB = [.0315, -.0690, .1248, -.00175, -.98517, -.17138, .00779], 356.5, 0.
+
+
+def clear(r, body):
+    """From the hand to the nearest point of a body, m."""
+    return np.linalg.norm(r.points(body)-r.frame('hand')[1], axis=1).min()
 
 
 def arm(grip=0., wrist=TRI):

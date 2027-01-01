@@ -2,7 +2,6 @@
 at the same x, y (within .4 mm in both room cameras), but 44 mm apart in height."""
 from engine.materials import loose
 
-LENS = [.0315, -.0690, .1248, -.00175, -.98517, -.17138, .00779], 356.5, 0.       # AUTOLab's wrist camera, fitted on five recordings
 YELLOW, ORANGE, BLUE = (.80, .66, .025), (.93, .40, .04), (.13, .50, .74)
 CUP = .045                                               # kg, a guess: 86 mm high, 2.5 mm thick plastic
 

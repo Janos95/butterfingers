@@ -9,15 +9,14 @@ Table height, rims of cup and bowl: circles and points clicked in both room came
 The bowl's flat floor (90 mm wide) from the wrist picture, its height from where the cup stands at the end. Guesses: masses, wall of the cup (3.5 mm), the room behind the table."""
 import numpy as np
 
-from models.scenes.robot_views import arm, views
+from models.scenes.robot_views import AUTOLAB, arm, views
 from engine.materials import loose
 
 TABLE = -.025
-LENS = [.0315, -.0690, .1248, -.00175, -.98517, -.17138, .00779], 356.5, 0.       # AUTOLab's wrist camera, fitted on five recordings
 
 scene = dict(
     title='Put the orange cup into the black bowl', task='cup_in_bowl', exposure=.45,
-    arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.0035, full=True))),
+    arm=dict(arm(wrist=AUTOLAB), hand=('robotiq_hand', dict(grip=.0035, full=True))),
     objects=[
         dict(name='cup', model=('low_cup', dict(r=.0379, foot=.0293, height=.086, wall=.0035, rgb=(.92, .38, .0), rough=.45)), at=[.5629, .2237, TABLE], **loose('plastic', .075)),
         dict(name='bowl', model='black_bowl', at=[.5726, .0072, TABLE], **loose('plastic', .16)),

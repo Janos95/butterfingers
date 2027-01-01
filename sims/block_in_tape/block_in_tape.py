@@ -13,18 +13,17 @@ from pathlib import Path
 
 import numpy as np
 
-from models.scenes.robot_views import arm, views
+from models.scenes.robot_views import AUTOLAB, arm, views
 from engine.materials import loose
 
 TABLE = .1030
-LENS = [.0315, -.0690, .1248, -.00175, -.98517, -.17138, .00779], 356.5, 0.       # AUTOLab's wrist camera, fitted on five recordings
 
 
 BLOCK, BOWL, TAPE = (.4662, -.1825), (.5930, -.1600), (.5900, .0385)
 
 scene = dict(
     title='Put the green block into the hole of the roll of tape', task='block_in_tape', exposure=.45,
-    arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.026, full=True, points=.005))),
+    arm=dict(arm(wrist=AUTOLAB), hand=('robotiq_hand', dict(grip=.026, full=True, points=.005))),
     work=np.load(Path(__file__).with_name('block_in_tape.npz'))['work'].tolist(),          # the ways to tape and bowl
     objects=[
         dict(name='block', model=('wooden_block', dict(size=(.0260, .0288, .0330), rgb=(.0, .30, .19), rough=.45)), at=[*BLOCK, TABLE], yaw=13.7, **loose('wood', .016)),

@@ -16,12 +16,11 @@ What else the table can carry: the green cube to a side or into the tray's place
 """
 import numpy as np
 
-from models.scenes.robot_views import arm, views
+from models.scenes.robot_views import AUTOLAB, arm, views
 from engine.materials import loose
 
 RED, ORANGE, BLUE = (.78, .12, .01), (.86, .33, .0), (.05, .28, .64)               # RED as in seasonings.py, the others as in ring_sorting_lab.py
 TABLE, TURN = .103, -113.4                                                       # TURN: peg 1 to peg 5
-LENS = [.0315, -.0690, .1248, -.00175, -.98517, -.17138, .00779], 356.5, 0.       # AUTOLab's wrist camera, fitted on five recordings (ring_off_peg)
 RACK = np.array([.6664, -.1230])
 D = np.array([np.cos(np.radians(TURN)), np.sin(np.radians(TURN))])
 peg = lambda n: [*map(float, RACK+.041*(n-3)*D)]
@@ -29,7 +28,7 @@ FIRST = TABLE+.0168
 
 scene = dict(
     title='Take the top red disc off the last peg of the number board and lay it on the table', task='red_disc_off_peg', exposure=.35,
-    arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.0387, full=True, points=.005))),
+    arm=dict(arm(wrist=AUTOLAB), hand=('robotiq_hand', dict(grip=.0387, full=True, points=.005))),
     objects=[
         dict(name='top_disc', model=('wide_disc', dict(rgb=RED)), at=[*peg(5), FIRST+.0099], **loose('wood', .0070)),
         dict(name='low_disc', model=('wide_disc', dict(rgb=RED)), at=[*peg(5), FIRST], yaw=40, **loose('wood', .0070)),

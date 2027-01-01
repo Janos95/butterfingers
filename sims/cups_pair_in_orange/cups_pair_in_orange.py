@@ -13,15 +13,15 @@ Left out: a red block at the far side, a yellow wedge of wood, strips of tape; t
 """
 import numpy as np
 
-from models.scenes.robot_views import arm, views
+from models.scenes.robot_views import AUTOLAB, arm, views
 from engine.materials import loose
-from models.scenes.stacking_cups import CUP, LENS, ORANGE, block, cup, nested, room
+from models.scenes.stacking_cups import CUP, ORANGE, block, cup, nested, room
 
 TABLE = -.0021
 
 scene = dict(
     title='Pick up the blue cup together with the yellow cup inside it and put both into the orange cup', task='cups_pair_in_orange', exposure=.45,
-    arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.004, full=True, points=.005))),
+    arm=dict(arm(wrist=AUTOLAB), hand=('robotiq_hand', dict(grip=.004, full=True, points=.005))),
     objects=[
         dict(name='pair', model='cup_pair', at=[.5900, -.1070, TABLE], **loose('plastic', 2*CUP)), cup('orange', ORANGE, .5201, -.1963, TABLE),
         block('blue_block', ('stacking_block', dict(size=(.028, .036, .029))), .4474, -.1190, TABLE, -2.7), block('green_block', 'octagon', .5115, .1095, TABLE),

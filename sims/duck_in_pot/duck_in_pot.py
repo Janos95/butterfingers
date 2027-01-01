@@ -10,16 +10,15 @@ Guesses: masses (duck 25 g, hollow rubber; pot 180 g), the room behind the curta
 The duck is one firm body with a flat spot below; the real one is soft rubber."""
 import numpy as np
 
-from models.scenes.robot_views import arm, views
+from models.scenes.robot_views import AUTOLAB, arm, views
 from engine.materials import loose
 
-LENS = [.0315, -.0690, .1248, -.00175, -.98517, -.17138, .00779], 356.5, 0.       # AUTOLab's wrist camera, fitted on five recordings
 TABLE = -.038
 POT = [.5338, .1950]
 
 scene = dict(
     title='Put the orange rubber duck into the pot', task='duck_in_pot', exposure=.7,
-    arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.0380, full=True, points=.005))),
+    arm=dict(arm(wrist=AUTOLAB), hand=('robotiq_hand', dict(grip=.0380, full=True, points=.005))),
     objects=[
         dict(name='duck', model=('rubber_duck', dict(length=.058)), at=[.549, .0535, TABLE+.0003], yaw=192., **loose('rubber', .025)),
         dict(name='pot', model=('tall_pot', dict(height=.0612, handle=.0508)), at=[*POT, TABLE+.0003], yaw=31., **loose('metal', .180)),

@@ -12,7 +12,7 @@ That is a guess; the .05 N of push_drawer were measured while it rolled, half sh
 import numpy as np
 
 from engine.compile import mat_quat, quat_mat
-from models.scenes.robot_views import arm, base, views
+from models.scenes.robot_views import arm, base, clear, views
 
 TOP = .0950                                              # the island's top in its own frame; see models/kitchen_island.py
 WRIST = [.03646, -.07523, .13372, -.006722, .983782, .179228, -.002281], 366.6, 0.   # as TRI in models/scenes/robot_views.py, turned by 2.5 degrees
@@ -67,7 +67,3 @@ class Kitchen:
         """Wholly over the island's top and touching it or something that lies there."""
         x, y, z = self.seen(r, body).T
         return x.min() > -.032 and x.max() < .600 and y.min() > -.527 and y.max() < .5215 and TOP-.003 < z.min() < TOP+.012 and z.max() < TOP+high
-
-
-def clear(r, body):
-    return np.linalg.norm(r.points(body)-r.frame('hand')[1], axis=1).min()

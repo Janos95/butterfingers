@@ -2,7 +2,7 @@
 import numpy as np
 
 from engine.compile import mat_quat
-from models.scenes.robot_views import arm, base, views
+from models.scenes.robot_views import arm, base, clear, views
 
 ORIGIN, TURN = np.array([.590, .335, .143]), 180.33      # the counter's front corner beside the door, and the way out of the drawers, in the arm's frame
 
@@ -47,8 +47,3 @@ class Narrow:
         """Wholly between the boards of the open drawer and not sticking out of it."""
         x, y, z = self.seen(r, body).T
         return x.min() > -.110 and x.max() < .378 and y.min() > .066 and y.max() < .324 and z.min() > -.310 and z.max() < high
-
-
-def clear(r, body):
-    """From the hand to the nearest point of a body, m."""
-    return np.linalg.norm(r.points(body)-r.frame('hand')[1], axis=1).min()

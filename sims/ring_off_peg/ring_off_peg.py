@@ -9,19 +9,18 @@ The table's height comes from the hand while it lets go (2 mm lower since 24 Dec
 Guesses: masses, the ring's hole (9 mm on a peg of 6.4), the room behind the table."""
 import numpy as np
 
-from models.scenes.robot_views import arm, views
+from models.scenes.robot_views import AUTOLAB, arm, views
 from engine.materials import loose
 from engine.success import settled
 
 BLUE = (.05, .28, .64)                                                           # as in ring_sorting_lab.py
 TABLE, TURN = -.040, 3.2                                                         # TURN: peg 1 to peg 5
-LENS = [.0315, -.0690, .1248, -.00175, -.98517, -.17138, .00779], 356.5, 0.       # AUTOLab's wrist camera, fitted on five recordings
 RACK = np.array([.6352, -.0019])
 PEG2 = RACK-.041*np.array([np.cos(np.radians(TURN)), np.sin(np.radians(TURN))])
 
 scene = dict(
     title='Take the blue ring off the wooden rack and put it on the table', task='ring_off_peg', exposure=.35,
-    arm=dict(arm(wrist=LENS), hand=('robotiq_hand', dict(grip=.0380, full=True))),
+    arm=dict(arm(wrist=AUTOLAB), hand=('robotiq_hand', dict(grip=.0380, full=True))),
     objects=[
         dict(name='ring', model=('painted_ring', dict(rgb=BLUE, r=.0190)), at=[*map(float, PEG2), TABLE+.0166], **loose('wood', .0070)),
         dict(name='rack', model=('ring_rack', dict(rings=())), at=[*map(float, RACK), TABLE], yaw=TURN, **loose('wood', .130)),
