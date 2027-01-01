@@ -1,4 +1,4 @@
-"""Laptops, boxes with lids, cupboards and a fridge that are opened."""
+"""Kitchen corners, cupboards and a fridge that are opened."""
 from math import cos, pi, radians, sin
 
 import numpy as np

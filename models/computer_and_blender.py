@@ -11,19 +11,7 @@ M = K.material
 
 
 def slices(ob, x=(), y=(), z=()):
-    """Mesh points on flat faces where something touches them: cuts the faces along these planes, the shape stays."""
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    for i, at in enumerate((x, y, z)):
-        for v in at:
-            n = [0, 0, 0]
-            n[i] = 1
-            p = [0, 0, 0]
-            p[i] = v
-            bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], dist=1e-6, plane_co=p, plane_no=n)
-    bm.to_mesh(ob.data)
-    bm.free()
-    return ob
+    return K.slice_planes(ob, x, y, z, 1e-6)
 
 
 def _grid(outline, step):

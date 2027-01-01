@@ -6,14 +6,6 @@ import numpy as np
 from models import kit as K
 
 
-def _slab(name, lo, hi, mat, scale, r=0., shift=0.):
-    ob = K.box_uv(K.box(name, lo, hi, mat, r, 2), scale)
-    if shift:
-        for d in ob.data.uv_layers['UVMap'].data:
-            d.uv = d.uv[0]+shift, d.uv[1]+.37*shift
-    return ob
-
-
 @K.model
 def salt_shaker(foot=.0350, top=.0285, body=.0535, height=.0785, cap=.0147):
     """Diner salt shaker: a square white body that narrows upwards, a round steel cap with five holes. foot, top: sides of the square below and at the shoulder; cap: radius."""
@@ -461,19 +453,19 @@ def day_kitchen(light=5., floor=-.914):
     beech, day = K.material('peninsula_beech', (.74, .48, .27), .5), K.material('colander_day', (.85, .93, 1.), .5, emit=light*.8)
     blind = K.material('colander_blind', (.62, .68, .68), .8)
     X0, X1, Y0, Y1, H = -2.4, 4.6, -2.2, 1.12, 1.62
-    parts = [_slab('top_a', (.2500, -.1600, -.0350), (.9000, .4298, 0), stone, .6, .004),
-             _slab('top_a2', (.9002, -.1600, -.0350), (1.5200, .4298, 0), stone, .6, .004),
-             _slab('top_b', (-1.60, .4300, -.0350), (.2498, Y1-.0202, 0), stone, .6),
-             _slab('top_c', (.2500, .4300, -.0350), (.9000, Y1-.0202, 0), stone, .6),
-             _slab('top_d', (.9002, .4300, -.0350), (1.5200, Y1-.0202, 0), stone, .6),
-             _slab('base_a', (.2800, -.1300, floor+.0002), (1.2000, .4298, -.0352), wood, .9),
-             _slab('base_b', (-1.60, .4600, floor+.0002), (.2798, Y1-.0202, -.0352), wood, .9),
-             _slab('splash', (-1.60, Y1-.0200, .0002), (1.05, Y1-.0002, .5198), stone, .6),
-             _slab('cupboards', (-1.60, .8200, .5200), (1.05, Y1-.0002, H-.0002), wood, .9),
+    parts = [K.slab('top_a', (.2500, -.1600, -.0350), (.9000, .4298, 0), stone, .6, .004),
+             K.slab('top_a2', (.9002, -.1600, -.0350), (1.5200, .4298, 0), stone, .6, .004),
+             K.slab('top_b', (-1.60, .4300, -.0350), (.2498, Y1-.0202, 0), stone, .6, 0),
+             K.slab('top_c', (.2500, .4300, -.0350), (.9000, Y1-.0202, 0), stone, .6, 0),
+             K.slab('top_d', (.9002, .4300, -.0350), (1.5200, Y1-.0202, 0), stone, .6, 0),
+             K.slab('base_a', (.2800, -.1300, floor+.0002), (1.2000, .4298, -.0352), wood, .9, 0),
+             K.slab('base_b', (-1.60, .4600, floor+.0002), (.2798, Y1-.0202, -.0352), wood, .9, 0),
+             K.slab('splash', (-1.60, Y1-.0200, .0002), (1.05, Y1-.0002, .5198), stone, .6, 0),
+             K.slab('cupboards', (-1.60, .8200, .5200), (1.05, Y1-.0002, H-.0002), wood, .9, 0),
              K.box('strip', (-1.2, .90, .5100), (.90, .96, .5196), lamp)]
     for i, (a, b) in enumerate(zip((-1.2, -.80, -.40, 0., .36, .71), (-.80, -.40, 0., .36, .71, 1.05))):
         x = a+.042 if i % 2 else b-.042
-        parts += [_slab(f'door_{i}', (a+.0015, .8002, .5205), (b-.0015, .8198, H-.02), wood, .9, .0012, .17*i),
+        parts += [K.slab(f'door_{i}', (a+.0015, .8002, .5205), (b-.0015, .8198, H-.02), wood, .9, .0012, shift=.17*i),
                   K.sweep(f'grip_{i}', [(x, .771, .574), (x, .771, .776)], K.circle(.006, 12), steel)]
     parts += [K.box('wall_kitchen', (X0, Y1, floor+.0002), (X1, Y1+.1, H), wall),
               K.box('wall_far', (X1, Y0-.1, floor+.0002), (X1+.1, Y1+.1, H), wall),

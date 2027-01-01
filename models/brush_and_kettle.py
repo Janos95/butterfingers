@@ -9,13 +9,6 @@ from models import kit as K, textures as T
 from models.sponge_and_sink import sponge_sink_kitchen
 
 
-def _cherry(path):
-    """Orange-brown veneer, the grain along v."""
-    n = 768
-    long, fine = T._noise(n, n, (4, 90), 16), T._noise(n, n, (10, 260), 17)
-    return T._save(path, T._mix([.50, .27, .050], [.74, .45, .125], np.clip(.55*long+.45*fine, 0, 1)))
-
-
 def rows(a, b, step=.005):
     """Points from a to b, both included, about every `step`."""
     a, b = np.array(a, float), np.array(b, float)
@@ -42,7 +35,8 @@ SIDE = dict(door_1='left', door_2='right', door_3='left', door_4='right')       
 
 def cup_door(i):
     """The i-th cupboard door (1 to 4 from the left) shut, in the kitchen's frame, and its hinge."""
-    veneer, steel = K.material('brush_cherry', rough=.42, image=_cherry(K.TEX/'brush_cherry.jpg')), K.material('sponge_steel', (.50, .49, .47), .28, .85)
+    cherry = T.grain(K.TEX/'brush_cherry.jpg', [.50, .27, .050], [.74, .45, .125], ((.55, (4, 90), 16), (.45, (10, 260), 17)), 768)
+    veneer, steel = K.material('brush_cherry', rough=.42, image=cherry), K.material('sponge_steel', (.50, .49, .47), .28, .85)
     a, b, left = GAPS[i-1]+.0015, GAPS[i]-.0015, SIDE[f'door_{i}'] == 'left'
     door = K.box_uv(K.box(f'door_{i}', (a, FACE, LOW), (b, FACE+THICK, HIGH), veneer, .0015, 1), .5)
     x = b-.055 if left else a+.058

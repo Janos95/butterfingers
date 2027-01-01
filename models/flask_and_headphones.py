@@ -7,19 +7,6 @@ import numpy as np
 from models import kit as K
 
 
-def _points(ob, axis, places):
-    """Cuts a solid's faces along planes across `axis`, so that they get points where the jaws touch; its form stays."""
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    n = [0, 0, 0]
-    n[axis] = 1
-    for a in places:
-        bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], dist=1e-6, plane_co=[a*k for k in n], plane_no=n)
-    bm.to_mesh(ob.data)
-    bm.free()
-    return ob
-
-
 @K.model
 def white_flask(r=.0455, neck=.0285, mouth=.2255, collar=.2090, wall=.0030):
     """White steel drinking bottle without its cap, a red badge towards -x: bare steel neck between `collar` and `mouth`, hollow. Stands on z = 0."""
@@ -53,8 +40,8 @@ def flask_cap(r=.0335, bore=.0307, deep=.0162, ring=.0210, width=.0180, top=.062
     hole = K.smooth([(-.0290, .036), (-.0240, top-.0150), (0, top-.0140), (.0240, top-.0180), (.0290, .035), (.0240, .0280), (0, .0265), (-.0240, .0280)],
                     4, closed=True)
     K.cut(bar, K.extrude('hole', [tuple(p)[:2] for p in hole], -.03, .03, black, axes='xzy'))
-    _points(bar, 0, np.arange(-.025, .0251, .005))
-    _points(bar, 2, np.arange(top-.0145, top-.004, .005))
+    K.slice_planes(bar, x=np.arange(-.025, .0251, .005), dist=1e-6)
+    K.slice_planes(bar, z=np.arange(top-.0145, top-.004, .005), dist=1e-6)
     K.join(ob, bar)
     ob.name = 'cap'
     return [ob]

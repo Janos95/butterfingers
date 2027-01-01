@@ -8,22 +8,6 @@ from models import kit as K
 FONT = '/usr/share/fonts/opentype/urw-base35/Z003-MediumItalic.otf'
 
 
-def _slices(ob, axis, values):
-    """Cut the faces of a closed solid along planes, so that they carry points there."""
-    import bmesh
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    n = [0, 0, 0]
-    n[axis] = 1
-    for v in values:
-        co = [0, 0, 0]
-        co[axis] = v
-        bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=co, plane_no=n)
-    bm.to_mesh(ob.data)
-    bm.free()
-    return ob
-
-
 def _grass(path, w, h):
     """Print of the card: a pale sheet, dark thin grasses that grow from its foot, seed heads and small butterflies above them. Left and right halves: front and back."""
     from PIL import Image, ImageDraw
@@ -65,9 +49,9 @@ def clear_card(w=.084, h=.124, t=.0045):
     pane = K.material('cooker_card_print', rough=.12, image=_grass(K.TEX/'clear_card.jpg', w, h))
     rim, seam = K.material('cooker_card_rim', (.83, .85, .85), .18), K.material('cooker_card_seam', (.33, .33, .34), .4)
     ob = K.box('card', (-w/2, -t/2, 0), (w/2, t/2, h), pane, .0003, 1)
-    _slices(ob, 0, [-.036+.006*i for i in range(13)])
-    _slices(ob, 2, [.052+.006*i for i in range(12)])
-    _slices(ob, 1, [-.0005, .0005])
+    K.slice_planes(ob, x=[-.036+.006*i for i in range(13)])
+    K.slice_planes(ob, z=[.052+.006*i for i in range(12)])
+    K.slice_planes(ob, y=[-.0005, .0005])
     K.fit_uv(ob, (-w/2, 0), (w/2, h), (0, 2))
     K.paint(ob, rim, lambda c, n: abs(n.y) < .9)
     K.paint(ob, seam, lambda c, n: abs(n.y) < .1 and abs(c.y) < .0004)
@@ -101,7 +85,7 @@ def card_foot(L=.091, top=(.011, .031), depth=.041, high=.0545, base=.0095, post
     cutter.data.transform(Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
     K.cut(foot, cutter)
     K.bevel(foot, .0003, 1)
-    _slices(foot, 0, [-.036+.012*i for i in range(7)])
+    K.slice_planes(foot, x=[-.036+.012*i for i in range(7)])
     K.box_uv(foot)
     return [foot]
 
@@ -156,39 +140,10 @@ def _daisy_runner(path, a, b, drop, middle):
 @K.model
 def runner_table(size=(.70, .63), drop=.16, middle=-.044, ground=-.74):
     """Small table under a checked cloth with a peach runner along y. Origin: middle of its top."""
+    from models.room import clothed_table
     a, b = size[0]/2, size[1]/2
     cloth = K.material('cooker_runner_cloth', rough=.9, image=_daisy_runner(K.TEX/'cooker_runner.jpg', a, b, drop, middle))
-    base = K.subdivide(K.rounded_rect((-a, -b), (a, b), .030, 6), .02)
-    n, run, normal, along = len(base), 0., [], []
-    for i, p in enumerate(base):
-        q, s = base[i-1], base[(i+1) % n]
-        l = ((s[0]-q[0])**2+(s[1]-q[1])**2)**.5
-        normal.append(((s[1]-q[1])/l, -(s[0]-q[0])/l))
-        along.append(run)
-        run += ((s[0]-p[0])**2+(s[1]-p[1])**2)**.5
-    waves, loops, flat = round(run/.15), [], []
-
-    def ring(z, out, inset=0.):
-        w = [out-inset-z/drop*(.008+.008*sin(2*pi*waves*s/run)) for s in along]
-        loops.append([(p[0]+q[0]*k, p[1]+q[1]*k, z) for p, q, k in zip(base, normal, w)])
-        flat.extend((p[0]+q[0]*(out-z), p[1]+q[1]*(out-z)) for p, q in zip(base, normal))
-    steps = [-.0045-(drop-.0045)*k/6 for k in range(7)]
-    ring(-.0018, -.0010)
-    for z in steps:
-        ring(z, .0040, .0016)
-    for z in steps[::-1]:
-        ring(z, .0040)
-    ring(-.0012, .0030)
-    ring(0, .0002)
-    ob = K.loft('cloth', loops, cloth)
-    uv = ob.data.uv_layers.new(name='UVMap').data
-    for loop in ob.data.loops:
-        x, y = flat[loop.vertex_index]
-        uv[loop.index].uv = (x+a+drop)/(2*(a+drop)), (y+b+drop)/(2*(b+drop))
-    white = K.material('table_white', (.82, .82, .81), .5)
-    parts = [ob, K.box('board', (-a+.004, -b+.004, -.026), (a-.004, b-.004, -.0019), white, .002, 2)]
-    return parts+[K.box(f'leg_{i}{j}', (i*(a-.05)-.018, j*(b-.05)-.018, ground),
-                        (i*(a-.05)+.018, j*(b-.05)+.018, -.0261), white, .003, 2) for i in (-1, 1) for j in (-1, 1)]
+    return clothed_table(a, b, drop, cloth, .030, .018, ground=ground)
 
 
 @K.model

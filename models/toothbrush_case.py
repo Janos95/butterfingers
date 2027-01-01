@@ -5,20 +5,6 @@ import numpy as np
 from models import kit as K
 
 
-def _points(ob, x=(), y=(), z=()):
-    import bmesh
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    for axis, places in enumerate((x, y, z)):
-        n = [0, 0, 0]
-        n[axis] = 1
-        for p in places:
-            c = [0, 0, 0]
-            c[axis] = p
-            bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=c, plane_no=n)
-    bm.to_mesh(ob.data)
-    bm.free()
-    return ob
 
 LONG, WIDE, RIM, WALL, SIDE = .215, .0602, .0235, .0012, .0006  # half case: length, width, rim height, wall, crease offset
 SLOT, DISC = .0445, .2010                                        # head slot x-center and brush disc y
@@ -52,7 +38,7 @@ def toothbrush_case(q0=180.):
     cloudy, dark = K.material('plotter_cloudy', (.90, .90, .93), .28, clear=.80), K.material('plotter_sign', (.10, .10, .12), .5)
     case = _half('case', cloudy)
     xs, ys = (.0123, .0203, .0303, .0403, .0487), np.arange(.0117, .21, .0121)
-    _points(case, x=xs, y=ys, z=(.0131, .0183))
+    K.slice_planes(case, xs, ys, (.0131, .0183))
     for y, r in ((.1411, .0066), (.1680, .0052)):
         K.join(case, _rib('rib', y, r, cloudy))
     for x in (SLOT, .0165):  # low wall round each slot, open towards the rib
@@ -65,7 +51,7 @@ def toothbrush_case(q0=180.):
         tab = K.box('tab', (SIDE+WIDE-.0004, y, RIM+.0008), (SIDE+WIDE+.0018, y+.010, RIM+.0060), cloudy)
         hook = K.box('hook', (SIDE+WIDE+.0004, y+.0004, RIM-.0030), (SIDE+WIDE+.0016, y+.0096, RIM+.0020), cloudy)
         K.join(lid, K.join(tab, hook))
-    _points(lid, x=xs, y=ys, z=(.029, .034))
+    K.slice_planes(lid, xs, ys, (.029, .034))
     sign = K.tube('sign', .0062, .0078, 2*RIM, 2*RIM+.0007, dark, 32, (.0307, .120, 0))
     lid = K.move(K.join(lid, sign), (0, 0, -RIM-.0004))  # drawn round its hinge
     lid.name = 'lid'
@@ -135,14 +121,6 @@ def canister():
 @K.model
 def toothbrush_white_room(x0=-1.9, x1=2.0, y0=-2.2, y1=.62, floor=-.74, h=1.75):
     """Plain white room with lamps and pale floor."""
-    from models.room import lamps
+    from models.room import lamps, shell
     wall, ground = K.material('plotter_wall', (.80, .80, .79), .8), K.material('plotter_ground_2', (.52, .47, .42), .6)
-    parts = [K.box(n, lo, hi, m) for n, lo, hi, m in [
-        ('floor', (x0-.2, y0-.2, floor-.1), (x1+.2, y1+.2, floor), ground),
-        ('back', (x0, y1, floor), (x1, y1+.2, h), wall),
-        ('near', (x0, y0-.2, floor), (x1, y0, h), wall),
-        ('left', (x0-.2, y0-.2, floor), (x0, y1+.2, h), wall),
-        ('right', (x1, y0-.2, floor), (x1+.2, y1+.2, h), wall),
-        ('ceiling', (x0-.2, y0-.2, h), (x1+.2, y1+.2, h+.1), wall),
-    ]]
-    return parts + lamps([(-.7, -.7), (.8, -.7)], h)
+    return shell(x0, x1, y0, y1, floor, h, wall, ground, style='plotter') + lamps([(-.7, -.7), (.8, -.7)], h)

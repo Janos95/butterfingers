@@ -25,19 +25,13 @@ def _braid(path):
     return T._save(path, rgb*(.30+.70*edge)[..., None])
 
 
-def _pine(path):
-    """Greenish yellow pale wood, grain along u."""
-    n = 1024
-    f, g = T._noise(n, n, (120, 3), 4), T._noise(n, n, (4, 2), 3)
-    return T._save(path, T._mix([.60, .47, .25], [.78, .65, .40], np.clip(.55*f+.45*g, 0, 1)))
-
-
 @K.model
 def wooden_basket(size=(.292, .184), high=.123, wall=.009, level=.030):
     """Open wooden basket, origin under its middle, long side along x: a strip of wood at the foot, two rows of braid, a plank along the top, a grip slot in each short side. In it, one piece with it: a plastic sleeve
     whose top lies at z = level, a card on edge along the -y side, wooden pieces, a crayon and a blue brush at the -x end."""
     a, b = size[0]/2, size[1]/2
-    pine = K.material('locking_pot_pine', rough=.6, image=_pine(K.TEX/'locking_pot_pine.jpg'))
+    pine = K.material('locking_pot_pine', rough=.6,
+                      image=T.grain(K.TEX/'locking_pot_pine.jpg', [.60, .47, .25], [.78, .65, .40], ((.55, (120, 3), 4), (.45, (4, 2), 3))))
     straw = K.material('locking_pot_braid', rough=.85, image=_braid(K.TEX/'locking_pot_braid.jpg'))
     e, top = .0002, LOW+2*ROW
     parts = [K.box('floor', (-a+wall+e, -b+wall+e, .0010), (a-wall-e, b-wall-e, .0080), pine)]

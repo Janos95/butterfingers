@@ -52,40 +52,10 @@ def _daisy_cloth(path, a, b, drop):
 @K.model
 def daisy_table(size=(.790, .575), drop=.170, leg=.70):
     """Table under a printed cloth that hangs over its edge; origin its middle, on top, the printed side with the checks is +y."""
+    from models.room import clothed_table
     a, b = size[0]/2, size[1]/2
     cloth = K.material('hand_fan_table_daisy_cloth', rough=.9, image=_daisy_cloth(K.TEX/'hand_fan_table_daisy_cloth.jpg', a, b, drop))
-    base = K.subdivide(K.rounded_rect((-a, -b), (a, b), .020, 6), .02)
-    n, run, normal, along = len(base), 0., [], []
-    for i, p in enumerate(base):
-        q, s = base[i-1], base[(i+1) % n]
-        l = ((s[0]-q[0])**2+(s[1]-q[1])**2)**.5
-        normal.append(((s[1]-q[1])/l, -(s[0]-q[0])/l))
-        along.append(run)
-        run += ((s[0]-p[0])**2+(s[1]-p[1])**2)**.5
-    waves, loops, flat = round(run/.15), [], []
-
-    def ring(z, out, inset=0.):
-        d = -z/drop
-        w = [out-inset+d*(.008+.008*sin(2*pi*waves*s/run)) for s in along]
-        loops.append([(p[0]+q[0]*k, p[1]+q[1]*k, z) for p, q, k in zip(base, normal, w)])
-        flat.extend((p[0]+q[0]*(out-z), p[1]+q[1]*(out-z)) for p, q in zip(base, normal))
-    steps = [-.0045-(drop-.0045)*k/6 for k in range(7)]
-    ring(-.0018, -.0010)
-    for z in steps:
-        ring(z, .0040, .0016)
-    for z in steps[::-1]:
-        ring(z, .0040)
-    ring(-.0012, .0030)
-    ring(0, .0002)
-    ob = K.loft('cloth', loops, cloth)
-    uv = ob.data.uv_layers.new(name='UVMap').data
-    for loop in ob.data.loops:
-        x, y = flat[loop.vertex_index]
-        uv[loop.index].uv = (x+a+drop)/(2*(a+drop)), (y+b+drop)/(2*(b+drop))
-    white, steel = K.material('table_white', (.82, .82, .81), .5), K.material('leg_steel', (.33, .34, .35), .4, .6)
-    parts = [ob, K.box('board', (-a+.004, -b+.004, -.026), (a-.004, b-.004, -.0019), white, .002, 2)]
-    return parts+[K.box(f'leg_{i}{j}', (i*(a-.05)-.015, j*(b-.05)-.015, GROUND), (i*(a-.05)+.015, j*(b-.05)+.015, -.0261),
-                        steel, .003, 2) for i in (-1, 1) for j in (-1, 1)]
+    return clothed_table(a, b, drop, cloth, .020, .015, K.material('leg_steel', (.33, .34, .35), .4, .6), GROUND)
 
 
 def _tub_print(path):

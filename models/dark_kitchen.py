@@ -22,13 +22,6 @@ def _speckled(path):
     return T._save(path, rgb)
 
 
-def _maple(path):
-    n = 1024
-    v = T._noise(n, n, (3, 60), 4)
-    w = T._noise(n, n, (10, 220), 3)
-    return T._save(path, T._mix([.74, .575, .40], [.82, .67, .49], np.clip(.6*v+.4*w, 0, 1)))
-
-
 def _boards(path):
     n, k = 1024, 8
     y, x = np.mgrid[0:n, 0:n]
@@ -41,7 +34,8 @@ def _boards(path):
 
 def _mats():
     return dict(stone=K.material('dark_kitchen_stone', rough=.30, image=_speckled(K.TEX/'dark_kitchen_stone.jpg')),
-                maple=K.material('dark_kitchen_maple', rough=.45, image=_maple(K.TEX/'dark_kitchen_maple.jpg')),
+                maple=K.material('dark_kitchen_maple', rough=.45,
+                                 image=T.grain(K.TEX/'dark_kitchen_maple.jpg', [.74, .575, .40], [.82, .67, .49], ((.6, (3, 60), 4), (.4, (10, 220), 3)))),
                 steel=K.material('dark_kitchen_steel', (.66, .66, .65), .28, .9),
                 white=K.material('dark_kitchen_white', (.86, .86, .84), .8),
                 wall=K.material('dark_kitchen_wall', (.84, .84, .82), .85),

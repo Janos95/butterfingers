@@ -1,4 +1,4 @@
-"""Computer and scales. Dimensions here in mm."""
+"""Workbench, clamp lamp, power strip and linen trolley. Dimensions in mm."""
 import numpy as np
 from models import kit as K
 

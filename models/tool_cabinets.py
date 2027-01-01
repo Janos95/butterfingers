@@ -183,17 +183,12 @@ def tool_cabinet(width=.660, depth=.500, height=.900):
 @K.model
 def tool_room(floor=-.90):
     """Dark AUTOLab room around the tool cabinet."""
+    from models.room import shell
     wall = K.material('tool_cabinet_tr_wall', (.28, .29, .30), .88)
     carpet = K.material('tool_cabinet_tr_carpet', (.15, .155, .17), .95)
     dark = K.material('tool_cabinet_tr_dark', (.08, .08, .09), .85)
     X0, X1, Y0, Y1, H = -2.2, 2.2, -2.2, 2.2, 1.85
-    parts = [
-        K.box('floor', (X0 - .1, Y0 - .1, floor - .1), (X1 + .1, Y1 + .1, floor), carpet),
-        K.box('wall_f', (X1, Y0, floor), (X1 + .1, Y1, H), wall),
-        K.box('wall_b', (X0 - .1, Y0, floor), (X0, Y1, H), wall),
-        K.box('wall_l', (X0, Y1, floor), (X1, Y1 + .1, H), wall),
-        K.box('wall_r', (X0, Y0 - .1, floor), (X1, Y0, H), wall),
-        # Dark curtain behind cabinet
+    parts = shell(X0, X1, Y0, Y1, floor, H, wall, carpet, .1, False, style='tr') + [
         K.box('curtain', (1.20, -.40, floor + .01), (1.28, 1.40, H - .05), dark),
         ceiling(X0, X1, Y0, Y1, H),
     ] + lamps(((.2, .0), (.6, .6), (.6, -.6)), H)
@@ -292,17 +287,13 @@ def workbench_cab(width=1.45, depth=.58, height=.90, dw=.445):
 @K.model
 def workbench_room(floor=-.90):
     """AUTOLab room behind the wooden workbench (blue wall panels, carpet, ceiling)."""
+    from models.room import shell
     blue = K.material('tool_cabinet_wbr_blue', (.22, .45, .72), .75)
     wall = K.material('tool_cabinet_wbr_wall', (.35, .36, .37), .85)
     carpet = K.material('tool_cabinet_wbr_carpet', (.16, .165, .18), .95)
     X0, X1, Y0, Y1, H = -2.2, 1.30, -2.2, 2.2, 1.90
-    parts = [
-        K.box('floor', (X0 - .1, Y0 - .1, floor - .1), (X1 + .1, Y1 + .1, floor), carpet),
-        K.box('wall_f', (X1, Y0, floor), (X1 + .1, Y1, H), wall),
-        K.box('blue_panel', (X1 - .015, -1.0, .05), (X1 - .001, 1.2, 1.10), blue),
-        K.box('wall_b', (X0 - .1, Y0, floor), (X0, Y1, H), wall),
-        K.box('wall_l', (X0, Y1, floor), (X1, Y1 + .1, H), wall),
-        K.box('wall_r', (X0, Y0 - .1, floor), (X1, Y0, H), wall),
+    s = shell(X0, X1, Y0, Y1, floor, H, wall, carpet, .1, False, style='tr')
+    parts = s[:2] + [K.box('blue_panel', (X1 - .015, -1.0, .05), (X1 - .001, 1.2, 1.10), blue)] + s[2:] + [
         ceiling(X0, X1, Y0, Y1, H),
     ] + lamps(((.0, .0), (.4, .6), (.4, -.6)), H)
     return K.cut_up(parts)
@@ -377,18 +368,13 @@ def cubby_desk(width=1.06, depth=.38, height=.72):
 @K.model
 def cubby_room(floor=-.72):
     """AUTOLab bright office room around the white cubby desk (whiteboard wall, door, background desk)."""
+    from models.room import shell
     wall = K.material('tool_cabinet_cr_wall', (.76, .77, .76), .80)
     carpet = K.material('tool_cabinet_cr_carpet', (.18, .185, .20), .95)
     desk_w = K.material('tool_cabinet_cr_desk', (.52, .42, .32), .55)
     black = K.material('tool_cabinet_cr_blk', (.08, .08, .09), .50)
     X0, X1, Y0, Y1, H = -2.0, 1.70, -2.0, 1.90, 1.95
-    parts = [
-        K.box('floor', (X0 - .1, Y0 - .1, floor - .1), (X1 + .1, Y1 + .1, floor), carpet),
-        K.box('wall_f', (X1, Y0, floor), (X1 + .1, Y1, H), wall),
-        K.box('wall_b', (X0 - .1, Y0, floor), (X0, Y1, H), wall),
-        K.box('wall_l', (X0, Y1, floor), (X1, Y1 + .1, H), wall),
-        K.box('wall_r', (X0, Y0 - .1, floor), (X1, Y0, H), wall),
-        # Background brown desk & black case
+    parts = shell(X0, X1, Y0, Y1, floor, H, wall, carpet, .1, False, style='tr') + [
         K.box('bg_desk', (1.05, -.85, -.05), (1.65, .60, -.01), desk_w, .003, 1),
         K.box('bg_case', (.95, .65, floor + .01), (1.35, 1.15, .12), black, .008, 1),
         ceiling(X0, X1, Y0, Y1, H),

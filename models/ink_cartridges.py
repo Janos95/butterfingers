@@ -15,16 +15,9 @@ def printer_counter(size=(1.5, .95), top=(.86, .85, .82), ground=-.90):
 @K.model
 def printer_room(ground=-.90):
     """Plain room: grey floor, pale walls, lamps."""
-    from models.room import ceiling, lamps
+    from models.room import lamps, shell
     wall, floor = K.material('inkjet_wall', (.70, .72, .74), .85), K.material('inkjet_floor', (.42, .41, .40), .6)
-    x0, x1, y0, y1, h = -2.4, 2.4, -2.4, 2.4, 2.3
-    parts = [K.box('floor', (x0-.2, y0-.2, ground-.1), (x1+.2, y1+.2, ground), floor),
-             K.box('wall_0', (x0-.2, y0, ground), (x0, y1, h), wall),
-             K.box('wall_1', (x1, y0, ground), (x1+.2, y1, h), wall),
-             K.box('wall_2', (x0-.2, y0-.2, ground), (x1+.2, y0, h), wall),
-             K.box('wall_3', (x0-.2, y1, ground), (x1+.2, y1+.2, h), wall),
-             K.box('ceiling', (x0-.2, y0-.2, h), (x1+.2, y1+.2, h+.1), wall)]
-    return parts+lamps([(-.9, -.9), (.9, -.9), (-.9, .9), (.9, .9)], h)
+    return shell(-2.4, 2.4, -2.4, 2.4, ground, 2.3, wall, floor) + lamps([(-.9, -.9), (.9, -.9), (-.9, .9), (.9, .9)], 2.3)
 
 # An ink cartridge and the carriage of a small printer (HoloAssist z082-july-06-22-printer_small; HP DeskJet 2700: 425 x 304 x 154 mm closed)
 CART = (.028, .048, .040)                                # cartridge: width, depth, height without the nose

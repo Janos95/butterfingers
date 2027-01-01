@@ -54,26 +54,10 @@ def copper_pot(r=.1110, foot=.1070, height=.1239, wall=.0026):
 def strap_lid(r=.1148, dome=.0125, top=.0560, foot=.0600, wide=.0142):
     """Glass lid of the pot, 23 cm, a steel band round its edge and a bow of flat steel along y. z = 0 is the lower face of the band; a ring below it goes 13 mm into the pot.
     Our pictures know no glass: a pale, shiny, solid dome."""
-    glass, steel = K.material('lid_glass_warm', (.55, .47, .36), .07), K.material('lid_band', (.70, .69, .67), .2, .95)
-    bright = K.material('lid_handle', (.76, .755, .74), .13, .95)
-    a, t = r-.0086, .0042
-
-    def h(q):
-        return .0068+dome*(1-(q/a)**2)
-    line = [(0, h(0)-t), *((q, h(q)-t) for q in np.linspace(.012, r-.022, 9)), (r-.0183, -.0130), (r-.0150, -.0130), (r-.0146, -.0004), (r-.0138, 0)]
-    line += [(q, 0) for q in (r-.0093, r-.0043)]+[(r-.0014, .0003), (r, .0020), (r, .0062), (r-.0016, .0080),
-            (a+.0006, .0084), (a-.0002, h(a-.0002)), *((q, h(q)) for q in np.linspace(r-.0138, .012, 11)), (0, h(0))]
-    lid = K.revolve('lid', line, glass, 112)
-    K.paint(lid, steel, lambda c, n: (c.x**2+c.y**2)**.5 > r-.009 or c.z < .0002)
-    z = h(foot)
-    u = [(foot+.0085, z+.0012), (foot, z+.0030), (foot-.0085, z+.0062), (foot-.0150, z+.0170), (foot-.0230, top-.0125), (foot-.0370, top-.0040)]
-    path = K.smooth([(0, -y, v) for y, v in u]+[(0, 0, top-.0021)]+[(0, y, v) for y, v in u[::-1]], 5)
-    strap = [(.5*wide*(1 if c > 0 else -1)*abs(c)**.35, .0021*(1 if s > 0 else -1)*abs(s)**.7) for c, s in K.circle(1., 20)]
-    lid = K.join(lid, K.sweep('handle', path, strap, bright))
-    for s in (1, -1):
-        lid = K.join(lid, K.move(K.revolve('foot', [(0, -.006), (.0052, -.006), (.0052, .0052), (.0040, .0066), (0, .0070)], bright, 24), (0, s*foot, z)))
-    lid.name = 'lid'
-    return [lid]
+    from models.dining_tableware import domed_lid
+    glass = K.material('lid_glass_warm', (.55, .47, .36), .07)
+    return domed_lid(r, dome, top, foot, wide, glass, -.0130, r-.009,
+                     lambda z: [(foot-.0150, z+.0170), (foot-.0230, top-.0125), (foot-.0370, top-.0040)], .0021)
 
 
 def _panel(path):
@@ -98,15 +82,6 @@ def _panel(path):
         d.rectangle([(x-6)*k, 112*k, (x+6)*k, 121*k], outline=(190, 192, 195), width=3)
     im.save(path, quality=94)
     return path
-
-
-def _lump(name, at, size, mat, wob=.12, n=36, slim=.45):
-    loops = []
-    for t in np.linspace(0, 1, 7):
-        w = 1-slim*t**3
-        loops.append([(at[0]+size[0]*w*x*(1+wob*sin(5*a+7*t)*sin(3*t+1)), at[1]+size[1]*w*y*(1+wob*sin(5*a+7*t)*sin(3*t+1)),
-                       at[2]+size[2]*t) for a, (x, y) in ((2*pi*k/n, q) for k, q in enumerate(K.oval(0, 0, 1, 1, 1, 3, n)))])
-    return K.loft(name, loops, mat)
 
 
 def _bottle(name, at, r, h, neck, mat, cap):
@@ -242,7 +217,7 @@ def copper_stove(ground=-.838, h=1.55):
     oil = K.material('bottle_oil', (.42, .40, .10), .1)
     parts += _bottle('bottle_a', (.58, -.480, z), .034, .30, .013, green, dark)+_bottle('bottle_b', (.59, -.580, z), .036,
                      .31, .013, amber, dark)+_bottle('bottle_c', (.60, -.680, z), .033, .27, .012, oil, dark)
-    parts += [_lump('towel', (.40, -.475, z), (.085, .070, .055), white, .15)]
+    parts += [K.lump('towel', (.40, -.475, z), (.085, .070, .055), white, .15)]
     parts += [K.box('filter', (.12, -1.055, z), (.235, -.925, z+.23), K.material('filter_grey', (.62, .64, .72), .25), .018, 3),
               K.box('filter_lid', (.115, -1.060, z+.2304), (.240, -.920, z+.258), white, .008, 3)]
     parts += [K.move(K.revolve('cooker', [(0, 0), (.115, 0), (.128, .012), (.130, .150), (.124, .170), (.060, .190), (0, .194)], white, 56),
@@ -306,7 +281,7 @@ def copper_sink_corner(ground=-.755, h=1.65):
     for name, at, size, mat in (('bag_a', (-.225, .008, -.0465), (.110, .034, .055), brown),
                                 ('bag_b', (-.240, .090, -.0475), (.120, .029, .050), bag),
                                 ('bag_c', (-.061, .048, -.0485), (.024, .055, .038), violet)):
-        drawer = K.join(drawer, _lump(name, at, size, mat, .10, 28))
+        drawer = K.join(drawer, K.lump(name, at, size, mat, .10, 28))
     drawer.name = 'drawer'
     # Cupboards: sides and shelves round the drawer's bay, the other fronts, a skirting set back.
     parts = [K.box('side_left', (wall+.002, -.1580, ground+.09), (-.0180, -.1390, under-.0002), maple),

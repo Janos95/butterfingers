@@ -229,7 +229,7 @@ def play_juice_carton(size=(.040, .060, .115)):
 @K.model
 def oil_kitchen(ground=-.838, h=1.55, long=.660):
     """round_stove as on 11 July 2023 at 22:09: the right counter is longer (its inner corner `long` from the stove), other things on it. Origin and heights as there. Nothing here moves."""
-    from models.copper_pot_kitchen import _bottle, _lump, copper_stove
+    from models.copper_pot_kitchen import _bottle, copper_stove
     from models.stove_and_spoon import round_stove
     gone = ('oil', 'july_bottle', 'july_plate', 'july_glass', 'july_soap', 'counter_right', 'base_right', 'base_side',
             'splash_side', 'front_1', 'front_0', 'front_2', 'front_3', 'pull_0', 'pull_1', 'upper_side', 'upper_back',

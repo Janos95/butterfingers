@@ -29,11 +29,11 @@ def round_toy_kitchen(moving=('knob1', 'knob2', 'knob3'), angles={}):
 @K.model
 def office_wash_things():
     """What stands on the left washer in DROID IRIS+938130c4+2023-07-17-10h-55m-34s, in the frame of that washer; z = 0 is its top. One fixed piece: jug of detergent, cream blanket, navy towel with a cream end."""
-    from models.laundry_room import _jug, _lump, _mats
+    from models.laundry_room import _jug, _mats
     jug, cap, label, bag, navy, cream, yellow = _mats()
-    return _jug((-.205, .155), 5., jug, cap, label)+[_lump('blanket', (-.010, .185), (.085, .095, .10), cream, .14),
-                _lump('towel', (.190, .200), (.125, .120, .16), navy),
-                _lump('towel_end', (.330, .150), (.050, .080, .05), cream)]
+    return _jug((-.205, .155), 5., jug, cap, label)+[K.lump('blanket', (-.010, .185), (.085, .095, .10), cream, .14, 40, steps=9, z0=.0004),
+                K.lump('towel', (.190, .200), (.125, .120, .16), navy, n=40, steps=9, z0=.0004),
+                K.lump('towel_end', (.330, .150), (.050, .080, .05), cream, n=40, steps=9, z0=.0004)]
 
 
 def _b(name, X, D, Z, mat, r=.0012, n=1):

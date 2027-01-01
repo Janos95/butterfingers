@@ -311,20 +311,14 @@ def faucet_sink_counter(with_faucet=True, with_rack=True, with_pots=False, pots=
 @K.model
 def faucet_sink_room(floor=-.90):
     """Bright TRI modern kitchen room around sink & waste drawer (Ranks 2052, 2045, 2151)."""
+    from models.room import shell
     wall = K.material('faucet_wall', (.78, .78, .75), .85)
     wood_fl = K.material('faucet_floor', (.58, .44, .26), .60)
     win = K.material('faucet_window', (.96, .97, 1.0), .20, emit=2.6)
     white_cab = K.material('faucet_ucab', (.88, .88, .86), .42)
     X0, X1, Y0, Y1, H = -2.0, 1.8, -2.2, 2.2, 1.65
-    parts = [
-        K.box('floor', (X0 - .1, Y0 - .1, floor - .1), (X1 + .1, Y1 + .1, floor), wood_fl),
-        K.box('wall_f', (X1, Y0, floor), (X1 + .1, Y1, H), wall),
-        K.box('wall_b', (X0 - .1, Y0, floor), (X0, Y1, H), wall),
-        K.box('wall_l', (X0, Y1, floor), (X1, Y1 + .1, H), wall),
-        K.box('wall_r', (X0, Y0 - .1, floor), (X1, Y0, H), wall),
-        # Bright window behind the sink counter
+    parts = shell(X0, X1, Y0, Y1, floor, H, wall, wood_fl, .1, False, style='tr') + [
         K.box('window_pane', (1.15, -.80, .25), (1.20, .80, 1.25), win),
-        # White upper cabinet hint on right
         K.box('ucab_r', (.75, -1.60, .65), (1.15, -.85, 1.40), white_cab),
         ceiling(X0, X1, Y0, Y1, H),
     ] + lamps(((.2, .0), (.6, .5), (.6, -.5)), H)
@@ -478,18 +472,13 @@ def faucet_green_kitchen(with_drawer=True, with_jar_props=False, pull_z=-.074):
 @K.model
 def green_room(floor=-.90):
     """TRI modern kitchen room with signature lime-green right accent wall (Ranks 2048, 2047, 2147)."""
+    from models.room import shell
     wall = K.material('faucet_gr_wall', (.84, .84, .82), .85)
     green = K.material('faucet_gr_green', (.44, .58, .18), .80)
     wood_fl = K.material('faucet_gr_floor', (.58, .44, .26), .60)
     win = K.material('faucet_gr_win', (.96, .97, 1.0), .20, emit=2.4)
     X0, X1, Y0, Y1, H = -2.0, 1.8, -2.0, 2.2, 1.65
-    parts = [
-        K.box('floor', (X0 - .1, Y0 - .1, floor - .1), (X1 + .1, Y1 + .1, floor), wood_fl),
-        K.box('wall_f', (X1, Y0, floor), (X1 + .1, Y1, H), wall),
-        K.box('wall_b', (X0 - .1, Y0, floor), (X0, Y1, H), wall),
-        K.box('wall_l', (X0, Y1, floor), (X1, Y1 + .1, H), wall),
-        K.box('wall_r', (X0, Y0 - .1, floor), (X1, Y0, H), green),
-        # Small bright kitchen window on right side near green wall
+    parts = shell(X0, X1, Y0, Y1, floor, H, wall, wood_fl, .1, False, wall_r=green, style='tr') + [
         K.box('side_win', (.85, -.95, .20), (1.15, -.88, 1.05), win),
         ceiling(X0, X1, Y0, Y1, H),
     ] + lamps(((.2, .0), (.6, .5), (.6, -.5)), H)

@@ -7,14 +7,6 @@ import numpy as np
 from models import kit as K, textures as T
 
 
-def _wood_dark(path):
-    """Matte dark espresso wood grain for the dining table."""
-    n = 512
-    long = T._noise(n, n, (40, 4), 31)
-    fine = T._noise(n, n, (180, 12), 32)
-    return T._save(path, T._mix([.030, .026, .022], [.058, .050, .042], np.clip(.55*long+.45*fine, 0, 1)))
-
-
 def _brick_tan(path):
     """Warm tan-brown brick wall for the dining room fireplace."""
     n = 512
@@ -131,7 +123,8 @@ def dining_white_bin(a_bot=.086, b_bot=.066, a_top=.118, b_top=.095, height=.308
 @K.model
 def dark_dining_table(x0=.30, x1=1.62, y0=-.46, y1=.58, top_t=.040, ground=-.736):
     """Dark matte espresso wooden dining table of TRI 2023-12-13. Origin at z=0 = tabletop surface."""
-    wood = K.material('dining_bins_dining_wood', rough=.42, image=_wood_dark(K.TEX/'dining_bins_dining_wood.jpg'))
+    wood = K.material('dining_bins_dining_wood', rough=.42,
+                      image=T.grain(K.TEX/'dining_bins_dining_wood.jpg', [.030, .026, .022], [.058, .050, .042], ((.55, (40, 4), 31), (.45, (180, 12), 32)), 512))
     cloth = K.material('dining_bins_white_cloth', (.84, .84, .82), .88)
     blue_box = K.material('dining_bins_blue_box', (.09, .24, .54), .48)
     parts = [

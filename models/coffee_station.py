@@ -8,19 +8,7 @@ from models import kit as K
 
 
 def _points(ob, x=(), y=(), z=()):
-    """Cuts the faces of a part at these planes, so that contacts are found on them."""
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    for axis, places in enumerate((x, y, z)):
-        n = [0, 0, 0]
-        n[axis] = 1
-        for p in places:
-            c = [0, 0, 0]
-            c[axis] = p
-            bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=c, plane_no=n)
-    bm.to_mesh(ob.data)
-    bm.free()
-    return ob
+    return K.slice_planes(ob, x, y, z)
 
 
 BODY, CAVE, DEEP, CEIL = .0555, .0515, .105, .096        # capsule coffee machine: half its width, half the width between its side walls, how deep the drip tray goes in, the ceiling over it
@@ -122,14 +110,9 @@ def steel_worktop(x0=-.62, x1=.42, y0=-.255, y1=.42, sink=(-.56, -.19, -.13, .20
 @K.model
 def coffee_room(x0=-2.0, x1=2.0, y0=-2.4, y1=.43, floor=-.86, h=1.75):
     """A plain white room with lamps, a grey floor. The worktop stands at its back wall."""
-    from models.room import lamps
+    from models.room import lamps, shell
     wall, ground = K.material('plotter_wall', (.80, .80, .79), .8), K.material('plotter_ground', (.30, .31, .31), .6)
-    parts = [K.box('floor', (x0-.2, y0-.2, floor-.1), (x1+.2, y1+.2, floor), ground),
-             K.box('back', (x0, y1, floor), (x1, y1+.2, h), wall), K.box('near', (x0, y0-.2, floor), (x1, y0, h), wall),
-             K.box('left', (x0-.2, y0-.2, floor), (x0, y1+.2, h), wall),
-             K.box('right', (x1, y0-.2, floor), (x1+.2, y1+.2, h), wall),
-             K.box('ceiling', (x0-.2, y0-.2, h), (x1+.2, y1+.2, h+.1), wall)]
-    return parts+lamps([(-.7, -.9), (.8, -.9)], h)
+    return shell(x0, x1, y0, y1, floor, h, wall, ground, style='plotter') + lamps([(-.7, -.9), (.8, -.9)], h)
 
 
 @K.model

@@ -74,16 +74,9 @@ def marble_table(x0=-.35, x1=1.05, y0=-.6, y1=.6, ground=-.75):
 @K.model
 def pipette_room(ground=-.75):
     """Plain walls and floor."""
-    from models.room import ceiling, lamps
+    from models.room import lamps, shell
     wall, floor = K.material('pipette_wall', (.78, .78, .77), .85), K.material('pipette_floor', rough=.5, image=T.concrete(K.TEX/'concrete.jpg'))
-    x0, x1, y0, y1, h = -2.2, 2.8, -2.4, 2.4, 2.0
-    parts = [K.box_uv(K.box('floor', (x0-.2, y0-.2, ground-.1), (x1+.2, y1+.2, ground), floor), 2.4),
-             K.box('wall_0', (x0-.2, y0, ground), (x0, y1, h), wall),
-             K.box('wall_1', (x1, y0, ground), (x1+.2, y1, h), wall),
-             K.box('wall_2', (x0-.2, y0-.2, ground), (x1+.2, y0, h), wall),
-             K.box('wall_3', (x0-.2, y1, ground), (x1+.2, y1+.2, h), wall),
-             K.box('ceiling', (x0-.2, y0-.2, h), (x1+.2, y1+.2, h+.1), wall)]
-    return K.cut_up(parts)+lamps([(.4, -1.1), (.4, 1.1), (1.9, 0.), (-1.2, 0.)], h)
+    return K.cut_up(shell(-2.2, 2.8, -2.4, 2.4, ground, 2.0, wall, floor, floor_uv=2.4)) + lamps([(.4, -1.1), (.4, 1.1), (1.9, 0.), (-1.2, 0.)], 2.0)
 
 
 # ---- spring clamp and stone counter (DROID IRIS+226b9f35+2023-07-18-22h-34m-51s)

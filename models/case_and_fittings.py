@@ -3,25 +3,13 @@ from math import cos, pi, radians, sin
 
 
 from models import kit as K
-
-
-def _room(x0, x1, y0, y1, g, h, floor, wall, light):
-    """Floor (its top at g), four walls, a ceiling at h and two lamps: without lamps the pictures are black."""
-    f, w = K.material('actuator_floor', floor, .9), K.material('actuator_wall', wall, .8)
-    p = [K.box('floor', (x0-.1, y0-.1, g-.05), (x1+.1, y1+.1, g), f),
-         K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.05), w),
-         K.box('wall_n', (x0, y1, g+.0002), (x1, y1+.1, h-.0002), w),
-         K.box('wall_s', (x0, y0-.1, g+.0002), (x1, y0, h-.0002), w),
-         K.box('wall_e', (x1+.0002, y0-.1, g+.0002), (x1+.1, y1+.1, h-.0002), w), K.box('wall_w', (x0-.1, y0-.1, g+.0002), (x0-.0002, y1+.1, h-.0002), w)]
-    lamp = K.material('actuator_lamp', (1., .98, .95), .5, emit=light)
-    return p+[K.box(f'lamp_{i}', (x-.6, y-.6, h-.012), (x+.6, y+.6, h-.0004),
-                    lamp) for i, (x, y) in enumerate((((x0+x1)/2-.8, (y0+y1)/2-.4), ((x0+x1)/2+.8, (y0+y1)/2+.4)))]
+from models.room import box_room
 
 
 @K.model
 def case_room(back=.75, floor=(.16, .16, .17), wall=(.86, .85, .82), light=4., high=2.4):
     """A plain room, its floor at 0, a wall `back` m behind the origin (+y)."""
-    return _room(-2.2, 2.2, -2.6, back, 0, high, floor, wall, light)
+    return box_room(-2.2, 2.2, -2.6, back, 0, high, floor, wall, light)
 
 
 # --- t70: the case of a camera backpack with its lens caps (HoloAssist R115-10Aug-Navvis-Part1, 420 to 425 s)
@@ -183,7 +171,7 @@ def case_wood_table(lo=(-.30, -.75), hi=(1.35, .60), thick=.03, rgb=(.20, .085, 
     p = [K.box_uv(K.box('top', (*lo, -thick), (*hi, 0), top, .003, 1), .55)]
     p += [K.box(f'leg_{i}', (x-.03, y-.03, ground+.0002), (x+.03, y+.03, -thick-.0002),
                 K.material('actuator_leg', rgb, .5)) for i, (x, y) in enumerate((x, y) for x in (lo[0]+.08, hi[0]-.08) for y in (lo[1]+.08, hi[1]-.08))]
-    return p+_room(-2.4, hi[0]+.05, -2.4, 2.4, ground, 1.7, (.42, .38, .33), (.72, .74, .78), light)
+    return p+box_room(-2.4, hi[0]+.05, -2.4, 2.4, ground, 1.7, (.42, .38, .33), (.72, .74, .78), light)
 
 
 @K.model
@@ -195,7 +183,7 @@ def screw_table(x0=-.55, x1=.40, y0=-.42, y1=.48, high=.74):
          K.box('edge_e', (x1+.0002, y0, -.030), (x1+.03, y1, .001), dark, .002, 1),
          K.box('foot', (x0+.15, y0+.25, -high+.0002), (x1-.15, y1-.15, -.0282), dark)]
     p += [K.box('screen', (-.60, .62, -high+.0002), (.36, .66, .42), K.material('actuator_black_panel', (.02, .02, .025), .35), .004, 1)]
-    return p+_room(-2.2, 2.2, -2.6, 1.2, -high, 1.7, (.30, .30, .31), (.70, .71, .72), 4.)
+    return p+box_room(-2.2, 2.2, -2.6, 1.2, -high, 1.7, (.30, .30, .31), (.70, .71, .72), 4.)
 
 
 # --- the last screw of a cast aluminium box (Unitree G1_Dex1_Install_The_Aluminum_Box episode 0, Apache-2.0)

@@ -1,4 +1,4 @@
-"""Things whose handle, knob or cap the jaws hold: a panini press on a granite counter, a washer's dial, a spout, a toy cupboard door, caps and lids."""
+"""Panini press on a granite counter, spray can and frosted cap."""
 from math import cos, pi, radians, sin
 
 import numpy as np

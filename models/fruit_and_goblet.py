@@ -1,4 +1,4 @@
-"""Things of (far starts on tables and counters). Names start with goblet_."""
+"""Clear pump bottle and table items for far-start scenes."""
 from math import atan2, cos, pi, sin
 
 import numpy as np

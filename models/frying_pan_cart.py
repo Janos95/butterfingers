@@ -9,13 +9,6 @@ from models import kit as K, textures as T
 from models.pot_and_towels import _towel_picture
 
 
-def _laminate(path):
-    """Grey laminate with fine lines along u."""
-    n = 1024
-    f, g = T._noise(n, n, (260, 3), 21), T._noise(n, n, (6, 4), 22)
-    return T._save(path, T._mix((.315, .305, .300), (.435, .425, .415), np.clip(.75*f+.25*g, 0, 1)))
-
-
 @K.model
 def wide_frying_pan(r=.1595, height=.0590, foot=.1210, wall=.0030):
     """Frying pan, 32 cm, dark aubergine, with a long black handle towards +x that rises from the wall and ends 35 cm from the middle, with a hole near its end.
@@ -86,7 +79,8 @@ def _pull(name, xs, y, z, steel):
 @K.model
 def grey_kitchen(top=.098, ground=-.81, h=1.70):
     """The kitchen corner and its room in the arm's frame. The front edge of the counter is at x = .54, the wall behind it at x = 1.375."""
-    grey, panel = K.material('mk_laminate', rough=.42, image=_laminate(K.TEX/'cart_laminate.jpg')), K.material('mk_panel', (.33, .325, .32), .5)
+    lam = T.grain(K.TEX/'cart_laminate.jpg', (.315, .305, .300), (.435, .425, .415), ((.75, (260, 3), 21), (.25, (6, 4), 22)))
+    grey, panel = K.material('mk_laminate', rough=.42, image=lam), K.material('mk_panel', (.33, .325, .32), .5)
     wall, white = K.material('mk_wall', (.76, .76, .75), .85), K.material('mk_white', (.80, .80, .82), .35)
     inner = K.material('mk_shelf', (.84, .85, .88), .35)
     floor, steel = K.material('mk_floor', (.52, .51, .42), .6), K.material('mk_steel', (.55, .55, .54), .28, .85)

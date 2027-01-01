@@ -80,18 +80,12 @@ def black_stand(wall=.0480, foot=.0561, top=(.0831, .0382), bolt=.0325):
     return parts
 
 
-def _paint(path):
-    """Hammered grey spray paint, uneven as in the film."""
-    n = 1024
-    t, f = T._noise(n, n, (5, 7), 41), T._noise(n, n, (120, 120), 42)
-    return T._save(path, T._mix([.27, .30, .30], [.40, .43, .43], np.clip(.75*t+.25*f, 0, 1)))
-
-
 @K.model
 def grey_bin(x=(.301, .845), y=(-.370, .262), lean=.6, height=.135, ground=-.74):
     """The grey sprayed bin on its table: flat floor (z = 0), four walls that lean outwards, a black seam along the floor. Measured: floor and seams, lean and height of the walls to about 15 %.
     x, y are the robot's. What lies outside the bin is not in the films: a plain table and a plain laboratory."""
-    paint, seam = K.material('pegboard_paint', rough=.45, image=_paint(K.TEX/'pegboard_paint.jpg')), K.material('pegboard_seam', (.015, .015, .015), .6)
+    p_img = T.grain(K.TEX/'pegboard_paint.jpg', [.27, .30, .30], [.40, .43, .43], ((.75, (5, 7), 41), (.25, (120, 120), 42)))
+    paint, seam = K.material('pegboard_paint', rough=.45, image=p_img), K.material('pegboard_seam', (.015, .015, .015), .6)
     t, d = .004, lean*height
     parts = [K.box_uv(K.box('bin_floor', (x[0]-t, y[0]-t, -t), (x[1]+t, y[1]+t, 0), paint), .6)]
     s = .0025                                            # the seam: a bead in the corner
@@ -116,13 +110,6 @@ def grey_bin(x=(.301, .845), y=(-.370, .262), lean=.6, height=.135, ground=-.74)
 @K.model
 def peg_assembly_lab(ground=-.74):
     """A plain laboratory round it; invented, no film shows it."""
-    from models.room import ceiling, lamps
-    wall, floor = K.material('lab_wall', (.80, .81, .80), .85), K.material('lab_floor', rough=.5, image=T.concrete(K.TEX/'concrete.jpg'))
-    x0, x1, y0, y1, h = -2.4, 3., -2.6, 2.6, 2.3
-    parts = [K.box_uv(K.box('floor', (x0-.2, y0-.2, ground-.1), (x1+.2, y1+.2, ground), floor), 2.4),
-             K.box('wall_0', (x0-.2, y0, ground), (x0, y1, h), wall),
-             K.box('wall_1', (x1, y0, ground), (x1+.2, y1, h), wall),
-             K.box('wall_2', (x0-.2, y0-.2, ground), (x1+.2, y0, h), wall),
-             K.box('wall_3', (x0-.2, y1, ground), (x1+.2, y1+.2, h), wall),
-             K.box('ceiling', (x0-.2, y0-.2, h), (x1+.2, y1+.2, h+.1), wall)]
-    return K.cut_up(parts)+lamps([(.4, -1.1), (.4, 1.1), (1.9, 0.), (-1.2, 0.)], h)
+    from models.room import lamps, shell
+    wall, floor = K.material('lab_wall', (.80, .81, .80), .85), K.material('lab_floor', image=T.concrete(K.TEX/'concrete.jpg'))
+    return K.cut_up(shell(-2.4, 3., -2.6, 2.6, ground, 2.3, wall, floor, floor_uv=2.4)) + lamps([(.4, -1.1), (.4, 1.1), (1.9, 0.), (-1.2, 0.)], 2.3)

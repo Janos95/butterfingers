@@ -20,13 +20,10 @@ def stool_plain_table(size=(1.2, .8), top=(.62, .63, .65), rough=.45, ground=-.7
 @K.model
 def plain_room(wall=(.78, .78, .76), floor=(.45, .43, .41), ground=-.74, half=2.4, height=1.9):
     """Four plain walls, floor, ceiling, lamps."""
-    from models.room import lamps
+    from models.room import lamps, shell
     w, f = K.material('stool_wall', wall, .85), K.material('stool_floor', floor, .6)
-    h, t = half, .1
-    parts = [K.box('floor', (-h-t, -h-t, ground-t), (h+t, h+t, ground), f), K.box('ceiling', (-h-t, -h-t, height), (h+t, h+t, height+t), w),
-             K.box('wall_0', (-h-t, -h, ground), (-h, h, height), w), K.box('wall_1', (h, -h, ground), (h+t, h, height), w),
-             K.box('wall_2', (-h-t, -h-t, ground), (h+t, -h, height), w), K.box('wall_3', (-h-t, h, ground), (h+t, h+t, height), w)]
-    return K.cut_up(parts)+lamps([(-1.1, 0.), (0., -1.), (0., 1.), (1.1, 0.)], height)
+    s = shell(-half, half, -half, half, ground, height, w, f, .1)
+    return K.cut_up([s[0], s[-1], *s[1:-1]]) + lamps([(-1.1, 0.), (0., -1.), (0., 1.), (1.1, 0.)], height)
 
 
 # --- t15: round metal stool upside down, its four small spacers (HoloAssist z082, 150 to 166 s). Sizes from one picture each, seat 320 mm as the maker says, so .87 mm a pixel (+-5 %):

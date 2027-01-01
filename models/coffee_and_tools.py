@@ -9,21 +9,6 @@ from models import kit as K, textures as T
 MM = .001
 
 
-def _slices(ob, axis, values):
-    import bmesh
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    n = [0, 0, 0]
-    n[axis] = 1
-    for v in values:
-        co = [0, 0, 0]
-        co[axis] = v
-        bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=co, plane_no=n)
-    bm.to_mesh(ob.data)
-    bm.free()
-    return ob
-
-
 # ---- the coffee machine with its clear tank (HoloAssist z128-aug-10-22-nespresso, CDLA-Permissive-2.0)
 # Outer sizes of the machine: measured by the builder of capsule_in_coffee_machine in another film of the same type (110 x 323 x 232).
 # Frame: on the counter below the lever's axis, +x from the nose to the tank, +z up.
@@ -124,7 +109,7 @@ def clear_tank():
                                        (NOZZLE, FLOOR-6), (NOZZLE, FLOOR-LONG+1.2), (TIP, FLOOR-LONG),
                                        (0, FLOOR-LONG)]), clear, 32)
     K.join(tank, K.move(nozzle, (x, 0, 0)))
-    _slices(tank, 2, [MM*z for z in (60, 100, 140, 170, 190, 195, 200, 205, 210, 215)])
+    K.slice_planes(tank, z=[MM*z for z in (60, 100, 140, 170, 190, 195, 200, 205, 210, 215)])
     K.move(tank, at)
     # lid: a cap with a rim 9 mm deep, hinged at its upper edge, so that open it lies on the machine
     zh, xh = RIM+9.6, BACK+3.

@@ -177,15 +177,6 @@ def _jug(at, turn, jug, cap, label):
     return [K.move(K.move(p, rot=(0, 0, turn)), (*at, .0004)) for p in parts]
 
 
-def _lump(name, at, size, mat, wob=.12, n=40, slim=.45):
-    loops = []
-    for t in np.linspace(0, 1, 9):
-        w = 1-slim*t**3
-        loops.append([(at[0]+size[0]*w*x*(1+wob*sin(5*a+7*t)*sin(3*t+1)), at[1]+size[1]*w*y*(1+wob*sin(5*a+7*t)*sin(3*t+1)),
-                       .0004+size[2]*t) for a, (x, y) in ((2*pi*k/n, q) for k, q in enumerate(K.oval(0, 0, 1, 1, 1, 3, n)))])
-    return K.loft(name, loops, mat)
-
-
 @K.model
 def brown_laundry(ground=-.838, h=1.75):
     """Beige room with a brown floor and dark base boards; the washers stand along the back wall (+x)."""

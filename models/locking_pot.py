@@ -7,7 +7,7 @@ from models import kit as K, textures as T
 from models.doors import _cushion
 from models.lab_tableware import Heap
 from models.stove_and_spoon import round_stove
-from models.pot_and_towels import _black, _towel
+from models.pot_and_towels import _black, _towel, coated_pot
 
 AXIS, SEAT = .1450, .1326                                # the knobs' axes from the pot's, the lower face of a knob
 
@@ -237,32 +237,8 @@ def red_towel(noon=False):
 @K.model
 def rim_pot(r=.1222, height=.1005, wall=.0030):
     """mila.black_pot, 5 mm lower as measured on 9 June, with mesh points every 4 to 5 mm on both faces of its upper wall, where jaws pinch it."""
-    coat, inside = K.material('cart_pot_out', (.035, .035, .037), .42), K.material('cart_pot_in', (.022, .022, .023), .36)
-    lip, steel = K.material('cart_pot_lip', (.74, .74, .73), .22, .9), K.material('cart_pot_stub', (.72, .72, .71), .2, .95)
-    black = _black()
-    q, h = r-wall, height
-    out = [(0, 0), (.035, 0), (.070, 0), (.1010, 0), (.1085, .0016), (.1150, .0075), (.1185, .0170),
-           (.1200, .0300)]+[(.1200+(r-.1200)*t, .0300+(h-.0318)*t) for t in (.2, .4, .5, .56, .62, .68, .74, .80, .86, .92, 1.)]
-    top = [(r-.0004, h-.0006), (r-.0012, h), (q+.0010, h), (q+.0002, h-.0006)]
-    inn = [(q-(q-.1168)*t, h-.0018-(h-.0318)*t) for t in (0, .08, .14, .20, .26, .32, .38, .44, .50, .6, .8, 1.)]+[(.1155, .0190),
-            (.1115, .0100), (.1050, .0058), (.0980, .0045), (.070, .0045), (.035, .0045), (0, .0045)]
-    pot = K.revolve('pot', out+top+inn, coat, 168)
-    K.paint(pot, inside, lambda c, n: (c.x*n.x+c.y*n.y < 0 or n.z > .5) and c.z > .003)
-    K.paint(pot, lip, lambda c, n: c.z > h-.0019)
-    for s in (1, -1):                                    # drawn at +x, then turned; the loop rises by 9 degrees
-        z = h-.0265
-        stub = K.move(K.sweep('stub', [(r-.0045, 0, 0), (r+.0030, 0, 0), (r+.0200, 0, 0)],
-                              K.rounded_rect((-.0145, -.0060), (.0145, .0060), .0045, 4), steel, (0, 1, 0)), (0, 0, z))
-        ring = [(.0002, -.012), (.0002, .012)]+[tuple(p) for p in K.smooth([(.0060, .0330), (.0180, .0440), (.0340, .0420),
-                (.0480, .0290), (.0560, 0), (.0480, -.0290), (.0340, -.0420), (.0180, -.0440), (.0060, -.0330)], 5)]
-        loop = K.extrude('loop', ring[::-1], -.0068, .0068, black, .0045, 3)
-        hole = K.extrude('hole', K.oval(.0325, 0, .0125, .0255, .0255, 2.4, 40), -.02, .02, black)
-        K.cut(loop, hole)
-        K.move(loop, (r+.0180, 0, z+.0010), (0, -9, 0))
-        pot = K.join(pot, K.move(stub, rot=(0, 0, 0 if s > 0 else 180)))
-        pot = K.join(pot, K.move(loop, rot=(0, 0, 0 if s > 0 else 180)))
-    pot.name = 'pot'
-    return [pot]
+    return coated_pot(r, height, wall, _black(), (.2, .4, .5, .56, .62, .68, .74, .80, .86, .92, 1.),
+                      (0, .08, .14, .20, .26, .32, .38, .44, .50, .6, .8, 1.), 168)
 
 
 # ---- the living room of DROID TRI+52ca9b6a+2023-10-18: models in the sofa's frame (yaw -32 degrees to the arm's): x along its arm from the front to the window wall at 1.48, y across it to the fireplace, z as the arm's
@@ -287,13 +263,6 @@ def _venetian(path):
     y = (np.arange(n)+.5)/n*34 % 1
     f = np.where(y < .22, .45, .72+.20*np.sin(np.pi*(y-.22)/.78))
     return T._save(path, np.broadcast_to(f[:, None, None], (n, 64, 3))*np.array([.90, .98, .97]))
-
-
-def _chenille(path):
-    """The sofa's brown-grey woven cloth, 25 cm square."""
-    n = 768
-    f, g = T._noise(n, n, (110, 60), 2), T._noise(n, n, (5, 5), 4)
-    return T._save(path, T._mix([.39, .365, .295], [.58, .55, .455], np.clip(.65*f+.35*g, 0, 1)))
 
 
 def _veneer(path, k=1.):
@@ -432,7 +401,8 @@ def brown_sofa(sag=.022, dip=.16, flat=False):
     g = GROUND
     shape = [(.318, -.1072), (.300, -.1085), (.284, -.1150), (.262, -.1330)]
     shape = SOFA_ARM[:14]+shape+SOFA_ARM[17:] if flat else SOFA_ARM
-    cloth, cord = K.material('brown_sofa', rough=.95, image=_chenille(K.TEX/'brown_sofa.jpg')), K.material('locking_pot_cord', (.34, .31, .25), .9)
+    chenille = T.grain(K.TEX/'brown_sofa.jpg', [.39, .365, .295], [.58, .55, .455], ((.65, (110, 60), 2), (.35, (5, 5), 4)), 768)
+    cloth, cord = K.material('brown_sofa', rough=.95, image=chenille), K.material('locking_pot_cord', (.34, .31, .25), .9)
     loops = []
     for x in (.3860, .3900, .42, .47, .53, .60, .67, .74, .81, .90, 1.0, 1.12, 1.26, 1.40):
         low = sag*max(0., 1-(x-.386)/dip)**1.6

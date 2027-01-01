@@ -1,4 +1,4 @@
-"""Things of (far starts: blocks, pans, lids). Names start with window_tray_."""
+"""Small kitchen items for far-start scenes: red tomato, steel pan, cloth, toy donut."""
 from math import cos, pi, sin
 
 import numpy as np

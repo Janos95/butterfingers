@@ -1,4 +1,4 @@
-"""a drawer beside a fridge, knobs of stoves and washing machines, taps."""
+"""Dark tap, sink and dish rack."""
 from math import cos, pi, radians, sin
 
 import numpy as np

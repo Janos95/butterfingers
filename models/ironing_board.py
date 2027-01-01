@@ -27,13 +27,6 @@ def _plaid_bed(path):
     return T._save(path, np.clip(img*(.90+.18*grain[..., None]), 0, 1))
 
 
-def _blue_cloth(path):
-    """Deep royal blue padded fabric cover for the tabletop ironing board."""
-    n = 256
-    g = T._noise(n, n, (90, 90), 43)
-    return T._save(path, T._mix([.035, .10, .24], [.06, .15, .33], g))
-
-
 @K.model
 def white_laundry_basket(top=(.560, .430), bot=(.450, .330), height=.290, wall=.005, rim=.0185):
     """White tapered rectangular laundry basket with rounded corners and rolled ~22 mm rim lip (dense 4-5 mm mesh on rim).
@@ -153,7 +146,8 @@ def iron(length=.262, width=.116, height=.144, handle_w=.036):
 @K.model
 def blue_ironing_board(length=.820, width=.300, thick=.024, leg_h=.035):
     """Tabletop blue padded ironing board with folding white T-legs. Origin at center of top surface (z=0), tapered nose toward -x."""
-    blue = K.material('dining_bins_board_blue', rough=.82, image=_blue_cloth(K.TEX/'dining_bins_board_blue.jpg'))
+    blue = K.material('dining_bins_board_blue', rough=.82,
+                      image=T.grain(K.TEX/'dining_bins_board_blue.jpg', [.035, .10, .24], [.06, .15, .33], ((1, (90, 90), 43),), 256))
     white = K.material('dining_bins_board_leg', (.86, .86, .85), .40)
     hw, hl = width/2, length/2
     poly = [

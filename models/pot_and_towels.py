@@ -12,19 +12,16 @@ def _black():
     return K.material('cart_bakelite', (.020, .020, .021), .38)
 
 
-@K.model
-def black_pot(r=.1222, height=.1055, wall=.0030):
-    """Black coated pot, 24 cm, with a bright lip and two black loop handles on steel stubs at +x and -x."""
+def coated_pot(r, height, wall, black, out_t=(.2, .4, .6, .8, 1.), inn_t=(0, .2, .4, .6, .8, 1.), n=112):
     coat, inside = K.material('cart_pot_out', (.035, .035, .037), .42), K.material('cart_pot_in', (.022, .022, .023), .36)
     lip, steel = K.material('cart_pot_lip', (.74, .74, .73), .22, .9), K.material('cart_pot_stub', (.72, .72, .71), .2, .95)
-    black = _black()
     q, h = r-wall, height
     out = [(0, 0), (.035, 0), (.070, 0), (.1010, 0), (.1085, .0016), (.1150, .0075), (.1185, .0170),
-           (.1200, .0300)]+[(.1200+(r-.1200)*t, .0300+(h-.0318)*t) for t in (.2, .4, .6, .8, 1.)]
+           (.1200, .0300)]+[(.1200+(r-.1200)*t, .0300+(h-.0318)*t) for t in out_t]
     top = [(r-.0004, h-.0006), (r-.0012, h), (q+.0010, h), (q+.0002, h-.0006)]
-    inn = [(q-(q-.1168)*t, h-.0018-(h-.0318)*t) for t in (0, .2, .4, .6, .8, 1.)]+[(.1155, .0190), (.1115, .0100),
+    inn = [(q-(q-.1168)*t, h-.0018-(h-.0318)*t) for t in inn_t]+[(.1155, .0190), (.1115, .0100),
             (.1050, .0058), (.0980, .0045), (.070, .0045), (.035, .0045), (0, .0045)]
-    pot = K.revolve('pot', out+top+inn, coat, 112)
+    pot = K.revolve('pot', out+top+inn, coat, n)
     K.paint(pot, inside, lambda c, n: (c.x*n.x+c.y*n.y < 0 or n.z > .5) and c.z > .003)
     K.paint(pot, lip, lambda c, n: c.z > h-.0019)
     for s in (1, -1):                                    # drawn at +x, then turned; the loop rises by 9 degrees
@@ -34,13 +31,17 @@ def black_pot(r=.1222, height=.1055, wall=.0030):
         ring = [(.0002, -.012), (.0002, .012)]+[tuple(p) for p in K.smooth([(.0060, .0330), (.0180, .0440), (.0340, .0420),
                 (.0480, .0290), (.0560, 0), (.0480, -.0290), (.0340, -.0420), (.0180, -.0440), (.0060, -.0330)], 5)]
         loop = K.extrude('loop', ring[::-1], -.0068, .0068, black, .0045, 3)
-        hole = K.extrude('hole', K.oval(.0325, 0, .0125, .0255, .0255, 2.4, 40), -.02, .02, black)
-        K.cut(loop, hole)
+        K.cut(loop, K.extrude('hole', K.oval(.0325, 0, .0125, .0255, .0255, 2.4, 40), -.02, .02, black))
         K.move(loop, (r+.0180, 0, z+.0010), (0, -9, 0))
-        pot = K.join(pot, K.move(stub, rot=(0, 0, 0 if s > 0 else 180)))
-        pot = K.join(pot, K.move(loop, rot=(0, 0, 0 if s > 0 else 180)))
+        pot = K.join(K.join(pot, K.move(stub, rot=(0, 0, 0 if s > 0 else 180))), K.move(loop, rot=(0, 0, 0 if s > 0 else 180)))
     pot.name = 'pot'
     return [pot]
+
+
+@K.model
+def black_pot(r=.1222, height=.1055, wall=.0030):
+    """Black coated pot, 24 cm, with a bright lip and two black loop handles on steel stubs at +x and -x."""
+    return coated_pot(r, height, wall, _black())
 
 
 @K.model

@@ -2,19 +2,7 @@
 The rolled shoulder continues the shaft radius into the broader heads.
 """
 from models import kit as K
-
-
-def _room(x0, x1, y0, y1, g, h, floor, wall, light):
-    """Floor (its top at g), four walls, a ceiling at h and two lamps: without lamps the pictures are black."""
-    f, w = K.material('actuator_floor', floor, .9), K.material('actuator_wall', wall, .8)
-    p = [K.box('floor', (x0-.1, y0-.1, g-.05), (x1+.1, y1+.1, g), f),
-         K.box('ceiling', (x0-.1, y0-.1, h), (x1+.1, y1+.1, h+.05), w),
-         K.box('wall_n', (x0, y1, g+.0002), (x1, y1+.1, h-.0002), w),
-         K.box('wall_s', (x0, y0-.1, g+.0002), (x1, y0, h-.0002), w),
-         K.box('wall_e', (x1+.0002, y0-.1, g+.0002), (x1+.1, y1+.1, h-.0002), w), K.box('wall_w', (x0-.1, y0-.1, g+.0002), (x0-.0002, y1+.1, h-.0002), w)]
-    lamp = K.material('actuator_lamp', (1., .98, .95), .5, emit=light)
-    return p+[K.box(f'lamp_{i}', (x-.6, y-.6, h-.012), (x+.6, y+.6, h-.0004),
-                    lamp) for i, (x, y) in enumerate((((x0+x1)/2-.8, (y0+y1)/2-.4), ((x0+x1)/2+.8, (y0+y1)/2+.4)))]
+from models.room import box_room as _room
 
 
 @K.model

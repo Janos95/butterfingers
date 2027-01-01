@@ -583,7 +583,6 @@ def flag_nook(ground=-.750, h=1.75, later=False, last=False):
     At its back the grey bin, a blue bag and a jar; the white cord of the cooker; a pine chair at two sides, a brown armchair with clothes, the fridge behind the arm. All of it is fixed."""
     from models.kitchen_robot_stand import _oak_floor
     from models.peninsula_kitchen import _maple
-    from models.copper_pot_kitchen import _lump
     from models.frog_mug_office import T_flag
     top = K.material('frog_mug_maple', rough=.42, image=_maple(K.TEX/'peninsula_maple.jpg'))
     edge, wall = K.material('frog_mug_maple_edge', (.72, .52, .30), .45), K.material('frog_mug_corner_wall', (.70, .69, .64), .9)
@@ -653,8 +652,8 @@ def flag_nook(ground=-.750, h=1.75, later=False, last=False):
               K.box('arm_side', (.500, -.945, ground+.05), (1.1295, -.800, -.030), brown, .030, 4),
               K.box('arm_side_2', (.500, -.400, ground+.05), (1.1295, -.270, -.040), brown, .030, 4),
               K.box('arm_seat', (.520, -.7995, ground+.05), (1.1290, -.4005, -.300), K.material('cutlery_armchair_seat', (.27, .18, .10), .9), .030, 4)]
-    parts += [_lump('clothes_0', (.930, -.600, -.2998), (.170, .160, .130), K.material('cutlery_dark_cloth', (.05, .05, .07), .95), .25),
-              _lump('clothes_1', (.690, -.590, -.2998), (.120, .150, .110), K.material('cutlery_violet_cloth', (.20, .18, .42), .95), .25)]
+    parts += [K.lump('clothes_0', (.930, -.600, -.2998), (.170, .160, .130), K.material('cutlery_dark_cloth', (.05, .05, .07), .95), .25),
+              K.lump('clothes_1', (.690, -.590, -.2998), (.120, .150, .110), K.material('cutlery_violet_cloth', (.20, .18, .42), .95), .25)]
     # fridge and cupboard behind the arm
     fx0, fx1, fy = -1.000, -.250, 1.450
     parts += [K.box('fridge', (fx0, fy, ground+.03), (fx1, Y1-.05, .940), K.material('cutlery_fridge_side', (.09, .09, .09), .5), .004, 1),
@@ -685,14 +684,14 @@ def flag_nook(ground=-.750, h=1.75, later=False, last=False):
         parts += [K.move(p, there(1.282, .467), (0, 0, 96.6-LAST[1])) for p in walls]
         parts += [K.move(p, there(1.090, .014, .0002), (0, 0, -LAST[1])) for p in _paper_bag()]
     else:
-        walls += [_lump('bin_paper', (0, -.03, .2602), (.055, .060, .060), white, .3)]
+        walls += [K.lump('bin_paper', (0, -.03, .2602), (.055, .060, .060), white, .3)]
         parts += [K.move(p, (1.190, .540, 0) if not later else (1.225, .468, 0), (0, 0, 12)) for p in walls]
     jar = K.revolve('jar', [(0, 0), (.041, 0), (.043, .003), (.043, .108), (.040, .112), (0, .112)], K.material('cutlery_jar', (.45, .36, .30), .3), 40)
     K.paint(jar, K.material('cutlery_jar_label', (.55, .42, .60), .5), lambda c, n: np.hypot(c.x, c.y) > .042 and .012 < c.z < .100 and c.y < .015)
     parts += [K.move(jar, (1.285, -.080, .0002)),
               K.move(K.revolve('jar_cap', [(0, .1122), (.044, .1122), (.044, .128), (0, .128)], white, 40), (1.285, -.080, .0002))]
-    parts += [_lump('blue_bag', (1.255, .080, .0002) if not last else there(1.190, -.055, .0002), (.075, .115, .150),
-                    K.material('cutlery_blue_bag', (.05, .24, .60), .4), .22)]
+    parts += [K.lump('blue_bag', (1.255, .080, .0002) if not last else there(1.190, -.055, .0002), (.075, .115, .150),
+                     K.material('cutlery_blue_bag', (.05, .24, .60), .4), .22)]
     cord = K.material('cutlery_cord', (.80, .80, .78), .5)
     if last:
         lines = []
@@ -892,10 +891,9 @@ def blue_grip_lid(r=.1530, dome=.0400, grip=.0850):
 @K.model
 def flat_white_plate(r=.1130, high=.0148, scrap=(-.010, .016)):
     """Flat white dinner plate, 226 mm, with a scrap of garlic on it that belongs to it. z = 0 is what it stands on."""
-    from models.copper_pot_kitchen import _lump
     white = K.material('cutlery_plate_white', (.86, .87, .86), .2)
     plate = K.revolve('plate', [(0, .0030), (.060, .0030), (.0625, 0), (.0670, 0), (.0700, .0022), (.0850, .0070),
                                 (r-.0060, high-.0040), (r-.0012, high-.0012), (r, high-.0004), (r-.0008, high),
                                 (r-.0040, high-.0002), (.0850, .0102), (.0740, .0066), (.0700, .0058),
                                 (0, .0058)], white, 88)
-    return [plate, K.move(_lump('scrap', (0, 0, 0), (.022, .018, .020), K.material('cutlery_scrap', (.74, .70, .56), .5), .4), (*scrap, .0060))]
+    return [plate, K.move(K.lump('scrap', (0, 0, 0), (.022, .018, .020), K.material('cutlery_scrap', (.74, .70, .56), .5), .4), (*scrap, .0060))]

@@ -15,15 +15,9 @@ ROWS = dict(top=(-.1820, -.0360, -.1120), low=(-.3515, -.1925, -.2790))         
 KNOB = dict(far=.3534, near=.5361)
 
 
-def _honey(path):
-    """Honey-coloured pine, grain along u."""
-    n = 1024
-    f, g = T._noise(n, n, (150, 4), 14), T._noise(n, n, (7, 3), 13)
-    return T._save(path, T._mix([.58, .42, .19], [.77, .61, .33], np.clip(.6*f+.4*g, 0, 1)))
-
-
 def _wood(k=1.):
-    return K.material('locking_pot_honey', rough=.42, image=_honey(K.TEX/'locking_pot_honey.jpg'))
+    return K.material('locking_pot_honey', rough=.42,
+                      image=T.grain(K.TEX/'locking_pot_honey.jpg', [.58, .42, .19], [.77, .61, .33], ((.6, (150, 4), 14), (.4, (7, 3), 13))))
 
 
 def _front(name, x0, x1, z0, z1, mat, back=-.0165):

@@ -6,23 +6,6 @@ import bmesh
 from models import kit as K
 
 
-def _dense(ob, lo, hi, step):
-    """Subdivide a closed mesh every `step` m along each axis so jaws always find mesh vertices within 4-5 mm."""
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    for i in range(3):
-        s = step[i] if isinstance(step, tuple) else step
-        n = max(1, round((hi[i] - lo[i]) / s))
-        for k in range(1, n):
-            co, no = [0., 0., 0.], [0., 0., 0.]
-            co[i], no[i] = lo[i] + (hi[i] - lo[i]) * k / n, 1.
-            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no)
-    bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bm.to_mesh(ob.data)
-    bm.free()
-    return ob
-
-
 @K.model
 def maple_wood_table(depth=.58, y0=-2.00, y1=0., ground=-.90):
     """WEIRD lab light maple butcher-block workbench with dark steel frame/legs, stools under, and background kitchen room.
@@ -275,7 +258,7 @@ def rice_box(thick=.035, width=.103, height=.195):
     box = K.box('rice_box', (-hx, -hy, 0.), (hx, hy, height), cream, .002, 1)
     # Paint narrow side edges and top green band (matching SEEDS of CHANGE box), then subdivide every 5 mm where jaws touch
     K.paint(box, green, lambda c, n: abs(n.y) > .7 or n.z > .7 or (abs(n.x) > .7 and c.z > height * .68))
-    _dense(box, (-hx, -hy, 0.), (hx, hy, height), (.008, .005, .005))
+    K.bisect(box, (-hx, -hy, 0.), (hx, hy, height), (.008, .005, .005))
     return [box]
 
 

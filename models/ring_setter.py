@@ -120,34 +120,27 @@ def ring_cutter():
     return [tip, shank]
 
 
+def _collar(name, ro, ri, length, c_in, c_out, step, mat, n):
+    ro, ri, L = ro * 1000.0, ri * 1000.0, length * 1000.0
+    pts = [
+        (ri + c_in, 0.0), (ro - c_out, 0.0), (ro, c_out),
+        *_subdiv_z(ro, c_out, L - c_out, step)[1:],
+        (ro - c_out, L), (ri + c_in, L), (ri, L - c_in),
+        *_subdiv_z(ri, L - c_in, c_in, step)[1:],
+    ]
+    return [K.revolve(name, K.mm(pts), _mats()[mat], n)]
+
+
 @K.model
 def purple_ring():
     """Purple depth-stop collar ring: 7.0 mm OD x 3.48 mm ID x 7.0 mm long, z in [0, 7.0 mm]."""
-    M = _mats()
-    ro, ri, L = RING_RO * 1000.0, RING_RI * 1000.0, RING_LEN * 1000.0
-    c_in, c_out = 0.35, 0.25
-    pts = [
-        (ri + c_in, 0.0), (ro - c_out, 0.0), (ro, c_out),
-        *_subdiv_z(ro, c_out, L - c_out, 3.2)[1:],
-        (ro - c_out, L), (ri + c_in, L), (ri, L - c_in),
-        *_subdiv_z(ri, L - c_in, c_in, 3.2)[1:],
-    ]
-    return [K.revolve('ring', K.mm(pts), M['purple'], 24)]
+    return _collar('ring', RING_RO, RING_RI, RING_LEN, 0.35, 0.25, 3.2, 'purple', 24)
 
 
 @K.model
 def steel_sleeve():
     """Steel inner spacer sleeve: 7.4 mm OD x 3.70 mm ID x 11.5 mm long, z in [0, 11.5 mm]."""
-    M = _mats()
-    ro, ri, L = SLEEVE_RO * 1000.0, SLEEVE_RI * 1000.0, SLEEVE_LEN * 1000.0
-    c_in, c_out = 0.40, 0.30
-    pts = [
-        (ri + c_in, 0.0), (ro - c_out, 0.0), (ro, c_out),
-        *_subdiv_z(ro, c_out, L - c_out, 3.6)[1:],
-        (ro - c_out, L), (ri + c_in, L), (ri, L - c_in),
-        *_subdiv_z(ri, L - c_in, c_in, 3.6)[1:],
-    ]
-    return [K.revolve('sleeve', K.mm(pts), M['steel'], 20)]
+    return _collar('sleeve', SLEEVE_RO, SLEEVE_RI, SLEEVE_LEN, 0.40, 0.30, 3.6, 'steel', 20)
 
 
 @K.model

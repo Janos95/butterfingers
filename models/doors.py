@@ -459,57 +459,54 @@ def clothes_rail(width=1.1, height=1.55):
     return parts
 
 
+def water_dispenser_body(q0=0., bottle=True, W=.155, head_y0=0., head_r=.040, head_f0=.006,
+                         niche_w=(.110, .106, .088), cup_w=.128, rim_w=.100, tap_x=.040,
+                         plate_w=.066, stick_x=(-.046, -.018), foot_in=.05, hx=-.1470, door_w=.3045):
+    white, shade = K.material('dispenser', (.86, .885, .885), .22), K.material('dispenser_shade', (.74, .77, .775), .3)
+    dark, blue = K.material('dispenser_dark', (.10, .11, .11), .5), K.material('dispenser_blue', (.20, .48, .70), .35)
+    steel, red = K.material('dispenser_tap', (.72, .75, .75), .25, .5), K.material('dispenser_red', (.78, .08, .07), .35)
+    D, y0 = .345, .0275
+    body = K.loft('dispenser', [[(x, y, z) for x, y in K.rounded_rect((-W+e, y0+f), (W-e, D), .016, 6)] for z, e, f in ((.022, 0, 0), (.372, 0, 0))], white)
+    head = K.loft('head', [[(x, y, z) for x, y in K.rounded_rect((-W+e, head_y0+f), (W-e, D-e), head_r-e*.3, 8)] for z, e, f in ((.3715, .004, head_f0),
+            (.380, 0, 0), (.770, 0, 0), (.796, .004, .010), (.812, .014, .026), (.820, .030, .048))], white)
+    K.join(body, head)
+    niche = K.loft('niche', [[(-w, y, z0), (w, y, z0), (w, y, z1), (-w, y, z1)]
+                             for y, w, z0, z1 in ((-.02, niche_w[0], .424, .722), (.02, niche_w[1], .424, .716), (.125, niche_w[2], .424, .690))], shade)
+    K.cut(body, K.bevel(niche, .010, 3))
+    K.cut(body, K.box('cupboard', (-cup_w, 0, .058), (cup_w, D-.03, .350), shade, .006, 2))
+    K.cut(body, K.move(K.revolve('socket', [(0, 0), (.036, 0), (.046, .040), (.046, .2), (0, .2)], shade, 40), (0, .180, .740)))
+    rim = [(rim_w*cos(a), .080-.080*sin(a)*1.02) for a in np.linspace(pi, 0, 33)]
+    tray = K.extrude('drip_tray', [(x, y) for x, y in rim][::-1], .4245, .4325, white, .002, 2)
+    for i in range(6):
+        y = .012+.0115*i
+        w = rim_w*max(.05, 1-((.080-y)/.0816)**2)**.5-.010
+        K.cut(tray, K.box('slot', (-w, y, .4275), (w, y+.0055, .44), dark))
+    parts = [body, tray]
+    for i, (x, col) in enumerate(((-tap_x, red), (tap_x, blue))):
+        tap = K.revolve(f'tap_{i}', [(0, .588), (.0085, .588), (.0100, .592), (.0100, .640), (.0125, .642), (.0125, .660), (0, .662)], steel, 24)
+        K.move(tap, (x, .062, 0))
+        K.join(tap, K.move(K.revolve('arm', [(0, 0), (.0095, 0), (.0095, .066), (0, .066)], steel, 20), (x, .062, .628), (-90, 0, 0)))
+        parts += [tap, K.box(f'tap_lever_{i}', (x-.0095, .028, .6625), (x+.0095, .078, .6705), col, .003, 2)]
+    sticker = K.material('dispenser_sticker', rough=.45, image=_no_children(K.TEX/'dispenser_sticker.png'))
+    parts += [K.box('tap_plate', (-plate_w, .1130, .585), (plate_w, .1185, .600), shade, .001, 1),
+              K.fit_uv(K.box('sticker', (stick_x[0], .1105, .470), (stick_x[1], .1125, .528), sticker, .0002, 1), (stick_x[0], .470), (stick_x[1], .528), (0, 2))]
+    parts += [K.move(K.revolve(f'dispenser_foot_{x:.1f}{y:.1f}', [(0, 0), (.016, 0), (.018, .003), (.018, .0218), (0, .0218)], dark, 20), (x, y, 0))
+              for x in (-W+foot_in, W-foot_in) for y in (.09, D-.05)]
+    if bottle:
+        parts.append(K.move(water_jug(r=.120, height=.350, red=(.70, .10, .16))[0], (0, .180, .752+.350+.044), (180, 0, 0)))
+    hy, w = .0147, door_w
+    outline = [(-.0085, -hy+.010), (-.0055, -hy+.0030), (.0015, -hy)] + [(w-.012+.012*sin(a), -hy+.012-.012*cos(a)) for a in np.linspace(0, pi/2, 8)] + [
+        (w, .0268-hy-.002), (w-.002, .0268-hy), (-.0065, .0268-hy), (-.0085, .0248-hy)]
+    door = K.extrude('door', outline, .046, .366, white, .003, 3)
+    K.cut(door, K.box('back', (.016, .0060-hy, .064), (w-.022, .04, .348), shade, .003, 2))
+    return parts+[door], {'door': K.hinged(door, (hx, hy, 0), (0., 1.9), q0, (0., 0., -1.))}
+
+
 @K.model
 def water_dispenser(q0=0., bottle=True):
     """White upright water dispenser, 310 x 345 x 830 mm, with a jug upside down on top. The origin is on the floor under the middle of its front.
     The lower door is 27 mm thick, lies on the cabinet's front, which is 27 mm behind y = 0, and is hinged on the left inside its thickness."""
-    white, shade = K.material('dispenser', (.86, .885, .885), .22), K.material('dispenser_shade', (.74, .77, .775), .3)
-    dark = K.material('dispenser_dark', (.10, .11, .11), .5)
-    steel, red = K.material('dispenser_tap', (.72, .75, .75), .25, .5), K.material('dispenser_red', (.78, .08, .07), .35)
-    blue = K.material('dispenser_blue', (.20, .48, .70), .35)
-    W, D, H, y0 = .155, .345, .820, .0275
-    body = K.loft('dispenser', [[(x, y, z) for x, y in K.rounded_rect((-W+e, y0+f), (W-e, D), .016, 6)] for z, e, f in ((.022, 0, 0), (.372, 0, 0))], white)
-    head = K.loft('head', [[(x, y, z) for x, y in K.rounded_rect((-W+e, f), (W-e, D-e), .040-e*.3, 8)] for z, e, f in ((.3715, .004, .006),
-            (.380, 0, 0), (.770, 0, 0), (.796, .004, .010), (.812, .014, .026), (.820, .030, .048))], white)
-    K.join(body, head)
-    niche = K.loft('niche', [[(-w, y, z0), (w, y, z0), (w, y, z1),
-                              (-w, y, z1)] for y, w, z0, z1 in ((-.02, .110, .424, .722), (.02, .106, .424, .716),
-                              (.125, .088, .424, .690))], shade)
-    K.cut(body, K.bevel(niche, .010, 3))
-    K.cut(body, K.box('cupboard', (-.128, 0, .058), (.128, D-.03, .350), shade, .006, 2))
-    K.cut(body, K.move(K.revolve('socket', [(0, 0), (.036, 0), (.046, .040), (.046, .2), (0, .2)], shade, 40), (0, .180, .740)))
-    parts = [body]
-    # The grille of the drip tray, a half round that reaches out of the niche.
-    rim = [(.100*cos(a), .080-.080*sin(a)*1.02) for a in np.linspace(pi, 0, 33)]
-    tray = K.extrude('drip_tray', [(x, y) for x, y in rim][::-1], .4245, .4325, white, .002, 2)
-    for i in range(6):
-        y = .012+.0115*i
-        w = .100*max(.05, 1-((.080-y)/.0816)**2)**.5-.010
-        K.cut(tray, K.box('slot', (-w, y, .4275), (w, y+.0055, .44), dark))
-    parts.append(tray)
-    for i, (x, col) in enumerate(((-.040, red), (.040, blue))):
-        tap = K.revolve(f'tap_{i}', [(0, .588), (.0085, .588), (.0100, .592), (.0100, .640), (.0125, .642), (.0125, .660), (0, .662)], steel, 24)
-        K.move(tap, (x, .062, 0))
-        K.join(tap, K.move(K.revolve('arm', [(0, 0), (.0095, 0), (.0095, .066), (0, .066)], steel, 20), (x, .062, .628), (-90, 0, 0)))
-        parts.append(tap)
-        parts.append(K.box(f'tap_lever_{i}', (x-.0095, .028, .6625), (x+.0095, .078, .6705), col, .003, 2))
-    parts.append(K.box('tap_plate', (-.066, .1130, .585), (.066, .1185, .600), shade, .001, 1))
-    sticker = K.material('dispenser_sticker', rough=.45, image=_no_children(K.TEX/'dispenser_sticker.png'))
-    parts.append(K.fit_uv(K.box('sticker', (-.046, .1105, .470), (-.018, .1125, .528), sticker, .0002, 1), (-.046, .470), (-.018, .528), (0, 2)))
-    for x in (-W+.05, W-.05):
-        for y in (.09, D-.05):
-            parts.append(K.move(K.revolve(f'dispenser_foot_{x:.1f}{y:.1f}', [(0, 0), (.016, 0), (.018, .003), (.018, .0218), (0, .0218)], dark, 20),
-                                (x, y, 0)))
-    if bottle:
-        jug = water_jug(r=.120, height=.350, red=(.70, .10, .16))[0]
-        parts.append(K.move(jug, (0, .180, .752+.350+.044), (180, 0, 0)))
-    hx, hy, w = -.1470, .0147, .3045                    # hinge line, then the door's free edge
-    outline = [(-.0085, -hy+.010), (-.0055, -hy+.0030),
-               (.0015, -hy)]+[(w-.012+.012*sin(a), -hy+.012-.012*cos(a)) for a in np.linspace(0, pi/2, 8)]+[(w, .0268-hy-.002),
-               (w-.002, .0268-hy), (-.0065, .0268-hy), (-.0085, .0248-hy)]
-    door = K.extrude('door', outline, .046, .366, white, .003, 3)
-    K.cut(door, K.box('back', (.016, .0060-hy, .064), (w-.022, .04, .348), shade, .003, 2))
-    return parts+[door], {'door': K.hinged(door, (hx, hy, 0), (0., 1.9), q0, (0., 0., -1.))}
+    return water_dispenser_body(q0, bottle)
 
 
 def _no_children(path):

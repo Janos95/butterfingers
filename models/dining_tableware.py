@@ -68,30 +68,34 @@ def steel_pot(r=.1155, height=.111, wall=.0020, lip=.1215):
     return [pot]
 
 
-@K.model
-def glass_lid(r=.1258, dome=.0225, top=.0642, foot=.050, wide=.0162, see=0.):
-    """Domed glass lid of the pot, 25 cm, with a steel band round its edge and a bow handle of steel along y. z = 0 is the lower face of the band; a ring below it goes 5 mm into the pot.
-    see: how clear the glass is (.96); 0: drawn as a pale, shiny, solid dome, as in the sims from before the renderer knew glass."""
-    glass = K.material('lid_glass_clear', (.95, .97, .96), .05, clear=see) if see else K.material('lid_glass', (.60, .64, .64), .07)
+def domed_lid(r, dome, top, foot, wide, glass, drop, band_r, handle_pts, top_off=.0022):
     steel, bright = K.material('lid_band', (.70, .69, .67), .2, .95), K.material('lid_handle', (.76, .755, .74), .13, .95)
-    a, t = .1172, .0042
-
-    def h(q):
-        return .0068+dome*(1-(q/a)**2)
-    line = [(0, h(0)-t), *((q, h(q)-t) for q in np.linspace(.012, .104, 9)), (.1075, -.0050), (.1108, -.0050), (.1112, -.0004), (.1120, 0)]
-    line += [(q, 0) for q in (.1165, .1215)]+[(r-.0014, .0003), (r, .0020), (r, .0062), (r-.0016, .0080), (a+.0006, .0084),
-            (a-.0002, h(a-.0002)), *((q, h(q)) for q in np.linspace(.112, .012, 11)), (0, h(0))]
+    a, t = r-.0086, .0042
+    h = lambda q: .0068+dome*(1-(q/a)**2)
+    line = [(0, h(0)-t), *((q, h(q)-t) for q in np.linspace(.012, r-.0218 if drop == -.0050 else r-.022, 9)),
+            (r-.0183, drop), (r-.0150, drop), (r-.0146, -.0004), (r-.0138, 0), (r-.0093, 0), (r-.0043, 0),
+            (r-.0014, .0003), (r, .0020), (r, .0062), (r-.0016, .0080), (a+.0006, .0084), (a-.0002, h(a-.0002)),
+            *((q, h(q)) for q in np.linspace(r-.0138, .012, 11)), (0, h(0))]
     lid = K.revolve('lid', line, glass, 112)
-    K.paint(lid, steel, lambda c, n: (c.x**2+c.y**2)**.5 > .1168 or c.z < .0002)
+    K.paint(lid, steel, lambda c, n: (c.x**2+c.y**2)**.5 > band_r or c.z < .0002)
     z = h(foot)
-    u = [(-1, foot+.0085, z+.0012), (-1, foot, z+.0030), (-1, foot-.0085, z+.0062), (-1, .0370, z+.0180), (-1, .0290, top-.0145), (-1, .0150, top-.0042)]
-    path = K.smooth([(0, -y, v) for _, y, v in u]+[(0, 0, top-.0022)]+[(0, y, v) for _, y, v in u[::-1]], 5)
+    u = [(foot+.0085, z+.0012), (foot, z+.0030), (foot-.0085, z+.0062), *handle_pts(z)]
+    path = K.smooth([(0, -y, v) for y, v in u]+[(0, 0, top-top_off)]+[(0, y, v) for y, v in u[::-1]], 5)
     strap = [(.5*wide*(1 if c > 0 else -1)*abs(c)**.35, .0021*(1 if s > 0 else -1)*abs(s)**.7) for c, s in K.circle(1., 20)]
     lid = K.join(lid, K.sweep('handle', path, strap, bright))
     for s in (1, -1):
         lid = K.join(lid, K.move(K.revolve('foot', [(0, -.006), (.0052, -.006), (.0052, .0052), (.0040, .0066), (0, .0070)], bright, 24), (0, s*foot, z)))
     lid.name = 'lid'
     return [lid]
+
+
+@K.model
+def glass_lid(r=.1258, dome=.0225, top=.0642, foot=.050, wide=.0162, see=0.):
+    """Domed glass lid of the pot, 25 cm, with a steel band round its edge and a bow handle of steel along y. z = 0 is the lower face of the band; a ring below it goes 5 mm into the pot.
+    see: how clear the glass is (.96); 0: drawn as a pale, shiny, solid dome, as in the sims from before the renderer knew glass."""
+    glass = K.material('lid_glass_clear', (.95, .97, .96), .05, clear=see) if see else K.material('lid_glass', (.60, .64, .64), .07)
+    return domed_lid(r, dome, top, foot, wide, glass, -.0050, .1168,
+                     lambda z: [(.0370, z+.0180), (.0290, top-.0145), (.0150, top-.0042)])
 
 
 @K.model
