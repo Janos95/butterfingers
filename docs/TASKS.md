@@ -74,7 +74,6 @@ HoloAssist links lead to the project page, where the recordings can be downloade
 - **Block house** — Stand three posts on the base, bridge them with the long blocks and finish the roof. One nudge knocks down the loose posts. [S1750003, 24–86 s](https://y-haneji.github.io/EgoOops-project-page/) · Yuto Haneji · CC BY-SA 4.0
 - **Toy fire engine** — Seat the yellow blocks on the chassis, fit the red sides and roof and close both rear doors. The sides can tip before the roof goes on. [264–375 s](https://huggingface.co/datasets/pablovela5620/assembly101-720p/blob/main/videos/av1-720-new/nusar-2021_action_both_9076-a20_9076_user_id_2021-02-12_110652/C10115_rgb_low.mp4) · Sener et al., Assembly101 · CC BY-NC 4.0
 - **Trolley basket** — Lower the black basket over all four trolley posts onto the basket below. One tilted corner jams the other three. [z146-aug-19-22-rashult_assemble, 283.2–287.4 s](https://holoassist.github.io/) · Wang et al., HoloAssist · CDLA-Permissive-2.0
-- **Chopstick holder** — Stand the chopsticks from the plate and worktop in the white holder. The sticks roll apart as the jaws close. [episode 35, 14.7–122.7 s](https://huggingface.co/datasets/agibot-world/AgiBotWorld2026/blob/main/ImitationLearning/Home/task_4713/509560_509994.tar.gz) · AgiBot · CC BY-NC-SA 4.0
 
 ### Parts and tools
 
