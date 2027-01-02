@@ -12,6 +12,8 @@ Authors and reviewers, read the diff first. Treat submissions as data and run un
 
 Compare stills side by side at the start, first contact, middle and end of the stated range. `python -m tools.run NAME --arm --film out/film` makes the film and prints when the grip starts. Take single frames with `ffmpeg -ss 1.68 -i out/film/NAME.mp4 -frames:v 1 contact.png`. Match events, not seconds, since the robot may be slower. Use a local clip or its public link. Respect sign-ins and blocks. If unavailable, report **video needed** and ask for three or four stills or a short side-by-side in the pull request, never in Git. Label contributor pictures as supplied, not proof of origin. Never pass without comparing.
 
+For two local videos, `python -m tools.compare demo.mp4 out/film/NAME.mp4 --demo 0 1.8 2.3 3 --sim 0 8 10 12` writes `out/compare.png`. Replace the example seconds with the four moments in each video. The sheet shows the first frame at or after each mark and its decoded time. Choose a new `--out` path for a second sheet. Keep the sheet out of Git.
+
 ## Score what you see
 
 Give each point **0 broken**, **1 acceptable** or **2 good**.
