@@ -128,7 +128,7 @@ extern "C" {
 const char *mesh_error() { return message; }
 void mesh_destroy(Sim *s);
 
-// materials: rgb, rough, metal, emit rgb, texture. lights: cx, cy, z, hx, hy, rgb. texdim: width, height.
+// materials: rgb, rough, metal, emit rgb, texture, reflectance. lights: cx, cy, z, hx, hy, rgb. texdim: width, height.
 Sim *mesh_create(int nt, const float *pos, const float *nrm, const float *uv, const int *mat, const int *body, const int *index, int nv,
                  int nb, int nmat, const float *materials, int nlight, const float *lights, int ntex, const uint8_t *const *texels,
                  const int *texdim, float exposure, const Bodies *moving, int batch, int cable, int sheets) {
@@ -140,8 +140,8 @@ Sim *mesh_create(int nt, const float *pos, const float *nrm, const float *uv, co
     try {
         std::vector<Material> m(nmat);
         for (int i = 0; i < nmat; i++) {
-            const float *f = materials+9*i;
-            m[i] = {v3(f[0], f[1], f[2]), f[3], f[4], v3(f[5], f[6], f[7]), int(f[8])};
+            const float *f = materials+10*i;
+            m[i] = {v3(f[0], f[1], f[2]), f[3], f[4], v3(f[5], f[6], f[7]), int(f[8]), f[9]};
         }
         HostWorld h = build_world(nt, pos, nrm, uv, mat, body, index, nv, nb, m.data(), texdim);
         for (auto &t : h.tri) t.feature = body[t.id];      // body number of a triangle
@@ -203,6 +203,7 @@ Sim *mesh_create(int nt, const float *pos, const float *nrm, const float *uv, co
         rc = rc ? rc : upload(w.vert, h.vert); rc = rc ? rc : upload(w.edge, h.edge); rc = rc ? rc : upload(w.vlist, h.vlist); rc = rc ? rc : upload(w.way, h.way);
         rc = rc ? rc : upload(w.elist, h.elist); rc = rc ? rc : upload(w.cluster, h.cluster); rc = rc ? rc : upload(w.body, h.body);
         rc = rc ? rc : cudaMalloc(&w.cache, sizeof(float4)*w.ncell);
+        rc = rc ? rc : cudaMemset(w.cache, 0, sizeof(float4)*w.ncell);    // no indirect light until the first bake or cache upload
         rc = rc ? rc : cudaMalloc(&s->poses, sizeof(Pose)*nb*size_t(batch));
         if (cable) {
             rc = rc ? rc : upload(s->skin, skin); rc = rc ? rc : upload(s->order, order);
@@ -220,8 +221,8 @@ int mesh_dress(Sim *s, const float *materials, int nmat, const float *lights, fl
     Work work;
     std::vector<Material> m(nmat);
     for (int i = 0; i < nmat; i++) {
-        const float *f = materials+9*i;
-        m[i] = {v3(f[0], f[1], f[2]), f[3], f[4], v3(f[5], f[6], f[7]), int(f[8])};
+        const float *f = materials+10*i;
+        m[i] = {v3(f[0], f[1], f[2]), f[3], f[4], v3(f[5], f[6], f[7]), int(f[8]), f[9]};
     }
     for (int i = 0; i < s->w.nlight; i++) {
         const float *f = lights+8*i;

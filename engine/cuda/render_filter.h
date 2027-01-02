@@ -99,7 +99,7 @@ D V agx(V c) {
           +v3(-.0990297440797205f, -.0989611768448433f, 1.15107367264116f)*x.z;
 }
 // CLEAR as a template, here and above: the pictures without clear things must come out of the very same arithmetic as before, to the last bit.
-template<bool CLEAR> D V pixel(const Buffers &g, int image, int x, int y, int W, int H, int ss, float exposure) {
+template<bool CLEAR> D V pixel(const Buffers &g, int image, int x, int y, int W, int H, int ss, float exposure, int samples) {
     V sum = v3(0);
     for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) {
         size_t at = (size_t(image)*H+y*ss+j)*W+x*ss+i;
@@ -108,7 +108,7 @@ template<bool CLEAR> D V pixel(const Buffers &g, int image, int x, int y, int W,
         if (a.w >= 0) r = r*v3(b.x+c.x, b.y+c.y, b.z+c.z)*(1/PI)+v3(d.x, d.y, d.z);
         if constexpr (CLEAR) { float4 t = g.left[at], m = g.more[at]; r = r*v3(t.x, t.y, t.z)+v3(m.x, m.y, m.z); if (a.w == 0 && maxc(r) > 0) a.w = 1; }
         if (a.w == 0) continue;
-        sum += vmin(vmax(agx(r*exposure), v3(0)), v3(1));
+        sum += samples == 1 ? vmin(vmax(agx(r*exposure), v3(0)), v3(1)) : r;
     }
     return sum/float(ss*ss);
 }
@@ -117,11 +117,15 @@ D void put(uint8_t *out, size_t at, V c) {
     o[0] = uint8_t(c.x*255+.5f); o[1] = uint8_t(c.y*255+.5f); o[2] = uint8_t(c.z*255+.5f);
 }
 // A small real camera (engine/real.py): the picture of always through a lens that is not quite sharp, a Gaussian of `soft` pixels cut to 3 x 3.
-template<bool CLEAR> __global__ void average_kernel(Buffers g, int W, int H, int ss, float exposure) {
+template<bool CLEAR> __global__ void average_kernel(Buffers g, int W, int H, int ss, float exposure, int pass, int samples) {
     int x = blockIdx.x*blockDim.x+threadIdx.x, y = blockIdx.y*blockDim.y+threadIdx.y, w = W/ss, h = H/ss;
     if (x >= w || y >= h) return;
-    V c = pixel<CLEAR>(g, blockIdx.z, x, y, W, H, ss, exposure);
-    g.b[0][(size_t(blockIdx.z)*h+y)*w+x] = make_float4(c.x, c.y, c.z, 0);
+    V c = pixel<CLEAR>(g, blockIdx.z, x, y, W, H, ss, exposure, samples);
+    float4 &sum = g.b[0][(size_t(blockIdx.z)*h+y)*w+x];
+    if (pass) c += v3(sum.x, sum.y, sum.z);
+    if (samples > 1 && pass+1 == samples)
+        c = vmin(vmax(agx(c*(exposure/samples)), v3(0)), v3(1));
+    sum = make_float4(c.x, c.y, c.z, 0);
 }
 __global__ void lens_kernel(Buffers g, const Camera *cams, const Lens lens, int w, int h, uint8_t *out) {
     int x = blockIdx.x*blockDim.x+threadIdx.x, y = blockIdx.y*blockDim.y+threadIdx.y;

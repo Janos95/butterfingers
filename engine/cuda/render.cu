@@ -3,7 +3,8 @@
 // Each pixel is a grid of SS x SS samples. A sample casts one camera ray, one shadow ray per ceiling light,
 // a few diffuse gather rays that read a baked irradiance cache, and one reflection ray. Lighting is
 // filtered across neighbouring samples of the same surface, multiplied by the unfiltered texture, tone
-// mapped with AgX and averaged.
+// mapped with AgX and averaged. With multiple samples per subpixel the samples
+// themselves replace the spatial filter and are averaged before tone mapping.
 #include "sim.h"
 #include <condition_variable>
 #include <mutex>
@@ -14,7 +15,7 @@ struct Placed {                                          // one environment; bod
     D const Pose &operator[](int b) const { return b < MAX_BODY ? pose[b] : grain[b-MAX_BODY]; }
 };
 constexpr float PI = 3.14159265f;
-struct Surf { V p, ng, n, rgb, emit; float rough, metal, t; int cell, tri; };
+struct Surf { V p, ng, n, rgb, emit; float rough, metal, f0, t; int cell, tri; };
 
 template<bool ANY, int SEE = 0> D bool cast(const World &w, const Placed &pose, V o, V d, float tmax, Hit &h, const Bodies &skip_in = {}, float tmin = 0, V *see = nullptr) {
     h.t = tmax; h.tri = -1;
@@ -66,7 +67,7 @@ D Surf surface(const World &w, const Placed &pose, V o, V d, const Hit &h, float
     if (h.body) { r.ng = rot(pose[h.body].q, r.ng); r.n = rot(pose[h.body].q, r.n); }
     float c = dot(r.n, d);
     if (c > -.02f) r.n = unit(r.n-(c+.02f)*d);          // keep the shading normal towards the viewer
-    r.rough = m.rough; r.metal = m.metal; r.emit = m.emit; r.rgb = m.rgb;
+    r.f0 = m.f0; r.rough = m.rough; r.metal = m.metal; r.emit = m.emit; r.rgb = m.rgb;
     if (m.tex >= 0) {
         float2 q = make_float2(s.uv[0].x*a+s.uv[1].x*h.u+s.uv[2].x*h.v, s.uv[0].y*a+s.uv[1].y*h.u+s.uv[2].y*h.v);
         float foot = h.t*pixel/sqrtf(fmaxf(.05f, fabsf(dot(r.ng, d))));
@@ -76,14 +77,6 @@ D Surf surface(const World &w, const Placed &pose, V o, V d, const Hit &h, float
     int i = min(s.res-1, int(h.u*s.res)), j = min(s.res-1-i, int(h.v*s.res));
     r.cell = s.cache+j*s.res+i;
     return r;
-}
-// Diffuse light leaving a hit found by a secondary ray. Ceiling tubes are sampled on their own.
-template<bool CLEAR = false> D V outgoing(const World &w, const Placed &pose, V o, V d, const Hit &h, bool &tube) {
-    Surf s = surface(w, pose, o, d, h, .02f);
-    tube = maxc(s.emit) > 5;
-    if (dot(s.ng, d) > 0 && !(CLEAR && w.clear.has(h.body))) return v3(0);      // the back of a label on a clear bottle is as light as its front
-    float4 e = w.cache[s.cell];
-    return s.emit+s.rgb*(v3(e.x, e.y, e.z)*w.glow)*(1/PI);
 }
 // Looks through the first clear thing on the ray if it is full: the ray that leaves it, and what that meets, or what is in it. The way to there comes on top of `way`.
 D void behind(const World &w, const Placed &pose, V &o, V &d, bool &seen, Hit &h, float from, float &way) {
@@ -170,6 +163,29 @@ D LightSample sample(const Light &l, V p, float2 u, float size = 1) {          /
     return {d, r, r*r/(fmaxf(1e-4f, d.z)*4*l.hx*l.hy)};
 }
 
+// One irradiance estimate, used both for a cache cell and along a gather ray.
+template<bool CLEAR> D V lamps(const World &w, const Placed &pose, V p, V n, float2 h, int count, const Bodies &skip) {
+    V e = v3(0);
+    for (int l = 0; l < w.nlight; l++) for (int q = 0; q < count; q++) {
+        LightSample x = sample(w.light[l], p, r2(q, h));
+        float nl = dot(n, x.d);
+        Hit g;
+        if (nl > 0 && x.d.z > 0 && !cast<true, CLEAR>(w, pose, p, x.d, x.dist-.002f, g, skip)) {
+            V add = w.light[l].emit*(nl/(x.pdf*count));
+            if constexpr (CLEAR) add = add*through(w, pose, p, x.d, x.dist-.002f, skip);
+            e += add;
+        }
+    }
+    return e;
+}
+template<bool CLEAR> D bool bounce(const World &w, const Placed &pose, V p, V n, float2 u, const Bodies &skip, Surf &s) {
+    V d = cosine(n, u.x, u.y);
+    Hit hit;
+    if (!cast<false, CLEAR>(w, pose, p, d, 1e30f, hit, skip)) return false;
+    s = surface(w, pose, p, d, hit, .02f);
+    return maxc(s.emit) <= 5 && dot(s.ng, d) <= 0;
+}
+
 template<bool CLEAR>
 __global__ void bake_kernel(const World w, const Pose *poses, const int *owner, const float4 *old, float4 *out, int rays, int first, const Bodies moving) {
     const Placed pose{poses, 0, nullptr, nullptr};
@@ -190,25 +206,11 @@ __global__ void bake_kernel(const World w, const Pose *poses, const int *owner, 
     // A movable object lights and shades itself, but leaves no baked shadow on the static scene.
     const Bodies skip = body ? Bodies{} : moving;
     float2 h = hash(c);
-    V e = v3(0);
-    for (int l = 0; l < w.nlight; l++) for (int q = 0; q < 16; q++) {
-        LightSample x = sample(w.light[l], p, r2(q, h));
-        float nl = dot(n, x.d);
-        Hit g;
-        if (nl > 0 && x.d.z > 0 && !cast<true, CLEAR>(w, pose, p, x.d, x.dist-.002f, g, skip)) {
-            if constexpr (CLEAR) e += w.light[l].emit*(nl/(x.pdf*16))*through(w, pose, p, x.d, x.dist-.002f, skip);
-            else e += w.light[l].emit*(nl/(x.pdf*16));
-        }
-    }
+    V e = lamps<CLEAR>(w, pose, p, n, h, 16, skip);
     V sum = v3(0);
     for (int q = 0; q < rays; q++) {
-        float2 a = r2(q, h);
-        V d = cosine(n, a.x, a.y);
-        Hit g; bool tube;
-        if (!cast<false, CLEAR>(w, pose, p, d, 1e30f, g, skip)) continue;
-        Surf r = surface(w, pose, p, d, g, .02f);
-        tube = maxc(r.emit) > 5;
-        if (tube || dot(r.ng, d) > 0) continue;
+        Surf r;
+        if (!bounce<CLEAR>(w, pose, p, n, r2(q, h), skip, r)) continue;
         float4 x = old[r.cell];
         sum += r.emit*PI+r.rgb*v3(x.x, x.y, x.z);
     }
@@ -245,20 +247,6 @@ D Placed placed(const World &w, const Pose *poses, int env, const RenderExtra &e
 }
 struct Buffers { float4 *pos, *nrm, *rgb, *a[3], *b[3], *left, *more; int *count; };       // left, more: only with clear things, what they leave of the light behind them and what they add. more[i].w: the i-th of the `count` samples that see one
 
-// The camera ray through the middle of a sample; false outside a fisheye's circle.
-D bool eye(const Camera &c, const Placed &pose, int x, int y, int ss, V &o, V &d) {
-    float px = ((x+.5f)/ss-c.cx)/c.fx, py = ((y+.5f)/ss-c.cy)/c.fy;
-    d = v3(px, py, 1);
-    bool dark = false;
-    if (c.fish) {
-        float r = sqrtf(px*px+py*py);
-        dark = c.circle > 0 && r*c.fx > c.circle;
-        d = r < 1e-7f ? v3(0, 0, 1) : v3(px*sinf(r)/r, py*sinf(r)/r, cosf(r));
-    }
-    Pose view = c.body > 0 ? pose[c.body]*c.pose : c.pose;
-    o = view.p; d = rot(view.q, unit(d));
-    return !dark;
-}
 D void put(float4 &to, V v) { to.x = v.x; to.y = v.y; to.z = v.z; }     // w stays: it belongs to another sample
 // Heitz 2019 Z-sampler (Morton-indexed Owen-scrambled 2D Sobol): every aligned 2^m x 2^m block
 // forms a (0, 2m, 2)-net with zero tiling repetition and no image-index dependence.
@@ -290,6 +278,40 @@ D float2 strat(int x, int y, int k, int stride, unsigned salt) {
     return make_float2(sx*(1.f/4294967296.f), sy*(1.f/4294967296.f));
 }
 
+// With more samples we can afford a longer gather before consulting the
+// irradiance cache. As in the bake, sample lamps separately at every bounce.
+template<bool CLEAR> D V outgoing(const World &w, const Placed &pose, V o, V d, const Hit &hit, bool &tube,
+                                  int x=0, int y=0, int j=0, int count=1, unsigned salt=0) {
+    Surf s = surface(w, pose, o, d, hit, .02f);
+    tube = maxc(s.emit) > 5;
+    if (dot(s.ng, d) > 0 && !(CLEAR && w.clear.has(hit.body))) return v3(0);
+    V sum = s.emit, weight = s.rgb;
+    if (count > 1 && tube) return sum;
+    for (int budget = count; budget > 1; budget /= 4) {
+        V p = s.p+s.ng*1e-4f;
+        sum += weight*lamps<CLEAR>(w, pose, p, s.ng, strat(x, y, j, count, salt++), 1, {})*(1/PI);
+        if (!bounce<CLEAR>(w, pose, p, s.ng, strat(x, y, j, count, salt++), {}, s)) return sum;
+        sum += weight*s.emit;
+        weight = weight*s.rgb;
+    }
+    float4 e = w.cache[s.cell];
+    return sum+weight*(v3(e.x, e.y, e.z)*w.glow)*(1/PI);
+}
+// Both the opaque and the clear pass must start on the same ray.
+D bool camera_ray(const Camera &c, const Placed &pose, int x, int y, int ss, int j, V &o, V &d) {
+    float2 u = j < 0 ? make_float2(.5f, .5f) : strat(x, y, j, c.samples, 0x6a09e667u);
+    float px = ((x+u.x)/ss-c.cx)/c.fx, py = ((y+u.y)/ss-c.cy)/c.fy;
+    d = v3(px, py, 1);
+    bool dark = false;
+    if (c.fish) {
+        float r = sqrtf(px*px+py*py);
+        dark = c.circle > 0 && r*c.fx > c.circle;
+        d = r < 1e-7f ? v3(0, 0, 1) : v3(px*sinf(r)/r, py*sinf(r)/r, cosf(r));
+    }
+    Pose view = c.body > 0 ? pose[c.body]*c.pose : c.pose;
+    o = view.p; d = rot(view.q, unit(d));
+    return !dark;
+}
 #include "render_lighting.h"
 #include "render_shading.h"
 #include "render_filter.h"
@@ -385,19 +407,23 @@ int render(Sim &s, const Pose *poses, const Camera *cams, int n, int width, int 
         int k = min(chunk, n-i);
         CHECK(cudaMemcpy(m.cams, cams+i, sizeof(Camera)*k, cudaMemcpyHostToDevice));
         dim3 grid((W+7)/8, (H+7)/8, k);
-        if (s.w.clear.any()) CHECK(cudaMemset(g.count, 0, sizeof(int)));
-        (s.w.full.any() ? shade_kernel<2> : s.w.clear.any() ? shade_kernel<1> : shade_kernel<0>)<<<grid, block>>>(w, poses, m.cams, g, W, H, ss, gather, ex);
-        if (s.w.clear.any()) clear_kernel<<<int((size_t(W)*H*k+63)/64), 64>>>(w, poses, m.cams, g, W, H, ss, ex);     // over the list; not told its length, as asking for it would wait for the GPU
-        const int passes = max(W, H) > 1024 ? 5 : 4;
-        for (int j = 0; j < passes; j++) {
-            int mask = j < 4 ? 7 : 5;
-            filter_kernel<<<grid, block>>>(g, W, H, 1<<j, mask);
-            for (int q = 0; q < 3; q++) if (mask>>q & 1) std::swap(g.a[q], g.b[q]);
-        }
-        uint8_t *to = m.image+each*i;
         dim3 small((width+7)/8, (height+7)/8, k);
-        (s.w.clear.any() ? average_kernel<true> : average_kernel<false>)<<<small, block>>>(g, W, H, ss, s.w.exposure);
-        lens_kernel<<<small, block>>>(g, m.cams, s.w.lens, width, height, to);
+        const int samples = cams[i].samples;
+        for (int pass = 0; pass < samples; pass++) {
+            if (s.w.clear.any()) CHECK(cudaMemset(g.count, 0, sizeof(int)));
+            if (samples == 1)
+                (s.w.full.any() ? shade_kernel<2> : s.w.clear.any() ? shade_kernel<1> : shade_kernel<0>)<<<grid, block>>>(w, poses, m.cams, g, W, H, ss, gather, ex, 0);
+            else (s.w.full.any() ? shade_kernel<2,true> : s.w.clear.any() ? shade_kernel<1,true> : shade_kernel<0,true>)<<<grid, block>>>(w, poses, m.cams, g, W, H, ss, gather, ex, pass);
+            if (s.w.clear.any()) clear_kernel<<<int((size_t(W)*H*k+63)/64), 64>>>(w, poses, m.cams, g, W, H, ss, ex, samples == 1 ? -1 : pass);     // over the list; not told its length, as asking for it would wait for the GPU
+            const int passes = samples > 1 ? 0 : max(W, H) > 1024 ? 5 : 4;
+            for (int j = 0; j < passes; j++) {
+                int mask = j < 4 ? 7 : 5;
+                filter_kernel<<<grid, block>>>(g, W, H, 1<<j, mask);
+                for (int q = 0; q < 3; q++) if (mask>>q & 1) std::swap(g.a[q], g.b[q]);
+            }
+            (s.w.clear.any() ? average_kernel<true> : average_kernel<false>)<<<small, block>>>(g, W, H, ss, s.w.exposure, pass, samples);
+        }
+        lens_kernel<<<small, block>>>(g, m.cams, s.w.lens, width, height, m.image+each*i);
     }
     CHECK(cudaGetLastError());
     return cudaMemcpy(out, m.image, each*n, cudaMemcpyDeviceToHost);

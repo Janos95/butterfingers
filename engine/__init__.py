@@ -125,8 +125,10 @@ class Engine:
         self.cable = self.meta['cable']
         self.bends = (len(self.cable['x']) if self.cable else 0)+(len(self.soft.start) if self.soft else 0)+sum(len(k.start) for k in (self.loose, self.liquid) if k)
         self.lib = library()
+        self.reflectance = np.asarray(self.soft.reflectance if self.soft else [.04]*len(mats), np.float32)
+        paint = np.column_stack((mats, self.reflectance))
         self.h = self.lib.mesh_create(len(a['pos']), ptr(a['pos']), ptr(a['nrm']), ptr(a['uv']), ptr(a['mat']), ptr(a['body']), ptr(index),
-                                      int(index.max())+1, len(self.bodies), len(mats), ptr(mats), len(lights), ptr(lights), len(tex), texels,
+                                      int(index.max())+1, len(self.bodies), len(mats), ptr(paint), len(lights), ptr(lights), len(tex), texels,
                                       ptr(dims), 2.**exposure, (C.c_uint*(MAX_BODY//32))(*(moving >> i & 0xffffffff for i in range(0, MAX_BODY, 32))), batch,
                                       self.names.index('cable') if self.cable else self.names.index('sheets') if self.soft else followers,
                                       self.names.index('sheets') if self.cable and self.soft else 0)
@@ -457,9 +459,16 @@ class Engine:
         if rc:
             raise RuntimeError(self.lib.mesh_error().decode())
 
-    def render(self, cameras, size, ss=2, gather=2):
+    def render(self, cameras, size, ss=2, gather=2, *, samples=1):
+        """Average samples per subpixel. Extra samples trace more indirect bounces
+        before looking up baked light, and replace the single-sample spatial filter.
+        """
+        if not isinstance(samples, (int, np.integer)) or not 1 <= samples <= 65536:
+            raise ValueError('Expected 1 to 65536 samples per subpixel')
         w, h = size
         cams = (Camera*len(cameras))(*[camera(c, size, self.hands, self.lens) for c in cameras])
+        for c in cams:
+            c.samples = samples
         out = np.empty((len(cameras), h, w, 3), np.uint8)
         self.check(self.lib.mesh_render(self.h, cams, len(cameras), w, h, ss, gather, ptr(out)))
         return out
@@ -476,6 +485,7 @@ class Engine:
         """Other colours, lamps and exposure from the next picture on. glow: factor for the baked light, which stays. lens: dict(soft, room, lamp), None: that of all sims."""
         a, b, c = np.ascontiguousarray(mats, np.float32), np.ascontiguousarray(lights, np.float32), np.array(glow, np.float32)
         assert a.shape == self.mats.shape and b.shape == self.lights.shape
+        a = np.column_stack((a, self.reflectance))
         self.check(self.lib.mesh_dress(self.h, ptr(a), len(a), ptr(b), 2.**exposure, ptr(c)))
         self.see(lens)
 

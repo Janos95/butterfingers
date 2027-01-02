@@ -13,7 +13,7 @@ F, I, P = C.c_float, C.c_int, C.c_void_p
 
 
 class Camera(C.Structure):
-    _fields_ = [('pose', F*7), ('fx', F), ('fy', F), ('cx', F), ('cy', F), ('circle', F), ('body', I), ('fish', I), ('env', I)]
+    _fields_ = [('pose', F*7), ('fx', F), ('fy', F), ('cx', F), ('cy', F), ('circle', F), ('body', I), ('fish', I), ('env', I), ('samples', I)]
 
 
 class Body(C.Structure):

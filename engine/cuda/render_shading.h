@@ -16,7 +16,7 @@ D bool clear_wall(const World &w, const Placed &pose, V o, V d, float far, Hit &
     return hit;
 }
 // Clear things, laid over the picture of everything else: wall by wall from the eye on, each with its reflection of the room and the little light it scatters.
-__global__ void clear_kernel(const World w, const Pose *poses, const Camera *cams, Buffers g, int W, int H, int ss, const RenderExtra ex) {
+__global__ void clear_kernel(const World w, const Pose *poses, const Camera *cams, Buffers g, int W, int H, int ss, const RenderExtra ex, int j) {
     const int i = blockIdx.x*blockDim.x+threadIdx.x;
     if (i >= *g.count) return;
     const size_t at = __float_as_int(g.more[i].w);
@@ -27,7 +27,7 @@ __global__ void clear_kernel(const World w, const Pose *poses, const Camera *cam
     float from = c.body > 0 ? .01f : 0;
     Hit h, z;
     const float pixel = 1/(c.fx*ss), far = g.pos[at].w > 0 ? g.pos[at].w/pixel*1.00001f : 1e30f;      // no farther than what shade_kernel saw
-    if (eye(c, pose, x, y, ss, o, d) && clear_wall(w, pose, o, d, far, h, from)) {
+    if (camera_ray(c, pose, x, y, ss, j, o, d) && clear_wall(w, pose, o, d, far, h, from)) {
         // No filter follows, so the pattern is the same in every pixel: another one would show as a grid. What is dull gets more rays, else it shows hard edges.
         const float2 turn = r2((y&1)*2+(x&1), make_float2(.5f, .5f));
         V e = v3(0);                                     // the light on the first wall that scatters some; those behind it get the same
@@ -79,25 +79,18 @@ __global__ void clear_kernel(const World w, const Pose *poses, const Camera *cam
     put(g.left[at], left); put(g.more[at], more);
 }
 
-template<int SEEN>                                       // 0: nothing clear in the scene, 1: something, 2: also something full
-__global__ void shade_kernel(const World w, const Pose *poses, const Camera *cams, Buffers g, int W, int H, int ss, int gather, const RenderExtra ex) {
+template<int SEEN, bool MULTI = false>                                       // 0: nothing clear in the scene, 1: something, 2: also something full
+__global__ void shade_kernel(const World w, const Pose *poses, const Camera *cams, Buffers g, int W, int H, int ss, int gather, const RenderExtra ex, int j) {
     constexpr bool CLEAR = SEEN > 0;
     int x = blockIdx.x*blockDim.x+threadIdx.x, y = blockIdx.y*blockDim.y+threadIdx.y, im = blockIdx.z;
     if (x >= W || y >= H) return;
     const Camera &c = cams[im];
     const Placed pose = placed(w, poses, c.env, ex);
     size_t at = (size_t(im)*H+y)*W+x;
-    float px = ((x+.5f)/ss-c.cx)/c.fx, py = ((y+.5f)/ss-c.cy)/c.fy, pixel = 1/(c.fx*ss);
-    V d = v3(px, py, 1);
-    bool dark = false;
-    if (c.fish) {
-        float r = sqrtf(px*px+py*py);
-        dark = c.circle > 0 && r*c.fx > c.circle;
-        d = r < 1e-7f ? v3(0, 0, 1) : v3(px*sinf(r)/r, py*sinf(r)/r, cosf(r));
-    }
-    Pose view = c.body > 0 ? pose[c.body]*c.pose : c.pose;
-    V o = view.p;
-    d = rot(view.q, unit(d));
+    float pixel = 1/(c.fx*ss);
+    V o, d;
+    bool dark = !camera_ray(c, pose, x, y, ss, MULTI ? j : -1, o, d);
+    int sample_id = MULTI ? j : 0, count = MULTI ? c.samples : 1;
     float4 none = make_float4(0, 0, 0, 0);
     for (int k = 0; k < 3; k++) g.a[k][at] = none;
     g.nrm[at] = g.rgb[at] = none;
@@ -121,10 +114,10 @@ __global__ void shade_kernel(const World w, const Pose *poses, const Camera *cam
     if (maxc(s.emit) > 5) { g.rgb[at] = make_float4(s.emit.x, s.emit.y, s.emit.z, -1); return; }
     V vv = -d, p = s.p+s.ng*fmaxf(2e-5f, 2e-5f*s.t);
     float nv = fmaxf(.02f, dot(s.n, vv)), alpha = fmaxf(.0025f, s.rough*s.rough), a2 = alpha*alpha;
-    V f0 = lerp(v3(.04f), s.rgb, s.metal), diffuse = s.rgb*(1-s.metal);
+    V f0 = lerp(v3(s.f0), s.rgb, s.metal), diffuse = s.rgb*(1-s.metal);
     bool mirror = s.rough < .56f;
     if (!mirror) diffuse += f0*.6f;
-    diffuse = diffuse*(1-.04f*(1-s.metal));
+    diffuse = diffuse*(1-s.f0*(1-s.metal));
     g.pos[at] = make_float4(s.p.x, s.p.y, s.p.z, s.t*pixel);
     g.nrm[at] = make_float4(s.n.x, s.n.y, s.n.z, s.rough);
     g.rgb[at] = make_float4(diffuse.x, diffuse.y, diffuse.z, float(1+paint(w.tri[h.tri])));
@@ -132,7 +125,7 @@ __global__ void shade_kernel(const World w, const Pose *poses, const Camera *cam
     float r_pen = 1e9f, r_term = 0.f;
     for (int l = 0; l < w.nlight; l++) {
         const Light &lt = w.light[l];
-        const float2 u = strat(x, y, 0, 1, 0x517cc1b7u^(unsigned(l)*0x27d4eb2du));
+        const float2 u = strat(x, y, sample_id, count, 0x517cc1b7u^(unsigned(l)*0x27d4eb2du));
         LightSample ls = sample(lt, p, u, w.lens.lamp);
         float nl = dot(s.n, ls.d);
         V to_l = v3(lt.cx, lt.cy, lt.z)-p;
@@ -175,18 +168,18 @@ __global__ void shade_kernel(const World w, const Pose *poses, const Camera *cam
     r_pen = s.metal > .5f ? 0.f : (r_pen < 1e8f ? r_pen : r_term);
     g.a[0][at] = make_float4(direct.x, direct.y, direct.z, r_pen);
     for (int k = 0; k < gather; k++) {
-        float2 u = strat(x, y, k, gather, 0x9e3779b9u);
+        float2 u = strat(x, y, sample_id*gather+k, count*gather, 0x9e3779b9u);
         V q = cosine(s.n, u.x, u.y);
         Hit z; bool tube;
         if (dot(q, s.ng) <= 0 || !cast<false, CLEAR>(w, pose, p, q, 1e30f, z)) continue;
-        V r = outgoing<CLEAR>(w, pose, p, q, z, tube);
+        V r = outgoing<CLEAR>(w, pose, p, q, z, tube, x, y, sample_id, count, 0x510e527fu+32*k);
         if (!tube) indirect += r*(PI/gather);
     }
     g.a[1][at] = make_float4(indirect.x, indirect.y, indirect.z, 0);
     float r_spec = 0;
     if (mirror) {
         V a, b; basis(s.n, a, b);
-        V lv = v3(dot(vv, a), dot(vv, b), nv), m = visible_normal(unit(lv), alpha, strat(x, y, 0, 1, 0x243f6a88u));
+        V lv = v3(dot(vv, a), dot(vv, b), nv), m = visible_normal(unit(lv), alpha, strat(x, y, sample_id, count, 0x243f6a88u));
         V q = unit(a*m.x+b*m.y+s.n*m.z);
         q = 2*dot(vv, q)*q-vv;
         float nl = dot(s.n, q);
@@ -195,7 +188,8 @@ __global__ void shade_kernel(const World w, const Pose *poses, const Camera *cam
         if (nl > 0 && dot(q, s.ng) > 0 && cast<false, CLEAR>(w, pose, p, q, 1e30f, z)) {
             tref = z.t;
             V ref_w = fresnel(f0, fmaxf(0, nv*m.z+lv.x*m.x+lv.y*m.y))*smith(nl, a2);
-            V r = reflect_outgoing<CLEAR>(w, pose, p, q, z, x, y, alpha*tref, ref_w, (s.t+tref)*pixel, rp_ref, tube);
+            V r = MULTI ? outgoing<CLEAR>(w, pose, p, q, z, tube, x, y, j, count, 0x1f83d9abu)
+                        : reflect_outgoing<CLEAR>(w, pose, p, q, z, x, y, alpha*tref, ref_w, (s.t+tref)*pixel, rp_ref, tube);
             if (tube) {
                 float pl = 0;
                 for (int l = 0; l < w.nlight; l++) {

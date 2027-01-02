@@ -60,7 +60,7 @@ struct Tri { V a; int id; V e1; int mat; V e2; int feature; };      // in BVH or
 constexpr int GLASS = 1<<30;
 D int paint(const Tri &t) { return t.mat&~GLASS; }
 struct Shade { V n[3]; float2 uv[3]; int cache, res; float lod; int pad; };
-struct Material { V rgb; float rough, metal; V emit; int tex; };     // metal below 0: clear, a wall of it lets the share -metal of the light through, coloured rgb.
+struct Material { V rgb; float rough, metal; V emit; int tex; float f0; };     // metal below 0: clear, a wall of it lets the share -metal of the light through, coloured rgb.
 // Below -1: full of water or massive glass, the share is -metal-1, and what stands behind it is seen bent.
 D bool full(const Material &m) { return m.metal < -1; }
 D float lets(const Material &m) { return m.metal < -1 ? -m.metal-1 : -m.metal; }
@@ -101,7 +101,7 @@ struct World {
     V *way;                                              // directions of straight edges with points on them, and normals of edges, see Vert
     V glow;                                              // the baked light times this: other lamps than those it was baked with
 };
-struct Camera { Pose pose; float fx, fy, cx, cy, circle; int body, fish, env; };
+struct Camera { Pose pose; float fx, fy, cx, cy, circle; int body, fish, env, samples; };
 
 struct Hit { float t, u, v; int tri, body; };
 constexpr int STACK = 40;

@@ -43,6 +43,7 @@ class Soft:
         got, self.start, count, body = [], [], [0, 0, 0], len(bodies)
         self.bricks, self.materials, self.mounts, self.nets = [], {}, [], []
         self.dense = []
+        self.reflectance = [.04]*len(mats)
         self.paired = any(x.get('pair_contact') for x in scene)
         if self.paired and (len(scene) < 2 or not all('bricks' in x and 'penalty' in x['material'] for x in scene)):
             raise ValueError('pair_contact requires two or more pressure solids')
@@ -163,6 +164,8 @@ class Soft:
                     else:
                         skins['mat'][-1][:2*len(which)] += np.tile(which.ravel(), 2)
                 mats = np.concatenate([mats, np.array([[*c/mean, x.get('rough', .95), -x.get('clear', 0), 0, 0, 0, i] for c in colour], np.float32)])
+            # Normal-incidence reflectance of the surface, including air in a pile.
+            self.reflectance.extend([x.get('reflectance', .04)]*(len(mats)-len(self.reflectance)))
             skin['node'] += count[0]
             if 'bricks' not in x:
                 knd = skin['kind']

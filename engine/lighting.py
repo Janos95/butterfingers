@@ -91,7 +91,9 @@ class Lens(C.Structure):
 
 def balance(strong, lights, work):
     """The lamps, changed in place. work: where the hand works."""
-    if len(lights) and strong != 1:
+    if np.ndim(strong):
+        lights[:, 5:8] *= np.asarray(strong)[:, None]
+    elif len(lights) and strong != 1:
         d = lights[:, :3]-work
         gives = lights[:, 5:8].mean(1)*lights[:, 3]*lights[:, 4]*np.maximum(d[:, 2], 0)**2/(d**2).sum(1)**2       # on a level surface at the work
         if gives.sum() > 0:

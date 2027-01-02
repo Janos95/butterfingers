@@ -80,7 +80,13 @@ def _load_model(path, digest):
             N.append(arrays[at['NORMAL']][i] @ YUP.T)
             U.append(arrays[at['TEXCOORD_0']][i])
             M.append(np.full(len(i), prim['material']))
-        nodes.append(dict(name=nd['name'], pos=np.concatenate(P).astype(float), nrm=np.concatenate(N).astype(float), uv=np.concatenate(U),
+        p, n = np.concatenate(P).astype(float), np.concatenate(N).astype(float)
+        # Bevel smoothing can tilt all three corners of a flat panel towards its rim.
+        normal = np.cross(p[:, 1]-p[:, 0], p[:, 2]-p[:, 0])
+        normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-30)
+        plate = (np.abs(normal).max(1) > .999999) & ((n*normal[:, None]).sum(2).min(1) > .96)
+        n[plate] = normal[plate, None]
+        nodes.append(dict(name=nd['name'], pos=p, nrm=n, uv=np.concatenate(U),
                           mat=np.concatenate(M), t=YUP @ nd.get('translation', [0, 0, 0]), r=r, extras=nd.get('extras', {})))
     return nodes, materials
 
