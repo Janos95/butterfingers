@@ -304,10 +304,16 @@ def green_case():
 
 
 @K.model
-def dark_table(x0=-.62, x1=.62, y0=-.42, y1=.30, thick=.025, ground=-.74):
-    """Dark grey laminate table against the wall. Top at z = 0."""
+def dark_table(x0=-.62, x1=.62, y0=-.42, y1=.30, thick=.025, ground=-.74, walnut=False):
+    """Dark laminate or walnut tabletop at z = 0."""
     top, leg = K.material('lock_top', (.10, .103, .11), .45), K.material('lock_leg', (.25, .25, .26), .4, .5)
+    if walnut:
+        grain = T.grain(K.TEX/'pouch_walnut.jpg', (.25, .15, .105), (.49, .36, .27),
+                        [(.65, (96, 3), 4), (.35, (14, 2), 4)], n=768)
+        top = K.material('pouch_walnut', rough=.43, image=grain)
     parts = [K.box('top', (x0, y0, -thick), (x1, y1, 0), top, .002, 2)]
+    if walnut:
+        K.box_uv(parts[0], .65)
     parts += [K.box(f'leg_{i}', (x-.02, y-.02, ground), (x+.02, y+.02, -thick-.0001),
                     leg) for i, (x, y) in enumerate(((x0+.05, y0+.05), (x1-.05, y0+.05), (x0+.05, y1-.05), (x1-.05, y1-.05)))]
     return K.cut_up(parts)
