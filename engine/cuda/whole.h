@@ -36,7 +36,7 @@ struct Drive { V v, w, jv, jw; int hand; };              // a hand's speed when 
 struct Joint { float v, saved, j, rub, back, drag, lf, dir, bias, ll, R, want, turn, less, most; int8_t stop, hand; };      // a joint or the gap of the jaws: its current and checkpoint speeds, its push when the solution begins; what rubs, at rest and by speed; the end of its way it is nearer to, and the pushes so far. want: the speed that what rubs goes with (a drive). turn, less, most: the push of a motor at rest, how it falls with the speed, its greatest
 struct Clamp { short pair, elem; uint8_t nut, stud; V axis; float R, lo, hi, pull, sink, d, v, dv, lam, old, load, drag; };      // a screw under tension or in tapped plastic: the axis for the spin of the pair's first thing against its second, what rubs, and the thread that unwinds
 // Each arm joint limits one linear combination of hand twist and elbow speed.
-struct ArmStop { float lo, hi, rate, inv, lam, old; };
+struct ArmStop { float lo, hi, rate, inv, lam, old, x, d, j; };
 struct Whole {
     ArmStop limit[MAX_HAND][7];
     Drive drive[MAX_HAND]; Joint joint[WHOLE_MAX_MOVER]; float ends[2][WHOLE_MAX_MOVER][2];

@@ -12,14 +12,14 @@ struct PatchOut { u64 score; int seed, npick, out_off; int pick[9]; };
 
 // Select patches for one pair: one thread for small pairs (<=32, no warp shuffles) or one warp for dense pairs,
 // fusing the next patch's seed search into the compaction pass so each patch scans a[] once instead of twice.
-template<bool WARP>
+template<bool USE_WARP>
 D void select_pair(Shared &s, const Raw *raw, const Params &P, int *a, int m, PatchOut *patches) {
     constexpr float COS8[8] = {0.955336511f, 0.466560543f, -0.295520306f, -0.884489357f, -0.955336452f, -0.466560692f, 0.295520395f, 0.884489298f};
     constexpr float SIN8[8] = {0.295520216f, 0.884489238f,  0.955336452f,  0.466560394f, -0.295520246f, -0.884489179f, -0.955336452f, -0.466560513f};
-    const int lane = WARP ? (threadIdx.x&31) : 0, step = WARP ? 32 : 1;
+    const int lane = USE_WARP ? (threadIdx.x&(WARP-1)) : 0, step = USE_WARP ? WARP : 1;
     auto min_warp = [&](u64 &bs, int &bi) {
-        if constexpr (WARP) {
-            for (int o = 16; o; o >>= 1) {
+        if constexpr (USE_WARP) {
+            for (int o = WARP>>1; o; o >>= 1) {
                 const u64 os = __shfl_down_sync(~0u, bs, o);
                 const int oi = __shfl_down_sync(~0u, bi, o);
                 if (os < bs || (os == bs && contact_precedes(raw, oi, bi))) { bs = os; bi = oi; }
@@ -63,15 +63,15 @@ D void select_pair(Shared &s, const Raw *raw, const Params &P, int *a, int m, Pa
                     if (sc < nbs || (sc == nbs && contact_precedes(raw, i, nbi))) { nbs = sc; nbi = i; }
                 }
             }
-            if constexpr (WARP) {
+            if constexpr (USE_WARP) {
                 const unsigned mask = __ballot_sync(~0u, keep);
                 if (keep) a[nm+__popc(mask & ((1u<<lane)-1))] = i;
                 nm += __popc(mask);
             } else if (keep) a[nm++] = i;
         }
-        if constexpr (WARP) for (int k = 0; k < 8; k++) {
+        if constexpr (USE_WARP) for (int k = 0; k < 8; k++) {
             u64 sk = lf[k]; int pk = lp[k];
-            for (int o = 16; o; o >>= 1) {
+            for (int o = WARP>>1; o; o >>= 1) {
                 const u64 os = __shfl_down_sync(~0u, sk, o);
                 const int oi = __shfl_down_sync(~0u, pk, o);
                 if (os > sk || (os == sk && contact_precedes(raw, oi, pk))) { sk = os; pk = oi; }
@@ -136,7 +136,7 @@ __device__ __noinline__ void choose_contacts(Shared &s, EnvView &e, Raw *raw, Jo
         if (m <= 32) select_pair<false>(s, raw, P, order+poff[j], m, patches);
     }
     sync128();
-    for (int j = tid>>5; j < np; j += THREADS/32) {
+    for (int j = tid>>WARP_SHIFT; j < np; j += WARPS) {
         const int m = poff[j+1]-poff[j];
         if (m > 32) select_pair<true>(s, raw, P, order+poff[j], m, patches);
     }

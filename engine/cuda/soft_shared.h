@@ -8,7 +8,7 @@ struct SoftShared {
     float payout;
     int nmove, body[MAX_BODY], touched[MAX_BODY];
     Twist speed[MAX_BODY], load[MAX_BODY];
-    float red[THREADS/32][16]; int scan[THREADS+1];
+    float red[WARPS][16]; int scan[THREADS+7];
     float mass, slope, curvature, residual;
     int net_status;           // 0 pending, 1 factored, -1 failed pivot
     union { V look[MAX_SOFT]; struct { int cell[CELLS+1]; unsigned at[MAX_STRI]; }; };
@@ -29,11 +29,7 @@ struct SoftHere {                                        // this copy's share of
 
 #ifdef __CUDACC__
 // All 128 threads wait for each other. Keeps CUDA 12.8 from eliding __syncwarp() before barriers.
-D void whole() {
-#ifdef __CUDA_ARCH__
-    if (threadIdx.x < blockDim.x) __syncwarp();
-#endif
-}
+D void whole() { if (threadIdx.x < blockDim.x) __syncwarp(); }
 D void meet() { whole(); __syncthreads(); }
 D bool meet_or(bool p) { whole(); return __syncthreads_or(p); }
 #endif

@@ -39,7 +39,7 @@ template<bool ANY, int SEE> D bool trace_loose_t(const World &w, const LooseView
 
 // Sorts the grains of every copy by place and puts the boxes around them.
 __global__ void sort_kernel(const LooseView g, const Grain *grains) {
-    __shared__ float part[8][6]; __shared__ unsigned code[MAX_GRAIN];
+    __shared__ float part[WARPS][6]; __shared__ unsigned code[MAX_GRAIN];
     const int tid = threadIdx.x, T = blockDim.x; const size_t en = blockIdx.x;
     const Grain *in = grains+en*g.n; Pose *pose = g.pose+en*g.n; int *order = g.order+en*g.n; float4 *low = g.low+en*g.boxes, *high = g.high+en*g.boxes;
     float e[6] = {1e30f, 1e30f, 1e30f, 1e30f, 1e30f, 1e30f};
@@ -47,9 +47,9 @@ __global__ void sort_kernel(const LooseView g, const Grain *grains) {
         const V x = v3(in[i].x); pose[i] = {x, in[i].q};
         if (len2(x) < 1e12f) { e[0] = fminf(e[0], x.x); e[1] = fminf(e[1], x.y); e[2] = fminf(e[2], x.z); e[3] = fminf(e[3], -x.x); e[4] = fminf(e[4], -x.y); e[5] = fminf(e[5], -x.z); }
     }
-    for (int k = 0; k < 6; k++) { for (int o = 16; o; o >>= 1) e[k] = fminf(e[k], __shfl_down_sync(0xffffffff, e[k], o)); if (!(tid&31)) part[tid>>5][k] = e[k]; }
+    for (int k = 0; k < 6; k++) { for (int o = WARP>>1; o; o >>= 1) e[k] = fminf(e[k], __shfl_down_sync(0xffffffff, e[k], o)); if (!(tid&(WARP-1))) part[tid>>WARP_SHIFT][k] = e[k]; }
     __syncthreads();
-    for (int k = 0; k < 6; k++) for (int j = 0; j < T/32; j++) e[k] = fminf(e[k], part[j][k]);
+    for (int k = 0; k < 6; k++) for (int j = 0; j < WARPS; j++) e[k] = fminf(e[k], part[j][k]);
     const V lo = v3(e[0], e[1], e[2]); const float per = 1023/fmaxf(fmaxf(-e[3]-e[0], -e[4]-e[1]), fmaxf(-e[5]-e[2], 1e-6f));
     auto spread = [](unsigned v) { v = (v|v<<16)&0x030000FF; v = (v|v<<8)&0x0300F00F; v = (v|v<<4)&0x030C30C3; return (v|v<<2)&0x09249249; };
     for (int i = tid; i < g.n; i += T) { const V x = (pose[i].p-lo)*per; code[i] = spread(unsigned(clamp(x.x, 0, 1023)))|spread(unsigned(clamp(x.y, 0, 1023)))<<1|spread(unsigned(clamp(x.z, 0, 1023)))<<2; }
@@ -93,7 +93,7 @@ int arrange_loose(Sim &s, RenderExtra &ex) {
     const Grain *g; const LooseView &v = loose_view(s, g);
     LooseView *&dv = dev_views[&s];
     if (!dv) { CHECK(cudaMalloc(&dv, sizeof(LooseView))); CHECK(cudaMemcpy(dv, &v, sizeof(LooseView), cudaMemcpyHostToDevice)); }
-    sort_kernel<<<s.batch, 256>>>(v, g);
+    sort_kernel<<<s.batch, THREADS>>>(v, g);
     ex = {1, v.shapes, v.pose, v.n, dv, nullptr};
     return cudaGetLastError();
 }

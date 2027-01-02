@@ -100,7 +100,7 @@ D unsigned mixed(int a, int b, int c) {
 D int unmixed(unsigned v) { v &= 0x09249249; v = (v|v>>2)&0x030C30C3; v = (v|v>>4)&0x0300F00F; v = (v|v>>8)&0x030000FF; v = (v|v>>16)&1023; return int(v)-512; }
 
 __global__ void surface_kernel(const World w, const LiquidView g, const Pose *poses) {
-    __shared__ int scan[257], count;
+    __shared__ int scan[THREADS+1], count;
     const int en = blockIdx.x, tid = threadIdx.x, n = g.n;
     const float4 *x = g.x+size_t(en)*n; LMeta &m = g.meta[en];
     int *slot = g.slot+size_t(en)*SLOTS, *list = g.list+size_t(en)*2*g.blocks, *start = g.start+size_t(en)*(BUCKETS+1), *order = g.order+size_t(en)*n, *first = g.first+size_t(en)*(g.blocks+1);
@@ -258,7 +258,7 @@ int arrange_liquid(Sim &s, RenderExtra &ex, World &w_out) {
     }
     const Seen &h = seen.at(&s);
     w_out = s.w; w_out.tri = h.w.tri; w_out.shade = h.w.shade;
-    surface_kernel<<<s.batch, 256>>>(w_out, h.see, s.poses);
+    surface_kernel<<<s.batch, THREADS>>>(w_out, h.see, s.poses);
     ex = {2, h.see.shapes, nullptr, 0, nullptr, h.dev};
     return cudaGetLastError();
 }

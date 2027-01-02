@@ -16,21 +16,21 @@ D bool cond_active(const WholeCtx &c) {
 }
 
 D float cond_block_sum(float *red4, float val) {
-    const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
-    for (int o = 16; o > 0; o >>= 1) val += __shfl_down_sync(0xffffffff, val, o);
+    const int tid = threadIdx.x, lane = tid & (WARP-1), warp = tid >> WARP_SHIFT;
+    for (int o = WARP>>1; o > 0; o >>= 1) val += __shfl_down_sync(0xffffffff, val, o);
     if (!lane) red4[warp] = val;
     sync128();
-    const float out = red4[0] + red4[1] + red4[2] + red4[3];
+    float out = red4[0]; for (int w = 1; w < WARPS; w++) out += red4[w];
     sync128();
     return out;
 }
 
 D float cond_block_max(float *red4, float val) {
-    const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
-    for (int o = 16; o > 0; o >>= 1) val = fmaxf(val, __shfl_down_sync(0xffffffff, val, o));
+    const int tid = threadIdx.x, lane = tid & (WARP-1), warp = tid >> WARP_SHIFT;
+    for (int o = WARP>>1; o > 0; o >>= 1) val = fmaxf(val, __shfl_down_sync(0xffffffff, val, o));
     if (!lane) red4[warp] = val;
     sync128();
-    const float out = fmaxf(fmaxf(red4[0], red4[1]), fmaxf(red4[2], red4[3]));
+    float out = red4[0]; for (int w = 1; w < WARPS; w++) out = fmaxf(out, red4[w]);
     sync128();
     return out;
 }
@@ -137,8 +137,7 @@ __device__ __noinline__ void small_linearize(WholeCtx &c, bool slopes, float sha
         if (slopes && !first && cm.cached_lin) {
             if (!brick_has_contact(c, H, Wk, cm)) {
                 // Compute dvr = W.gone[bodies] - vr0
-                if (threadIdx.x < cm.nb_c) {
-                    const int p = threadIdx.x;
+                for (int p = threadIdx.x; p < cm.nb_c; p += THREADS) {
                     const Twist &g = W.gone[cm.bodies[p]];
                     Wk->Rb[6*p + 0] = g.v.x - cm.vr0[6*p + 0]; Wk->Rb[6*p + 1] = g.v.y - cm.vr0[6*p + 1]; Wk->Rb[6*p + 2] = g.v.z - cm.vr0[6*p + 2];
                     Wk->Rb[6*p + 3] = g.w.x - cm.vr0[6*p + 3]; Wk->Rb[6*p + 4] = g.w.y - cm.vr0[6*p + 4]; Wk->Rb[6*p + 5] = g.w.z - cm.vr0[6*p + 5];
@@ -227,8 +226,8 @@ __device__ __noinline__ void small_linearize(WholeCtx &c, bool slopes, float sha
         if (slopes) {
             factor_and_condense(Wk, W_sol, cm, ci, &el, c.s->ext);
             if (first && !has_c) {
-                if (threadIdx.x < cm.nb_c) {
-                    const int p = threadIdx.x; const Twist &g = W.gone[cm.bodies[p]];
+                for (int p = threadIdx.x; p < cm.nb_c; p += THREADS) {
+                    const Twist &g = W.gone[cm.bodies[p]];
                     cm.vr0[6*p + 0] = g.v.x; cm.vr0[6*p + 1] = g.v.y; cm.vr0[6*p + 2] = g.v.z;
                     cm.vr0[6*p + 3] = g.w.x; cm.vr0[6*p + 4] = g.w.y; cm.vr0[6*p + 5] = g.w.z;
                 }
@@ -262,8 +261,7 @@ __device__ __noinline__ void small_coupled_step(WholeCtx &c) {
         const BrickComponent &cm = Wk->comp[ci];
         fall_sum += Wk->comp_fall[ci];
         const float *W_sol = brick_solution(H, ci);
-        if (threadIdx.x < cm.nb_c) {
-            const int p = threadIdx.x;
+        for (int p = threadIdx.x; p < cm.nb_c; p += THREADS) {
             const Twist tw = body_twist_delta(*c.s, c.body, *c.e, *c.p, cm.bodies[p], W.d);
             Wk->Rb[6*p + 0] = tw.v.x; Wk->Rb[6*p + 1] = tw.v.y; Wk->Rb[6*p + 2] = tw.v.z;
             Wk->Rb[6*p + 3] = tw.w.x; Wk->Rb[6*p + 4] = tw.w.y; Wk->Rb[6*p + 5] = tw.w.z;

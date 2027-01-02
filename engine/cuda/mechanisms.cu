@@ -92,10 +92,10 @@ template<class F> D void visit(WholeCtx &c, F f) {
 D float reduce(Shared &s, float x, bool maximum) {
     auto merge = [&](float a, float b) { return maximum ? fmaxf(a,b) : a+b; };
     const int i = threadIdx.x;
-    for (int d = 16; d; d >>= 1) x = merge(x,__shfl_down_sync(~0u,x,d));
-    if (!(i&31)) s.tell[i/32][0] = x;
+    for (int d = WARP>>1; d; d >>= 1) x = merge(x,__shfl_down_sync(~0u,x,d));
+    if (!(i&(WARP-1))) s.tell[i>>WARP_SHIFT][0] = x;
     sync128();
-    if (!i) for (int k = 1; k < THREADS/32; ++k) x = merge(x,s.tell[k][0]);
+    if (!i) for (int k = 1; k < WARPS; ++k) x = merge(x,s.tell[k][0]);
     return x;
 }
 }

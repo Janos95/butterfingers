@@ -289,11 +289,11 @@ namespace {
 template<class Combine>
 D float reduce_cord(Shared &s, float x, Combine op) {
     const int tid = threadIdx.x;
-    for (int j = 16; j; j >>= 1) x = op(x,__shfl_down_sync(~0u,x,j));
-    if (!(tid%32)) s.tell[tid/32][0] = x;
+    for (int j = WARP>>1; j; j >>= 1) x = op(x,__shfl_down_sync(~0u,x,j));
+    if (!(tid&(WARP-1))) s.tell[tid>>WARP_SHIFT][0] = x;
     sync128();
     x = s.tell[0][0];
-    for (int j = 1; j < THREADS/32; ++j) x = op(x,s.tell[j][0]);
+    for (int j = 1; j < WARPS; ++j) x = op(x,s.tell[j][0]);
     sync128();
     return x;
 }

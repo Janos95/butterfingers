@@ -10,25 +10,25 @@ constexpr int PCG_GUARD = 2048;                          // numerical failure gu
 D void soft_keep(const Soft &o, int en, V *to) { const D3 *x = SoftHere{o, size_t(en)}.x(); for (int i = threadIdx.x; i < o.n; i += THREADS) to[i] = v3(float(x[i].x), float(x[i].y), float(x[i].z)); }      // where its nodes are, for the record of a tick
 
 D void add_up(SoftShared &c, float *x, int n) {          // of all threads, always in the same order
-    const int lane = threadIdx.x&31, warp = threadIdx.x>>5;
+    const int lane = threadIdx.x&(WARP-1), warp = threadIdx.x>>WARP_SHIFT;
     for (int k = 0; k < n; k++) {
         float y = x[k];
-        for (int o = 1; o < 32; o <<= 1) { const float z = __shfl_up_sync(0xffffffff, y, o); if (lane >= o) y += z; }
-        if (lane == 31) c.red[warp][k] = y;
+        for (int o = WARP>>1; o > 0; o >>= 1) y += __shfl_down_sync(0xffffffff, y, o);
+        if (!lane) c.red[warp][k] = y;
     }
     meet();
-    for (int k = 0; k < n; k++) { x[k] = 0; for (int w = 0; w < THREADS/32; w++) x[k] += c.red[w][k]; }
+    for (int k = 0; k < n; k++) { x[k] = 0; for (int w = 0; w < WARPS; w++) x[k] += c.red[w][k]; }
     meet();
 }
 D void least(SoftShared &c, float *x, int n) {
-    const int lane = threadIdx.x&31, warp = threadIdx.x>>5;
+    const int lane = threadIdx.x&(WARP-1), warp = threadIdx.x>>WARP_SHIFT;
     for (int k = 0; k < n; k++) {
         float y = x[k];
-        for (int o = 1; o < 32; o <<= 1) { const float z = __shfl_up_sync(0xffffffff, y, o); if (lane >= o) y = fminf(y, z); }
-        if (lane == 31) c.red[warp][k] = y;
+        for (int o = WARP>>1; o > 0; o >>= 1) y = fminf(y, __shfl_down_sync(0xffffffff, y, o));
+        if (!lane) c.red[warp][k] = y;
     }
     meet();
-    for (int k = 0; k < n; k++) for (int w = 0; w < THREADS/32; w++) x[k] = w ? fminf(x[k], c.red[w][k]) : c.red[w][k];
+    for (int k = 0; k < n; k++) for (int w = 0; w < WARPS; w++) x[k] = w ? fminf(x[k], c.red[w][k]) : c.red[w][k];
     meet();
 }
 D int starts(SoftShared &c, int *a, int n) {             // numbers become places in a list; gives their sum
@@ -239,10 +239,10 @@ D bool wrong_v(const int *rb, V rn, const int *ob, V on) {
     bool same = false; for (int k = 0; k < 3; k++) same |= rb[k] == ob[0] || rb[k] == ob[1] || rb[k] == ob[2];
     return same && dot(rn, on) < -.3f;
 }
-D int warp_claim(int *ctr) { int base = !(threadIdx.x&31) ? atomicAdd(ctr, 32) : 0; return __shfl_sync(0xffffffff, base, 0); }
+D int warp_claim(int *ctr) { int base = !(threadIdx.x&(WARP-1)) ? atomicAdd(ctr, WARP) : 0; return __shfl_sync(0xffffffff, base, 0); }
 template<bool is_rim>
 __device__ __noinline__ void soft_rigid_work(const Shared &s, SoftShared &c, const Soft &o, const World &w, const Body *body, const V *was, const int *first, const SRow *old, const SRow *raw, const SSpotNow *seen, const int *work, int cap, int nmov, int nsta, SRow *scratch, int *head, int *next_hit, float reach, float tick, bool fresh) {
-    const int tot = nmov+nsta, lane = threadIdx.x&31;
+    const int tot = nmov+nsta, lane = threadIdx.x&(WARP-1);
     for (int base; (base = warp_claim(&c.scan[is_rim ? 5 : 6])) < tot;) {
         const int idx = base+lane;
         if (idx >= tot) continue;
@@ -1074,7 +1074,7 @@ D V touch(const V *look, const Twist *speed, const float4 *y, int rows, const SR
 }
 // The contacts a node has a part in, `count` of them, are fetched four at a time. The lists of a slice of 32 nodes begin at `list`; first the first of each node, then the second of those that have one, and so on.
 D V pushed(const SHard *list, const float4 *felt, int count, V f) {
-    const unsigned before = (1u<<(threadIdx.x&31))-1;
+    const unsigned before = (1u<<(threadIdx.x&(WARP-1)))-1;
     for (int k = 0;; k += 4) {
         SHard y[4]; float4 z[4]; unsigned any = 0;
         #pragma unroll

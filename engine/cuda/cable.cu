@@ -8,7 +8,6 @@ extern "C" int mesh_followers(Sim *s, int joint, const float *x) {
 }
 
 namespace {
-constexpr int THREADS = 128;
 __global__ void bend_kernel(const World w, const Cord *cord, const CableEnv *cables, const Skin *skin, const int *order, const int *levels, int nlevel, Followers group, const Pose *pose, int faces) {
     __shared__ V along[MAX_NODE], side[MAX_NODE];
     const int tid = threadIdx.x, en = blockIdx.x, n = cord ? cord->n : 0;

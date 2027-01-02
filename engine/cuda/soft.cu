@@ -8,7 +8,6 @@
 #include <set>
 
 namespace {
-constexpr int THREADS = 128;
 // Both sides of every sheet and its border, from the places of the nodes; then the boxes, from the leaves up.
 __global__ void bend_kernel(const World w, const Soft *soft, const int *order, const int *levels, int nlevel, int source, int prefix) {
     const Soft &o = *soft;

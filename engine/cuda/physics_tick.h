@@ -327,7 +327,7 @@ __device__ __noinline__ void tick_integrate_dev(Shared &s, const World &w, const
 }
 
 __device__ __noinline__ void tick_substep_diag_dev(Shared &s, const World &w, const Body *body, EnvView &e, const Params &P, const Cord *cord, const CableEnv *cables, int en, int substeps, float h, bool tied) {
-    const int tid = threadIdx.x, lane = tid&31, warp = tid>>5, nb = w.nb;
+    const int tid = threadIdx.x, lane = tid&(WARP-1), warp = tid>>WARP_SHIFT, nb = w.nb;
     if (tied) for (int b = 1+tid; b < nb; b += THREADS) if (body[b].on) {
         if (body[b].stall) bit_pressure_dev(s, body[b], e, h);
         else if (b != P.reel && !body[b].driver && !body[b].tooth) hold_on_dev(s, body, e, b, h);
@@ -358,7 +358,7 @@ __device__ __noinline__ void tick_substep_diag_dev(Shared &s, const World &w, co
         if (ga) { if (s.bkind[r.b] == FREE) pinch += r.jn*inv_h; else bump = fmaxf(bump, r.jn*inv_h); }
         if (gb) { if (s.bkind[r.a] == FREE) pinch += r.jn*inv_h; else bump = fmaxf(bump, r.jn*inv_h); }
     }
-    for (int o = 16; o; o >>= 1) {
+    for (int o = WARP>>1; o; o >>= 1) {
         deep = fminf(deep, __shfl_down_sync(~0u, deep, o));
         cnt += __shfl_down_sync(~0u, cnt, o);
         pinch += __shfl_down_sync(~0u, pinch, o);
@@ -368,7 +368,7 @@ __device__ __noinline__ void tick_substep_diag_dev(Shared &s, const World &w, co
     sync128();
     ONCE {
         float d0 = e.diag->v[DEEPEST], c0 = e.diag->v[CONTACTS], p0 = s.said[1][0][0], b0 = e.diag->v[BUMP];
-        for (int q = 0; q < THREADS/32; q++) {
+        for (int q = 0; q < WARPS; q++) {
             d0 = fminf(d0, s.said[0][q][0]); c0 += s.said[0][q][1]; p0 += s.said[0][q][2]; b0 = fmaxf(b0, s.said[0][q][3]);
         }
         e.diag->v[DEEPEST] = d0; e.diag->v[CONTACTS] = c0; e.diag->v[PINCH] = fmaxf(e.diag->v[PINCH], p0); e.diag->v[BUMP] = b0;

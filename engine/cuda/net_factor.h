@@ -102,10 +102,11 @@ __device__ __noinline__ bool net_factor(const SoftHere &H, float h) {
     return ok;
 }
 
-template<bool back, int lanes>
+template<bool back, int want>
 D void net_level(const NetPlan &p, const M3 *L, const M3 *Lf, const float4 *r, V *y, int4 s) {
+    constexpr int lanes = WARP < want ? WARP : want;
     const int lane = threadIdx.x&(lanes-1);
-    const unsigned mask = lanes == 32 ? ~0u : ((1u<<lanes)-1u)<<(threadIdx.x&(32-lanes));
+    const unsigned mask = lanes == WARP ? ~0u : ((1u<<lanes)-1u)<<(threadIdx.x&(WARP-lanes));
     for (int k = s.x+threadIdx.x/lanes; k < s.y; k += THREADS/lanes) {
         const int4 b = p.node[k];
         const M3 d = L[b.y];
@@ -133,7 +134,7 @@ D void net_sweep(const NetPlan &p, const M3 *L, const M3 *Lf, const float4 *r, V
         const int4 s = p.stage[back ? p.levels-1-stage : stage];
         const int w = s.y-s.x;
         if (w == 1) {
-            if (threadIdx.x < 32) {
+            if (threadIdx.x < WARP) {
                 net_level<back, 32>(p, L, Lf, r, y, s);
                 __syncwarp();
             }

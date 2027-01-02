@@ -294,7 +294,7 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
     sync128();
     // Compact still rows and spill moving rows to e.warm in parallel with exact order via warp ballots.
     if (const int old_n = s.nrow) {
-        const int lane = tid&31, warp = tid>>5;
+        const int lane = tid&(WARP-1), warp = tid>>WARP_SHIFT;
         const Mask sm = s.still_mask;
         Row *trow = (Row *)work;
         RowMeta *tmeta = (RowMeta *)(trow+old_n);
@@ -305,10 +305,10 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
             const bool live = i < old_n;
             const bool keep = live && (sub == 0 ? sm.both(PAIR(e.meta[i].pair).a, PAIR(e.meta[i].pair).b) : sm.both(s.row[i].a, s.row[i].b));
             const unsigned km = __ballot_sync(~0u, keep), wm = __ballot_sync(~0u, live && !keep);
-            if (!lane) { wcnt[warp] = __popc(km); wcnt[4+warp] = __popc(wm); }
+            if (!lane) { wcnt[warp] = __popc(km); wcnt[WARPS+warp] = __popc(wm); }
             sync128();
             int koff = s.nkept, woff = s.nold;
-            for (int wj = 0; wj < warp; wj++) { koff += wcnt[wj]; woff += wcnt[4+wj]; }
+            for (int wj = 0; wj < warp; wj++) { koff += wcnt[wj]; woff += wcnt[WARPS+wj]; }
             if (keep) {
                 const int dst = koff+__popc(km&((1u<<lane)-1));
                 if (sub == 0) {
@@ -331,7 +331,7 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
                 e.warm[dst] = {m.la, q.n, q.t*q.jt+cross(q.n, q.t)*q.js, q.jn, m.pair, m.key, m.sep, q.spin};
             }
             sync128();
-            ONCE for (int wj = 0; wj < 4; wj++) { s.nkept += wcnt[wj]; s.nold += wcnt[4+wj]; }
+            ONCE for (int wj = 0; wj < WARPS; wj++) { s.nkept += wcnt[wj]; s.nold += wcnt[WARPS+wj]; }
             sync128();
         }
         const int kept = s.nkept;
@@ -342,7 +342,7 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
     choose_contacts(s, e, raw, work, P, s.nraw);
     const bool bucket = s.nrow > s.nkept && s.nold >= 32;
     int *whead = (int *)work, *widx = whead+P.npair+1;
-    if (tid < MAX_BODY/32) s.grip_mask.w[tid] = 0;
+    for (int i = tid; i < MAX_BODY/32; i += THREADS) s.grip_mask.w[i] = 0;
     if (bucket) {
         for (int p = tid; p <= P.npair; p += THREADS) whead[p] = 0;
         sync128();

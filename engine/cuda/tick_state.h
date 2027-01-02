@@ -11,7 +11,7 @@ struct Cord; struct CableEnv; struct Soft; struct SoftShared; struct Bank;
 struct Loose; struct Liquid;
 
 constexpr int SOLVE_LIMIT = 1<<11, SOLVE_FAILED = 1<<12, SOLVE_RECOVERED = 1<<13, PCG_LIMIT = 1<<14;
-constexpr int THREADS = 128, MAX_ITEM = 32768;
+constexpr int MAX_ITEM = 32768;
 constexpr int CROWD_RAW = 65536, CROWD_WORK = 1<<20;
 constexpr int SHIFT = 32;
 using Job = unsigned long long;
@@ -113,7 +113,7 @@ struct Shared {
     Whole *whole;
     WholeExtTable *ext; ContactOwner *owner;
     float (*owe)[6];
-    float tell[THREADS/32][6], said[2][THREADS/32][6];
+    float tell[WARPS][6], said[2][WARPS][6];
     // Per-block EnvView in SMEM (broadcast to all threads, never on local stack).
     EnvView ev;
     WholeCtx ctx;

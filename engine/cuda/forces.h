@@ -114,7 +114,7 @@ D float forces(WholeCtx &c, bool slopes, bool line, float alpha, float work = 0)
         if (!r.n) continue;
         for (int u = 0; u < r.n; ++u) {
             const int a = r.mover[u];
-            if (a != threadIdx.x) continue;
+            if ((a & (THREADS-1)) != int(threadIdx.x)) continue;
             float j = r.impulse;
             if (r.slope) {
                 j -= r.slope*closing(r,W.x);

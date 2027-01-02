@@ -121,8 +121,8 @@ __device__ __noinline__ void finger_search(const Shared &s, const Bank &bank, in
                                           const World &w, const Body *body, const EnvView &e, float h) {
     // A small bank leaves most of the block unused. Split its vertices
     // over adjacent lanes. Ties still take the earliest body and node.
-    const int width = bank.n <= 4 ? 32 : bank.n <= 8 ? 16 : bank.n <= 16 ? 8 :
-                      bank.n <= 32 ? 4 : bank.n <= 64 ? 2 : 1;
+    const int width = min(WARP, bank.n <= 4 ? 32 : bank.n <= 8 ? 16 : bank.n <= 16 ? 8 :
+                      bank.n <= 32 ? 4 : bank.n <= 64 ? 2 : 1);
     const int lane = threadIdx.x%width;
     for (int i = threadIdx.x/width; i < bank.n; i += THREADS/width) {
         const Finger &f = bank.finger[i];

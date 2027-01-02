@@ -512,10 +512,10 @@ __device__ __noinline__ void liquid_move(Shared &s, LiquidShared &c, const Liqui
         if (const float low = -3-.01f*(__float_as_int(x[i].w)%200); p.z < low) { p.z = low; u = v3(0); }      // what has left the scene hangs below it, each by itself
         x[i] = f4(p, x[i].w); v[i] = f4(u, v[i].w-len(step));
     }
-    for (int o = 16; o > 0; o >>= 1) most[0] = fmaxf(most[0], __shfl_down_sync(0xffffffff, most[0], o));
-    if (!(threadIdx.x&31)) c.red[threadIdx.x>>5][0] = most[0];
+    for (int o = WARP>>1; o > 0; o >>= 1) most[0] = fmaxf(most[0], __shfl_down_sync(0xffffffff, most[0], o));
+    if (!(threadIdx.x&(WARP-1))) c.red[threadIdx.x>>WARP_SHIFT][0] = most[0];
     together();
-    FIRST { float y = 0; for (int k = 0; k < CREW/32; k++) y = fmaxf(y, c.red[k][0]); E.dense = y; }
+    FIRST { float y = 0; for (int k = 0; k < CREW_WARPS; k++) y = fmaxf(y, c.red[k][0]); E.dense = y; }
     together();
 }
 D void loose_part(int job, Shared &s, LiquidShared &c, const Liquid &o, int en, const World &w, const Body *body, EnvView &e, const Params &P, float h, const uint8_t *, const uint8_t *) {

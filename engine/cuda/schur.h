@@ -54,30 +54,31 @@ D MeshMap *mesh_columns(const SoftHere &H) {
 D void mesh_reactions(const WholeCtx &ctx, const SoftHere &H, const float4 *nodal, float out[][6], bool residual) {
     SoftShared &c = *ctx.ss;
     if (!c.nmove) return;
-    const int tid = threadIdx.x, lane = tid&31, rows = H.o.rows;
+    const int tid = threadIdx.x, lane = tid&(WARP-1), rows = H.o.rows;
     const SRow *row = H.rows(H.env().flip);
     const float4 *press = H.of(H.o.press, 4*rows), *felt = H.of(H.o.felt, rows);
     const int active = H.of(H.o.live, rows+1)[H.env().nrow];
-    for (int k = tid/32; k < c.nmove; k += THREADS/32) {
+    for (int k = tid>>WARP_SHIFT; k < c.nmove; k += WARPS) {
         const int b = c.body[k];
         if (!c.touched[b]) continue;
         V f = v3(0), t = v3(0);
-        for (int j = lane; j < active; j += 32) {
+        for (int j = lane; j < active; j += WARP) {
             if (short(__float_as_int(press[3*rows+j].w)) != b) continue;
             const V a = v3(felt[j])*(residual ? 1.f : -1.f);
             f += a; t += cross(row[__float_as_int(press[2*rows+j].w)].arm, a);
         }
-        if (H.o.parent) for (int i = lane; i < H.o.n; i += 32) if (abs(H.o.parent[i]) == b) {
+        if (H.o.parent) for (int i = lane; i < H.o.n; i += WARP) if (abs(H.o.parent[i]) == b) {
             const V a = v3(nodal[i]);
             f += a; t += cross(lever(*ctx.s, H, i, b), a);
         }
-        for (int j = 1; j < 32; j <<= 1) {
+        for (int j = WARP>>1; j; j >>= 1) {
             for (V *v : {&f, &t}) {
-                const float x = __shfl_up_sync(~0u, v->x, j), y = __shfl_up_sync(~0u, v->y, j), z = __shfl_up_sync(~0u, v->z, j);
-                if (lane >= j) { v->x += x; v->y += y; v->z += z; }
+                v->x += __shfl_down_sync(~0u, v->x, j);
+                v->y += __shfl_down_sync(~0u, v->y, j);
+                v->z += __shfl_down_sync(~0u, v->z, j);
             }
         }
-        if (lane == 31) c.load[k] = {f, t};
+        if (!lane) c.load[k] = {f, t};
     }
     meet();
     Whole &W = *ctx.s->whole;
@@ -244,7 +245,7 @@ D void mesh_precond_rigid(WholeCtx &ctx) {
     const Soft &o = *ctx.soft;
     const SoftHere H{o, size_t(ctx.en)};
     Whole &W = *ctx.s->whole;
-    const int tid = threadIdx.x, lane = tid&31, rows = o.rows;
+    const int tid = threadIdx.x, lane = tid&(WARP-1), rows = o.rows;
     const SRow *row = H.rows(H.env().flip);
     const float4 *press = H.of(o.press, 4*rows), *diag = H.of(o.diag, 2*o.n), *base = H.of(o.base, 2*o.n);
     const int active = H.of(o.live, rows+1)[H.env().nrow];
@@ -262,11 +263,11 @@ D void mesh_precond_rigid(WholeCtx &ctx) {
             for (int b = a; b < 6; b++) s[idx++] += dot(e[b], ka);
         }
     };
-    for (int k = tid/32; k < c.nmove; k += THREADS/32) {
+    for (int k = tid>>WARP_SHIFT; k < c.nmove; k += WARPS) {
         const int b = c.body[k];
         float loc[21] = {};
         if (c.touched[b]) {
-            for (int j = lane; j < active; j += 32) {
+            for (int j = lane; j < active; j += WARP) {
                 const float4 z = press[3*rows+j];
                 if (short(__float_as_int(z.w)) != b) continue;
                 const float4 p = press[j], q = press[rows+j], r = press[2*rows+j];
@@ -299,7 +300,7 @@ D void mesh_precond_rigid(WholeCtx &ctx) {
                 if (r2 > 0 && kt > 0) add_outer(k3, rad, rad, -(kt_eff/kt));
                 add_k3(loc, row[__float_as_int(r.w)].arm, k3);
             }
-            if (o.parent) for (int i = lane; i < o.n; i += 32) if (o.parent[i] == b) {
+            if (o.parent) for (int i = lane; i < o.n; i += WARP) if (o.parent[i] == b) {
                 const float m = o.node[i].mass*c.payout;
                 float4 b0 = base[2*i], b1 = base[2*i+1];
                 if (o.npatch && o.pof[i] >= 0) {
@@ -315,8 +316,8 @@ D void mesh_precond_rigid(WholeCtx &ctx) {
         }
         for (int idx = 0; idx < 21; idx++) {
             float v = loc[idx];
-            for (int off = 1; off < 32; off <<= 1) { const float y = __shfl_up_sync(~0u, v, off); if (lane >= off) v += y; }
-            if (lane == 31) stiff[k].s[idx] = v;
+            for (int off = WARP>>1; off; off >>= 1) v += __shfl_down_sync(~0u, v, off);
+            if (!lane) stiff[k].s[idx] = v;
         }
     }
     meet();
@@ -485,9 +486,9 @@ D void mesh_linearize(WholeCtx &ctx, bool slopes, float share, bool first) {
         if (mixed_mesh(ctx)) mixed_residual_dev(ctx, r, slopes, share, first);
         meet();
     }
-    const int slices = (n+31)/32, lane = tid&31;
-    if (slopes) for (int g = tid/32; g < slices; g += THREADS/32) {  // see `pushed`
-        const int i = 32*g+lane, count = i < n ? busy[i] : 0, from = i < n ? link[i] : 0; int at = link[32*g];
+    const int slices = (n+WARP-1)>>WARP_SHIFT, lane = tid&(WARP-1);
+    if (slopes) for (int g = tid>>WARP_SHIFT; g < slices; g += WARPS) {  // see `pushed`
+        const int i = WARP*g+lane, count = i < n ? busy[i] : 0, from = i < n ? link[i] : 0; int at = link[WARP*g];
         for (int k = 0;; k++) {
             const unsigned who = __ballot_sync(0xffffffff, k < count);
             if (!who) break;
@@ -711,10 +712,10 @@ D void mesh_pcg(WholeCtx &ctx) {
             felt[j] = f4(touch(look, c.speed, press+j, rows, row, v3(mesh_slip(H)[j])));
         if (o.nhinge) bend<false>(c, H, ctx.h);
         else meet();
-        for (int g = tid/32; g < (n+31)/32; g += THREADS/32) {
-            const int i = 32*g+(tid&31);
+        for (int g = tid>>WARP_SHIFT; g < (n+WARP-1)>>WARP_SHIFT; g += WARPS) {
+            const int i = WARP*g+(tid&(WARP-1));
             V f = i < n ? material_product(H, look, i, ctx.h, own) : v3(0);
-            f = pushed(packed+link[32*g], felt, i < n ? busy[i] : 0, f);
+            f = pushed(packed+link[WARP*g], felt, i < n ? busy[i] : 0, f);
             if (i < n) q[i] = f4(f);
         }
         if (ctx.p->reel || mixed_mesh(ctx) || nr) meet();

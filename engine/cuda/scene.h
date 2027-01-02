@@ -5,6 +5,12 @@
 #include <cuda_runtime.h>
 #define HD __host__ __device__ __forceinline__
 #define D __device__ __forceinline__
+#ifdef __NVCC__
+constexpr int THREADS = 128, WARP = 32, WARP_SHIFT = 5, CREW = 256;
+#else
+constexpr int THREADS = 1, WARP = 1, WARP_SHIFT = 0, CREW = 1;
+#endif
+constexpr int WARPS = THREADS/WARP, CREW_WARPS = CREW/WARP;
 
 using V = float3;
 HD V v3(float x, float y, float z) { return make_float3(x, y, z); }

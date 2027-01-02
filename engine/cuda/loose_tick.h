@@ -28,11 +28,10 @@ D int carrier(const Shared &s, const Params &P, int b) {
     return k == GRIPPER ? P.hand[s.bhand[b]] : k == LINK ? (s.bhand[b] ? P.hand[s.bhand[b] >> 3] : 0) : k == FREE || k == HINGE || k == SLIDE ? b : 0;
 }
 
-constexpr int CREW = 256;                               // 128 threads of the tick + 128 helpers; allows 255 regs/thread without spilling the shared rigid core
 struct Crew {
     int job, next, nmove, mover[MAX_BODY]; LooseBody mv[MOVERS];
     Push r[MOVERS], p[MOVERS], q[MOVERS], d[MOVERS], z[MOVERS];
-    float red[CREW/32][3+8*MOVERS], pre[MOVERS][36]; int scan[CREW+1];
+    float red[CREW_WARPS][3+8*MOVERS], pre[MOVERS][36]; int scan[CREW+1];
     float rz, alpha, few, down; bool go, done, calm;
 };
 enum { LOOK, BEGIN, SOLVE, MOVE, LEAVE };                // jobs
@@ -41,14 +40,14 @@ D void together() { __nvvm_barrier_sync_cnt(1, CREW); }     // all threads of th
 #define EACH(i, n) for (int i = threadIdx.x; i < (n); i += CREW)
 
 D void sum_up(Crew &c, float *x, int n) {                // of all threads, always in the same order
-    const int lane = threadIdx.x&31, warp = threadIdx.x>>5;
+    const int lane = threadIdx.x&(WARP-1), warp = threadIdx.x>>WARP_SHIFT;
     for (int k = 0; k < n; k++) {
         float y = x[k];
-        for (int o = 16; o > 0; o >>= 1) y += __shfl_down_sync(0xffffffff, y, o);
+        for (int o = WARP>>1; o > 0; o >>= 1) y += __shfl_down_sync(0xffffffff, y, o);
         if (!lane) c.red[warp][k] = y;
     }
     together();
-    for (int k = 0; k < n; k++) { x[k] = 0; for (int w = 0; w < CREW/32; w++) x[k] += c.red[w][k]; }
+    for (int k = 0; k < n; k++) { x[k] = 0; for (int w = 0; w < CREW_WARPS; w++) x[k] += c.red[w][k]; }
     together();
 }
 D int places(Crew &c, int *a, int n) {                   // numbers become places in a list; gives their sum

@@ -146,3 +146,5 @@ e.close()
 ## When two files are not enough
 
 You're welcome to edit the engine directly for gears, contacts, materials, cloth or liquid. Put forces and equal and opposite reactions in the joint solve, supply a derivative or hold the load for the substep, and count each contact once. After rebuilding, `python -m tools.check NAME @quick` must solve your [scene](../CONTRIBUTING.md) and the quick set, about as fast as before. Other sims may move differently after a fix. Those that no longer solve get a new trajectory.
+
+The processor build compiles the same kernels with `THREADS = 1` and `WARP = 1`. Share work across lanes with `for (int i = tid; i < n; i += THREADS)`, never `if (tid < n)`, and keep per-lane state across barriers in shared or global state rather than thread-local variables. Bound warp loops, masks and `WARPS`-sized buffers with `WARP` and `WARP_SHIFT` instead of literal `32` or `16`.

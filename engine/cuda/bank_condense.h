@@ -368,10 +368,10 @@ D void bank_coupled_step(WholeCtx &c) {
     if (nm <= 0) return;
     const Shared &s = *c.s; const Whole &W = *s.whole;
     const int tid = threadIdx.x, ei = Bw->ei, nb_c = Bw->nb_c, nr_dof = 6 * nb_c;
-    if (ei >= 0 && tid < nb_c) {
-        const Twist tw = body_twist_delta(s, c.body, *c.e, *c.p, s.ext->elem[ei].body[tid], W.d);
-        Bw->dx_r[6*tid + 0] = tw.v.x; Bw->dx_r[6*tid + 1] = tw.v.y; Bw->dx_r[6*tid + 2] = tw.v.z;
-        Bw->dx_r[6*tid + 3] = tw.w.x; Bw->dx_r[6*tid + 4] = tw.w.y; Bw->dx_r[6*tid + 5] = tw.w.z;
+    if (ei >= 0) for (int p = tid; p < nb_c; p += THREADS) {
+        const Twist tw = body_twist_delta(s, c.body, *c.e, *c.p, s.ext->elem[ei].body[p], W.d);
+        Bw->dx_r[6*p + 0] = tw.v.x; Bw->dx_r[6*p + 1] = tw.v.y; Bw->dx_r[6*p + 2] = tw.v.z;
+        Bw->dx_r[6*p + 3] = tw.w.x; Bw->dx_r[6*p + 4] = tw.w.y; Bw->dx_r[6*p + 5] = tw.w.z;
     }
     sync128();
     float local_fall = 0.f;
