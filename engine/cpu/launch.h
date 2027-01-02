@@ -19,7 +19,7 @@ struct Worker {
     unsigned votes[2], result[2];
     unsigned scan[32];
     uint64_t down[32];
-    float up[32][64];
+    float up[64][32];
     uint64_t shfl[2][256];
     bool turn[256];
 };

@@ -73,8 +73,8 @@ inline float __shfl_up_sync(unsigned, float x, int d) {
     const int lane = w.index.x & 31;
     const int slot = w.scan[lane]++ & 63;
     if (!slot) cpu::barrier(w, 32);
-    w.up[lane][slot] = x;
-    return lane >= d ? w.up[lane-d][slot] : x;
+    w.up[slot][lane] = x;
+    return lane >= d ? w.up[slot][lane-d] : x;
 }
 template<class T> T __shfl_sync(unsigned, T x, int lane) { return cpu::shuffle(x, (threadIdx.x&~31)+lane, 32); }
 template<class T> T __shfl_xor_sync(unsigned, T x, int d, int width) { return cpu::shuffle(x, threadIdx.x^d, width); }

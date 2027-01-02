@@ -71,14 +71,13 @@ D void mesh_reactions(const WholeCtx &ctx, const SoftHere &H, const float4 *noda
             const V a = v3(nodal[i]);
             f += a; t += cross(lever(*ctx.s, H, i, b), a);
         }
-        for (int j = 16; j; j >>= 1) {
+        for (int j = 1; j < 32; j <<= 1) {
             for (V *v : {&f, &t}) {
-                v->x += __shfl_down_sync(~0u, v->x, j);
-                v->y += __shfl_down_sync(~0u, v->y, j);
-                v->z += __shfl_down_sync(~0u, v->z, j);
+                const float x = __shfl_up_sync(~0u, v->x, j), y = __shfl_up_sync(~0u, v->y, j), z = __shfl_up_sync(~0u, v->z, j);
+                if (lane >= j) { v->x += x; v->y += y; v->z += z; }
             }
         }
-        if (!lane) c.load[k] = {f, t};
+        if (lane == 31) c.load[k] = {f, t};
     }
     meet();
     Whole &W = *ctx.s->whole;
@@ -313,8 +312,8 @@ D void mesh_precond_rigid(WholeCtx &ctx) {
         }
         for (int idx = 0; idx < 21; idx++) {
             float v = loc[idx];
-            for (int off = 16; off; off >>= 1) v += __shfl_down_sync(~0u, v, off);
-            if (!lane) stiff[k].s[idx] = v;
+            for (int off = 1; off < 32; off <<= 1) { const float y = __shfl_up_sync(~0u, v, off); if (lane >= off) v += y; }
+            if (lane == 31) stiff[k].s[idx] = v;
         }
     }
     meet();

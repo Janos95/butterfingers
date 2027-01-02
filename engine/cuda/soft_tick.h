@@ -13,8 +13,8 @@ D void add_up(SoftShared &c, float *x, int n) {          // of all threads, alwa
     const int lane = threadIdx.x&31, warp = threadIdx.x>>5;
     for (int k = 0; k < n; k++) {
         float y = x[k];
-        for (int o = 16; o > 0; o >>= 1) y += __shfl_down_sync(0xffffffff, y, o);
-        if (!lane) c.red[warp][k] = y;
+        for (int o = 1; o < 32; o <<= 1) { const float z = __shfl_up_sync(0xffffffff, y, o); if (lane >= o) y += z; }
+        if (lane == 31) c.red[warp][k] = y;
     }
     meet();
     for (int k = 0; k < n; k++) { x[k] = 0; for (int w = 0; w < THREADS/32; w++) x[k] += c.red[w][k]; }
@@ -24,8 +24,8 @@ D void least(SoftShared &c, float *x, int n) {
     const int lane = threadIdx.x&31, warp = threadIdx.x>>5;
     for (int k = 0; k < n; k++) {
         float y = x[k];
-        for (int o = 16; o > 0; o >>= 1) y = fminf(y, __shfl_down_sync(0xffffffff, y, o));
-        if (!lane) c.red[warp][k] = y;
+        for (int o = 1; o < 32; o <<= 1) { const float z = __shfl_up_sync(0xffffffff, y, o); if (lane >= o) y = fminf(y, z); }
+        if (lane == 31) c.red[warp][k] = y;
     }
     meet();
     for (int k = 0; k < n; k++) for (int w = 0; w < THREADS/32; w++) x[k] = w ? fminf(x[k], c.red[w][k]) : c.red[w][k];

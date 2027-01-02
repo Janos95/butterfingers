@@ -107,7 +107,9 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
             if (threaded != e.list[p].shoulder) e.list[p].n = -1;
             e.list[p].shoulder = threaded;
         }
-        const float keep_m = e.list[p].n == 0 && e.list[p].clear > 0 ? e.list[p].clear : fminf(margin(qp), .3f*SKIN);
+        // Positive clear is a sphere/BVH separation; negative clear is an empty broadphase list valid while angle < 0.3 rad (the broadphase lean margin).
+        const float cl = e.list[p].clear;
+        const float keep_m = e.list[p].n == 0 && cl > 0 ? cl : (e.list[p].n == 0 && cl < 0 && angle < .3f ? -cl : fminf(margin(qp), .3f*SKIN));
         const bool stale = e.list[p].n < 0 || m+s.reach_p[p] > keep_m;
         if (stale) { s.any = true; s.moved_p[p] = -1; s.count[p] = 0; e.list[p].rel = rel; e.list[p].clear = 0; }
         if (!(len2(rel.p) < 1e12f && fabsf(rel.q.x+rel.q.y+rel.q.z+rel.q.w) < 1e3f)) { s.moved_p[p] = 0; s.count[p] = 0; e.list[p].n = -1; e.list[p].clear = 0; }
@@ -147,67 +149,111 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
             }
         }
         sync128();
-        const int n = min(s.nwork, s.max_work);
+        const int n = min(s.nwork, s.max_work), clim = s.max_work-n;
+        ONCE s.nedge = 0;
+        sync128();
+        // Two-stage broadphase: cull clusters with near_surface, then spread surviving vertices and edges across all 128 lanes.
         for (int i; (i = atomicAdd(&s.next, 1)) < n;) {
-            const int p = int(work[i]>>SHIFT);
+            const Job item = work[i];
+            const int p = int(item>>SHIFT);
             const Pass q = pass[p];
-            const Cluster &c = w.cluster[work[i]&WHICH];
-            const int root = w.body[q.b].root;
-            const Pose rel = e.list[p].rel;
-            const float down = deepest_p(body, P, q), skin = SKIN+(down-DEPTH);
-            const float ahead = fmaxf(margin(q), s.reach_p[p]+1e-7f);
-            if (!near_surface(w, root, rel*c.c, c.r+skin)) continue;
-            auto keep_it = [&](int id, float bound) {
-                int k = atomicAdd(&s.count[p], 1);
-                if (k < q.room) items[q.item0+k] = {id, bound}; else s.overflow |= 8;
-            };
-            const BodyMesh &B = w.body[q.b];
-            const float b_lim2 = sq(B.r+skin);
-            for (int j = c.v0; j < c.v0+c.nv; j++) {
-                const Vert &x = w.vert[w.vlist[j]];
-                if (e.list[p].shoulder && in_thread(s,body,q.a,q.b,x.p,-.35f*SKIN)) continue;
-                V y, nn, at = rel*x.p; float sep = 1e9f;
-                if (q.b && len2(at-B.c) >= b_lim2) continue;
-                find_facing_surface(w, root, at, rot(rel.q, x.n), skin, y, nn, sep, .3f);
-                if (sep > -skin && sep < ahead) keep_it(w.vlist[j], fmaxf(0, sep));
+            const Cluster &c = w.cluster[item&WHICH];
+            const float skin = SKIN+(deepest_p(body, P, q)-DEPTH);
+            if (!near_surface(w, w.body[q.b].root, e.list[p].rel*c.c, c.r+skin)) continue;
+            const int slot = atomicAdd(&s.nedge, 1);
+            if (slot < clim) work[s.max_work-1-slot] = item; else s.overflow |= 1;
+        }
+        sync128();
+        const int nsurv = min(s.nedge, clim), flim = s.max_work-nsurv;
+        sync128();
+        ONCE { s.next = 0; s.nwork = 0; s.nedge = 0; }
+        sync128();
+        for (int i = tid; i < nsurv; i += THREADS) {
+            const Job item = work[s.max_work-1-i];
+            const int p = int(item>>SHIFT);
+            const Pass q = pass[p];
+            const Cluster &c = w.cluster[item&WHICH];
+            if (c.nv > 0) {
+                const int b0 = atomicAdd(&s.nwork, c.nv);
+                for (int k = 0; k < c.nv; k++) if (b0+k < flim/2) work[b0+k] = Job(p)<<SHIFT | w.vlist[c.v0+k]; else s.overflow |= 1;
             }
-            if (q.edges && node_cmask[root]) for (int j = c.e0; j < c.e0+c.ne; j++) {
-                const Edge &x = w.edge[w.elist[j]];
-                if (e.list[p].shoulder && in_thread(s,body,q.a,q.b,x.a,-.35f*SKIN) && in_thread(s,body,q.a,q.b,x.b,-.35f*SKIN)) continue;
-                V p0 = rel*x.a, p1 = rel*x.b, lo = vmin(p0, p1), hi = vmax(p0, p1);
-                float best = SKIN*SKIN;
-                int stack[STACK], top = 0;
-                stack[top++] = root;
-                while (top) {
-                    const int nid = stack[--top];
-                    const Node &k = w.node[nid];
-                    const uint8_t nm = node_cmask[nid];
-                    for (int g = 0; g < 4; g++) if (nm & (1u << g)) {
-                        V d = v3(fmaxf(0, fmaxf(k.lo[0][g]-hi.x, lo.x-k.hi[0][g])), fmaxf(0, fmaxf(k.lo[1][g]-hi.y, lo.y-k.hi[1][g])),
-                                 fmaxf(0, fmaxf(k.lo[2][g]-hi.z, lo.z-k.hi[2][g])));
-                        float z = len2(d);
-                        if (z >= best) continue;
-                        if (!k.count[g]) { if (top < STACK) stack[top++] = k.child[g]; continue; }
-                        for (int f = k.child[g], ef = f+k.count[g]; f < ef; f++) {
-                            if (!tri_cmask[f]) continue;
-                            const Tri &t = w.tri[f];
-                            const V up = cross(t.e1, t.e2);
-                            const float u0 = dot(up, p0-t.a), u1 = dot(up, p1-t.a);
-                            if (u0*u1 <= 0.f) { best = z; break; }
-                            const float far = fminf(fabsf(u0), fabsf(u1))*rsqrtf(len2(up))-(DEPTH+1e-4f);
-                            if (far <= 0.f) { best = z; break; }
-                            best = fminf(best, fmaxf(z, far*far));
-                            if (best <= z) break;
-                        }
-                    }
-                }
-                if (best < SKIN*SKIN) keep_it(~w.elist[j], sqrtf(best));
+            if (q.edges && node_cmask[w.body[q.b].root] && c.ne > 0) {
+                const int b0 = atomicAdd(&s.nedge, c.ne);
+                for (int k = 0; k < c.ne; k++) if (b0+k < flim/2) work[flim-1-(b0+k)] = Job(p)<<SHIFT | w.elist[c.e0+k]; else s.overflow |= 1;
             }
         }
         sync128();
-        for (int p = tid; p < npass; p += THREADS) { s.count[p] = min(s.count[p], pass[p].room); e.list[p].n = s.count[p]; }
+        const int nvb = min(s.nwork, flim/2), neb = min(s.nedge, flim/2);
+        for (int i; (i = atomicAdd(&s.next, 1)) < nvb;) {
+            const Job item = work[i];
+            const int p = int(item>>SHIFT), vid = int(item&WHICH);
+            const Pass q = pass[p];
+            const Vert &x = w.vert[vid];
+            if (e.list[p].shoulder && in_thread(s,body,q.a,q.b,x.p,-.35f*SKIN)) continue;
+            const Pose rel = e.list[p].rel;
+            const float skin = SKIN+(deepest_p(body, P, q)-DEPTH);
+            const BodyMesh &B = w.body[q.b];
+            V y, nn, at = rel*x.p; float sep = 1e9f;
+            if (q.b && len2(at-B.c) >= sq(B.r+skin)) continue;
+            find_facing_surface(w, B.root, at, rot(rel.q, x.n), skin, y, nn, sep, .3f);
+            const float ahead = fmaxf(margin(q), s.reach_p[p]+1e-7f);
+            if (sep > -skin && sep < ahead) {
+                int k = atomicAdd(&s.count[p], 1);
+                if (k < q.room) items[q.item0+k] = {vid, fmaxf(0.f, sep)}; else s.overflow |= 8;
+            }
+        }
         sync128();
-        ONCE { s.next = s.nwork = 0; }
+        ONCE s.next = 0;
+        sync128();
+        for (int i; (i = atomicAdd(&s.next, 1)) < neb;) {
+            const Job item = work[flim-1-i];
+            const int p = int(item>>SHIFT), eid = int(item&WHICH);
+            const Pass q = pass[p];
+            const Edge &x = w.edge[eid];
+            if (e.list[p].shoulder && in_thread(s,body,q.a,q.b,x.a,-.35f*SKIN) && in_thread(s,body,q.a,q.b,x.b,-.35f*SKIN)) continue;
+            const Pose rel = e.list[p].rel;
+            const int root = w.body[q.b].root;
+            const V p0 = rel*x.a, p1 = rel*x.b, lo = vmin(p0, p1), hi = vmax(p0, p1);
+            float best = SKIN*SKIN, sdist[STACK];
+            int stack[STACK], top = 0;
+            stack[top] = root; sdist[top++] = 0.f;
+            while (top) {
+                if (sdist[--top] >= best) continue;
+                const int nid = stack[top];
+                const Node &k = w.node[nid];
+                const uint8_t nm = node_cmask[nid];
+                for (int g = 0; g < 4; g++) if (nm & (1u << g)) {
+                    V d = v3(fmaxf(0, fmaxf(k.lo[0][g]-hi.x, lo.x-k.hi[0][g])), fmaxf(0, fmaxf(k.lo[1][g]-hi.y, lo.y-k.hi[1][g])),
+                             fmaxf(0, fmaxf(k.lo[2][g]-hi.z, lo.z-k.hi[2][g])));
+                    float z = len2(d);
+                    if (z >= best) continue;
+                    if (!k.count[g]) { if (top < STACK) { stack[top] = k.child[g]; sdist[top++] = z; } continue; }
+                    for (int f = k.child[g], ef = f+k.count[g]; f < ef; f++) {
+                        if (!tri_cmask[f]) continue;
+                        const Tri &t = w.tri[f];
+                        const V up = cross(t.e1, t.e2);
+                        const float u0 = dot(up, p0-t.a), u1 = dot(up, p1-t.a);
+                        if (u0*u1 <= 0.f) { best = z; break; }
+                        const float far = fminf(fabsf(u0), fabsf(u1))*rsqrtf(len2(up))-(DEPTH+1e-4f);
+                        if (far <= 0.f) { best = z; break; }
+                        best = fminf(best, fmaxf(z, far*far));
+                        if (best <= z) break;
+                    }
+                }
+            }
+            if (best < SKIN*SKIN) {
+                int k = atomicAdd(&s.count[p], 1);
+                if (k < q.room) items[q.item0+k] = {~eid, sqrtf(best)}; else s.overflow |= 8;
+            }
+        }
+        sync128();
+        for (int p = tid; p < npass; p += THREADS) {
+            s.count[p] = min(s.count[p], pass[p].room);
+            e.list[p].n = s.count[p];
+            if (s.moved_p[p] < 0 && s.count[p] == 0 && e.list[p].clear == 0.f) e.list[p].clear = -fminf(margin(pass[p]), SKIN);
+        }
+        sync128();
+        ONCE { s.next = s.nwork = s.nedge = 0; }
         sync128();
     }
     ONCE s.nlive = 0;
@@ -243,49 +289,54 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
         if (s.nraw > s.max_raw) s.nraw = s.max_raw;
         if (soft_all && soft_all->npin) shaft_contacts_dev(s, *soft_all, raw, P);
         e.diag->v[RAWS] = fmaxf(e.diag->v[RAWS], s.nraw);
-        const int old_n = s.nrow;
+        s.nkept = 0; s.nold = 0;
+    }
+    sync128();
+    // Compact still rows and spill moving rows to e.warm in parallel with exact order via warp ballots.
+    if (const int old_n = s.nrow) {
+        const int lane = tid&31, warp = tid>>5;
         const Mask sm = s.still_mask;
-        int kept = 0, nw = 0;
-        if (sub == 0) {
-            for (int i = 0; i < old_n; i++) {
-                const Warm &wi = e.warm[i];
-                const RowMeta &mi = e.meta[i];
-                const int a = PAIR(mi.pair).a, b = PAIR(mi.pair).b;
-                if (sm.both(a, b)) {
-                    Row &x = s.row[kept];
-                    x = {};
-                    x.a = uint8_t(a); x.b = uint8_t(b); x.n = wi.n; x.mu = PAIR(mi.pair).mu;
+        Row *trow = (Row *)work;
+        RowMeta *tmeta = (RowMeta *)(trow+old_n);
+        V *tturn = (V *)(tmeta+old_n);
+        int *wcnt = (int *)(tturn+old_n);
+        for (int base = 0; base < old_n; base += THREADS) {
+            const int i = base+tid;
+            const bool live = i < old_n;
+            const bool keep = live && (sub == 0 ? sm.both(PAIR(e.meta[i].pair).a, PAIR(e.meta[i].pair).b) : sm.both(s.row[i].a, s.row[i].b));
+            const unsigned km = __ballot_sync(~0u, keep), wm = __ballot_sync(~0u, live && !keep);
+            if (!lane) { wcnt[warp] = __popc(km); wcnt[4+warp] = __popc(wm); }
+            sync128();
+            int koff = s.nkept, woff = s.nold;
+            for (int wj = 0; wj < warp; wj++) { koff += wcnt[wj]; woff += wcnt[4+wj]; }
+            if (keep) {
+                const int dst = koff+__popc(km&((1u<<lane)-1));
+                if (sub == 0) {
+                    const Warm wi = e.warm[i]; const RowMeta mi = e.meta[i];
+                    Row x{};
+                    x.a = uint8_t(PAIR(mi.pair).a); x.b = uint8_t(PAIR(mi.pair).b); x.n = wi.n; x.mu = PAIR(mi.pair).mu;
                     V sv; basis(x.n, x.t, sv);
                     x.spin = wi.spin; x.jn = wi.jn; x.jt = dot(wi.t, x.t); x.js = dot(wi.t, sv);
-                    if (kept != i) {
-                        e.meta[kept] = mi;
-                        if (roll) e.turn[kept] = e.turn[i];
-                    }
-                    e.warm[i].key = ~0u;
-                    kept++;
-                }
-            }
-            s.nold = old_n;
-        } else {
-            for (int i = 0; i < old_n; i++) {
-                const Row &q = s.row[i]; const RowMeta &m = e.meta[i];
-                if (sm.both(q.a, q.b)) {
-                    if (s.whole) s.whole->was[kept] = short(i);
-                    if (kept != i) {
-                        s.row[kept] = q;
-                        e.meta[kept] = m;
-                        if (roll) e.turn[kept] = e.turn[i];
-                    }
-                    kept++;
+                    trow[dst] = x; e.warm[i].key = ~0u;
                 } else {
-                    if (s.whole) s.whole->came[nw] = short(i);
-                    e.warm[nw++] = {m.la, q.n, q.t*q.jt+cross(q.n, q.t)*q.js, q.jn, m.pair, m.key, m.sep, q.spin};
+                    if (s.whole) s.whole->was[dst] = short(i);
+                    trow[dst] = s.row[i];
                 }
+                tmeta[dst] = e.meta[i];
+                if (roll) tturn[dst] = e.turn[i];
+            } else if (live && sub != 0) {
+                const int dst = woff+__popc(wm&((1u<<lane)-1));
+                const Row q = s.row[i]; const RowMeta m = e.meta[i];
+                if (s.whole) s.whole->came[dst] = short(i);
+                e.warm[dst] = {m.la, q.n, q.t*q.jt+cross(q.n, q.t)*q.js, q.jn, m.pair, m.key, m.sep, q.spin};
             }
-            s.nold = nw;
+            sync128();
+            ONCE for (int wj = 0; wj < 4; wj++) { s.nkept += wcnt[wj]; s.nold += wcnt[4+wj]; }
+            sync128();
         }
-        s.nkept = kept;
-        s.nrow = kept;
+        const int kept = s.nkept;
+        for (int i = tid; i < kept; i += THREADS) { s.row[i] = trow[i]; e.meta[i] = tmeta[i]; if (roll) e.turn[i] = tturn[i]; }
+        ONCE { if (sub == 0) s.nold = old_n; s.nrow = kept; }
     }
     sync128();
     choose_contacts(s, e, raw, work, P, s.nraw);

@@ -39,6 +39,10 @@ inline uchar4 make_uchar4(uint8_t x, uint8_t y, uint8_t z, uint8_t w) { return {
 inline void sincosf(float x, float *s, float *c) { *s = sinf(x); *c = cosf(x); }
 #endif
 inline float rsqrtf(float x) { return 1.f/sqrtf(x); }
+inline float cpu_fmaxf(float a, float b) { return a > b ? a : b; }
+inline float cpu_fminf(float a, float b) { return a < b ? a : b; }
+#define fmaxf cpu_fmaxf
+#define fminf cpu_fminf
 inline float __fsqrt_rn(float x) { return sqrtf(x); }
 inline int __float2int_rn(float x) { return int(nearbyintf(x)); }
 inline int __float2int_ru(float x) { return int(ceilf(x)); }

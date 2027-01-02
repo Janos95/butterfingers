@@ -23,11 +23,12 @@ D bool near_surface(const World &w, int root, V p, float r) {
 }
 
 D float bvh_dist(const World &w, int root, V p, float max_r) {
-    float best = max_r*max_r;
+    float best = max_r*max_r, sdist[STACK];
     int stack[STACK], top = 0;
-    stack[top++] = root;
+    stack[top] = root; sdist[top++] = 0.f;
     while (top) {
-        const Node &k = w.node[stack[--top]];
+        if (sdist[--top] >= best) continue;
+        const Node &k = w.node[stack[top]];
         float dist[4]; int order[4], m = 0;
         for (int i = 0; i < 4; i++) {
             if (k.count[i] < 0) continue;
@@ -45,7 +46,7 @@ D float bvh_dist(const World &w, int root, V p, float max_r) {
             int z;
             best = fminf(best, len2(p-corner(t, p, z)));
         }
-        for (int j = 0; j < m; j++) if (!k.count[order[j]] && dist[j] < best && top < STACK) stack[top++] = k.child[order[j]];
+        for (int j = 0; j < m; j++) if (!k.count[order[j]] && dist[j] < best && top < STACK) { stack[top] = k.child[order[j]]; sdist[top++] = dist[j]; }
     }
     return sqrtf(best);
 }
@@ -82,11 +83,13 @@ __device__ __noinline__ bool segment_cuts_mesh(const World &w, int root, V p, V 
 
 __device__ __noinline__ bool find_facing_surface(const World &w, int root, V p, V na, float r, V &q, V &n, float &sep, float lean = -.05f, float deepest = DEPTH, bool *rim = nullptr) {
     int stack[STACK], top = 0, tri = -1, region = 0;
-    float best = r*r;
+    // Keep child lower bounds on the stack so nodes pushed before best shrinks are skipped on pop.
+    float best = r*r, sdist[STACK];
     int winner = 0;
-    stack[top++] = root;
+    stack[top] = root; sdist[top++] = 0.f;
     while (top) {
-        const Node &k = w.node[stack[--top]];
+        if (sdist[--top] >= best) continue;
+        const Node &k = w.node[stack[top]];
         float dist[4]; int order[4], m = 0;
         for (int i = 0; i < 4; i++) {
             if (k.count[i] < 0) continue;
@@ -99,15 +102,19 @@ __device__ __noinline__ bool find_facing_surface(const World &w, int root, V p, 
         for (int j = m-1; j >= 0; j--) if (int c = k.count[order[j]]) for (int f = k.child[order[j]], e = f+c; f < e; f++) {
             const Tri &t = w.tri[f];
             V g = cross(t.e1, t.e2);
+            const float gl2 = len2(g);
             float s = dot(g, na);
-            if (s*fabsf(s) > lean*fabsf(lean)*len2(g)) continue;
+            if (s*fabsf(s) > lean*fabsf(lean)*gl2) continue;
+            // Any point on the triangle is at least |dot(g, p-t.a)| / |g| from p.
+            const float pd = dot(g, p-t.a);
+            if (pd*pd > best*gl2) continue;
             int z; V x = corner(t, p, z);
             float d = len2(p-x);
             if (d < best || (d == best && t.id < winner)) { best = d; tri = f; winner = t.id; region = z; q = x; }
         }
-        for (int j = 0; j < m; j++) if (!k.count[order[j]] && dist[j] < best && top < STACK) stack[top++] = k.child[order[j]];
+        for (int j = 0; j < m; j++) if (!k.count[order[j]] && dist[j] < best && top < STACK) { stack[top] = k.child[order[j]]; sdist[top++] = dist[j]; }
     }
-    if (tri < 0) return false;
+    if (tri < 0) { sep = 1e9f; return false; }
     const Tri &t = w.tri[tri];
     const Feature &f = w.feat[tri];
     V g = unit(cross(t.e1, t.e2)), pseudo = g;
@@ -126,11 +133,12 @@ __device__ __noinline__ bool find_facing_surface(const World &w, int root, V p, 
 __device__ __noinline__ bool nearest_exit(const World &w, int root, V p, float r, V &y0, V &n0, float &near0) {
     if (r <= 0.f) return false;
     int stack[STACK], top = 0, tri = -1, region = 0, winner = 0;
-    float best = r*r;
+    float best = r*r, sdist[STACK];
     V best_g = v3(0);
-    stack[top++] = root;
+    stack[top] = root; sdist[top++] = 0.f;
     while (top) {
-        const Node &k = w.node[stack[--top]];
+        if (sdist[--top] >= best) continue;
+        const Node &k = w.node[stack[top]];
         float dist[4]; int order[4], m = 0;
         for (int i = 0; i < 4; i++) {
             if (k.count[i] < 0) continue;
@@ -145,6 +153,9 @@ __device__ __noinline__ bool nearest_exit(const World &w, int root, V p, float r
             V g = cross(t.e1, t.e2);
             const float gl2 = len2(g);
             if (gl2 < 1e-24f) continue;
+            // Skip triangles whose plane is farther than best or facing away beyond 1e-5 m.
+            const float pd = dot(g, p-t.a);
+            if (pd*pd > best*gl2 || (pd > 0.f && pd*pd > 1e-10f*gl2)) continue;
             int z; V x = corner(t, p, z);
             const float d = len2(p-x);
             if (d > best || (d == best && (tri < 0 || t.id >= winner))) continue;
@@ -156,7 +167,7 @@ __device__ __noinline__ bool nearest_exit(const World &w, int root, V p, float r
             if (inside_mesh(w, root, probe)) continue;
             best = d; tri = f; winner = t.id; region = z; y0 = x; best_g = g;
         }
-        for (int j = 0; j < m; j++) if (!k.count[order[j]] && dist[j] < best && top < STACK) stack[top++] = k.child[order[j]];
+        for (int j = 0; j < m; j++) if (!k.count[order[j]] && dist[j] < best && top < STACK) { stack[top] = k.child[order[j]]; sdist[top++] = dist[j]; }
     }
     if (tri < 0) return false;
     const float l = sqrtf(best);

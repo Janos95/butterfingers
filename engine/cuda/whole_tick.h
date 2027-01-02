@@ -431,8 +431,11 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     auto over_all = [&](auto &x, auto join) {            // over all threads, always in the same order
         constexpr int n = sizeof(x)/sizeof(*x);
         auto &said = s.said[turn];
-        for (int o = 16; o; o >>= 1) for (int i = 0; i < n; i++) x[i] = join(x[i], __shfl_down_sync(~0u, x[i], o));
-        if (!lane) for (int i = 0; i < n; i++) said[warp][i] = x[i];
+        for (int o = 1; o < 32; o <<= 1) for (int i = 0; i < n; i++) {
+            const float y = __shfl_up_sync(~0u, x[i], o);
+            if (lane >= o) x[i] = join(x[i], y);
+        }
+        if (lane == 31) for (int i = 0; i < n; i++) said[warp][i] = x[i];
         sync128();
         for (int i = 0; i < n; i++) { x[i] = said[0][i]; for (int w = 1; w < THREADS/32; w++) x[i] = join(x[i], said[w][i]); }
         turn = !turn;
@@ -506,11 +509,6 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     }
     if (again && !retry) { peak(first); if (most < SETTLED) return true; }
     const int kind = biased ? 0 : 1; const bool like = !again && W.like[kind];
-    int gap_m[MAX_HAND];
-    for (int g = 0; g < P.nhand; g++) {
-        int f = 1; while (f < nb && (body[f].kind != GRIPPER || body[f].hand != g || f == P.hand[g])) f++;
-        gap_m[g] = f;
-    }
     for (int k = tid; k < W.nelem; k += THREADS) {
         const Span &z = W.span[k];
         W.centre[k] = z.n ? s.kin[z.a].x+s.row[W.mine[z.from]].ra : s.kin[z.a].x;
@@ -676,7 +674,8 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                     t.w = v3(x[3], x[4], x[5]);
                     t.v = v3(x[0], x[1], x[2])+cross(t.w, s.kin[b].x-s.kin[hand].x);
                 }
-                const int fm = gap_m[m.hand];
+                // The mover that opens this hand. Looked up here: as a local array outside, it came back as garbage on the card.
+                int fm = 1; while (fm < nb && (body[fm].kind != GRIPPER || body[fm].hand != m.hand || fm == hand)) fm++;
                 if (fm < nb && W.where[fm][fm] >= 0) t.v += s.kin[b].axis*W.d[fm][0];
                 return t;
             }
