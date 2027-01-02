@@ -18,7 +18,7 @@ __device__ __noinline__ void cable_search_dev(Shared &s, CableShared &cs, const 
         if (!(len2(p) < 1e12f)) continue;
         bool seg = C.rest[i] > 0;
         V p1 = seg ? inv(t, cs.x[i+1]) : p;
-        if (b && len(p-m.c) > m.r+C.rest[i]+C.radius[i]+ahead) continue;
+        if (b && len(p-m.c) > m.r+C.rest[i]+C.bound(i)+ahead) continue;
         if (C.glue[i] < 0 && C.own[i] != b) {
             Touch z[3];
             for (int k = 0, n = touching(w, m.root, p, C.radius[i], ahead, z); k < n; k++) {
@@ -28,7 +28,7 @@ __device__ __noinline__ void cable_search_dev(Shared &s, CableShared &cs, const 
         }
         if (seg && C.own[i] != b && C.own[i+1] != b && !(C.glue[i] >= 0 && C.glue[i+1] >= 0)) {
             Touch z[2]; float at[2];
-            for (int k = 0, n = crossing(w, m.root, p, p1, C.radius[i], ahead, z, at, tri_cmask, node_cmask); k < n; k++) {
+            for (int k = 0, n = crossing(w, m.root, p, p1, C.bound(i), ahead, z, at, tri_cmask, node_cmask); k < n; k++) {
                 CRow r{}; r.key = unsigned(i)<<24 | SEG_EDGE<<22 | b<<8 | k; r.i = i; r.j = -1; r.b = b; r.s = at[k]; r.lb = z[k].q; r.n = rot(t.q, z[k].n);
                 put(r);
             }
@@ -37,7 +37,7 @@ __device__ __noinline__ void cable_search_dev(Shared &s, CableShared &cs, const 
     for (int i = tid; i < nn; i += THREADS) if (C.rest[i] > 0) {
         float arc = 0;
         for (int j = i+1; j < nn; j++) {
-            const float far = C.radius[i]+C.radius[j]+ahead;
+            const float far = C.bound(i)+C.bound(j)+ahead;
             if (arc >= 0) { arc = C.rest[j-1] > 0 ? arc+C.rest[j-1] : -1; if (arc >= 0 && arc < C.rest[i]+4*C.radius[i]) continue; }
             if (!(C.rest[j] > 0)) continue;
             V r = cs.x[i]-cs.x[j];
@@ -48,7 +48,7 @@ __device__ __noinline__ void cable_search_dev(Shared &s, CableShared &cs, const 
             if (y < 0) { y = 0; x = clamp(-g/a, 0, 1); } else if (y > 1) { y = 1; x = clamp((b-g)/a, 0, 1); }
             if ((x >= 1 && C.rest[i+1] > 0) || (y >= 1 && C.rest[j+1] > 0)) continue;
             V n = r+d1*x-d2*y; float l = len(n);
-            if (l > far || l < 1e-7f) continue;
+            if (l > far || l < 1e-7f || (C.profile && l > C.at_radius(i,x)+C.at_radius(j,y)+ahead)) continue;
             if ((C.glue[i] >= 0 && C.glue[i+1] == C.glue[i]) ||
                 (C.glue[j] >= 0 && C.glue[j+1] == C.glue[j])) continue;
             CRow z{}; z.key = unsigned(i)<<24 | SEG_SEG<<22 | j<<8; z.i = i; z.j = j; z.b = 0; z.s = x; z.t = y; z.n = n/l;
@@ -61,7 +61,7 @@ __device__ __noinline__ void cable_search_dev(Shared &s, CableShared &cs, const 
     const int fresh = c.nraw;
     for (int k = tid; k < fresh; k += THREADS) {
         CRow &r = c.raw[k];
-        r.radius = C.radius[r.i]+(r.j < 0 ? 0 : C.radius[r.j]);
+        r.radius = C.at_radius(r.i,r.s)+(r.j < 0 ? 0 : C.at_radius(r.j,r.t));
         r.mu = r.j < 0 ? sqrtf(C.mu*body[r.b].mu) : C.mu;
         basis(r.n, r.u, r.w);
         float best = .8f;

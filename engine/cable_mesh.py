@@ -10,7 +10,7 @@ PITCH = .01                                              # node spacing of the s
 
 
 def cable_nodes(c, bodies):
-    """Evenly spaced nodes along the given points, and the bodies that hold them."""
+    """Nodes along the given points, and the bodies that hold them."""
     P = np.asarray(c['points'], float)
     ends = {}
     for end in ('start', 'end'):                         # fixed ends: the first two nodes lie inside the body, along `dir`
@@ -25,14 +25,33 @@ def cable_nodes(c, bodies):
     if 'end' in ends:
         P = np.vstack([P, ends['end'][3]])
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
-    n = max(2, round(s[-1]/step))
-    x = np.stack([np.interp(np.linspace(0, s[-1], n+1), s, P[:, k]) for k in range(3)], 1)
+    profile = 'profile' in c
+    if profile:
+        table = np.asarray(c['profile'], float)
+        a, radius, density, bend, pitch = table.T
+        if (not np.isfinite(table).all() or a[0] != 0 or a[-1] >= s[-1] or
+                np.any(np.diff(a) <= 0) or np.any(table[:,1:] <= 0)):
+            raise ValueError('Cable profile needs increasing distances from zero inside the cable and positive properties')
+        # Include each change of section exactly. The last section continues to the end.
+        arc = np.r_[np.concatenate([np.linspace(u,v,max(1,round((v-u)/h)),endpoint=False)
+                                    for u,v,h in zip(a,np.r_[a[1:],s[-1]],pitch)]), s[-1]]
+    else:
+        arc = np.linspace(0, s[-1], max(2, round(s[-1]/step))+1)
+    x = np.stack([np.interp(arc, s, P[:, k]) for k in range(3)], 1)
     L = np.linalg.norm(np.diff(x, axis=0), axis=1)
+    if profile:
+        arc = np.pad(arc, (int('start' in ends), int('end' in ends)), mode='edge')
+        r, rho, EI = [np.interp(arc, a, field) for field in (radius, density, bend)]
+        EI = EI[1:-1]
+    else:
+        r, rho, EI = np.full(len(x)+len(ends), c['radius']), c['density'], c['EI']
     glue = np.full(len(x), -1)
     if 'start' in ends:
+        if profile: step = L[0]
         x, L, glue = np.vstack([ends['start'][3]-step*ends['start'][4], x]), np.r_[step, L], np.r_[ends['start'][0], glue]
         glue[1] = ends['start'][0]
     if 'end' in ends:
+        if profile: step = L[-1]
         x, L, glue = np.vstack([x, ends['end'][3]-step*ends['end'][4]]), np.r_[L, step], np.r_[glue, ends['end'][0]]
         glue[-2] = ends['end'][0]
     at = np.zeros_like(x)
@@ -44,15 +63,14 @@ def cable_nodes(c, bodies):
         own[:2+c.get('clear', 2)] = ends['start'][0]
     if 'end' in ends:
         own[-2-c.get('clear', 2):] = ends['end'][0]
-    r, EI = c['radius'], c['EI']
-    mass = np.convolve(np.r_[0, L, 0], [.5, .5], 'valid')*c['density']      # density in kg/m
+    mass = np.convolve(np.r_[0, L, 0], [.5, .5], 'valid')*rho      # density in kg/m
     stiff = np.zeros(len(x))
     stiff[1:-1] = EI/((L[1:]+L[:-1])/2)**3
     for end, i in (('start', 1), ('end', -2)):           # half a cell bends at a clamp, so it is twice as stiff
         if end in ends:
             stiff[i] *= 2
     return dict(x=x.tolist(), glue=glue.tolist(), at=at.tolist(), own=own.tolist(),
-                node=np.stack([mass, np.full(len(x), r), np.r_[L, 0], stiff], 1).tolist())
+                node=np.stack([mass, r, np.r_[L, 0], stiff], 1).tolist())
 
 
 def cable_tess(r):
@@ -67,9 +85,8 @@ def cable_tess(r):
 
 
 def tube(first, n, r, sides=None, sub=None, ridge=0., lengths=None):
-    """Exact contact-matched capsule chain over nodes first..first+n-1: straight segment cylinders
-    plus geodesic joint/end spheres of radius r. The engine moves them in cable.cu."""
-    auto_sides, auto_sub = cable_tess(r)
+    """Capsule chain for a scalar radius, continuous rings for a sampled profile. See cable.cu."""
+    auto_sides, auto_sub = cable_tess(np.max(r))
     sides = auto_sides if sides is None else sides
     sph_sub = auto_sub if sub is None else sub
     a = 2 * np.pi * np.arange(sides) / sides
@@ -79,17 +96,19 @@ def tube(first, n, r, sides=None, sub=None, ridge=0., lengths=None):
 
     P, N, U = [], [], []
     # 1. Straight cylinders for each segment seg = 0 .. n-2 (s in [i+0.1, i+0.9] -> t in [0, 1])
-    seg_steps = 3 if ridge > 0 else 1
+    smooth = np.ndim(r) > 0
+    seg_steps = 4 if smooth else 3 if ridge > 0 else 1
     u_vals = np.linspace(0.0, 1.0, seg_steps + 1)
     s_off = 0.1 + 0.8 * u_vals
-    rads = r - ridge * (np.arange(seg_steps + 1) % 2)
+    rads = (r[:-1,None] + np.diff(r)[:,None]*u_vals if smooth else
+            (r - ridge * (np.arange(seg_steps + 1) % 2))[None,:])
     seg_idx = np.arange(n - 1)
     # Build per-segment rings: shape (n-1, seg_steps+1, sides, 3)
     s_grid = (first + seg_idx[:, None] + s_off[None, :]) * PITCH
     ring = np.empty((n - 1, seg_steps + 1, sides, 3), float)
     ring[..., 0] = s_grid[..., None]
-    ring[..., 1] = rads[None, :, None] * ca[None, None, :]
-    ring[..., 2] = rads[None, :, None] * sa[None, None, :]
+    ring[..., 1] = rads[...,None] * ca[None, None, :]
+    ring[..., 2] = rads[...,None] * sa[None, None, :]
     nr = np.broadcast_to(np.stack([0 * a, ca, sa], 1), ring.shape)
     st = np.arange(seg_steps)
     # Vectorized quads across (seg, st, j)
@@ -128,7 +147,10 @@ def tube(first, n, r, sides=None, sub=None, ridge=0., lengths=None):
     # 2. Geodesic spheres at every node node_i = first .. first+n-1 (s = -(node_i + 1) +- 0.05)
     sph = _ico_sphere(sph_sub)  # (M, 3, 3) unit outward dirs
     nodes = np.arange(first, first + n)
-    sph_p = np.empty((n, len(sph), 3, 3), float)
+    if smooth:                          # adjacent rings meet, only the ends need caps
+        nodes, r = nodes[[0,-1]], r[[0,-1],None,None]
+        if lengths is not None: at = at[[0,-1]]
+    sph_p = np.empty((len(nodes), len(sph), 3, 3), float)
     sph_p[..., 0] = -(nodes[:, None, None] + 1.0) * PITCH + (0.05 * PITCH) * sph[None, ..., 0]
     sph_p[..., 1] = r * sph[None, ..., 1]
     sph_p[..., 2] = r * sph[None, ..., 2]

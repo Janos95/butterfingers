@@ -19,7 +19,9 @@ Each substep solves rigid motion, joints, jaw motion, contacts and flexible part
 | Grains | Give each group in `grains` a grain type and either starting poses or a count and box. | [Chickpeas](../sims/chickpeas_to_bowl/chickpeas_to_bowl.py) |
 | Liquid | Set `liquid=dict(name='water', liquid='water', ml=100, inside=point)` with a point inside a vessel. | [Fill example](../engine/liquid.py) |
 
-For a printed cable, set `jacket=(image, repeat)` on the cable. The RGB image wraps around the circumference and repeats every `repeat` metres along the jacket. Its colours multiply the jacket colour.
+For a tapered or reinforced cable, replace the constant properties with `profile`, a list of rows `(distance, radius, density, EI, step)` in SI units. Measure distance along the free cable from zero. A node sits at each row, with spacing close to its `step` up to the next row. Radius, mass per metre and bending stiffness interpolate between rows and stay constant past the last one. Keep short steps where the cable bends tightly.
+
+For a printed cable, set `jacket=(image, repeat)` on the cable. The RGB image wraps around the circumference and repeats every `repeat` metres along the jacket. Its colours multiply the jacket colour. To shade fine circumferential grooves, add a third entry with the relief in metres at each image column. The normals follow its slope at the mesh rings.
 
 ### Hook-and-loop tape
 

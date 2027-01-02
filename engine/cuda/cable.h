@@ -7,9 +7,15 @@ constexpr int MAX_NODE = 240, MAX_CROW = 480;
 constexpr float SKIN_PITCH = .01f;                       // spacing of the nodes in the straight mesh
 
 struct Cord {
-    int n; float mu, damping, drag;                      // damping: seconds of bending damping
+    int n; bool profile; float mu, damping, drag;                      // damping: seconds of bending damping
     float mass[MAX_NODE], radius[MAX_NODE], rest[MAX_NODE], stiff[MAX_NODE];   // segment i to i+1; EI/length^3 at a node
     int glue[MAX_NODE], own[MAX_NODE]; V at[MAX_NODE];   // body a node is fixed to (or -1) and where; body whose contact is ignored
+    HD float at_radius(int i, float s) const {
+        return profile && s > 0 ? radius[i]+s*(radius[i+1]-radius[i]) : radius[i];
+    }
+    HD float bound(int i) const {
+        return profile && rest[i] > 0 ? fmaxf(radius[i],radius[i+1]) : radius[i];
+    }
 };
 enum { NODE_FACE, SEG_EDGE, SEG_SEG };
 struct CRow {

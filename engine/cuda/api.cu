@@ -267,7 +267,7 @@ int mesh_physics(Sim *s, const Body *bodies, const Params *p, int n, const float
     Work work;
     Cord c{};
     if (n > MAX_NODE) { snprintf(message, sizeof message, "Too many cable nodes"); return 1; }
-    if (n) { c.mu = cable[0]; c.damping = cable[1]; c.drag = cable[2]; }
+    if (n) { c.mu = cable[0]; c.damping = cable[1]; c.drag = cable[2]; c.profile = cable[3] != 0; }
     c.n = n;
     for (int i = 0; i < n; i++) {
         c.mass[i] = nodes[4*i]; c.radius[i] = nodes[4*i+1]; c.rest[i] = nodes[4*i+2]; c.stiff[i] = nodes[4*i+3];

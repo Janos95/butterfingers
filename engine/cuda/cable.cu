@@ -40,6 +40,13 @@ __global__ void bend_kernel(const World w, const Cord *cord, const CableEnv *cab
                 side[i] = open(i-1) ? side[i-1] : v3(0, 1, 0);
             }
         }
+        if (tid == 0 && cord->profile) {
+            // Bisect adjacent tangents. Shared end rings meet even on a tight bend.
+            for (int i = n-1; i > 0; --i) if (open(i-1) && open(i)) {
+                along[i] = unit(along[i-1]+along[i]);
+                side[i] = unit(side[i]-along[i]*dot(side[i],along[i]));
+            }
+        }
         __syncthreads();
         for (int f = tid; f < faces; f += THREADS) {
             const Skin &k = skin[f];
@@ -56,8 +63,19 @@ __global__ void bend_kernel(const World w, const Cord *cord, const CableEnv *cab
                     float t = clamp((k.s[j]-i-0.1f)*1.25f, 0.f, 1.f);
                     V at = lerp(c.x[i], c.x[i+1], t);
                     V x = along[i], y = side[i], z = cross(x, y);
+                    float slope = 0;
+                    if (cord->profile) {
+                        // Hermite interpolant through consecutive nodes, with the same linear taper as contact.
+                        V d = c.x[i+1]-c.x[i], a = x*len(d)-d, b = along[i+1]*len(d)-d;
+                        slope = (cord->radius[i]-cord->radius[i+1])/cord->rest[i];
+                        at += (a*(1-t)-b*t)*(t*(1-t));
+                        x = unit(d+a*((1-t)*(1-3*t))+b*(t*(3*t-2)));
+                        z = unit(cross(x,lerp(y,side[i+1],t)));
+                        y = cross(z,x);
+                    }
                     p[j] = at+y*k.o[j].x+z*k.o[j].y;
-                    nrm[3*f+j] = x*k.n[j].x+y*k.n[j].y+z*k.n[j].z;
+                    V normal = x*k.n[j].x+y*k.n[j].y+z*k.n[j].z;
+                    nrm[3*f+j] = slope ? unit(normal+x*slope) : normal;
                 }
             }
             Tri &t = tri[f];

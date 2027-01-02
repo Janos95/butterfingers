@@ -30,7 +30,7 @@ D void begin_term(WholeCtx &a, int k, CableTerm &t) {
     t.initial = v3(0);
     if (k >= C.n && k < 2*C.n) {
         const int i = k-C.n;
-        const V curve = (cs.x[i-1]-cs.x[i])+(cs.x[i+1]-cs.x[i]);
+        const V curve = (cs.x[i-1]-cs.x[i])*t.weight[0]+(cs.x[i+1]-cs.x[i])*t.weight[2];
         t.lambda = curve*(-h*C.stiff[i]);
         t.give = h*(h+C.damping)*C.stiff[i];
         return;

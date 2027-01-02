@@ -171,7 +171,7 @@ class Engine:
                     if 'screw' in other and other['screw'][0] == -b['screw'][0]:
                         self.pairs.append((min(i,k),max(i,k),b['thread_mu']*grip))
         c = self.cable or dict(friction=0, damping=0, drag=0, x=[], node=[], glue=[], at=[], own=[])
-        arrays = [np.array([c['friction']*grip, c['damping'], c['drag']], np.float32), np.array(c['node'], np.float32), np.array(c['glue'], np.int32),
+        arrays = [np.array([c['friction']*grip, c['damping'], c['drag'], c.get('profile', False)], np.float32), np.array(c['node'], np.float32), np.array(c['glue'], np.int32),
                   np.array(c['at'], np.float32), np.array(c['own'], np.int32)]
         bodies = (Body*len(self.bodies))(*[self.body(i, b, a, tied) for i, b in enumerate(self.bodies)])
         self.check(self.lib.mesh_physics(self.h, bodies, C.byref(self.pack()), len(c['x']), *map(ptr, arrays)))

@@ -15,16 +15,16 @@ __device__ __noinline__ bool mixed_search(const SoftHere H, const Cord &C, const
         for (int f = 0; f < o.ntri; ++f) {
             const STri &t = o.tri[f];
             const Stuff &m = o.stuff[t.stuff];
-            const float radius = C.radius[i]+m.half;
+            const float radius = C.bound(i)+m.half;
             const V x = v3(H.x()[t.v[0]]);
             if (len2(x-p) > sq(radius+ahead+2*o.wide+C.rest[i])) continue;
             const V y = v3(H.x()[t.v[1]]), z = v3(H.x()[t.v[2]]);
             const V gap = vmax(vmin(x,vmin(y,z))-vmax(p,p+d), vmin(p,p+d)-vmax(x,vmax(y,z)));
             if (fmaxf(gap.x, fmaxf(gap.y,gap.z)) > radius+ahead) continue;
             auto keep = [&](MixedRow &r, V delta, float u, const float *w) {
-                float l = len(delta);
-                if (!(l > 1e-8f && l-radius < r.sep)) return;
-                r.tri = f; r.sep = l-radius; r.n = delta/l; r.s = u;
+                float l = len(delta), contact = C.at_radius(i,u)+m.half;
+                if (!(l > 1e-8f && l-contact < r.sep)) return;
+                r.tri = f; r.sep = l-contact; r.n = delta/l; r.s = u;
                 r.mu = sqrtf(m.mu*C.mu);
                 for (int j = 0; j < 3; j++) r.w[j] = w[j];
             };

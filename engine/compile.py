@@ -436,18 +436,26 @@ def compile_scene(cfg, out, arm=False):
     if cfg.get('cables'):
         k, first, sets = len(bodies), 0, []
         bodies.append(dict(name='cable', kind='cable', pose=[0, 0, 0, 0, 0, 0, 1]))
+        profile = any('profile' in c for c in cfg['cables'])
         for i, c in enumerate(cfg['cables']):
             d = cable_nodes(c, bodies)
             n = len(d['x'])
             tex, lengths = -1, None
             if 'jacket' in c:
-                image, repeat = c['jacket']
+                image, repeat, *relief = c['jacket']
                 if repeat <= 0:
                     raise ValueError('Cable jacket repeat must be positive')
                 tex = len(texs)
                 texs.append(image)
                 lengths = np.asarray(d['node'])[:-1, 2]/repeat
-            P, N, U = tube(first, n, c['radius'], ridge=c.get('ridge', 0.), lengths=lengths)
+            radius = np.asarray(d['node'])[:,1] if profile else c['radius']
+            P, N, U = tube(first, n, radius, ridge=c.get('ridge', 0.), lengths=lengths)
+            if lengths is not None and relief:
+                # Axial relief in metres, one height per texture column. Keep end caps unchanged.
+                height, = relief
+                slope = np.gradient(height, repeat/len(height))
+                N[...,0] -= np.interp(U[...,0],np.arange(len(height))/len(height),slope,period=1)*(P[...,0] > 0)
+                N /= np.linalg.norm(N,axis=2,keepdims=True)
             lin = [(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4) for x in c.get('rgb', (.9, .9, .88))]
             mats.append(dict(name=f'cable_{i}', rgb=lin, rough=c.get('rough', .45), metal=0., emit=np.zeros(3), image=None, tex=tex))
             tris.append((P, N, U, np.full(len(P), len(mats)-1), np.full(len(P), k), np.full(len(P), len(parts))))
@@ -456,7 +464,7 @@ def compile_scene(cfg, out, arm=False):
             first += n
         c = cfg['cables'][0]
         cable = {key: sum((d[key] for d in sets), []) for key in sets[0]}
-        cable.update(first=np.cumsum([0]+[len(d['x']) for d in sets]).tolist(), friction=c.get('friction', .5), damping=c.get('damping', .01), drag=c.get('drag', .3))
+        cable.update(profile=profile, first=np.cumsum([0]+[len(d['x']) for d in sets]).tolist(), friction=c.get('friction', .5), damping=c.get('damping', .01), drag=c.get('drag', .3))
     pos, nrm, uv, mat, body, part = (np.concatenate(x) for x in zip(*tris))
     # Ceiling tubes are sampled explicitly as downward-facing rectangles.
     lights = []

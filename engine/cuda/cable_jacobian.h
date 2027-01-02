@@ -73,7 +73,12 @@ D void stencil(WholeCtx &a, int k) {
         if (C.rest[k] > 0 && (C.glue[k] < 0 || C.glue[k+1] < 0)) { add(k,-1); add(k+1,1); }
     } else if (k < 2*C.n) {
         const int i = k-C.n;
-        if (i && i+1 < C.n && C.stiff[i] > 0) { add(i-1,1); add(i,-2); add(i+1,1); }
+        if (i && i+1 < C.n && C.stiff[i] > 0) {
+            // Difference of unit tangents, scaled by the local mean rest length.
+            float h = .5f*(C.rest[i-1]+C.rest[i]);
+            float l = C.profile ? h/C.rest[i-1] : 1, r = C.profile ? h/C.rest[i] : 1;
+            add(i-1,l); add(i,-l-r); add(i+1,r);
+        }
     } else if (k < mixed_start(a)) {
         const int j = k-2*C.n;
         const CRow &r = c.row[j];
