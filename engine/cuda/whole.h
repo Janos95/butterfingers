@@ -43,7 +43,7 @@ struct Whole {
     MechanismState mech;
     int nspan, nelem, nmine, nseg, nblock, nadd, n, nlevel;
     Span span[MOST_ELEM+1]; V centre[MOST_ELEM]; short of[MOST_ELEM+1]; Part part[MOST_PART];
-    short was[MANY], came[MANY]; bool like[2]; V dj[2][MANY], dt[2][MANY], other[2][MANY]; float dx[2][WHOLE_MAX_MOVER][6];    // the change of every push and speed by the last solution of either kind; which contact before the search each one is; and for one of Warm
+    short was[MANY], came[MANY]; bool like[2]; V dj[2][MANY], dt[2][MANY]; alignas(16) V other[2][MANY]; float dx[2][WHOLE_MAX_MOVER][6];    // the change of every push and speed by the last solution of either kind; which contact before the search each one is; and for one of Warm
     short slot[MANY_PAIR], mine[MANY], home[MANY], sum_of[MANY], seg[MOST_SPAN+MANY/32+2];
     uint8_t who[WHOLE_MAX_MOVER], free[WHOLE_MAX_MOVER], level[WHOLE_MAX_MOVER+1]; bool still[WHOLE_MAX_MOVER];          // the things in the order they go, how many coordinates each has, where a level begins: those of one level do not meet
     short col[WHOLE_MAX_MOVER+1], where[WHOLE_MAX_MOVER][WHOLE_MAX_MOVER], adds[MOST_BLOCK+2], takes[MOST_BLOCK+2]; Block at[MOST_BLOCK]; Add add[MOST_ADD]; Take take[MOST_TAKE]; Twist way[MOST_PART];
@@ -57,5 +57,6 @@ struct Whole {
     float accepted[WHOLE_MAX_MOVER][6], spin[MOST_CLAMP];
     Twist accepted_twist[MAX_BODY];
     bool at_body[MAX_BODY];     // a rigid element samples this body's twist
+    int ext_nedge; WholeExtEdge ext_edge[EXT_MAX_EDGES];  // cached mechanism edges for whole_build reuse
     float pcgA[MOST_BLOCK][36], pcgV[4][WHOLE_MAX_MOVER][6];
 };

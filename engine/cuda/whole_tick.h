@@ -19,22 +19,23 @@ constexpr float DISK_ERROR = .001f;  // m/s, a tenth of the per-body failure thr
 // After a search: which contacts belong together, in which order the things are eliminated, and what goes where. By thread 0 but for the clearing.
 __device__ __noinline__ void whole_build(Shared &s, const Body *body, const EnvView &e, const Params &P, int nb, bool fresh, bool searched, bool tied) {
     Whole &W = *s.whole;
-    // Between searches the same rigid rows touch the same bodies. The
-    // graph already includes every joint and hand-elbow edge, even for
-    // inactive stops. Recompute all numeric terms in whole_solve as usual.
-    const bool cacheable = !fresh && !tied && !s.ctx.soft && !s.ctx.cord && !s.mechanisms && !P.seated && W.n > 0;
-    if (cacheable && !searched && W.nmine == s.nrow) return;
+    const WholeExtTable &ext = *s.ext;
+    // Between searches (and across ticks once prev_valid >= 2, never across a fresh reset),
+    // the same rigid rows, tied chains, seated clamps and mechanism edges yield the same elimination graph.
+    const bool cacheable = (!fresh || *e.prev_valid >= 2) && !s.ctx.soft && !s.ctx.cord && W.n > 0 && !ext.nextra && ext.nedge == W.ext_nedge;
+    if (cacheable && !searched && !s.mechanisms && !P.seated && W.nmine == s.nrow) return;
     const int tid = threadIdx.x;
     if (fresh) {
         for (int i = tid; i < P.npair; i += THREADS) W.wind[0][i] = W.wind[1][i] = 0;
         ONCE W.like[0] = W.like[1] = false;
+        sync128();
     } else if (searched) for (int f = 0; f < 2; f++) {                   // the changes go with their contacts
         for (int i = tid; i < s.nrow; i += THREADS) { const int o = W.was[i]; W.other[0][i] = o < 0 ? v3(0) : W.dj[f][o]; W.other[1][i] = o < 0 ? v3(0) : W.dt[f][o]; }
         sync128();
         for (int i = tid; i < s.nrow; i += THREADS) { W.dj[f][i] = W.other[0][i]; W.dt[f][i] = W.other[1][i]; }
         sync128();
     }
-    auto pack = [&](bool ok) {
+    auto pack_once = [&](bool ok) {
         int from = 0;
         for (int k = 0; k < W.nspan; k++) { W.span[k].from = from; from += W.span[k].n; W.span[k].n = 0; }
         for (int i = 0; ok && i < s.nrow; i++) {
@@ -42,49 +43,92 @@ __device__ __noinline__ void whole_build(Shared &s, const Body *body, const EnvV
             const int c = z.from+z.n++; W.mine[c] = short(i); W.home[c] = short(k);
         }
         W.nmine = from; W.nseg = 0;
-        for (int c = 0; c < W.nmine; c++) {              // the sums over 32 contacts at a time
-            if (c%32 == 0 || W.home[c] != W.home[c-1]) { W.seg[W.nseg] = short(c); if (!c || W.home[c] != W.home[c-1]) W.span[W.home[c]].seg = short(W.nseg); W.nseg++; }
-            W.sum_of[c] = short(W.nseg-1);
+        for (int k = 0; k < W.nspan; k++) {              // segments break at span starts and multiples of 32
+            W.span[k].seg = short(W.nseg);
+            if (!W.span[k].n) continue;
+            const int a = W.span[k].from, b = a+W.span[k].n-1;
+            W.seg[W.nseg++] = short(a);
+            for (int q = (a>>5)+1, qe = b>>5; q <= qe; q++) W.seg[W.nseg++] = short(q<<5);
         }
         W.seg[W.nseg] = short(W.nmine);
-        for (int k = W.nelem-1; k >= 0 && !W.span[k].n; --k) W.span[k].seg = short(W.nseg);
-        W.span[W.nelem].seg = short(W.nseg);
+        for (int k = W.nspan; k <= W.nelem; k++) W.span[k].seg = short(W.nseg);
+    };
+    auto fill_sum_of = [&]() {
+        for (int c = tid; c < W.nmine; c += THREADS) {
+            const Span &z = W.span[W.home[c]];
+            W.sum_of[c] = short(z.seg+((c>>5)-(z.from>>5)));
+        }
     };
     if (cacheable) {
-        if (!s.nrow && !W.nspan) { ONCE pack(true); sync128(); return; }
-        if (s.nrow > 0 && W.nspan > 0) {
-            for (int k = tid; k < W.nspan; k += THREADS) W.span[k].n = 0;
-            ONCE s.more = false;
-            sync128();
-            bool miss = false;
-            for (int i = tid; i < s.nrow; i += THREADS) {
-                const short at = W.slot[e.meta[i].pair];
-                if (at < 0) miss = true; else atomicAdd(&W.span[at].n, 1);
-            }
-            if (miss) s.more = true;
-            sync128();
-            if (!s.more) {
+        const bool recount = searched || W.nmine != s.nrow;
+        if (recount) for (int k = tid; k < W.nspan; k += THREADS) W.span[k].n = 0;
+        ONCE s.more = false;
+        sync128();
+        bool miss = false;
+        if (s.mechanisms) for (int k = tid; k < ext.nedge; k += THREADS)
+            if (ext.edge[k].a != W.ext_edge[k].a || ext.edge[k].b != W.ext_edge[k].b) miss = true;
+        if (recount) for (int i = tid; i < s.nrow; i += THREADS) {
+            const short at = W.slot[e.meta[i].pair];
+            if (at < 0) miss = true; else atomicAdd(&W.span[at].n, 1);
+        }
+        if (miss) s.more = true;
+        sync128();
+        if (!s.more) {
+            if (P.seated) {
+                ONCE {
+                    int nc_chk = 0;
+                    for (int k = 0; k < P.npair && !s.more; ++k) {
+                        const Pair q = PAIR(k); int i, j;
+                        const bool cl = clamps(q, body, i, j);
+                        if (!cl) {
+                            if (W.slot[k] < 0 || !W.span[W.slot[k]].n || !drives(q, body, i, j)) continue;
+                        } else if (W.slot[k] < 0 || !W.span[W.slot[k]].n) {
+                            if (!body[j].prevailing) { if (W.slot[k] >= 0) s.more = true; continue; }
+                            const Pose B = thread_pose(s.pose[j], body[j], s.pose[i].p);
+                            const Pose A = facing(thread_pose(s.pose[i], body[i], s.pose[j].p), B, body[i]);
+                            if (drag(body[j], body[i], {inv(B, A.p), conj(B.q)*A.q}, 1.f) <= 0) { if (W.slot[k] >= 0) s.more = true; continue; }
+                            if (W.slot[k] < 0) { s.more = true; break; }
+                        }
+                        if (nc_chk >= W.nclamp || W.clamp[nc_chk].pair != short(k) || W.clamp[nc_chk].elem != W.slot[k]) { s.more = true; break; }
+                        nc_chk++;
+                    }
+                    if (nc_chk != W.nclamp) s.more = true;
+                    if (recount) for (int k = 0; k < W.nspan && !s.more; k++) if (!W.span[k].n) {
+                        bool is_clamp = false;
+                        for (int c = 0; c < W.nclamp; c++) if (W.clamp[c].elem == k) is_clamp = true;
+                        if (!is_clamp) s.more = true;
+                    }
+                }
+            } else if (recount) {
                 bool drop = false;
                 for (int k = tid; k < W.nspan; k += THREADS) if (!W.span[k].n) drop = true;
                 if (drop) s.more = true;
             }
-            sync128();
-            if (!s.more) { ONCE pack(true); sync128(); return; }
+        }
+        sync128();
+        if (!s.more) {
+            if (recount) { ONCE pack_once(true); sync128(); fill_sum_of(); sync128(); }
+            return;
         }
     }
     for (int b = tid; b < nb; b += THREADS) W.at_body[b] = false;
     for (int i = tid; i < P.npair; i += THREADS) W.slot[i] = -1;
-    const WholeExtTable &ext = *s.ext;
     const int end = ext.nextra ? MAX_BODY+min(ext.nextra, WHOLE_MAX_EXTRA) : nb;
     for (int i = tid; i < end*end; i += THREADS) W.where[i/end][i%end] = -1;
     sync128();
     ONCE {
         W.nspan = W.nelem = W.nmine = W.nseg = W.nblock = W.nadd = W.n = 0;
         bool fits = true;
-        for (int i = 0; i < s.nrow && fits; i++) {
-            short &at = W.slot[e.meta[i].pair];
-            if (at < 0) { if (W.nspan == MOST_SPAN) { fits = false; break; } at = short(W.nspan++); W.span[at] = {0, 0, s.row[i].a, s.row[i].b}; }
-            W.span[at].n++;
+        for (int i = 0; i < s.nrow; i++) {
+            const int pr = e.meta[i].pair;
+            W.slot[pr] = W.slot[pr] < 0 ? 1 : short(W.slot[pr]+1);
+        }
+        // Order spans by canonical pair index so cache hits and full rebuilds sum W.add in the same order.
+        for (int pr = 0; pr < P.npair && fits; pr++) if (W.slot[pr] > 0) {
+            if (W.nspan == MOST_SPAN) { fits = false; break; }
+            const int cnt = W.slot[pr]; const Pair q = PAIR(pr);
+            W.slot[pr] = short(W.nspan);
+            W.span[W.nspan++] = {0, cnt, uint8_t(q.a), uint8_t(q.b)};
         }
         // Interference can hold a screw between the flanks even when no
         // normal is active. Give these pairs a span in the same graph.
@@ -210,8 +254,9 @@ __device__ __noinline__ void whole_build(Shared &s, const Body *body, const EnvV
             }
             if (fits) { for (int i = W.nblock; i > 0; i--) W.adds[i] = W.adds[i-1]; W.adds[0] = 0; }
         }
-        if (!fits) { s.overflow |= OWNER_BAD_BIT; W.nspan = W.nelem = W.n = W.nblock = W.nlevel = 0; }
-        pack(fits);
+        if (!fits) { s.overflow |= OWNER_BAD_BIT; W.nspan = W.nelem = W.n = W.nblock = W.nlevel = 0; W.ext_nedge = -1; }
+        else { W.ext_nedge = ext.nedge; for (int k = 0; k < ext.nedge; k++) W.ext_edge[k] = ext.edge[k]; }
+        pack_once(fits);
         if (!fits) { W.nclamp = 0; s.overflow |= 1<<10; }
         for (int b = 1; b < nb; b++) if (!(fits && in[b])) {     // what touches nothing any more gets at once what it is owed
             float *o = s.owe[b]; const Body &m = body[b]; const V f = v3(o[0], o[1], o[2]), t = v3(o[3], o[4], o[5]);
@@ -220,6 +265,8 @@ __device__ __noinline__ void whole_build(Shared &s, const Body *body, const EnvV
             for (int i = 0; i < 6; i++) o[i] = 0;
         }
     }
+    sync128();
+    fill_sum_of();
     sync128();
 }
 
@@ -330,18 +377,6 @@ D float2 residual(const Shared &s, const Body *body, int m) {
     return {v, len(s.kin[m].I*t)};
 }
 
-__device__ __noinline__ Twist where_to_chain(const Shared &s, const Body *body, const EnvView &e, const Params &P, int nb, int b) {
-    const Whole &W = *s.whole;
-    Part p[DEEP_CHAIN]; Twist t = {v3(0), v3(0)};
-    const int n = chain(body, P, nb, b, p, 1);
-    for (int i = 0; i < n; i++) if (W.where[p[i].mover][p[i].mover] >= 0)
-        for (int q = 0; q < coordinates(body, P, p[i].mover); q++) {
-            V w; const V v = column(s, body, e, P, p[i], q, s.kin[b].x, w);
-            const float x = W.d[p[i].mover][q]; t.v += v*x; t.w += w*x;
-        }
-    return t;
-}
-
 // Cholesky, level by level: every block takes what the columns before it leave of it, then the things of the level are solved for. The right side goes along; what stands on the diagonal is stored as 1/x.
 __device__ __noinline__ void whole_factor(Whole &W) {
     const int tid = threadIdx.x;
@@ -442,6 +477,18 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     };
     auto total = [&](auto &x) { over_all(x, [](float a, float b) { return a+b; }); };
     auto peak = [&](auto &x) { over_all(x, [](float a, float b) { return fmaxf(a, b); }); };
+    auto peak_total = [&](float (&p)[4], float (&t)[2]) {
+        auto &said = s.said[turn];
+        for (int o = 1; o < 32; o <<= 1) {
+            for (int i = 0; i < 4; i++) { const float y = __shfl_up_sync(~0u, p[i], o); if (lane >= o) p[i] = fmaxf(p[i], y); }
+            for (int i = 0; i < 2; i++) { const float y = __shfl_up_sync(~0u, t[i], o); if (lane >= o) t[i] += y; }
+        }
+        if (lane == 31) { for (int i = 0; i < 4; i++) said[warp][i] = p[i]; for (int i = 0; i < 2; i++) said[warp][4+i] = t[i]; }
+        sync128();
+        for (int i = 0; i < 4; i++) { p[i] = said[0][i]; for (int w = 1; w < THREADS/32; w++) p[i] = fmaxf(p[i], said[w][i]); }
+        for (int i = 0; i < 2; i++) { t[i] = said[0][4+i]; for (int w = 1; w < THREADS/32; w++) t[i] += said[w][4+i]; }
+        turn = !turn;
+    };
     // Per contact: how it gives way, and its velocity now.
     // Start soft when rigid contacts are present: step 0 at MISS otherwise hits
     // a contact bend and drops to SOFT_MISS on nearly every substep.
@@ -652,36 +699,65 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
     auto where_to = [&](int b) {                     // the change of a body's velocity
         const Body &m = body[b];
         if (m.kind == STATIC || m.kind == CABLE) return Twist{};
-        if (!m.on) {
-            if (m.kind == FREE) {
+        if (m.on) {
+            // Walk tied chains inline in registers to avoid per-body chain() stalls on every Newton step.
+            Twist t = {v3(0), v3(0)};
+            const V at = s.kin[b].x;
+            int c = b;
+            for (; body[c].on; c = body[c].on) if (W.where[c][c] >= 0) {
+                const Tie &z = e.tie[body[c].tie-1]; const float x = W.d[c][0];
+                t.v += (z.sv+cross(z.sw, at-s.kin[c].x))*x; t.w += z.sw*x;
+            }
+            const Body &r = body[c];
+            if (r.kind != STATIC && W.where[c][c] >= 0) {
+                if (r.kind == FREE) {
+                    const float *x = W.d[c]; const V w = v3(x[3], x[4], x[5]);
+                    t.v += v3(x[0], x[1], x[2])+cross(w, at-s.kin[c].x); t.w += w;
+                } else if (r.kind == HINGE) {
+                    const V w = r.axis*W.d[c][0];
+                    t.v += cross(w, at-s.kin[c].x); t.w += w;
+                } else if (r.kind == SLIDE) t.v += r.axis*W.d[c][0];
+            }
+            return t;
+        }
+        if (m.kind == FREE) {
+            if (W.where[b][b] < 0) return Twist{};
+            const float *x = W.d[b]; return Twist{v3(x[0], x[1], x[2]), v3(x[3], x[4], x[5])};
+        }
+        if (m.kind == HINGE) return W.where[b][b] < 0 ? Twist{} : Twist{v3(0), m.axis*W.d[b][0]};
+        if (m.kind == SLIDE) return W.where[b][b] < 0 ? Twist{} : Twist{m.axis*W.d[b][0], v3(0)};
+        if (m.kind == GRIPPER) {
+            const int hand = P.hand[m.hand];
+            if (b == hand) {
                 if (W.where[b][b] < 0) return Twist{};
                 const float *x = W.d[b]; return Twist{v3(x[0], x[1], x[2]), v3(x[3], x[4], x[5])};
             }
-            if (m.kind == HINGE) return W.where[b][b] < 0 ? Twist{} : Twist{v3(0), m.axis*W.d[b][0]};
-            if (m.kind == SLIDE) return W.where[b][b] < 0 ? Twist{} : Twist{m.axis*W.d[b][0], v3(0)};
-            if (m.kind == GRIPPER) {
-                const int hand = P.hand[m.hand];
-                if (b == hand) {
-                    if (W.where[b][b] < 0) return Twist{};
-                    const float *x = W.d[b]; return Twist{v3(x[0], x[1], x[2]), v3(x[3], x[4], x[5])};
-                }
-                // Link and finger poses follow the hand, elbow and gap coordinates.
-                // Only a contact or another element on the body needs its local twist.
-                if (!coupled && !W.at_body[b]) return Twist{};
-                Twist t = {v3(0), v3(0)};
-                if (W.where[hand][hand] >= 0) {
-                    const float *x = W.d[hand];
-                    t.w = v3(x[3], x[4], x[5]);
-                    t.v = v3(x[0], x[1], x[2])+cross(t.w, s.kin[b].x-s.kin[hand].x);
-                }
-                // The mover that opens this hand. Looked up here: as a local array outside, it came back as garbage on the card.
-                int fm = 1; while (fm < nb && (body[fm].kind != GRIPPER || body[fm].hand != m.hand || fm == hand)) fm++;
-                if (fm < nb && W.where[fm][fm] >= 0) t.v += s.kin[b].axis*W.d[fm][0];
-                return t;
+            // Link and finger poses follow the hand, elbow and gap coordinates.
+            // Only a contact or another element on the body needs its local twist.
+            if (!coupled && !W.at_body[b]) return Twist{};
+            Twist t = {v3(0), v3(0)};
+            if (W.where[hand][hand] >= 0) {
+                const float *x = W.d[hand];
+                t.w = v3(x[3], x[4], x[5]);
+                t.v = v3(x[0], x[1], x[2])+cross(t.w, s.kin[b].x-s.kin[hand].x);
             }
-            if (!coupled && !W.at_body[b] && m.kind == LINK) return Twist{};
+            // The mover that opens this hand. Looked up here: as a local array outside, it came back as garbage on the card.
+            int fm = 1; while (fm < nb && (body[fm].kind != GRIPPER || body[fm].hand != m.hand || fm == hand)) fm++;
+            if (fm < nb && W.where[fm][fm] >= 0) t.v += s.kin[b].axis*W.d[fm][0];
+            return t;
         }
-        return where_to_chain(s, body, e, P, nb, b);
+        if (m.kind != LINK || !m.hand || (!coupled && !W.at_body[b])) return Twist{};
+        const int g = m.hand >> 3, hand = P.hand[g];
+        const Ride &z = e.arm[g].ride[(m.hand & 7) - 1];
+        Twist t = {v3(0), v3(0)};
+        if (W.where[hand][hand] >= 0) {
+            const float *x = W.d[hand]; const V dv = v3(x[0], x[1], x[2]), dw = v3(x[3], x[4], x[5]);
+            t.v += z.vv*dv+z.vw*dw; t.w += z.wv*dv+z.ww*dw;
+        }
+        if (P.nlink > g*LINKS && P.link[g*LINKS] > 0 && W.where[P.link[g*LINKS]][P.link[g*LINKS]] >= 0) {
+            const float sw = W.d[P.link[g*LINKS]][0]; t.v += z.sv*sw; t.w += z.sw*sw;
+        }
+        return t;
     };
     // The pushes of all contacts, and how they fall with the speeds, summed for every pair of things about one place between them.
     const bool one_seg = !tied && !W.nclamp && W.nelem == W.nspan && W.nseg == W.nspan;
@@ -776,7 +852,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 const V f = v3(v[0], v[1], v[2]), m = v3(v[3], v[4], v[5]);
                 // A link moves through the arm Jacobian, including when
                 // both sides of a contact belong to the same arm.
-                if (body[A.of].kind == LINK || body[B.of].kind == LINK) {
+                if (s.bkind[A.of] == LINK || s.bkind[B.of] == LINK) {
                     for (int i = 0; i < ni; i++) {
                         V aw; V av = column(s,body,e,P,A,i,at,aw);
                         av = av*float(A.sign); aw = aw*float(A.sign);
@@ -974,7 +1050,9 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         for (int k = tid; k < W.nclamp; k += THREADS) { Clamp &c = W.clamp[k]; const Span &z = W.span[c.elem]; c.dv = dot(c.axis, W.goes[z.a].w-W.goes[z.b].w); }
         total(sums);
         if (coupled) fall += ext.fall;
-        V pj = v3(0), upd_j = v3(0); float pspin = 0, upd_spin = 0;
+        V pj = v3(0), upd_j = v3(0); float pspin = 0, upd_spin = 0, arm_x = 0, arm_d = 0, arm_j = 0;
+        if (tid < 7*arms) { const int g = tid/7, i = tid%7; arm_x = rate(g,i,W.x); arm_d = rate(g,i,W.d); }
+        float4 *pcache = (float4 *)W.other;
         // How steep the function still is at a share a of the step: 0 at its lowest place along it.
         auto steep = [&](float a) {
             float q_[1] = {}, &x = q_[0];
@@ -995,9 +1073,8 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             }
             for (int k = tid; k < W.n; k += THREADS) if (const int m = W.who[k]; W.free[m] == 1) x -= W.d[m][0]*bend(m, a*W.d[m][0], share).j;
             if (tid < 7*arms) {
-                const int g = tid/7, i = tid%7; const ArmStop &l = W.limit[g][i];
-                const float d = rate(g,i,W.d); float K;
-                x -= d*(limit(l,rate(g,i,W.x)+a*d,share,K)-l.old);
+                const ArmStop &l = W.limit[tid/7][tid%7]; float K;
+                x -= arm_d*(limit(l,arm_x+a*arm_d,share,K)-l.old);
             }
             total(q_);
             if (!coupled) return x+dx+a*dd;
@@ -1055,6 +1132,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 rough[1] += slip;
             }
             if (c == tid) { upd_j = u_j; upd_spin = u_spin; }
+            else pcache[c] = {u_j.x, u_j.y, u_j.z, u_spin};
             if (roll && W.roll[c].Rw > 0) {
                 Rolling &q = W.roll[c];
                 const Row &r = s.row[W.mine[c]];
@@ -1097,22 +1175,21 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             // contact slip at the same fraction of the velocity tolerance.
             rough[1] += revision*(LINEAR_ERROR/ANGULAR_ERROR);
         }
-        if (arms) sync128();
         if (tid < 7*arms) {
-            const int g = tid/7, i = tid%7; const ArmStop &l = W.limit[g][i];
-            const float v = rate(g,i,W.x), d = a*rate(g,i,W.d), R = l.inv*share;
-            float K, K1; const float j = limit(l,v,share,K1), old = limit(l,v-d,share,K);
-            const float err = j-old+K*d;
+            const ArmStop &l = W.limit[tid/7][tid%7];
+            const float d = a*arm_d, R = l.inv*share;
+            float K, K1; const float j = limit(l,arm_x+d,share,K1), old = limit(l,arm_x,share,K);
+            const float err = j-old+K*d; arm_j = j;
             off = fmaxf(off, fabsf(err)*R); miss = fmaxf(miss, fabsf(j-l.lam)*R); rough[0] += sq(err)*R;
         }
         if (ctx.cord) { cord_error(ctx, a, share, worst, rough); sync128(); }
         if (small) { small_error(ctx, a, share, worst, rough); sync128(); }
-        peak(worst); total(rough);
+        peak_total(worst, rough);
         const float gap = rough[0]+(a < 1 ? (1-a)*fabsf(fall) : 0);     // no farther is the lowest point, in energy
         if (a < 1) off = fmaxf(off, (1-a)*sqrtf(left));
         // A push is off by 1/share as much, in speed: only so near do all pushes on a thing balance. No nearer than numbers of 24 bits tell speeds apart.
         const float even = SETTLED*share+2e-7f*sqrtf(fmaxf(fast, left));
-        bool terminal = step+1 >= newton;
+        bool terminal = step+1 >= newton, refreshed = false;
         const bool last = share <= 1.01f*MISS, exact = off < even;
         // A large mismatch anywhere must never license an unfinished
         // Newton step elsewhere as the next multiplier checkpoint.
@@ -1124,11 +1201,12 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
         if (terminal && step+1 < budget &&
             (solved ? rough[1] : accepted_disk_error) > (retry ? .1f*DISK_ERROR : DISK_ERROR)) {
             if (solved) {
+                refreshed = true;
                 if ((large || gradual) && rough[1] > .9f*previous_error) relax = fmaxf(.1f,.5f*relax);
                 previous_error = rough[1];
                 for (int c = tid; c < nc; c += THREADS) {
                     Touching &t = W.touch[c];
-                    const float load = c == tid ? upd_j.x : law<false>(t, t.u, t.w, share).j.x;
+                    const float load = c == tid ? upd_j.x : pcache[c].x;
                     if (large || gradual) t.n += relax*(load-t.n);
                     else t.n = retry ? retry_load(t, t.n, load) : load;
                     t.rad = patch_rad(t.patch, t.n);
@@ -1152,15 +1230,12 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             Touching &t = W.touch[c];
             V uj; float us;
             if (c == tid) { uj = upd_j; us = upd_spin; }
-            else { const Answer p = law<false>(t, t.u, t.w, share, true); uj = p.j; us = p.spin; }
+            else { const float4 pc = pcache[c]; uj = v3(pc.x, pc.y, pc.z); us = pc.w; }
             if (uj.x != t.n) { t.n = uj.x; t.rad = patch_rad(t.patch, t.n); }
             if (roll && W.roll[c].Rw > 0) { const Row &r = s.row[W.mine[c]]; Rolling &q = W.roll[c]; float d; V k; q.lam = turned(q, q.w, t.n, r.n, share, d, k); }
             t.lam = uj; t.spin = us;
         }
-        if (take && tid < 7*arms) {
-            const int g = tid/7, i = tid%7; ArmStop &l = W.limit[g][i]; float K;
-            l.lam = limit(l,rate(g,i,W.x),share,K);
-        }
+        if (take && tid < 7*arms) W.limit[tid/7][tid%7].lam = arm_j;
         if (take) for (int k = tid; k < W.n; k += THREADS) if (const int m = W.who[k]; W.free[m] == 1) { const Bend p = bend(m, 0, share); W.joint[m].lf = p.f; W.joint[m].ll = p.l; }
         if (take) for (int k = tid; k < W.nclamp; k += THREADS) if (Clamp &c = W.clamp[k]; c.R > 0) clamp_update(c,share,true);
         if (coupled) {
@@ -1208,7 +1283,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 before = last ? miss : 1e9f;
             }
         }
-        sync128();
+        if (take || coupled || refreshed) sync128();
     }
     // Check the actual accepted impulses before writing to the environment.
     // Restart before post_substep commits any extension state.

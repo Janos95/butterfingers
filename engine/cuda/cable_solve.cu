@@ -81,6 +81,7 @@ D V response(const WholeCtx &a, const CableTerm &t, int k, V u, float share, M3 
     const float push = old-slope*(along+t.bias);
     if (k < n) {
         if (K) *K = outer(t.normal,slope);
+        if (a.precise && !a.biased) return (t.lambda-t.initial)-t.normal*(slope*(along+t.bias));
         return t.normal*push-t.initial;
     }
     const float normal = fmaxf(0,push), cap = t.mu*(accept ? normal : t.disk_load);

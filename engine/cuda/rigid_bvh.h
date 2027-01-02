@@ -101,9 +101,10 @@ __device__ __noinline__ bool find_facing_surface(const World &w, int root, V p, 
         }
         for (int j = m-1; j >= 0; j--) if (int c = k.count[order[j]]) for (int f = k.child[order[j]], e = f+c; f < e; f++) {
             const Tri &t = w.tri[f];
-            V g = cross(t.e1, t.e2);
+            const V g = cross(t.e1, t.e2);
+            const float s = dot(g, na);
+            if (lean < 0.f && s > 0.f) continue;
             const float gl2 = len2(g);
-            float s = dot(g, na);
             if (s*fabsf(s) > lean*fabsf(lean)*gl2) continue;
             // Any point on the triangle is at least |dot(g, p-t.a)| / |g| from p.
             const float pd = dot(g, p-t.a);

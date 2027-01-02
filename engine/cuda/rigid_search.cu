@@ -340,37 +340,50 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
     }
     sync128();
     choose_contacts(s, e, raw, work, P, s.nraw);
+    const bool bucket = s.nrow > s.nkept && s.nold >= 32;
+    int *whead = (int *)work, *widx = whead+P.npair+1;
+    if (tid < MAX_BODY/32) s.grip_mask.w[tid] = 0;
+    if (bucket) {
+        for (int p = tid; p <= P.npair; p += THREADS) whead[p] = 0;
+        sync128();
+        for (int j = tid; j < s.nold; j += THREADS) if (e.warm[j].key != ~0u) atomicAdd(&whead[e.warm[j].pair+1], 1);
+        sync128();
+        ONCE {
+            for (int p = 0; p < P.npair; p++) whead[p+1] += whead[p];
+            for (int j = 0; j < s.nold; j++) if (e.warm[j].key != ~0u) widx[whead[e.warm[j].pair]++] = j;
+            for (int p = P.npair; p > 0; p--) whead[p] = whead[p-1];
+            whead[0] = 0;
+        }
+    }
+    sync128();
+    auto match_warm = [&](const Row &x, const RowMeta &m) {
+        int best = -1; float d = 9e-6f;
+        const int lo = bucket ? whead[m.pair] : 0, hi = bucket ? whead[m.pair+1] : s.nold;
+        for (int u = lo; u < hi; u++) {
+            const int j = bucket ? widx[u] : u;
+            if ((!bucket && e.warm[j].pair != m.pair) || e.warm[j].key == ~0u) continue;
+            float z = e.warm[j].key == m.key ? 0.f : len2(e.warm[j].la-m.la);
+            if (dot(e.warm[j].n, x.n) > .8f && z < d) { d = z; best = j; }
+        }
+        return best;
+    };
     for (int i = tid; i < s.nrow; i += THREADS) {
         Row &x = s.row[i]; const RowMeta &m = e.meta[i];
+        if (s.bkind[x.a] == GRIPPER && s.bkind[x.b] == FREE) atomicOr(&s.grip_mask.w[x.b>>5], 1u<<(x.b&31));
+        else if (s.bkind[x.b] == GRIPPER && s.bkind[x.a] == FREE) atomicOr(&s.grip_mask.w[x.a>>5], 1u<<(x.a&31));
         if ((m.key>>24) == 0xe5 && e.list[2*m.pair].shoulder)
             x.mu = sqrtf(body[x.a].mu*body[x.b].mu);
         if (i < s.nkept) continue;
         if (roll) e.turn[i] = v3(0);
         V sv; basis(x.n, x.t, sv);
-        int best = -1; float d = 9e-6f;
-        for (int j = 0; j < s.nold; j++) if (e.warm[j].pair == m.pair && e.warm[j].key != ~0u) {
-            float z = e.warm[j].key == m.key ? 0.f : len2(e.warm[j].la-m.la);
-            if (dot(e.warm[j].n, x.n) > .8f && z < d) { d = z; best = j; }
-        }
-        s.same[i] = best;
+        s.same[i] = match_warm(x, m);
     }
     sync128();
     ONCE {
-        Mask gmask{};
-        for (int i = 0; i < s.nrow; i++) {
-            Row &x = s.row[i];
-            if (s.bkind[x.a] == GRIPPER && s.bkind[x.b] == FREE) gmask.add(x.b);
-            else if (s.bkind[x.b] == GRIPPER && s.bkind[x.a] == FREE) gmask.add(x.a);
-            if (i < s.nkept) continue;
-            const RowMeta &m = e.meta[i];
+        for (int i = s.nkept; i < s.nrow; i++) {
+            Row &x = s.row[i]; const RowMeta &m = e.meta[i];
             int best = s.same[i];
-            if (best >= 0 && e.warm[best].key == ~0u) {
-                best = -1; float d = 9e-6f;
-                for (int j = 0; j < s.nold; j++) if (e.warm[j].pair == m.pair && e.warm[j].key != ~0u) {
-                    float z = e.warm[j].key == m.key ? 0.f : len2(e.warm[j].la-m.la);
-                    if (dot(e.warm[j].n, x.n) > .8f && z < d) { d = z; best = j; }
-                }
-            }
+            if (best >= 0 && e.warm[best].key == ~0u) best = match_warm(x, m);
             if (best >= 0) {
                 Warm &o = e.warm[best];
                 V sv = cross(x.n, x.t);
@@ -380,7 +393,6 @@ __device__ __noinline__ void rigid_search_phase(Shared &s, const World &w, const
                 if (s.whole) s.whole->was[i] = sub ? s.whole->came[best] : short(-1);
             } else if (s.whole) s.whole->was[i] = short(-1);
         }
-        s.grip_mask = gmask;
         if (!sub) {
             *e.deep = stacked(s, e, nb) >= STACK_OF ? LINGER : max(0, *e.deep-1);
             if (*e.deep < LINGER) for (int i = 0; i < s.nrow; i++) if (const Body &a = body[s.row[i].a]; a.tie && a.root == body[s.row[i].b].root) *e.deep = LINGER;

@@ -113,7 +113,7 @@ struct Shared {
     Whole *whole;
     WholeExtTable *ext; ContactOwner *owner;
     float (*owe)[6];
-    float tell[THREADS/32][6], said[2][THREADS/32][4];
+    float tell[THREADS/32][6], said[2][THREADS/32][6];
     // Per-block EnvView in SMEM (broadcast to all threads, never on local stack).
     EnvView ev;
     WholeCtx ctx;

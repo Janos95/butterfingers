@@ -144,7 +144,7 @@ __device__ __noinline__ bool tick_search_dev(Shared &s, int en, const World &w, 
 __device__ __noinline__ void tick_substep_prep_dev(Shared &s, const World &w, const Body *body, EnvView &e, const Params &P, int sub, int substeps, float h, bool tied) {
     const int tid = threadIdx.x, nb = w.nb;
     Servo *servo = s.u.turn.servo;
-    if (tied) { sync128(); ONCE tie_setup(s, body, e, nb); }
+    if (tied) { sync128(); tie_setup(s, body, e, nb); }
     auto soft_coeff = [&](float hz, float zeta, float &bias, float &ms, float &is) {
         float o = 6.2831853f*hz, a = 2*zeta+h*o, c = h*o*a;
         bias = o/a; is = 1/(1+c); ms = c*is;
@@ -189,8 +189,8 @@ __device__ __noinline__ void tick_substep_prep_dev(Shared &s, const World &w, co
         }
     }
     sync128();
+    if (tied) tie_go(s, body, e, nb, h);
     ONCE {
-        if (tied) tie_go(s, body, e, nb, h);
         for (int g = 0; g < P.nhand; g++) { s.hv[g] = s.kin[P.hand[g]].v; s.hw[g] = s.kin[P.hand[g]].w; s.gapv[g] = e.grip[g].gapv; }
         float f0 = float(sub)/substeps;
         for (int g = 0; g < P.nhand; g++) {
@@ -218,6 +218,7 @@ __device__ __noinline__ void tick_substep_prep_dev(Shared &s, const World &w, co
 }
 
 __device__ __noinline__ void tick_substep_warm_dev(Shared &s, const Body *body, EnvView &e, const Params &P, bool roll, bool tied) {
+    const int tid = threadIdx.x, nb = s.ctx.nb;
     const Servo *servo = s.u.turn.servo;
     auto give = [&](int b, V r, V j, V m) {
         if (tied && body[b].tie) { shove(s, body, e, b, j, cross(r, j)+m); return; }
@@ -235,11 +236,45 @@ __device__ __noinline__ void tick_substep_warm_dev(Shared &s, const Body *body, 
         }
         for (int g = 0; g < P.nlink/LINKS; g++) s.swing[g] += e.arm[g].push/ELBOW;
         for (int g = 0; g < P.nlink/LINKS; g++) for (int i = 0; i < 7; i++) bend(g, i, e.arm[g].end[i]);
-        for (int i = 0; i < s.nrow; i++) {
-            Row &r = s.row[i];
-            V j = r.n*r.jn+r.t*r.jt+cross(r.n, r.t)*r.js;
+    }
+    if (s.nrow > 0) {
+        // Compute per-row impulses in parallel, sum net wrench per body in exact row order (zero float atomics),
+        // then apply once per body so tied chains call shove() once per body instead of once per contact.
+        Whole &W = *s.whole;
+        uint16_t *ab = (uint16_t *)W.ocache;
+        for (int i = tid; i < s.nrow; i += THREADS) {
+            const Row &r = s.row[i];
             const V m = r.n*r.spin+(roll ? e.turn[i] : v3(0));
-            if (r.jn != 0 || r.jt != 0 || r.js != 0 || len2(m) > 0) { give(r.a, r.ra, j, m); give(r.b, r.rb, -j, -m); }
+            const bool active = r.jn != 0 || r.jt != 0 || r.js != 0 || len2(m) > 0;
+            ab[i] = active ? uint16_t(r.a | (r.b << 8)) : 0;
+            if (active) { W.other[0][i] = r.n*r.jn+r.t*r.jt+cross(r.n, r.t)*r.js; W.other[1][i] = m; }
+        }
+        sync128();
+        for (int b = 1+tid; b < nb; b += THREADS) {
+            V f = v3(0), tau = v3(0);
+            if (s.bkind[b] != STATIC) {
+                for (int i = 0; i < s.nrow; i++) {
+                    const uint16_t p = ab[i];
+                    if (!p) continue;
+                    const int a = p&255, c = p>>8;
+                    if (a == b) { const V j = W.other[0][i]; f += j; tau += cross(s.row[i].ra, j)+W.other[1][i]; }
+                    if (c == b) { const V j = W.other[0][i]; f -= j; tau -= cross(s.row[i].rb, j)+W.other[1][i]; }
+                }
+            }
+            const bool own = s.bkind[b] != GRIPPER && s.bkind[b] != LINK && !(tied && body[b].tie);
+            if (own) {
+                if (len2(f) > 0 || len2(tau) > 0) give_v(s, e, P, b, v3(0), f, tau);
+            } else {
+                W.r[b][0] = f.x; W.r[b][1] = f.y; W.r[b][2] = f.z;
+                W.r[b][3] = tau.x; W.r[b][4] = tau.y; W.r[b][5] = tau.z;
+            }
+        }
+        sync128();
+        ONCE for (int b = 1; b < nb; b++) {
+            const bool shared = s.bkind[b] == GRIPPER || s.bkind[b] == LINK || (tied && body[b].tie);
+            if (!shared) continue;
+            const V f = v3(W.r[b][0], W.r[b][1], W.r[b][2]), tau = v3(W.r[b][3], W.r[b][4], W.r[b][5]);
+            if (len2(f) > 0 || len2(tau) > 0) give(b, v3(0), f, tau);
         }
     }
     sync128();
@@ -282,21 +317,23 @@ __device__ __noinline__ void tick_integrate_dev(Shared &s, const World &w, const
     }
     if (tied) {
         sync128();
-        ONCE for (int b = 1; b < nb; b++) {
-            if (body[b].on) follow(b);
-            if (body[b].key < 0) track_cam_dev(body[b], e, e.dyn[b].angle);
+        for (int r = 1+tid; r < nb; r += THREADS) if (body[r].tie && body[r].tie == body[r].root) {
+            const Tie *z = e.tie+body[r].root-1;
+            for (int i = 0; i < body[r].many; i++) if (body[z[i].body].on) follow(z[i].body);
         }
+        sync128();
+        ONCE for (int b = 1; b < nb; b++) if (body[b].key < 0) track_cam_dev(body[b], e, e.dyn[b].angle);
     }
 }
 
 __device__ __noinline__ void tick_substep_diag_dev(Shared &s, const World &w, const Body *body, EnvView &e, const Params &P, const Cord *cord, const CableEnv *cables, int en, int substeps, float h, bool tied) {
     const int tid = threadIdx.x, lane = tid&31, warp = tid>>5, nb = w.nb;
+    if (tied) for (int b = 1+tid; b < nb; b += THREADS) if (body[b].on) {
+        if (body[b].stall) bit_pressure_dev(s, body[b], e, h);
+        else if (b != P.reel && !body[b].driver && !body[b].tooth) hold_on_dev(s, body, e, b, h);
+    }
     ONCE {
         carried_links(s, body, e, P);
-        if (tied) { for (int b = 1; b < nb; b++) if (body[b].on) {
-            if (body[b].stall) bit_pressure_dev(s, body[b], e, h);
-            else if (b != P.reel && !body[b].driver && !body[b].tooth) hold_on_dev(s, body, e, b, h);
-        } }
         for (int g = 0; g < P.nhand; g++) { e.grip[g].gapv = s.gapv[g]; e.diag->v[ARM] = fmaxf(e.diag->v[ARM], len(e.grip[g].js)/h); }
         float cpinch = 0;
         if (cord) {

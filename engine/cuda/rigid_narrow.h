@@ -91,19 +91,19 @@ D int previous_face_match(const Shared &s, const EnvView &e, int sub, const Pass
 // overlapping neighbour box, and if a strictly shallower exterior exit exists it must be
 // the face through which the vertex entered (since the last tick or carried in warm state).
 D bool valid_entry(const Shared &s, const World &w, const EnvView &e, const Pose *last_poses, int sub,
-                   const Pass &q, int root_p, const Vert &x, V p, V y, V n, float sep, unsigned key) {
+                   const Pass &q, int root_p, const Vert &x, V p, V y, V n, float sep, unsigned key, int &p_in_b) {
     const Pose a = s.pose[q.a], b = s.pose[q.b];
-    const bool has_prev = sub ? (*e.prev_valid >= 1) : (*e.prev_valid >= 2);
-    const Pose a_old = sub == 0 ? e.tick_pose[q.a] : last_poses[q.a];
-    const Pose b_old = sub == 0 ? e.tick_pose[q.b] : last_poses[q.b];
-    const V p_prev = inv(b_old, a_old*x.p);
-    const float sep_prev = dot(p_prev-y, n);
-    if (inside_mesh(w, root_p, p)) {
+    if (p_in_b < 0) p_in_b = inside_mesh(w, root_p, p) ? 1 : 0;
+    if (p_in_b) {
         if (inside_mesh(w, root_p, y+n*3e-5f)) return false;
         V y0, n0; float near0;
         if (nearest_exit(w, root_p, p, -sep-1e-4f, y0, n0, near0) && dot(n0, n) < .9f) {
+            const bool has_prev = sub ? (*e.prev_valid >= 1) : (*e.prev_valid >= 2);
             if (!has_prev) return false;
-            const float near0_prev = dot(p_prev-y0, n0);
+            const Pose a_old = sub == 0 ? e.tick_pose[q.a] : last_poses[q.a];
+            const Pose b_old = sub == 0 ? e.tick_pose[q.b] : last_poses[q.b];
+            const V p_prev = inv(b_old, a_old*x.p);
+            const float sep_prev = dot(p_prev-y, n), near0_prev = dot(p_prev-y0, n0);
             const bool crossed = sep_prev >= -5e-5f && (near0_prev <= 0.f || sep_prev*(-near0) >= near0_prev*(-sep)-1e-10f);
             const int hf = previous_face_match(s, e, sub, q, rot(b.q, n), b*p, b*y, sep, key);
             const bool kept = hf == 2 || (hf == 1 && near0_prev < 0.f);
@@ -112,11 +112,19 @@ D bool valid_entry(const Shared &s, const World &w, const EnvView &e, const Pose
         return true;
     }
     const int own = w.body[q.a].root;
-    if (!inside_mesh(w, root_p, y-n*1e-5f) || !inside_mesh(w, own, inv(a, b*y))) return false;
+    // When p is outside B, reject y outside A before casting rays in B.
+    const V y_a = inv(a, b*y);
+    if (len2(y_a-w.body[q.a].c) > sq(w.body[q.a].r+1e-4f) || !inside_mesh(w, own, y_a)) return false;
+    if (!inside_mesh(w, root_p, y-n*1e-5f)) return false;
     V y0, n0; float back = 1e9f;
     find_facing_surface(w, own, x.p, x.n, -2*sep, y0, n0, back, -.5f);
     if (back < 1e8f) return false;
-    if (has_prev && sep_prev < -5e-5f && !previous_face_match(s, e, sub, q, rot(b.q, n), b*p, b*y, sep, key)) return false;
+    const bool has_prev = sub ? (*e.prev_valid >= 1) : (*e.prev_valid >= 2);
+    if (has_prev) {
+        const Pose a_old = sub == 0 ? e.tick_pose[q.a] : last_poses[q.a];
+        const Pose b_old = sub == 0 ? e.tick_pose[q.b] : last_poses[q.b];
+        if (dot(inv(b_old, a_old*x.p)-y, n) < -5e-5f && !previous_face_match(s, e, sub, q, rot(b.q, n), b*p, b*y, sep, key)) return false;
+    }
     return true;
 }
 
@@ -139,7 +147,7 @@ __device__ __noinline__ void narrow_vertices(Shared &s, const World &w, const Bo
         const Vert &x = w.vert[id];
         const V p = shift+rot(rq, x.p);
         const int rims = x.rims&7;
-        V found[10]; float deep[10]; int nfound = 0;
+        V found[10]; float deep[10]; int nfound = 0, p_in_b = -1;
         for (int u = -1; u < rims; u++) {
             const V own_n = u < 0 ? x.n : w.way[(x.rims>>3)+2*u], na = rot(rq, own_n);
             V y, n; float sep; bool rim;
@@ -169,7 +177,7 @@ __device__ __noinline__ void narrow_vertices(Shared &s, const World &w, const Bo
             }
             if (twice) continue;
             const unsigned key = surface_key(s, p_idx, unsigned(id)+((u+1)<<20));
-            if (sep < -2e-4f && !valid_entry(s, w, e, last_poses, sub, q, root_p, x, p, y, n, sep, key)) continue;
+            if (sep < -2e-4f && !valid_entry(s, w, e, last_poses, sub, q, root_p, x, p, y, n, sep, key, p_in_b)) continue;
             if (over_lip(w, root_p, y-n*1e-6f, na, n, slip(s, q, b*p))) continue;
             if (sep < -LIP && !rims && not_deepest(w, w.body[q.a].root, x.p, irot(rq, n))) continue;
             deep[nfound] = sep; found[nfound++] = n;
@@ -196,7 +204,7 @@ __device__ __noinline__ void narrow_vertices(Shared &s, const World &w, const Bo
                     if (o < more && sep2[o] < 0 && sep2[o] > sep2[j]) on += n2[o]*(2e-6f-sep2[o]);
                     if (!inside_mesh(w, root_p, on)) continue;
                     if (inside_mesh(w, root_p, q2[j]+n2[j]*3e-5f)) continue;
-                    if (sep2[j] < -2e-4f && !valid_entry(s, w, e, last_poses, sub, q, root_p, x, p, q2[j], n2[j], sep2[j], key2)) continue;
+                    if (sep2[j] < -2e-4f && !valid_entry(s, w, e, last_poses, sub, q, root_p, x, p, q2[j], n2[j], sep2[j], key2, p_in_b)) continue;
                 }
                 if (s.ev.list[p_idx].shoulder && (in_thread(s,body,q.a,q.b,x.p,tpad) || in_thread(s,body,q.b,q.a,q2[j],tpad))) continue;
                 if (s.ev.list[p_idx].shoulder && on_bearing_seat(s,body,q,b*p,b*q2[j],rot(b.q,n2[j]))) continue;

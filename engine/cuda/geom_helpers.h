@@ -2,6 +2,7 @@
 #include "scene.h"
 #include "tick_state.h"
 
+D V surface_point(const Tri &t, V p, V face, int &region);
 D V corner(const Tri &t, V p, int &region) {             // closest point (Ericson); 0 face, 1-3 vertex, 4-6 edge
     V a = p-t.a, b = a-t.e1, c = a-t.e2;
     float d1 = dot(t.e1, a), d2 = dot(t.e2, a), d3 = dot(t.e1, b), d4 = dot(t.e2, b), d5 = dot(t.e1, c), d6 = dot(t.e2, c);
@@ -9,10 +10,16 @@ D V corner(const Tri &t, V p, int &region) {             // closest point (Erics
     if (d3 >= 0 && d4 <= d3) { region = 2; return t.a+t.e1; }
     if (d6 >= 0 && d5 <= d6) { region = 3; return t.a+t.e2; }
     float vc = d1*d4-d3*d2, vb = d5*d2-d1*d6, va = d3*d6-d5*d4;
+    // On a thin triangle, subtracting the long-edge projections can lose
+    // the entire short edge. Within two float epsilons, or if the face
+    // area cancels, test the face and each segment directly.
+    const float area = va+vb+vc;
+    if (area <= 0 || fabsf(d4-d3)+fabsf(d5-d6) <= 0x1p-22f*(fabsf(d3)+fabsf(d6)))
+        return surface_point(t, p, unit(cross(t.e1, t.e2)), region);
     if (vc <= 0 && d1 >= 0 && d3 <= 0) { region = 4; return t.a+t.e1*(d1/(d1-d3)); }
     if (vb <= 0 && d2 >= 0 && d6 <= 0) { region = 6; return t.a+t.e2*(d2/(d2-d6)); }
     if (va <= 0 && d4-d3 >= 0 && d5-d6 >= 0) { float u = (d4-d3)/((d4-d3)+(d5-d6)); region = 5; return t.a+t.e1+(t.e2-t.e1)*u; }
-    float k = 1/(va+vb+vc);
+    float k = 1/area;
     region = 0;
     return t.a+t.e1*(vb*k)+t.e2*(vc*k);
 }
@@ -76,7 +83,9 @@ D int beside(const World &w, int root, V p, V na, float r, V n0, V *q, V *n, flo
             if (!k.count[g]) { if (top < STACK) stack[top++] = k.child[g]; continue; }
             for (int f = k.child[g], e = f+k.count[g]; f < e; f++) {
                 const Tri &t = w.tri[f];
-                const V up = unit(cross(t.e1, t.e2));
+                const V gv = cross(t.e1, t.e2);
+                if (dot(gv, na) >= 0.f) continue;
+                const V up = unit(gv);
                 const float d = dot(p-t.a, up);
                 if (dot(up, na) > -.05f || dot(up, n0) > .9f || fabsf(d) >= r) continue;
                 int z; const V x = corner(t, p, z);

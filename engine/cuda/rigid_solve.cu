@@ -114,8 +114,10 @@ D float shut(const Body *body, const EnvView &e, int b) {
 }
 
 __device__ __noinline__ void tie_setup(Shared &s, const Body *body, EnvView &e, int nb) {
-    for (int b = 1; b < nb; b++) if (body[b].tie) e.tie[body[b].tie-1].body = b;
-    for (int b = 1; b < nb; b++) if (body[b].tie && body[b].tie == body[b].root) {
+    const int tid = threadIdx.x;
+    for (int b = 1+tid; b < nb; b += THREADS) if (body[b].tie) e.tie[body[b].tie-1].body = b;
+    sync128();
+    for (int b = 1+tid; b < nb; b += THREADS) if (body[b].tie && body[b].tie == body[b].root) {
         Tie *z = e.tie+body[b].root-1; const int n = body[b].many;
         M3 A[MAX_TIE], B[MAX_TIE], J[MAX_TIE];
         for (int i = 0; i < n; i++) {
@@ -160,7 +162,7 @@ __device__ __noinline__ void tie_setup(Shared &s, const Body *body, EnvView &e, 
 }
 
 __device__ __noinline__ void tie_go(Shared &s, const Body *body, EnvView &e, int nb, float h) {
-    for (int b = 1; b < nb; b++) if (body[b].tie && body[b].tie == body[b].root) {
+    for (int b = 1+threadIdx.x; b < nb; b += THREADS) if (body[b].tie && body[b].tie == body[b].root) {
         const Tie *z = e.tie+body[b].root-1; const int n = body[b].many;
         V f[MAX_TIE], t[MAX_TIE], v[MAX_TIE], w[MAX_TIE]; float u[MAX_TIE];
         for (int i = 0; i < n; i++) {

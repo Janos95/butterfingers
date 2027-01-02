@@ -150,7 +150,8 @@ template<bool ANY, int SEE = 0> D bool trace(const World &w, int root, V o, V d,
                 float r = 1/det;
                 V s = o-t.a, q = cross(s, t.e1);
                 float u = dot(s, p)*r, v = dot(d, q)*r, x = dot(t.e2, q)*r;
-                if (u < 0 || v < 0 || u+v > 1 || x <= tmin || x >= tmax) continue;
+                // Only ordered hits may become light-cache indices in surface().
+                if (!(u >= 0 && v >= 0 && u+v <= 1 && x > tmin && x < tmax)) continue;
                 if (SEE == 1 && t.mat&GLASS) continue;
                 if constexpr (SEE == 3) if (t.mat&GLASS) {
                     if (ANY) *left = *left*wall(w.mat[paint(t)], fabsf(dot(unit(cross(t.e1, t.e2)), d)));

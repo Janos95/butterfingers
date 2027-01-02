@@ -141,6 +141,7 @@ int physics_create(Sim &s, const Body *bodies, const Params &p, const Cord *cord
     CHECK(cudaMalloc(&f->goals, sizeof(Target)*s.batch*(p.nhand+p.nlink))); f->room = size_t(s.batch)*(p.nhand+p.nlink);
     CHECK(cudaMalloc(&f->items, sizeof(Item)*f->nitem*s.batch));
     CHECK(cudaMalloc(&f->env, sizeof(CrowdEnv)*s.batch));
+    for (int e = 0; e < s.batch; e++) CHECK(cudaMemset(&f->env[e].whole.n, 0, sizeof(int)));
     const int room = std::min(s.batch, BATCH_CHUNK);
     CHECK(cudaMalloc(&f->raw, sizeof(Raw)*CROWD_RAW*room));
     CHECK(cudaMalloc(&f->work, sizeof(Job)*CROWD_WORK*room));
