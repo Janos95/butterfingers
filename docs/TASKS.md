@@ -37,7 +37,6 @@ HoloAssist links lead to the project page, where the recordings can be downloade
 - **Tangled cables** — Separate the cables and sort them into baskets by colour. Pulling one cable drags the others along. [episode 1079, 0.3–48.8 s](https://huggingface.co/datasets/lerobot/abc_130k_v3_val) · XDOF, ABC-130k · Apache 2.0
 - **String envelope** — Wind the string back and forth around the two buttons to close the envelope. Each turn needs tension while the grip changes. [p018-folder, sequence 51, 0–18.8 s](https://huggingface.co/datasets/freddie007/GigaHands) · GigaHands · CC BY-NC 4.0
 - **Bin liner** — Open the clear bag inside the metal bin and turn its edge over the rim. Pulling one side lifts the opposite edge. [ep. 464, file time, 8966.2–8990.56 s](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/blob/main/chunk-0386/part-0000/videos/observation.images.head_main/chunk-000/file-000.mp4) · Simple World Lab · CC BY 4.0
-- **Towel roll** — Roll up the red towel from one edge to the other. The roll unwinds between grips. [ep. 168, file time, 3297.58–3323.58 s](https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K/blob/main/chunk-0007/part-0000/videos/observation.images.head_main/chunk-000/file-000.mp4) · Simple World Lab · CC BY 4.0
 - **Report pages** — Turn five pages of the bound report one at a time. Two sheets can come up together. [episode 0, 0.1–118 s](https://huggingface.co/datasets/TacVerse/xtac-umi-g1-flip-bound-document) · TacVerse · CC BY-SA 4.0
 
 ### Parts and tools
