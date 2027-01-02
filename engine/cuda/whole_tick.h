@@ -1136,7 +1136,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 const Answer updated = law<false>(t, t.u, t.w, share, true);
                 u_j = updated.j; u_spin = updated.spin;
                 const float slip = size(u_j-p_j,u_spin-p_spin);
-                miss = fmaxf(miss, slip);
+                miss = fmaxf(miss, slip*contact_share);
                 rough[1] += slip;
             }
             if (c == tid) { upd_j = u_j; upd_spin = u_spin; }
@@ -1255,7 +1255,7 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
             if (ctx.cord) { cord_advance(ctx, a, share, take); sync128(); }
             miss = fmaxf(miss, ext.max_res);
         }
-        good = take && miss < (biased ? HOLDS : SETTLED) && (exact || gap < little);          // (the speeds of the second kind of solution carry nothing on)
+        good = take && miss < (biased ? HOLDS : SETTLED) && rough[1] <= (retry ? .1f*DISK_ERROR : DISK_ERROR) && (exact || gap < little);          // (the speeds of the second kind of solution carry nothing on)
         // A small step need not balance a stiff sheet. Before accepting
         // convergence, re-evaluate the actual contact and material forces.
         const bool tiny = large && !good && take && solved && last &&
