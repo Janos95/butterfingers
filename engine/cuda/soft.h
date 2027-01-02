@@ -80,7 +80,7 @@ struct Hole { V entry, slope; int open; float j[6]; };
 // copies. Numeric factors live in the contact-search scratch of each copy.
 struct NetBlock { int row, pivot, source, product; };
 struct NetPlan {
-    int levels, delay;
+    int levels, delay, nblock, nin;
     const int4 *stage;          // ranges of nodes and blocks in each independent set
     const int4 *node;           // original index, column start/end and incoming offset
     const int2 *incoming;       // previous node and its factor entry

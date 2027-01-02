@@ -13,7 +13,7 @@ struct SoftShared {
     int net_status;           // 0 pending, 1 factored, -1 failed pivot
     union { V look[MAX_SOFT]; struct { int cell[CELLS+1]; unsigned at[MAX_STRI]; }; };
     int fast, cut, next, near, nclose; short close[MAX_BODY];
-    bool sheets, grid, go, pieces, loaded;
+    bool sheets, grid, go, pieces, patch_dirty, loaded;
 };
 
 struct SoftHere {                                        // this copy's share of everything

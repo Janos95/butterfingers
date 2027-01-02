@@ -224,7 +224,10 @@ D float mesh_precondition(const WholeCtx &ctx, const SoftHere &H, const float4 *
     }
     if (o.nb && !o.bonded) rz = precondition(c, H, r, q);
     if (o.nwall) rz = shell_answer(o, ctx.en, r, q);
-    if (o.npatch) rz = patch_answer(o, ctx.en, r, q);
+    if (o.npatch) {
+        if (c.patch_dirty) { patch_ready(o, ctx.en); ONCE c.patch_dirty = false; }
+        rz = patch_answer(o, ctx.en, r, q);
+    }
     return rz;
 }
 
@@ -412,6 +415,7 @@ D void mesh_linearize(WholeCtx &ctx, bool slopes, float share, bool first) {
     meet();
     ONCE c.loaded = live[nrow] > 0;
     bend<true>(c, H, h);
+    bool pl_ch = false;
     for (int i = tid; i < n; i += THREADS) {
         const float4 b0 = base[2*i], b1 = base[2*i+1];
         V f = mesh_force(o, look, block, i, base+2*i, v3(force[i]), hinged(o, hn, i));
@@ -461,10 +465,15 @@ D void mesh_linearize(WholeCtx &ctx, bool slopes, float share, bool first) {
         }
         busy[i] = last-link[i];
         for (int j : {0, 3, 5}) { k[j] += m; a[j] += m; }
-        if (o.npatch) { float w[6]; for (int j = 0; j < 6; j++) w[j] = k[j]-before[j]; put6(H.of(o.pload, 4*n)+2*i, w); }
+        if (o.npatch) {
+            float w[6]; for (int j = 0; j < 6; j++) w[j] = k[j]-before[j];
+            float4 *pl = H.of(o.pload, 4*n)+2*i;
+            if (c.pieces) pl_ch |= pl[0].x != w[0] || pl[0].y != w[1] || pl[0].z != w[2] || pl[0].w != w[3] || pl[1].x != w[4] || pl[1].y != w[5];
+            put6(pl, w);
+        }
         // A sewn root has no independent velocity. Its inertia and
         // residual still enter the carrier equations through mesh_reactions.
-        float y[6]; inverted(k, y);
+        float y[6]; inverted_spd(k, y, m);
         if (o.parent && o.parent[i] > 0) for (float &z : y) z = 0;
         put6(diag+2*i, y, m); put6(own+2*i, a);
         r[i] = f4(-f-v3(imp[i]));
@@ -486,6 +495,7 @@ D void mesh_linearize(WholeCtx &ctx, bool slopes, float share, bool first) {
             at += __popc(who);
         }
     }
+    if (o.npatch && meet_or(pl_ch)) ONCE c.patch_dirty = true;
     meet();
     for (int k = tid; k < c.nmove; k += THREADS) mesh_columns(H)[k].build(ctx, c.body[k]);
     meet();
@@ -494,7 +504,6 @@ D void mesh_linearize(WholeCtx &ctx, bool slopes, float share, bool first) {
     // residual, including the rotated solid or shell stiffness. Those
     // terms are absent from the contact diagonal on these meshes.
     if (!slopes) {
-        if (o.npatch) patch_ready(o, ctx.en);
         if (o.parent) {
             for (int i = tid; i < n; i += THREADS)
                 if (o.parent[i] > 0) r[i] = f4(v3(0));
@@ -517,10 +526,9 @@ D void mesh_linearize(WholeCtx &ctx, bool slopes, float share, bool first) {
     }
     add_up(c, mass, 1);
     ONCE c.mass = mass[0];
-    if (o.npatch) {
-        if (!c.pieces) patch_begin(o, ctx.en, h);
-        patch_ready(o, ctx.en);
-        ONCE c.pieces = true;
+    if (o.npatch && !c.pieces) {
+        patch_begin(o, ctx.en, h);
+        ONCE { c.pieces = true; c.patch_dirty = true; }
     }
     meet();
 }
@@ -594,18 +602,30 @@ D void mesh_pcg(WholeCtx &ctx) {
     constexpr int correction_budget = 64;
     for (int round = 0;; round++) {
         if (round && nr) whole_precond_apply(W, rr, W.d);
-        float sum[1] = {mesh_precondition(ctx, H, r, q)};
+        const bool skip_patch = factored && round && o.npatch && !o.nb && !o.nwall && (refreshed || round < 2*delay);
+        float sum[1] = {0};
+        if (skip_patch) {
+            const float4 *diag = H.of(o.diag, 2*n);
+            for (int i = tid; i < n; i += THREADS) { const V u = v3(r[i]); sum[0] += dot(u, sym(diag+2*i, u)); }
+        } else sum[0] = mesh_precondition(ctx, H, r, q);
+        float rig_sum = 0;
         for (int k = tid; k < nr; k += THREADS) {
             const int m = W.who[k];
-            for (int j = 0; j < 6; j++) sum[0] += rr[m][j]*W.d[m][j];
+            for (int j = 0; j < 6; j++) rig_sum += rr[m][j]*W.d[m][j];
         }
+        sum[0] += rig_sum;
         add_up(c, sum, 1);
+        // P A_c^-1 P^T is SPSD, so r^T D^-1 r > tol implies r^T M_patch^-1 r > tol.
+        if (skip_patch && (sum[0] <= tolerance || (restart && sum[0] < c.mass*sq(HOLDS)))) {
+            sum[0] = mesh_precondition(ctx, H, r, q) + rig_sum;
+            add_up(c, sum, 1);
+        }
         if (!round) {
             const bool stiff_mount = o.parent && o.nb;
             const float relative = stiff_mount ? 1e-6f : o.nb && c.loaded ? 1e-5f : 1e-2f;
             // The initial right side is the current nonlinear residual.
             // Tighten its forcing fraction as the outer solve nears rest.
-            const float eta2 = fminf(relative, sqrtf(sum[0]/fmaxf(1e-30f,c.mass)));
+            const float eta2 = fminf(relative, sqrtf(fmaxf(sum[0], 0.f)/fmaxf(1e-30f,c.mass)));
             const float floor = HOLDS/(stiff_mount ? 25.f : 5.f);
             tolerance = fmaxf(c.mass*(floor*floor), sum[0]*eta2);
         }
@@ -623,7 +643,7 @@ D void mesh_pcg(WholeCtx &ctx) {
         // Before a short step can end Newton, continue CG on its measured
         // residual to a fraction of the velocity target. Never let a line
         // search that merely shortens a large direction pass this test.
-        if (restart && sum[0] <= tolerance) {
+        if (restart && sum[0] >= 0 && sum[0] <= tolerance) {
             float peak[1] = {};
             for (int i = tid; i < n; i += THREADS)
                 peak[0] = fminf(peak[0], -len2(v3(d[i])));
@@ -651,7 +671,7 @@ D void mesh_pcg(WholeCtx &ctx) {
                 for (int j = 0; j < 6; j++) dr[m][j] = best->rigid[m][j];
             }
         }
-        const bool check = sum[0] <= tolerance || round == PCG_GUARD;
+        const bool check = (sum[0] >= 0 && sum[0] <= tolerance) || round == PCG_GUARD;
         if (!check && o.net.levels
             && ((!c.net_status && round >= delay) || (factored && !refreshed && round >= 2*delay))) {
             factored = net_factor(H, ctx.h);

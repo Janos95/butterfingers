@@ -80,8 +80,21 @@ D void shell_matrix(const Soft &o, const SWall &w, const STriNow *tn, const SHin
 }
 D M3 at33(const float *a, int wide) { return {v3(a[0], a[1], a[2]), v3(a[wide], a[wide+1], a[wide+2]), v3(a[2*wide], a[2*wide+1], a[2*wide+2])}; }
 D void to33(float *a, int wide, V x, V y, V z) { a[0] = x.x; a[1] = x.y; a[2] = x.z; a += wide; a[0] = y.x; a[1] = y.y; a[2] = y.z; a += wide; a[0] = z.x; a[1] = z.y; a[2] = z.z; }
-D V left(V a, const M3 &m) { return m.a*a.x+m.b*a.y+m.c*a.z; }
-// Its factor, in place. Every block: what is left of it once the one before is gone, inverted; and how it hangs on that one, for both ways through.
+// Lower-triangular Cholesky inverse L^-1 of a symmetric 3x3 block, with pivot floor.
+D M3 chol3_inv(const M3 &a, float least = 0.f) {
+    const float x0 = a.a.x, x1 = .5f*(a.a.y+a.b.x), x2 = .5f*(a.a.z+a.c.x);
+    const float x3 = a.b.y, x4 = .5f*(a.b.z+a.c.y), x5 = a.c.z;
+    const float d0 = rsqrtf(fmaxf(x0, fmaxf(least, 1e-30f))), l10 = x1*d0, l20 = x2*d0;
+    const float d1 = rsqrtf(fmaxf(x3-l10*l10, fmaxf(least, fmaxf(1e-6f*x3, 1e-30f)))), l21 = (x4-l10*l20)*d1;
+    const float d2 = rsqrtf(fmaxf(x5-l20*l20-l21*l21, fmaxf(least, fmaxf(1e-6f*x5, 1e-30f)))), q = -d1*l10*d0;
+    return {{d0, 0, 0}, {q, d1, 0}, {-d2*(l20*d0+l21*q), -d2*l21*d1, d2}};
+}
+D void inverted_spd(const float *a, float *r, float least = 0.f) {
+    const M3 L = chol3_inv({v3(a[0], a[1], a[2]), v3(a[1], a[3], a[4]), v3(a[2], a[4], a[5])}, least);
+    r[0] = L.a.x*L.a.x+L.b.x*L.b.x+L.c.x*L.c.x; r[1] = L.b.x*L.b.y+L.c.x*L.c.y; r[2] = L.c.x*L.c.z;
+    r[3] = L.b.y*L.b.y+L.c.y*L.c.y; r[4] = L.c.y*L.c.z; r[5] = L.c.z*L.c.z;
+}
+// Its factor, in place: 3x3 block Cholesky A = L L^T -> L^-1 -> A^-1 = L^-T L^-1 (guaranteed SPD).
 D void shell_factor(const SLot *lot, int from, int to, float4 *room) {
     const int tid = threadIdx.x; float *F = (float *)room;
     for (int b = from; b < to; b++) {
@@ -95,25 +108,49 @@ D void shell_factor(const SLot *lot, int from, int to, float4 *room) {
             meet();
             for (int k = tid; k < m*q.m; k += THREADS) { const int c = k/q.m, j = k%q.m; E[c*wf+j] = N[j*wn+c]; }
         }
-        for (int e = 0; e < n; e++) {                    // Gauss and Jordan, a node at a time
-            const M3 a = at33(A+3*e*wd+3*e, wd); const float s[6] = {a.a.x, .5f*(a.a.y+a.b.x), .5f*(a.a.z+a.c.x), a.b.y, .5f*(a.b.z+a.c.y), a.c.z}; float r[6]; inverted(s, r);
-            const M3 P{v3(r[0], r[1], r[2]), v3(r[1], r[3], r[4]), v3(r[2], r[4], r[5])};
+        for (int k = tid; k < m*m; k += THREADS) { const int i = k/m, j = k%m; if (i > j) A[i*wd+j] = .5f*(A[i*wd+j]+A[j*wd+i]); }
+        meet();
+        for (int e = 0; e < n; e++) {
+            const M3 a = at33(A+3*e*wd+3*e, wd);
+            const M3 Li = chol3_inv(a, fmaxf(1e-9f, 1e-6f*(fabsf(a.a.x)+fabsf(a.b.y)+fabsf(a.c.z)))), LiT = flip(Li);
             meet();
-            for (int k = tid; k < n*n; k += THREADS) {
-                const int i = k/n, j = k%n; if (i == e || j == e) continue;
-                const M3 C = at33(A+3*i*wd+3*e, wd), R = at33(A+3*e*wd+3*j, wd), Z = at33(A+3*i*wd+3*j, wd);
-                to33(A+3*i*wd+3*j, wd, Z.a-left(P*C.a, R), Z.b-left(P*C.b, R), Z.c-left(P*C.c, R));
+            for (int i = e+tid; i < n; i += THREADS) {
+                if (i == e) to33(A+3*e*wd+3*e, wd, Li.a, Li.b, Li.c);
+                else { const M3 L = at33(A+3*i*wd+3*e, wd)*LiT; to33(A+3*i*wd+3*e, wd, L.a, L.b, L.c); }
             }
             meet();
-            for (int i = tid; i < n; i += THREADS) {
-                float *u = A+3*i*wd+3*e, *y = A+3*e*wd+3*i;
-                if (i == e) { to33(u, wd, P.a, P.b, P.c); continue; }
-                const M3 C = at33(u, wd), R = at33(y, wd);
-                to33(u, wd, P*C.a*-1.f, P*C.b*-1.f, P*C.c*-1.f); to33(y, wd, left(P.a, R), left(P.b, R), left(P.c, R));
+            const int rem = n-e-1;
+            for (int k = tid; k < rem*rem; k += THREADS) {
+                const int i = e+1+k/rem, j = e+1+k%rem; if (i < j) continue;
+                const M3 Z = at33(A+3*i*wd+3*j, wd)-at33(A+3*i*wd+3*e, wd)*flip(at33(A+3*j*wd+3*e, wd));
+                to33(A+3*i*wd+3*j, wd, Z.a, Z.b, Z.c);
             }
             meet();
         }
-        for (int k = tid; k < m*m; k += THREADS) { const int i = k/m, j = k%m; if (i < j) { const float s = .5f*(A[i*wd+j]+A[j*wd+i]); A[i*wd+j] = A[j*wd+i] = s; } }
+        for (int j = tid; j < n-1; j += THREADS) {
+            const M3 Djj = at33(A+3*j*wd+3*j, wd);
+            for (int i = j+1; i < n; i++) {
+                M3 S = at33(A+3*i*wd+3*j, wd)*Djj;
+                for (int k = j+1; k < i; k++) S = S+at33(A+3*i*wd+3*k, wd)*at33(A+3*j*wd+3*k, wd);
+                const M3 R = at33(A+3*i*wd+3*i, wd)*M3{-S.a, -S.b, -S.c};
+                to33(A+3*j*wd+3*i, wd, R.a, R.b, R.c);
+            }
+        }
+        meet();
+        for (int k = tid; k < n*n; k += THREADS) {
+            const int i = k/n, j = k%n; if (i <= j) continue;
+            M3 S = {};
+            for (int u = i; u < n; u++) S = S+flip(at33(A+3*i*wd+3*u, wd))*at33(A+3*j*wd+3*u, wd);
+            to33(A+3*i*wd+3*j, wd, S.a, S.b, S.c);
+        }
+        meet();
+        for (int i = tid; i < n; i += THREADS) {
+            M3 S = {};
+            for (int u = i; u < n; u++) { const M3 U = at33(A+3*i*wd+3*u, wd); S = S+flip(U)*U; }
+            to33(A+3*i*wd+3*i, wd, S.a, S.b, S.c);
+        }
+        meet();
+        for (int k = tid; k < m*m; k += THREADS) { const int i = k/m, j = k%m; if (i < j) A[i*wd+j] = A[j*wd+i]; }
         meet();
     }
 }

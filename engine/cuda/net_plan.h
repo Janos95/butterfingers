@@ -20,13 +20,8 @@ int plan_net(SoftHost &h, const Stuff *stuff, const SNode *node, const SHinge *h
         float m_min = node[hinge[g].v[0]].mass;
         for (int a = 1; a < 4; a++) m_min = std::min(m_min, node[hinge[g].v[a]].mass);
         if (k_bend < 2.0f * m_min) continue;
-        for (int j = -1; j < 4; j++) {
-            int b = j < 0 ? g : hinge[g].near[j];
-            if (b < 0 || (j >= 0 && !hinge[g].by[j])) continue;
-            if (j >= 0 && std::abs(hinge[g].by[j]) * k_bend < 2.0f * m_min * std::max(hinge[g].k, 1e-12f)) continue;
-            for (int a = 0; a < 4; a++) for (int k = 0; k < 4; k++)
-                terms[hinge[g].v[a]][hinge[b].v[k]].push_back({4*g+a, 4*b+k, j});
-        }
+        for (int a = 0; a < 4; a++) for (int k = 0; k < 4; k++)
+            terms[hinge[g].v[a]][hinge[g].v[k]].push_back({4*g+a, 4*g+k, -1});
     }
     using Graph = std::vector<std::set<int>>;
     Graph graph(n);
@@ -119,7 +114,7 @@ int plan_net(SoftHost &h, const Stuff *stuff, const SNode *node, const SHinge *h
         std::vector<bool> done(n);
         order.clear(); stage.clear(); cost = 0;
         size_t blocks = 0;
-        const int budget = 20 * work;
+        const int budget = 80 * work;
         while (int(order.size()) < n && cost <= budget && blocks*sizeof(M3) <= room) {
             stage.push_back(int(order.size()));
             std::vector<std::pair<int,int>> queue;
@@ -200,6 +195,8 @@ int plan_net(SoftHost &h, const Stuff *stuff, const SNode *node, const SHinge *h
     NetPlan &p = o.net;
     p.levels = int(levels.size());
     p.delay = std::max(4, (cost+work-1)/work + (p.levels > 32 ? p.levels/4 : 0));
+    p.nblock = int(blocks.size())-1;
+    p.nin = (size_t(p.nblock)+incoming.size())*sizeof(M3) <= room ? int(incoming.size()) : 0;
     CHECK(put(h, p.stage, levels.data(), levels.size()));
     CHECK(put(h, p.node, nodes.data(), nodes.size()));
     CHECK(put(h, p.incoming, incoming.data(), incoming.size()));

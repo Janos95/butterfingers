@@ -922,6 +922,7 @@ __device__ __noinline__ void soft_begin(Shared &s, SoftShared &c, const Soft &o,
     ONCE {
         c.payout = P.reel ? payout(e,P) : 1.f;
         c.pieces = false;
+        c.patch_dirty = false;
         if (c.net_status < 0) c.net_status = 0;
     }
     meet();

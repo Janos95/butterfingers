@@ -29,25 +29,32 @@ __device__ __noinline__ bool net_factor(const SoftHere &H, float h) {
                         const float4 p0 = pl[0], p1 = pl[1];
                         A = A+M3{{p0.x,p0.y,p0.z},{p0.y,p0.w,p1.x},{p0.z,p1.x,p1.y}};
                     }
-                    // The original node block includes single-node static
-                    // contacts. Add the diagonal of each remaining row,
-                    // using the same weights and sliding tangent as touch.
-                    const int *first = H.of(o.link, o.n+1), *list = H.of(o.links, 6*o.rows);
-                    const int *live = H.of(o.live, o.rows+1);
-                    const float4 *press = H.of(o.press, 4*o.rows);
-                    for (int u = first[i]; u < first[i+1]; u++) {
-                        const int key = list[u];
-                        if (key & PLAIN) continue;
-                        const int at = live[key>>3];
-                        if (at < 0) continue;
-                        const float4 p = press[at], q = press[o.rows+at], r = press[2*o.rows+at];
-                        const int g = key&7;
-                        const float w = g == 0 ? q.y : g == 1 ? q.z : g == 2 ? q.w : g == 3 ? -r.x : g == 4 ? -r.y : -r.z;
-                        A = A+outer(v3(p), p.w*w*w)-outer(v3(mesh_slip(H)[at]), w*w);
-                        A.a.x += q.x*w*w;
-                        A.b.y += q.x*w*w;
-                        A.c.z += q.x*w*w;
+                }
+                // Include diagonal (i==j) of all non-plain active contacts and damped off-diagonal
+                // (i!=j) of 2-node edge contacts (a[0],a[1]); a 2x2 damped rank-1 block stays SPD.
+                const int *first = H.of(o.link, o.n+1), *list = H.of(o.links, 6*o.rows);
+                const int *live = H.of(o.live, o.rows+1);
+                const float4 *press = H.of(o.press, 4*o.rows);
+                for (int u = first[i]; u < first[i+1]; u++) {
+                    const int key = list[u];
+                    if (key & PLAIN) continue;
+                    const int at = live[key>>3];
+                    if (at < 0) continue;
+                    const int g = key&7;
+                    const float4 p = press[at], q = press[o.rows+at], r = press[2*o.rows+at];
+                    const float wi = g == 0 ? q.y : g == 1 ? q.z : g == 2 ? q.w : g == 3 ? -r.x : g == 4 ? -r.y : -r.z;
+                    float ww = i == j ? wi*wi : 0.f;
+                    if (i != j && g < 2) {
+                        const float4 z = press[3*o.rows+at];
+                        const int k0 = __float_as_int(z.x), k1 = __float_as_int(z.y);
+                        if (short(k1) < 0 && (g == 0 ? (k0>>16) : short(k0)) == j)
+                            ww = .99f*wi*(g == 0 ? q.z : q.y);
                     }
+                    if (ww == 0) continue;
+                    A = A+outer(v3(p), p.w*ww)-outer(v3(mesh_slip(H)[at]), ww);
+                    A.a.x += q.x*ww;
+                    A.b.y += q.x*ww;
+                    A.c.z += q.x*ww;
                 }
                 for (int u = b.source; u < end.source; u++) {
                     const int3 src = p.source[u];
@@ -86,36 +93,60 @@ __device__ __noinline__ bool net_factor(const SoftHere &H, float h) {
     }
     // A rounded pivot can lose definiteness. Keep the original block
     // preconditioner in that case and test against exactly the same norm.
-    return !meet_or(bad);
-}
-
-template<bool back>
-D void net_sweep(const NetPlan &p, const M3 *L, const float4 *r, V *y) {
-    constexpr int lanes = 8;
-    const int lane = threadIdx.x%lanes;
-    for (int stage = 0; stage < p.levels; stage++) {
-        const int4 s = p.stage[back ? p.levels-1-stage : stage];
-        for (int k = s.x+threadIdx.x/lanes; k < s.y; k += THREADS/lanes) {
-            const int4 b = p.node[k];
-            const M3 d = L[b.y];
-            const V rhs = back ? y[b.x] : v3(r[b.x]);
-            const int end = back ? b.z : p.node[k+1].w;
-            V f = {};
-            for (int u = (back ? b.y+1 : b.w)+lane; u < end; u += lanes) {
-                const int2 a = back ? int2{p.block[u].row, u} : p.incoming[u];
-                const M3 m = L[a.y];
-                f += (back ? flip(m) : m)*y[a.x];
-            }
-            const unsigned mask = 255u<<(threadIdx.x&24);
-            for (int j = lanes/2; j; j /= 2) {
-                f.x += __shfl_xor_sync(mask, f.x, j, lanes);
-                f.y += __shfl_xor_sync(mask, f.y, j, lanes);
-                f.z += __shfl_xor_sync(mask, f.z, j, lanes);
-            }
-            if (!lane) y[b.x] = (back ? flip(d) : d)*(rhs-f);
-        }
+    const bool ok = !meet_or(bad);
+    if (ok && p.nin) {
+        M3 *Lf = L+p.nblock;
+        for (int u = tid; u < p.nin; u += THREADS) Lf[u] = L[p.incoming[u].y];
         meet();
     }
+    return ok;
+}
+
+template<bool back, int lanes>
+D void net_level(const NetPlan &p, const M3 *L, const M3 *Lf, const float4 *r, V *y, int4 s) {
+    const int lane = threadIdx.x&(lanes-1);
+    const unsigned mask = lanes == 32 ? ~0u : ((1u<<lanes)-1u)<<(threadIdx.x&(32-lanes));
+    for (int k = s.x+threadIdx.x/lanes; k < s.y; k += THREADS/lanes) {
+        const int4 b = p.node[k];
+        const M3 d = L[b.y];
+        const V rhs = back ? y[b.x] : v3(r[b.x]);
+        const int start = back ? b.y+1 : b.w;
+        const int end = back ? b.z : p.node[k+1].w;
+        V f = {};
+        for (int u = start+lane; u < end; u += lanes) {
+            const int2 a = back ? int2{p.block[u].row, u} : p.incoming[u];
+            const M3 m = !back && Lf ? Lf[u] : L[a.y];
+            f += (back ? flip(m) : m)*y[a.x];
+        }
+        for (int j = lanes/2; j; j /= 2) {
+            f.x += __shfl_xor_sync(mask, f.x, j, lanes);
+            f.y += __shfl_xor_sync(mask, f.y, j, lanes);
+            f.z += __shfl_xor_sync(mask, f.z, j, lanes);
+        }
+        if (!lane) y[b.x] = (back ? flip(d) : d)*(rhs-f);
+    }
+}
+template<bool back>
+D void net_sweep(const NetPlan &p, const M3 *L, const M3 *Lf, const float4 *r, V *y) {
+    bool in_warp = false;
+    for (int stage = 0; stage < p.levels; stage++) {
+        const int4 s = p.stage[back ? p.levels-1-stage : stage];
+        const int w = s.y-s.x;
+        if (w == 1) {
+            if (threadIdx.x < 32) {
+                net_level<back, 32>(p, L, Lf, r, y, s);
+                __syncwarp();
+            }
+            in_warp = true;
+        } else {
+            if (in_warp) { meet(); in_warp = false; }
+            if (w <= 4) net_level<back, 32>(p, L, Lf, r, y, s);
+            else if (w <= 8) net_level<back, 16>(p, L, Lf, r, y, s);
+            else net_level<back, 8>(p, L, Lf, r, y, s);
+            meet();
+        }
+    }
+    if (in_warp) meet();
 }
 __device__ __noinline__ float net_answer(SoftShared &c, const SoftHere &H, const float4 *r, float4 *q, Whole &W, int nr) {
     const int n = H.o.n;
@@ -132,8 +163,9 @@ __device__ __noinline__ float net_answer(SoftShared &c, const SoftHere &H, const
         p.stage = stages;
         p.node = nodes;
     }
-    net_sweep<false>(p, net_storage(H), r, y);
-    net_sweep<true>(p, net_storage(H), r, y);
+    const M3 *L = net_storage(H), *Lf = p.nin ? L+p.nblock : nullptr;
+    net_sweep<false>(p, L, Lf, r, y);
+    net_sweep<true>(p, L, Lf, r, y);
     float sum[1] = {};
     for (int i = threadIdx.x; i < n; i += THREADS) {
         q[i] = f4(y[i]);
