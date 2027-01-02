@@ -84,7 +84,7 @@ python -m tools.check lift_case      # should say "solved", and remind you of th
 
 **Or let an agent do it.** Point any coding agent at [AGENTS.md](AGENTS.md), on your computer or in the cloud from your phone. The cloud machine needs internet access to load the videos.
 
-> Read https://github.com/Janos95/many-hands/blob/main/AGENTS.md and make a sim.
+> Make a sim for Many Hands. Follow https://github.com/Janos95/many-hands/blob/main/AGENTS.md
 
 It offers you a few moments from real videos to choose from, or takes a clip of your own. The harder to handle, the better: we aim for sims that the model which built them can't solve.
 
