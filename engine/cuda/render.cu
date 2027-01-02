@@ -72,7 +72,7 @@ D Surf surface(const World &w, const Placed &pose, V o, V d, const Hit &h, float
         float2 q = make_float2(s.uv[0].x*a+s.uv[1].x*h.u+s.uv[2].x*h.v, s.uv[0].y*a+s.uv[1].y*h.u+s.uv[2].y*h.v);
         float foot = h.t*pixel/sqrtf(fmaxf(.05f, fabsf(dot(r.ng, d))));
         float4 x = tex2DLod<float4>(w.tex[m.tex], q.x, q.y, fmaxf(0, s.lod+log2f(foot)));
-        r.rgb = r.rgb*v3(x.x, x.y, x.z);
+        r.rgb = (copy >= 0 && m.metal < 0 ? v3(1) : r.rgb)*v3(x.x, x.y, x.z);
     }
     int i = min(s.res-1, int(h.u*s.res)), j = min(s.res-1-i, int(h.v*s.res));
     r.cell = s.cache+j*s.res+i;

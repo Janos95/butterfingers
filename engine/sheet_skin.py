@@ -59,6 +59,29 @@ def _arc_prism(a, b, p_a, p_b, fn, out, vals, rest_phis, kind, aux, r_rest):
     return sk, pos
 
 
+def film_skin(p, tri, half, part):
+    """Join the two smooth faces at the open edges only. No internal walls to catch the light."""
+    edges = {(a, b): i for i, face in enumerate(tri.tolist()) for a, b in zip(face, face[1:]+face[:1])}
+    rim = [(a, b, i) for (a, b), i in edges.items() if (b, a) not in edges]
+    skin = np.zeros((2*len(tri)+2*len(rim), 3), SKIN)
+    skin['node'][:2*len(tri)] = np.vstack([tri, tri[:, ::-1]])
+    skin['side'][:len(tri)] = 1
+    skin['side'][len(tri):2*len(tri)] = -1
+    owner = list(range(len(tri)))*2
+    for j, (a, b, i) in enumerate(rim):
+        side = skin[2*(len(tri)+j):2*(len(tri)+j+1)]
+        side['node'] = [[b, a, a], [b, a, b]]
+        side['side'] = [[2, 2, -2], [2, -2, -2]]   # kind 0, flat rim
+        owner.extend([i, i])
+    normals = np.zeros_like(p)
+    a, b, c = p[tri].transpose(1, 0, 2)
+    np.add.at(normals, tri, np.cross(b-a, c-a)[:, None])
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-20)
+    nodes = skin['node']
+    pos = p[nodes]+normals[nodes]*np.sign(skin['side'][..., None])*half
+    return skin, pos, np.full(len(skin), part), np.asarray(owner)
+
+
 def minkowski_skin(p3, tri, hinge, half, part_base):
     """Exact closed Minkowski-sum skin (prisms + rim half-cylinders + hinge fillets + corner/rim spheres)."""
     p3 = np.asarray(p3, float)

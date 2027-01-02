@@ -4,6 +4,7 @@
 
 Thin walls with a shape of their own (cups, boxes; engine/shells.py) are sheets too: stuff a plastic of WALLS, net=(its shape at rest, n x 3, and its triangles, counter-clockwise from outside), thick=m (one
 number, or one for each triangle), at, yaw or quat. colour may be one for each triangle, and clear=how much light it lets through.
+film=(picture, uv): smooth clear sheet. UV per node, sRGB picture encoding tangent slopes (RG, -1 to 1) and tint coverage (B) in linear light.
 faces=(upper, under, width): instead of colour, a picture (sRGB, h x w x 3, bytes) for each side of a flat sheet, laid over a square of `width` m around its middle; the strip around has the upper one.
 
 A sheet starts flat, or where start=(n x 3 places of its nodes in the room) says; grid(size, step)[0] gives the places of the nodes in the flat sheet, its middle at 0.
@@ -15,7 +16,7 @@ import numpy as np
 
 from .mesh_geometry import quat_mat
 from .sheet_mesh import NODE, TRI, HINGE, SPOT, bending, crossed, double, far, grid, kin, lying, net, tops
-from .sheet_skin import SKIN, minkowski_skin, pile
+from .sheet_skin import SKIN, film_skin, minkowski_skin, pile
 from engine.solids import solid, BRICK, compliance
 from engine import shells
 from engine.materials import AIR, SHEETS, WALLS
@@ -123,7 +124,12 @@ class Soft:
             if 'bricks' not in x:
                 half = max(self.sheets[k]['half'] for k in kinds(x))
                 p3 = at if 'strip' in x else (np.c_[p, np.zeros(len(p))] if p.shape[1] == 2 else np.asarray(p, float))
-                skin, pos, part_ids, owner_tri = minkowski_skin(p3, tri, h, half, part_cursor)
+                if 'film' in x:
+                    if not x.get('clear') or 'faces' in x:
+                        raise ValueError('film requires a clear sheet without faces')
+                    skin, pos, part_ids, owner_tri = film_skin(p3, tri, half, part_cursor)
+                else:
+                    skin, pos, part_ids, owner_tri = minkowski_skin(p3, tri, h, half, part_cursor)
                 part_cursor = int(part_ids.max()) + 1
             node['flat'][:, 2] += q
             t['v'] += count[0]; h['v'] += count[0]; spot['v'][spot['v'] >= 0] += count[0]; h['near'][h['near'] >= 0] += count[1]; t['hinge'][t['hinge'] >= 0] += count[1]; h['tri'] += 4*count[2]
@@ -157,6 +163,11 @@ class Soft:
                 mats = np.concatenate([mats, np.array([[1, 1, 1, x.get('rough', .95), 0, 0, 0, 0, len(tex)+k] for k in range(2)], np.float32)])
                 tex += pictures
             else:
+                if 'film' in x:
+                    picture, coords = x['film']
+                    skins['uv'][-1] = coords[skin['node']]
+                    i = len(tex)
+                    tex.append(np.ascontiguousarray(picture, np.uint8))
                 colour, which = np.unique(np.reshape(x.get('colour', (.8, .8, .8)), (-1, 3)), axis=0, return_inverse=True)
                 if len(which) > 1:                           # both sides of a triangle, and the strip around, which has the first
                     if owner_tri is not None:

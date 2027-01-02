@@ -29,7 +29,7 @@ __global__ void clear_kernel(const World w, const Pose *poses, const Camera *cam
     const float pixel = 1/(c.fx*ss), far = g.pos[at].w > 0 ? g.pos[at].w/pixel*1.00001f : 1e30f;      // no farther than what shade_kernel saw
     if (camera_ray(c, pose, x, y, ss, j, o, d) && clear_wall(w, pose, o, d, far, h, from)) {
         // No filter follows, so the pattern is the same in every pixel: another one would show as a grid. What is dull gets more rays, else it shows hard edges.
-        const float2 turn = r2((y&1)*2+(x&1), make_float2(.5f, .5f));
+        const float2 turn = r2(ss == 1 ? 0 : (y&1)*2+(x&1), make_float2(.5f, .5f));
         V e = v3(0);                                     // the light on the first wall that scatters some; those behind it get the same
         bool lit = false;
         for (int k = 0; k < 8 && (!k || clear_wall(w, pose, o, d, far, h, from)); k++) {
@@ -37,13 +37,27 @@ __global__ void clear_kernel(const World w, const Pose *poses, const Camera *cam
             Surf s = surface(w, pose, o, d, h, pixel);
             bool back = dot(s.ng, d) > 0;
             if (back) s = surface(w, pose, o+d*(2*h.t), -d, h, pixel);      // the smooth normal, seen from its own side
-            const Material &m = w.mat[paint(w.tri[h.tri])];
+            const Tri &t = w.tri[h.tri];
+            Material m = w.mat[paint(t)];
+            if (m.tex >= 0 && w.dbody && h.tri >= w.dtri0) {
+                // Film slopes follow the moving UV frame. The two faces have opposite handedness.
+                const Shade &sh = w.shade[w.dsrc+(h.tri-w.dtri0)%w.dtris];
+                float2 a = sh.uv[0], b = sh.uv[1], c = sh.uv[2];
+                V u = unit(t.e1*(c.y-a.y)-t.e2*(b.y-a.y));
+                V v = unit(t.e2*(b.x-a.x)-t.e1*(c.x-a.x));
+                V map = s.rgb;
+                V normal = unit(s.n+u*(2*map.x-1)+v*(2*map.y-1));
+                if (dot(normal, d)*dot(s.n, d) > 0) s.n = normal;
+                m.rgb = v3(1)+(m.rgb-v3(1))*map.z;
+                // The first film spreads transmitted light over a cone. In contact the footprint vanishes.
+                if (!k) g.left[at].w = fminf(3*ss, m.rough*m.rough*(far-h.t)/(far*pixel));
+            }
             const bool dull = m.rough > .15f;
             V n = back ? -s.n : s.n;
             float cc = clamp(-dot(n, d), .02f, 1);
             V pass = wall(m, cc), shine = v3(0);
             float f = mirrored(m, 1-cc);
-            if (k < 2) {
+            if (k < 2 || (m.tex >= 0 && f > .25f)) {
                 const int rays = k || m.rough < .1f ? 1 : dull ? 8 : 4;
                 for (int i = 0; i < rays; i++) {                                // a little apart, as the surface is not quite smooth
                     float2 u = r2(i*16, turn);
@@ -99,7 +113,7 @@ __global__ void shade_kernel(const World w, const Pose *poses, const Camera *cam
     // The wrist camera sits inside its own lens, so it starts looking 10 mm out.
     const float from = c.body > 0 ? .01f : 0;
     float way = 0;
-    if constexpr (CLEAR) { put(g.left[at], v3(1)); put(g.more[at], v3(0)); }
+    if constexpr (CLEAR) { g.left[at] = make_float4(1, 1, 1, 0); put(g.more[at], v3(0)); }
     if (dark) return;
     V clean = v3(1);
     bool seen = cast<false, CLEAR ? 3 : 0>(w, pose, o, d, 1e30f, h, {}, from, &clean);

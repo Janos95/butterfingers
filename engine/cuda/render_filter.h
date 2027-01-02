@@ -98,16 +98,25 @@ D V agx(V c) {
     return v3(1.19687900512017f, -.0528968517574562f, -.0529716355144438f)*x.x+v3(-.0980208811401368f, 1.15190312990417f, -.0980434501171241f)*x.y
           +v3(-.0990297440797205f, -.0989611768448433f, 1.15107367264116f)*x.z;
 }
+D V radiance(const Buffers &g, size_t at) {
+    float4 a = g.rgb[at], b = g.a[0][at], c = g.a[1][at], d = g.a[2][at];
+    V r = v3(a.x, a.y, a.z);
+    return a.w < 0 ? r : r*v3(b.x+c.x, b.y+c.y, b.z+c.z)*(1/PI)+v3(d.x, d.y, d.z);
+}
 // CLEAR as a template, here and above: the pictures without clear things must come out of the very same arithmetic as before, to the last bit.
 template<bool CLEAR> D V pixel(const Buffers &g, int image, int x, int y, int W, int H, int ss, float exposure, int samples) {
     V sum = v3(0);
     for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) {
         size_t at = (size_t(image)*H+y*ss+j)*W+x*ss+i;
-        float4 a = g.rgb[at], b = g.a[0][at], c = g.a[1][at], d = g.a[2][at];
-        V r = v3(a.x, a.y, a.z);
-        if (a.w >= 0) r = r*v3(b.x+c.x, b.y+c.y, b.z+c.z)*(1/PI)+v3(d.x, d.y, d.z);
-        if constexpr (CLEAR) { float4 t = g.left[at], m = g.more[at]; r = r*v3(t.x, t.y, t.z)+v3(m.x, m.y, m.z); if (a.w == 0 && maxc(r) > 0) a.w = 1; }
-        if (a.w == 0) continue;
+        V r = radiance(g, at);
+        if constexpr (CLEAR) {
+            float4 t = g.left[at], m = g.more[at];
+            int k = int(t.w+.5f);
+            if (k > 0 && x*ss+i >= k && x*ss+i+k < W && y*ss+j >= k && y*ss+j+k < H)
+                r = r*.4f+(radiance(g, at-k)+radiance(g, at+k)+radiance(g, at-k*W)+radiance(g, at+k*W))*.15f;
+            r = r*v3(t.x, t.y, t.z)+v3(m.x, m.y, m.z);
+        }
+        if (g.rgb[at].w == 0 && !(CLEAR && maxc(r) > 0)) continue;
         sum += samples == 1 ? vmin(vmax(agx(r*exposure), v3(0)), v3(1)) : r;
     }
     return sum/float(ss*ss);

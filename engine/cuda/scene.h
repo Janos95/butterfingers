@@ -154,7 +154,17 @@ template<bool ANY, int SEE = 0> D bool trace(const World &w, int root, V o, V d,
                 if (!(u >= 0 && v >= 0 && u+v <= 1 && x > tmin && x < tmax)) continue;
                 if (SEE == 1 && t.mat&GLASS) continue;
                 if constexpr (SEE == 3) if (t.mat&GLASS) {
-                    if (ANY) *left = *left*wall(w.mat[paint(t)], fabsf(dot(unit(cross(t.e1, t.e2)), d)));
+                    if (ANY) {
+                        Material m = w.mat[paint(t)];
+                        if (m.tex >= 0 && w.dbody && f >= w.dtri0) {
+                            // Only the printed portion of a clear film casts a coloured shadow.
+                            const Shade &sh = w.shade[w.dsrc+(f-w.dtri0)%w.dtris];
+                            float2 a = sh.uv[0], b = sh.uv[1], c = sh.uv[2];
+                            float x = a.x*(1-u-v)+b.x*u+c.x*v, y = a.y*(1-u-v)+b.y*u+c.y*v;
+                            m.rgb = v3(1)+(m.rgb-v3(1))*tex2DLod<float4>(w.tex[m.tex], x, y, 0).z;
+                        }
+                        *left = *left*wall(m, fabsf(dot(unit(cross(t.e1, t.e2)), d)));
+                    }
                     else left->x = 0;
                     continue;
                 }
