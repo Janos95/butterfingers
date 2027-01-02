@@ -1060,7 +1060,9 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 const Touching &t = W.touch[c];
                 const Answer p = law<false>(t, t.u+t.du*a, t.w+t.dw*a, share);
                 if (c == tid) { pj = p.j; pspin = p.spin; }
-                x -= dot(t.du, p.j-t.j0)+t.dw*(p.spin-t.initial);
+                const Answer &o = ocache[c];
+                x -= retry ? dot(t.du, p.j-o.j)+t.dw*(p.spin-o.spin)
+                           : dot(t.du, p.j-t.j0)+t.dw*(p.spin-t.initial);
                 if (roll && W.roll[c].Rw > 0) { const Rolling &q = W.roll[c]; const Row &r = s.row[W.mine[c]]; float d; V k; x -= dot(q.dw, turned(q, q.w+q.dw*a, t.n, r.n, share, d, k)-q.j0); }
             }
             for (int k = tid; k < W.nclamp; k += THREADS) if (const Clamp &c = W.clamp[k]; c.R > 0) { float K; x -= c.dv*(wind(c, c.v+a*c.dv, share, K)-c.old); }
@@ -1077,24 +1079,28 @@ __device__ __noinline__ bool whole_solve(Shared &s, const Body *body, EnvView &e
                 x -= arm_d*(limit(l,arm_x+a*arm_d,share,K)-l.old);
             }
             total(q_);
-            if (!coupled) return x+dx+a*dd;
+            const float slope = retry ? x+a*dd : x+dx+a*dd;
+            if (!coupled) return slope;
             ONCE ext.line_dir_deriv = 0;
             sync128();
             if (s.mechanisms) { mech_steep(ctx, a, share); sync128(); }
             if (large) { large_steep(ctx, a, share); sync128(); }
             if (small) { small_steep(ctx, a, share); sync128(); }
             if (ctx.cord) { cord_steep(ctx, a, share); sync128(); }
-            return x+dx+a*dd+ext.line_dir_deriv;
+            return slope+ext.line_dir_deriv;
         };
         float a = 1, last_a = 1;
         const float near = .1f*fabsf(fall);
-        float p = steep(1);
+        // On retry, remove any constant float32 cancellation offset between
+        // steep(0) and -fall so tiny descent steps are not driven to zero.
+        const float offset = retry ? steep(0)+fall : 0;
+        float p = steep(1)-offset;
         if (p > near) {
             float lo = 0, hi = 1, pl = -fall, ph = p;
             for (int k = 0; k < (retry ? 28 : 12); k++) {
                 a = k%3 == 2 ? .5f*(lo+hi) : lo+(hi-lo)*clamp(pl/(pl-ph), .05f, .95f);
                 last_a = a;
-                p = steep(a);
+                p = steep(a)-offset;
                 if (fabsf(p) <= near) break;
                 if (p > 0) { hi = a; ph = p; } else { lo = a; pl = p; }
             }

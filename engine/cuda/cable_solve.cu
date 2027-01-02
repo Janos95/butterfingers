@@ -68,9 +68,45 @@ D float cable_share(float share, int k, int n) {
     return fmaxf(share, k < n ? .001f : .01f);
 }
 
+// Double-precision impulse evaluation for retry/precise passes. Light cable
+// nodes carry large total impulses, so float32 differences across small
+// Newton steps otherwise quantize to 1-ULP jumps in steep and error tests.
+D D3 response_d(const WholeCtx &a, const CableTerm &t, int k, D3 u, float share, M3 *K, bool accept = false) {
+    const int n = a.cord->n;
+    if (k >= n && k < 2*n) {
+        if (K) *K = isotropic(t.give);
+        return {double(t.lambda.x)-u.x*t.give, double(t.lambda.y)-u.y*t.give, double(t.lambda.z)-u.z*t.give};
+    }
+    if (!(t.give > 0)) { if (K) *K = {}; return {0,0,0}; }
+    const double sl = 1.0/(double(cable_share(share,k,n))*double(t.give));
+    const double nx = t.normal.x, ny = t.normal.y, nz = t.normal.z;
+    const double al = u.x*nx+u.y*ny+u.z*nz;
+    const double ol = double(t.lambda.x)*nx+double(t.lambda.y)*ny+double(t.lambda.z)*nz;
+    const double push = ol-sl*(al+double(t.bias));
+    if (k < n) {
+        if (K) *K = outer(t.normal,float(sl));
+        return {nx*push-double(t.initial.x), ny*push-double(t.initial.y), nz*push-double(t.initial.z)};
+    }
+    const double pn = fmax(0.0, push), cp = double(t.mu)*(accept ? pn : double(t.disk_load));
+    const double sx = (double(t.lambda.x)-nx*ol)-(u.x-nx*al)*sl;
+    const double sy = (double(t.lambda.y)-ny*ol)-(u.y-ny*al)*sl;
+    const double sz = (double(t.lambda.z)-nz*ol)-(u.z-nz*al)*sl;
+    const double ll = sqrt(sx*sx+sy*sy+sz*sz), sc = ll > cp ? cp/ll : 1.0;
+    if (K) {
+        const float kt = float(sl*sc);
+        *K = isotropic(kt)+outer(t.normal,(push > 0 ? float(sl) : 0)-kt);
+        if (ll > cp) *K = *K-outer(v3(float(sx/ll),float(sy/ll),float(sz/ll)),.98f*kt);
+    }
+    return {nx*pn+sx*sc-double(t.initial.x), ny*pn+sy*sc-double(t.initial.y), nz*pn+sz*sc-double(t.initial.z)};
+}
+
 // t.u = signed relative velocity. In a line search freeze the Coulomb
 // radius. Project to the newly accepted normal load on multiplier updates.
 D V response(const WholeCtx &a, const CableTerm &t, int k, V u, float share, M3 *K, bool accept = false) {
+    if (a.retry || a.precise) {
+        const D3 r = response_d(a,t,k,{u.x,u.y,u.z},share,K,accept);
+        return v3(float(r.x),float(r.y),float(r.z));
+    }
     const int n = a.cord->n;
     if (k >= n && k < 2*n) {
         if (K) *K = isotropic(t.give);
@@ -81,7 +117,6 @@ D V response(const WholeCtx &a, const CableTerm &t, int k, V u, float share, M3 
     const float push = old-slope*(along+t.bias);
     if (k < n) {
         if (K) *K = outer(t.normal,slope);
-        if (a.precise && !a.biased) return (t.lambda-t.initial)-t.normal*(slope*(along+t.bias));
         return t.normal*push-t.initial;
     }
     const float normal = fmaxf(0,push), cap = t.mu*(accept ? normal : t.disk_load);
@@ -92,11 +127,6 @@ D V response(const WholeCtx &a, const CableTerm &t, int k, V u, float share, M3 
         *K = isotropic(kt)+outer(t.normal,(push > 0 ? slope : 0)-kt);
         if (l > cap) *K = *K-outer(side/l,.98f*kt);
     }
-    // In the velocity solve the starting load has already been applied.
-    // Compute the correction directly on the sticking branch so small
-    // Newton steps survive when both total impulses round to the same float.
-    if (a.precise && !a.biased && push > 0 && l <= cap)
-        return (t.lambda-t.initial)-(u+t.normal*t.bias)*slope;
     return t.normal*normal+side*scale-t.initial;
 }
 
@@ -276,7 +306,11 @@ __device__ __noinline__ void cord_steep(WholeCtx &a, float alpha, float share) {
     for (int k = threadIdx.x; k < term_count(a); k += THREADS) {
         const CableTerm &t = a.cable->term[k];
         if (!t.count || (!a.biased && k >= n && k < 2*n)) continue;
-        d -= dot(t.du,response(a,t,k,t.u+t.du*alpha,share,nullptr));
+        if (a.retry) {
+            const D3 u0 = {t.u.x,t.u.y,t.u.z};
+            const D3 ua = {u0.x+double(t.du.x)*alpha,u0.y+double(t.du.y)*alpha,u0.z+double(t.du.z)*alpha};
+            d -= dot(t.du,response_d(a,t,k,ua,share,nullptr)-response_d(a,t,k,u0,share,nullptr));
+        } else d -= dot(t.du,response(a,t,k,t.u+t.du*alpha,share,nullptr));
     }
     d = reduce_cord(*a.s,d,[](float x, float y) { return x+y; });
     ONCE a.s->ext->line_dir_deriv += d;
@@ -294,21 +328,40 @@ __device__ __noinline__ void cord_error(WholeCtx &a, float alpha, float share, f
         CableTerm &t = a.cable->term[k];
         if (!t.count || (k >= n && k < 2*n)) continue;
         const float R = cable_share(share,k,n)*t.give;
-        const V u = t.u+t.du*alpha, trial = response(a,t,k,u,share,nullptr);
+        const V u = t.u+t.du*alpha;
         worst[2] = fmaxf(worst[2],len2(t.du));
         worst[3] = fmaxf(worst[3],len2(u));
-        worst[1] = fmaxf(worst[1],R*len(trial+t.initial-t.lambda));
-        V next = trial;
-        if (k >= 2*n) {
-            const V error = trial-(t.impulse-(t.tangent*t.du)*alpha);
-            worst[0] = fmaxf(worst[0],R*len(error));
-            rough[0] += R*len2(error);
-            next = response(a,t,k,u,share,nullptr,true);
-            const float slip = t.give*len(next-trial);
-            worst[1] = fmaxf(worst[1],slip);
-            rough[1] += slip;
+        if (a.retry || a.precise) {
+            const D3 u0 = {t.u.x,t.u.y,t.u.z}, init = {t.initial.x,t.initial.y,t.initial.z}, lam = {t.lambda.x,t.lambda.y,t.lambda.z};
+            const D3 ua = {u0.x+double(t.du.x)*alpha,u0.y+double(t.du.y)*alpha,u0.z+double(t.du.z)*alpha};
+            const D3 tr = response_d(a,t,k,ua,share,nullptr);
+            worst[1] = fmaxf(worst[1],R*len(D3{tr.x+init.x,tr.y+init.y,tr.z+init.z}-lam));
+            D3 next = tr;
+            if (k >= 2*n) {
+                const V error = (tr-response_d(a,t,k,u0,share,nullptr))+(t.tangent*t.du)*alpha;
+                worst[0] = fmaxf(worst[0],R*len(error));
+                rough[0] += R*len2(error);
+                next = response_d(a,t,k,ua,share,nullptr,true);
+                const float slip = t.give*len(next-tr);
+                worst[1] = fmaxf(worst[1],slip);
+                rough[1] += slip;
+            }
+            t.impulse = v3(float(next.x+init.x),float(next.y+init.y),float(next.z+init.z));
+        } else {
+            const V trial = response(a,t,k,u,share,nullptr);
+            worst[1] = fmaxf(worst[1],R*len(trial+t.initial-t.lambda));
+            V next = trial;
+            if (k >= 2*n) {
+                const V error = trial-(t.impulse-(t.tangent*t.du)*alpha);
+                worst[0] = fmaxf(worst[0],R*len(error));
+                rough[0] += R*len2(error);
+                next = response(a,t,k,u,share,nullptr,true);
+                const float slip = t.give*len(next-trial);
+                worst[1] = fmaxf(worst[1],slip);
+                rough[1] += slip;
+            }
+            t.impulse = next+t.initial;
         }
-        t.impulse = next+t.initial;
     }
 }
 
